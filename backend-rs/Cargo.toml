@@ -1,0 +1,49 @@
+[workspace]
+resolver = "3"
+members = ["crates/guardian-core", "crates/guardian-store", "crates/guardian-jobs", "crates/guardian-server"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+
+[workspace.dependencies]
+guardian-core = { path = "crates/guardian-core" }
+guardian-store = { path = "crates/guardian-store" }
+guardian-jobs = { path = "crates/guardian-jobs" }
+
+aes-gcm = "0.10"
+anyhow = "1"
+axum = "0.8"
+base64 = "0.22"
+bson = { version = "2.15", features = ["serde_with-3"] }
+clap = { version = "4", features = ["derive", "env"] }
+croner = "3"
+dotenvy = "0.15"
+futures-util = "0.3"
+hex = "0.4"
+hmac = "0.12"
+indexmap = { version = "2", features = ["serde"] }
+mongodb = "3.10"
+rand = "0.9"
+ryu = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
+sha1 = "0.10"
+sha2 = "0.10"
+subtle = "2"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "time", "sync", "process"] }
+tokio-util = "0.7"
+tower = "0.5"
+tower-http = { version = "0.6", features = ["compression-gzip", "compression-br", "fs", "trace", "set-header"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+panic = "abort"

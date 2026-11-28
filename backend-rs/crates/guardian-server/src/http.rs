@@ -1,0 +1,168 @@
+//! The HTTP side: the API routes ported so far, the web application files, and compression.
+
+use crate::config::Settings;
+use axum::extract::State;
+use axum::http::{StatusCode, header};
+use axum::response::{IntoResponse, Response};
+use axum::routing::get;
+use axum::{Json, Router};
+use serde_json::json;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use tower_http::compression::CompressionLayer;
+use tower_http::services::{ServeDir, ServeFile};
+use tower_http::trace::TraceLayer;
+
+/// State shared by the handlers.
+#[derive(Clone)]
+pub struct AppState {
+    pub settings: Arc<Settings>,
+    /// Set once the database is connected and its indexes are in place, as Python's `database.ready`.
+    pub ready: Arc<AtomicBool>,
+}
+
+/// The whole application: API under the configured prefix, then the web application, compressed.
+pub fn router(state: AppState) -> Router {
+    let prefix = state
+        .settings
+        .api_v1_prefix
+        .trim_end_matches('/')
+        .to_string();
+    let api = Router::new()
+        .route("/health", get(health))
+        .route("/ready", get(ready))
+        .fallback(not_found)
+        .with_state(state.clone());
+    let mut app = Router::new().nest(&prefix, api);
+    if let Some(dir) = &state.settings.static_dir {
+        // Like the nginx front end: a file if it exists, otherwise the application shell for client-side routes.
+        let index = dir.join("index.html");
+        app = app.fallback_service(ServeDir::new(dir).fallback(ServeFile::new(index)));
+    } else {
+        app = app.fallback(not_found);
+    }
+    app.layer(CompressionLayer::new())
+        .layer(TraceLayer::new_for_http())
+}
+
+/// `GET /api/v1/health`: process liveness, no dependency calls.
+async fn health(State(state): State<AppState>) -> Json<serde_json::Value> {
+    Json(
+        json!({ "status": "ok", "name": state.settings.app_name, "version": env!("CARGO_PKG_VERSION") }),
+    )
+}
+
+/// `GET /api/v1/ready`: 503 until the database is initialized.
+async fn ready(State(state): State<AppState>) -> Response {
+    if state.ready.load(Ordering::Acquire) {
+        Json(json!({ "status": "ready" })).into_response()
+    } else {
+        detail(StatusCode::SERVICE_UNAVAILABLE, "Database is not ready")
+    }
+}
+
+async fn not_found() -> Response {
+    detail(StatusCode::NOT_FOUND, "Not Found")
+}
+
+/// An error body in FastAPI's shape, `{"detail": "..."}`.
+pub fn detail(status: StatusCode, message: &str) -> Response {
+    (
+        status,
+        [(header::CACHE_CONTROL, "no-store")],
+        Json(json!({ "detail": message })),
+    )
+        .into_response()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::Body;
+    use axum::http::Request;
+    use tower::ServiceExt;
+
+    fn app(ready: bool, static_dir: Option<std::path::PathBuf>) -> Router {
+        let mut settings = Settings::from_lookup(|_| None).unwrap();
+        settings.static_dir = static_dir;
+        router(AppState {
+            settings: Arc::new(settings),
+            ready: Arc::new(AtomicBool::new(ready)),
+        })
+    }
+
+    async fn get(app: Router, path: &str, gzip: bool) -> (StatusCode, Option<String>, Vec<u8>) {
+        let mut request = Request::get(path);
+        if gzip {
+            request = request.header("accept-encoding", "gzip");
+        }
+        let response = app
+            .oneshot(request.body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let status = response.status();
+        let encoding = response
+            .headers()
+            .get("content-encoding")
+            .map(|v| v.to_str().unwrap().to_string());
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap()
+            .to_vec();
+        (status, encoding, body)
+    }
+
+    #[tokio::test]
+    async fn health_and_readiness_match_the_python_responses() {
+        let (status, _, body) = get(app(false, None), "/api/v1/health", false).await;
+        let body: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(
+            (status, body["status"].as_str(), body["name"].as_str()),
+            (StatusCode::OK, Some("ok"), Some("Mist Config Guardian"))
+        );
+        let (status, _, body) = get(app(false, None), "/api/v1/ready", false).await;
+        assert_eq!(
+            (status, body),
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                br#"{"detail":"Database is not ready"}"#.to_vec()
+            )
+        );
+        let (status, _, body) = get(app(true, None), "/api/v1/ready", false).await;
+        assert_eq!(
+            (status, body),
+            (StatusCode::OK, br#"{"status":"ready"}"#.to_vec())
+        );
+        let (status, _, body) = get(app(true, None), "/api/v1/nope", false).await;
+        assert_eq!(
+            (status, body),
+            (StatusCode::NOT_FOUND, br#"{"detail":"Not Found"}"#.to_vec())
+        );
+    }
+
+    #[tokio::test]
+    async fn serves_the_web_application_with_client_side_routes_and_compression() {
+        let dir = std::env::temp_dir().join(format!("guardian-static-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("index.html"), "<html>shell</html>").unwrap();
+        std::fs::write(dir.join("main.js"), "console.log('x');".repeat(200)).unwrap();
+        let (status, _, body) = get(app(true, Some(dir.clone())), "/changes/123", false).await;
+        assert_eq!(
+            (status, body),
+            (StatusCode::OK, b"<html>shell</html>".to_vec())
+        );
+        let (status, encoding, body) = get(app(true, Some(dir.clone())), "/main.js", true).await;
+        assert_eq!(
+            (status, encoding.as_deref()),
+            (StatusCode::OK, Some("gzip"))
+        );
+        assert!(body.len() < 3400 / 4, "compressed {} bytes", body.len());
+        let (status, _, _) = get(app(true, Some(dir.clone())), "/api/v1/nope", false).await;
+        assert_eq!(
+            status,
+            StatusCode::NOT_FOUND,
+            "API paths never fall through to the shell"
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}

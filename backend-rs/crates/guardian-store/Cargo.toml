@@ -1,0 +1,17 @@
+[package]
+name = "guardian-store"
+description = "Typed MongoDB documents for the 24 collections the Python backend writes, their indexes, and a lossless round-trip check."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+bson.workspace = true
+futures-util.workspace = true
+indexmap.workspace = true
+mongodb.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true

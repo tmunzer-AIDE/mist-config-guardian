@@ -1,0 +1,22 @@
+[package]
+name = "guardian-jobs"
+description = "Durable job queue and scheduler on MongoDB, replacing Celery, Celery beat and Redis."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+bson.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+croner.workspace = true
+futures-util.workspace = true
+mongodb.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }

@@ -1,0 +1,2078 @@
+[
+ {
+  "create_supported": false,
+  "delete_supported": false,
+  "endpoint": "/api/v1/orgs/{org_id}",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time",
+   "msp_logo_url"
+  ],
+  "is_list": false,
+  "key": "data",
+  "label": "Organization",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [
+   "msp_logo_url"
+  ],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "msp_logo_url",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": false,
+  "delete_supported": false,
+  "endpoint": "/api/v1/orgs/{org_id}/setting",
+  "family": null,
+  "ignored_fields": [
+   "blacklist_url",
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": false,
+  "key": "settings",
+  "label": "Organization Settings",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [
+   "blacklist_url"
+  ],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "blacklist_url",
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/sites",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "sites",
+  "label": "Sites",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/sitegroups",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "sitegroups",
+  "label": "Site Groups",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/sitetemplates",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "sitetemplates",
+  "label": "Site Templates",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/templates",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "templates",
+  "label": "Configuration Templates",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/wlans",
+  "family": "wlan",
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time",
+   "portal_sso_url",
+   "portal_template_url"
+  ],
+  "is_list": true,
+  "key": "wlans",
+  "label": "Organization WLANs",
+  "name_fields": [
+   "ssid",
+   "name"
+  ],
+  "read_only_fields": [
+   "portal_sso_url",
+   "portal_template_url"
+  ],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "portal_sso_url",
+   "portal_template_url",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/networks",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "networks",
+  "label": "Networks",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/networktemplates",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "networktemplates",
+  "label": "Network Templates",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/rftemplates",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "rftemplates",
+  "label": "RF Templates",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/aptemplates",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "aptemplates",
+  "label": "AP Templates",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/deviceprofiles",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "deviceprofiles",
+  "label": "AP Device Profiles",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [
+   [
+    "type",
+    "ap"
+   ]
+  ],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/deviceprofiles",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "switchprofiles",
+  "label": "Switch Device Profiles",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [
+   [
+    "type",
+    "switch"
+   ]
+  ],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/deviceprofiles",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "hubprofiles",
+  "label": "Gateway Device Profiles",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [
+   [
+    "type",
+    "gateway"
+   ]
+  ],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/gatewaytemplates",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "gatewaytemplates",
+  "label": "Gateway Templates",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/vpns",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "vpns",
+  "label": "VPNs",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/psks",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "psks",
+  "label": "PSKs",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/pskportals",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "pskportals",
+  "label": "PSK Portals",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/nacrules",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "nacrules",
+  "label": "NAC Rules",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/nactags",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "nactags",
+  "label": "NAC Tags",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/nacportals",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time",
+   "portal_authorize_url",
+   "portal_sso_url",
+   "thumbnail_url",
+   "ui_url"
+  ],
+  "is_list": true,
+  "key": "nacportals",
+  "label": "NAC Portals",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [
+   "portal_authorize_url",
+   "portal_sso_url",
+   "thumbnail_url",
+   "ui_url"
+  ],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "portal_authorize_url",
+   "portal_sso_url",
+   "site_id",
+   "thumbnail_url",
+   "ui_url"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/services",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "services",
+  "label": "Services",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/servicepolicies",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "servicepolicies",
+  "label": "Service Policies",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/secpolicies",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "secpolicies",
+  "label": "Security Policies",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/wxrules",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "wxrules",
+  "label": "Organization WxLAN Rules",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/alarmtemplates",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "alarmtemplates",
+  "label": "Alarm Templates",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/webhooks",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "webhooks",
+  "label": "Organization Webhooks",
+  "name_fields": [
+   "name",
+   "url"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/mxtunnels",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "mxtunnels",
+  "label": "Mist Tunnels",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/mxclusters",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "mxclusters",
+  "label": "Mist Edge Clusters",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/mxedges",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "mxedges",
+  "label": "Mist Edge Appliances",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/avprofiles",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "avprofiles",
+  "label": "Antivirus Profiles",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/idpprofiles",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "idpprofiles",
+  "label": "IDP Profiles",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/secintelprofiles",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "secintelprofiles",
+  "label": "Security Intelligence Profiles",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/ssos",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "ssos",
+  "label": "SSO Configurations",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/ssoroles",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "ssoroles",
+  "label": "SSO Roles",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/assets",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "assets",
+  "label": "Assets",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/orgs/{org_id}/assetfilters",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "assetfilters",
+  "label": "Asset Filters",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "org",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": false,
+  "delete_supported": false,
+  "endpoint": "/api/v1/sites/{site_id}",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": false,
+  "key": "info",
+  "label": "Site Information",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "site",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": false,
+  "delete_supported": false,
+  "endpoint": "/api/v1/sites/{site_id}/setting",
+  "family": null,
+  "ignored_fields": [
+   "blacklist_url",
+   "created_time",
+   "last_seen",
+   "modified_time",
+   "watched_station_url",
+   "whitelist_url"
+  ],
+  "is_list": false,
+  "key": "settings",
+  "label": "Site Settings",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [
+   "blacklist_url",
+   "watched_station_url",
+   "whitelist_url"
+  ],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "blacklist_url",
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id",
+   "watched_station_url",
+   "whitelist_url"
+  ],
+  "scope": "site",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/sites/{site_id}/wlans",
+  "family": "wlan",
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time",
+   "portal_sso_url",
+   "portal_template_url"
+  ],
+  "is_list": true,
+  "key": "wlans",
+  "label": "Site WLANs",
+  "name_fields": [
+   "ssid",
+   "name"
+  ],
+  "read_only_fields": [
+   "portal_sso_url",
+   "portal_template_url"
+  ],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "portal_sso_url",
+   "portal_template_url",
+   "site_id"
+  ],
+  "scope": "site",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": false,
+  "delete_supported": false,
+  "endpoint": "/api/v1/sites/{site_id}/devices",
+  "family": "device",
+  "ignored_fields": [
+   "created_time",
+   "image1_url",
+   "image2_url",
+   "image3_url",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "devices",
+  "label": "Devices",
+  "name_fields": [
+   "name",
+   "mac"
+  ],
+  "read_only_fields": [
+   "image1_url",
+   "image2_url",
+   "image3_url"
+  ],
+  "request_params": [
+   [
+    "type",
+    "all"
+   ]
+  ],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "image1_url",
+   "image2_url",
+   "image3_url",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "site",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/sites/{site_id}/maps",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time",
+   "thumbnail_url",
+   "url"
+  ],
+  "is_list": true,
+  "key": "maps",
+  "label": "Maps",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [
+   "thumbnail_url",
+   "url"
+  ],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id",
+   "thumbnail_url",
+   "url"
+  ],
+  "scope": "site",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/sites/{site_id}/zones",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "zones",
+  "label": "Zones",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "site",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/sites/{site_id}/rssizones",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "rssizones",
+  "label": "RSSI Zones",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "site",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/sites/{site_id}/psks",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "psks",
+  "label": "Site PSKs",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "site",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/sites/{site_id}/assets",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "assets",
+  "label": "Site Assets",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "site",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/sites/{site_id}/beacons",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "beacons",
+  "label": "Beacons",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "site",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/sites/{site_id}/vbeacons",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "vbeacons",
+  "label": "Virtual Beacons",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "site",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/sites/{site_id}/wxrules",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "wxrules",
+  "label": "Site WxLAN Rules",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "site",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/sites/{site_id}/wxtags",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "wxtags",
+  "label": "WxLAN Tags",
+  "name_fields": [
+   "name"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "site",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ },
+ {
+  "create_supported": true,
+  "delete_supported": true,
+  "endpoint": "/api/v1/sites/{site_id}/webhooks",
+  "family": null,
+  "ignored_fields": [
+   "created_time",
+   "last_seen",
+   "modified_time"
+  ],
+  "is_list": true,
+  "key": "webhooks",
+  "label": "Site Webhooks",
+  "name_fields": [
+   "name",
+   "url"
+  ],
+  "read_only_fields": [],
+  "request_params": [],
+  "response_items_key": null,
+  "restore_excluded_fields": [
+   "created_time",
+   "id",
+   "modified_time",
+   "org_id",
+   "site_id"
+  ],
+  "scope": "site",
+  "sensitive_fields": [
+   "api_secret",
+   "client_secret",
+   "passphrase",
+   "password",
+   "private_key",
+   "psk",
+   "root_password",
+   "secret"
+  ],
+  "update_supported": true
+ }
+]
