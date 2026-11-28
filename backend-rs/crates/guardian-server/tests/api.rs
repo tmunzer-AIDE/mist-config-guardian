@@ -61,6 +61,7 @@ struct Normalizer {
     secret_counts: HashMap<String, usize>,
     digests: HashMap<String, String>,
     oid: Regex,
+    scoped_oid: Regex,
     hex64: Regex,
     argon2: Regex,
     iso: Regex,
@@ -78,6 +79,7 @@ impl Normalizer {
             secret_counts: HashMap::new(),
             digests: HashMap::new(),
             oid: Regex::new(r"^[0-9a-f]{24}$").unwrap(),
+            scoped_oid: Regex::new(r"^([a-z-]+):([0-9a-f]{24})$").unwrap(),
             hex64: Regex::new(r"^[0-9a-f]{64}$").unwrap(),
             argon2: Regex::new(
                 r"^(\$argon2(?:id|i|d)\$v=\d+\$m=\d+,t=\d+,p=\d+\$)[A-Za-z0-9+/]+\$[A-Za-z0-9+/]+$",
@@ -196,6 +198,9 @@ impl Normalizer {
         if text.starts_with("<svg") {
             return json!("<svg>");
         }
+        if text.contains("#token=") {
+            return json!(self.embedded(text));
+        }
         if text.starts_with("otpauth://") {
             let mut text = text.to_string();
             for (value, label) in &self.secrets {
@@ -207,6 +212,11 @@ impl Normalizer {
         }
         if self.oid.is_match(text) {
             return json!(self.label_oid(text));
+        }
+        if let Some(m) = self.scoped_oid.captures(text) {
+            // A throttle scope naming a generated id.
+            let (scope, id) = (m[1].to_string(), m[2].to_string());
+            return json!(format!("{scope}:{}", self.label_oid(&id)));
         }
         if self.hex64.is_match(text) {
             return json!(match self.digests.get(text) {
@@ -238,6 +248,35 @@ impl Normalizer {
             return self.token(text);
         }
         json!(text)
+    }
+
+    /// Text that carries secrets inside it, such as an activation link or a message, with each one labelled.
+    fn embedded(&self, text: &str) -> String {
+        let mut secrets: Vec<(&String, &String)> = self.secrets.iter().collect();
+        secrets.sort_by_key(|(value, _)| std::cmp::Reverse(value.len()));
+        let mut text = text.to_string();
+        for (value, label) in secrets {
+            text = text.replace(value.as_str(), label);
+        }
+        text
+    }
+
+    /// A received message, its activation token labelled first.
+    fn mail(&mut self, message: &Value) -> Value {
+        if let Some(text) = message["text"].as_str() {
+            for token in tokens_in_links(text) {
+                self.secret(&token, "invitation_token");
+            }
+        }
+        let mut out = Map::new();
+        for (key, item) in message.as_object().unwrap() {
+            let normalized = match (key.as_str(), item.as_str()) {
+                ("text" | "html", Some(text)) => json!(self.embedded(text)),
+                _ => self.json(item),
+            };
+            out.insert(key.clone(), normalized);
+        }
+        Value::Object(out)
     }
 
     fn token(&mut self, text: &str) -> Value {
@@ -303,6 +342,207 @@ impl Normalizer {
         };
         json!({ "name": name, "value": shown, "attributes": Map::from_iter(attributes) })
     }
+}
+
+/// The activation tokens in a message's links, percent-decoded.
+fn tokens_in_links(text: &str) -> Vec<String> {
+    let pattern = Regex::new(r"#token=([A-Za-z0-9_.~%-]+)").unwrap();
+    pattern
+        .captures_iter(text)
+        .map(|m| {
+            form_urlencoded::parse(format!("t={}", &m[1]).as_bytes())
+                .next()
+                .unwrap()
+                .1
+                .into_owned()
+        })
+        .collect()
+}
+
+#[derive(Default)]
+struct Mailbox {
+    replies: Value,
+    received: Vec<Value>,
+}
+
+/// A mail server on loopback that records what it is sent and answers as a `mailer` step scripts it, as
+/// `FakeSmtp` in `gen_api.py` does.
+#[derive(Clone)]
+struct FakeSmtp {
+    port: u16,
+    mailbox: Arc<std::sync::Mutex<Mailbox>>,
+}
+
+impl FakeSmtp {
+    async fn start() -> Self {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let smtp = Self {
+            port,
+            mailbox: Arc::default(),
+        };
+        let serving = smtp.clone();
+        tokio::spawn(async move {
+            while let Ok((stream, _)) = listener.accept().await {
+                let serving = serving.clone();
+                tokio::spawn(async move { serving.serve(stream).await });
+            }
+        });
+        smtp
+    }
+
+    fn received(&self) -> usize {
+        self.mailbox.lock().unwrap().received.len()
+    }
+
+    fn since(&self, count: usize) -> Vec<Value> {
+        self.mailbox.lock().unwrap().received[count..].to_vec()
+    }
+
+    async fn serve(&self, stream: tokio::net::TcpStream) {
+        use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+        let (read, mut write) = stream.into_split();
+        let mut reader = BufReader::new(read);
+        let replies = self.mailbox.lock().unwrap().replies.clone();
+        let scripted = |name: &str| {
+            replies[name]
+                .as_array()
+                .map(|r| format!("{} {}", r[0], r[1].as_str().unwrap()))
+        };
+        macro_rules! say {
+            ($line:expr) => {
+                if write
+                    .write_all(format!("{}\r\n", $line).as_bytes())
+                    .await
+                    .is_err()
+                {
+                    return;
+                }
+            };
+        }
+        say!("220 fake-smtp.test ESMTP");
+        let (mut mail_from, mut rcpt_to): (Option<String>, Vec<String>) = (None, Vec::new());
+        loop {
+            let mut line = Vec::new();
+            match reader.read_until(b'\n', &mut line).await {
+                Ok(0) | Err(_) => return,
+                Ok(_) => {}
+            }
+            let command = String::from_utf8_lossy(&line)
+                .trim_end_matches(['\r', '\n'])
+                .to_string();
+            let verb = command.split(' ').next().unwrap_or_default().to_uppercase();
+            let argument = || {
+                command
+                    .split_once(':')
+                    .map(|(_, a)| a.trim().trim_matches(['<', '>']).to_string())
+                    .unwrap_or_default()
+            };
+            match verb.as_str() {
+                "EHLO" | "HELO" => say!("250 fake-smtp.test"),
+                "MAIL" => match scripted("mail") {
+                    Some(refusal) => say!(refusal),
+                    None => {
+                        mail_from = Some(argument());
+                        say!("250 2.1.0 OK");
+                    }
+                },
+                "RCPT" => match scripted("rcpt") {
+                    Some(refusal) => say!(refusal),
+                    None => {
+                        rcpt_to.push(argument());
+                        say!("250 2.1.5 OK");
+                    }
+                },
+                "DATA" => {
+                    if let Some(refusal) = scripted("data") {
+                        say!(refusal);
+                        continue;
+                    }
+                    say!("354 End data with <CR><LF>.<CR><LF>");
+                    let mut data = Vec::new();
+                    loop {
+                        let mut chunk = Vec::new();
+                        match reader.read_until(b'\n', &mut chunk).await {
+                            Ok(0) | Err(_) => break,
+                            Ok(_) => {}
+                        }
+                        let bare = chunk
+                            .strip_suffix(b"\n")
+                            .map(|c| c.strip_suffix(b"\r").unwrap_or(c))
+                            .unwrap_or(&chunk);
+                        if bare == b"." {
+                            break;
+                        }
+                        data.extend_from_slice(if chunk.starts_with(b"..") {
+                            &chunk[1..]
+                        } else {
+                            &chunk
+                        });
+                    }
+                    let record = received_message(mail_from.as_deref(), &rcpt_to, &data);
+                    self.mailbox.lock().unwrap().received.push(record);
+                    if replies["end"] == "drop" {
+                        return;
+                    }
+                    say!(scripted("end").unwrap_or_else(|| "250 2.0.0 Queued".into()));
+                }
+                "RSET" => {
+                    mail_from = None;
+                    rcpt_to.clear();
+                    say!("250 2.0.0 OK");
+                }
+                "QUIT" => {
+                    say!("221 2.0.0 Bye");
+                    return;
+                }
+                _ => say!("502 5.5.2 Command not recognized"),
+            }
+        }
+    }
+}
+
+/// What a message says once decoded, whatever MIME encoding carried it, as `received_message` records it.
+fn received_message(mail_from: Option<&str>, rcpt_to: &[String], data: &[u8]) -> Value {
+    let message = mail_parser::MessageParser::default().parse(data).unwrap();
+    let address = |list: Option<&mail_parser::Address>| -> Vec<(String, String)> {
+        list.map(|a| {
+            a.iter()
+                .map(|addr| {
+                    (
+                        addr.name().unwrap_or_default().to_string(),
+                        addr.address().unwrap_or_default().to_string(),
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+    };
+    let sender = address(message.from())
+        .into_iter()
+        .next()
+        .unwrap_or_default();
+    let part = |text: Option<std::borrow::Cow<str>>| {
+        text.map(|t| t.replace("\r\n", "\n").trim_end().to_string())
+    };
+    json!({
+        "mail_from": mail_from,
+        "rcpt_to": rcpt_to,
+        "from": { "name": sender.0, "address": sender.1 },
+        "to": address(message.to()).into_iter().map(|(_, a)| a).collect::<Vec<_>>(),
+        "subject": message.subject().unwrap_or_default(),
+        "text": part(message.body_text(0)),
+        "html": part(message.body_html(0)),
+    })
+}
+
+/// A loopback port nothing listens on.
+fn closed_port() -> u16 {
+    std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port()
 }
 
 fn b64url(bytes: &[u8]) -> String {
@@ -629,6 +869,7 @@ async fn run(
     store: &Store,
     scenario: &Value,
     secret_key: &str,
+    smtp: &FakeSmtp,
 ) -> (Vec<Value>, Value) {
     let start_ms = DateTime::now().timestamp_millis();
     let mut norm = Normalizer::new(start_ms, secret_key);
@@ -717,6 +958,30 @@ async fn run(
                 )
                 .unwrap();
                 variables.insert(step["name"].as_str().unwrap().to_string(), json!(code));
+                results.push(Value::Null);
+            }
+            "mailer" => {
+                // The stored mail settings, all of them, pointed at the fake server (or at a port nothing listens on).
+                smtp.mailbox.lock().unwrap().replies =
+                    step.get("replies").cloned().unwrap_or(json!({}));
+                let port = if step["closed"] == true {
+                    closed_port()
+                } else {
+                    smtp.port
+                };
+                let now = DateTime::from_millis(now_ms);
+                let mut stored = doc! {
+                    "created_at": now, "updated_at": now, "key": "global",
+                    "smtp_host": "127.0.0.1", "smtp_port": i32::from(port),
+                };
+                let fields = resolve(step.get("smtp").unwrap_or(&json!({})), &variables);
+                stored.extend(document(&fields, now_ms));
+                store
+                    .raw("application_configuration")
+                    .replace_one(doc! { "key": "global" }, stored)
+                    .upsert(true)
+                    .await
+                    .unwrap();
                 results.push(Value::Null);
             }
             "passkey" => {
@@ -815,6 +1080,7 @@ async fn run(
                 request
                     .extensions_mut()
                     .insert(ConnectInfo(SocketAddr::from(([127, 0, 0, 1], 123))));
+                let delivered = smtp.received();
                 let response = app.clone().oneshot(request).await.unwrap();
                 let status = response.status().as_u16();
                 let cookies: Vec<String> = response
@@ -857,6 +1123,7 @@ async fn run(
                     .await
                     .unwrap();
                 let cookies: Vec<Value> = cookies.iter().map(|c| norm.cookie(c)).collect();
+                let mail: Vec<Value>;
                 let body = if is_json && !bytes.is_empty() {
                     let data: Value = serde_json::from_slice(&bytes).unwrap();
                     if let Some(save) = step.get("save") {
@@ -875,11 +1142,12 @@ async fn run(
                                 Value::Array(items) => items.clone(),
                                 other => vec![other.clone()],
                             };
-                            for item in items {
-                                norm.secret(item.as_str().unwrap(), kind.as_str().unwrap());
+                            for item in items.iter().filter_map(Value::as_str) {
+                                norm.secret(item, kind.as_str().unwrap());
                             }
                         }
                     }
+                    mail = smtp.since(delivered).iter().map(|m| norm.mail(m)).collect();
                     let data = if status == 422 {
                         json!({ "detail": data["detail"].as_array().unwrap().iter()
                             .map(|e| json!({ "type": e["type"], "loc": e["loc"] })).collect::<Vec<_>>() })
@@ -888,11 +1156,24 @@ async fn run(
                     };
                     norm.json(&data)
                 } else {
+                    mail = smtp.since(delivered).iter().map(|m| norm.mail(m)).collect();
                     json!(String::from_utf8_lossy(&bytes))
                 };
-                results.push(
-                    json!({ "status": status, "headers": shown, "cookies": cookies, "body": body }),
-                );
+                let mut recorded =
+                    json!({ "status": status, "headers": shown, "cookies": cookies, "body": body });
+                if !mail.is_empty() {
+                    recorded["mail"] = Value::Array(mail.clone());
+                }
+                if let Some(name) = step["save_mail"].as_str() {
+                    let token = if mail.is_empty() {
+                        Value::Null
+                    } else {
+                        let last = smtp.since(delivered).pop().unwrap();
+                        json!(tokens_in_links(last["text"].as_str().unwrap())[0])
+                    };
+                    variables.insert(name.to_string(), token);
+                }
+                results.push(recorded);
             }
             other => panic!("unknown step {other}"),
         }
@@ -940,21 +1221,30 @@ async fn every_recorded_request_is_answered_as_python_answered_it() {
         .database("admin")
         .run_command(doc! { "setParameter": 1, "ttlMonitorEnabled": false })
         .await;
-    let queue = guardian_jobs::JobQueue::new(store.database(), "api-test", Duration::from_secs(30));
-    let app = router(AppState {
-        settings: Arc::new(settings.clone()),
-        ready: Arc::new(AtomicBool::new(true)),
-        services: Some(Arc::new(Services {
-            store: store.clone(),
-            vault: Vault::new(&settings.credential_encryption_key),
-            queue,
-        })),
-    });
+    let smtp = FakeSmtp::start().await;
     let mut failures = Vec::new();
     for scenario in fixture["scenarios"].as_array().unwrap() {
         store.database().drop().await.unwrap();
         store.ensure_indexes(&[]).await.unwrap();
-        let (results, dump) = run(&app, &store, scenario, &secret_key).await;
+        // A scenario may run under other settings: the app is built again from them.
+        let mut overridden = environment.clone();
+        for (key, value) in scenario["settings"].as_object().into_iter().flatten() {
+            overridden.insert(key.clone(), value.as_str().unwrap().to_string());
+        }
+        let settings = Settings::from_lookup(|name| overridden.get(name).cloned()).unwrap();
+        let queue =
+            guardian_jobs::JobQueue::new(store.database(), "api-test", Duration::from_secs(30));
+        let app = router(AppState {
+            settings: Arc::new(settings.clone()),
+            ready: Arc::new(AtomicBool::new(true)),
+            services: Some(Arc::new(Services {
+                store: store.clone(),
+                vault: Vault::new(&settings.credential_encryption_key),
+                queue,
+            })),
+        });
+        smtp.mailbox.lock().unwrap().received.clear();
+        let (results, dump) = run(&app, &store, scenario, &secret_key, &smtp).await;
         let name = scenario["name"].as_str().unwrap();
         let expected = scenario["results"].as_array().unwrap();
         for (index, (want, got)) in expected.iter().zip(&results).enumerate() {

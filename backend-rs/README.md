@@ -107,6 +107,14 @@ The comparison registers and signs in with a software authenticator built the sa
 steps): each key type, `none`, self and certificate `packed` and `fido-u2f` attestations, and tampered, replayed,
 misdirected and unverified ones.
 
+Invitations are mailed as Python mails them (`api/mail.rs`): the stored SMTP settings, re-checked on every send and
+their password unsealed under the `smtp-password` context; the same message, its activation link carrying the token
+in the URL fragment; one connection per message; and the same outcome for each phase. The token is withheld from the
+response only once the server accepted the message. What an administrator reads about a failure keeps Python's
+wording, server replies included (`The server refused the message: {'ann@example.net': (550, b'5.1.1 ...')}`). The
+comparison runs a scripted mail server on both sides that refuses at each step, drops the connection after the
+message, or is not there at all, and records every message it receives, decoded.
+
 A profile's time zone must be one Python's `zoneinfo.available_timezones()` lists. The names come from the `tzdata`
 package the Python backend's lock file pins: `tools/export_timezones.py` writes them to
 `crates/guardian-server/data/timezones.txt`, and the check fails when the two lists differ. As in Python, an email
@@ -143,6 +151,9 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `POST`/`DELETE /account/email-change`, `POST /account/email-change/confirm` | changing the email address, after the password, with a confirmation token returned outside production |
 | `POST /account/password` | a new password, after the current one and a fresh step-up, signing every other session out |
 | `GET /account/sessions`, `POST /account/sessions/revoke-others`, `DELETE /account/sessions/{session_id}` | the account's live sessions, and signing them out |
+| `GET`/`POST /users`, `PATCH /users/{user_id}` | user administration: listing and searching, inviting, renaming and changing roles within the last-administrator rules |
+| `POST /users/{user_id}/resend-invitation`, `/deactivate`, `/activate` | a fresh invitation (or a revoked one reopened), deactivation that signs out and removes passkeys, reactivation |
+| `POST /users/accept-invitation` | an invitee choosing their first password, with the invitation token as the credential |
 | `POST /account/totp/enroll`, `POST /account/totp/confirm` | authenticator enrollment, after the password, and its recovery codes |
 | `POST /account/mfa/step-up` | renewing a session's step-up with a code |
 | `DELETE /account/totp`, `POST /account/totp/recovery-codes` | removing the authenticator or replacing its recovery codes, after a fresh step-up and the password |
@@ -168,6 +179,9 @@ Where Rust answers differently, on purpose:
   send `none` (or self attestation) whatever the device.
 - A registration whose COSE key lacks a required parameter is refused with 400; Python fails with 500 (a `KeyError`
   it does not catch). P-384 and P-521 keys, which no offered algorithm uses, are refused too.
+- Mail: a STARTTLS command the server refuses ends the send as `failed`; smtplib carries on unencrypted, which
+  would send the password and the token in clear. TLS failures, a refused `EHLO` and other unusual network errors
+  are reported in Rust's words, and a multi-line server reply is joined with spaces rather than newlines.
 - A time zone that exists only in the host's own zoneinfo (`localtime`, on a host that has one) is refused: Python
   also accepts the names under its `TZPATH`, which depend on the machine, and the Python image has none beyond
   `tzdata`'s.
@@ -191,8 +205,9 @@ sweep over 40 sets of receipt states.
 
 `tools/gen_api.py` sends the request scenarios of `tools/api_scenarios.py` to the Python API (through its ASGI app, on
 a fresh database per scenario): several browsers with their own cookies, documents inserted, stored clocks moved back,
-bearer tokens minted, authenticator codes computed, passkeys created and used. It records every response (status, the headers a browser acts on, cookies with their
-attributes, the JSON body) and the stored sessions, accounts, throttle counts and challenges, free of generated ids,
+bearer tokens minted, authenticator codes computed, passkeys created and used, mail settings stored and invitations
+mailed to a scripted mail server, each scenario under its own settings where it needs them. It records every response (status, the headers a browser acts on, cookies with their
+attributes, the JSON body, the messages the mail server received) and the stored sessions, accounts, throttle counts and challenges, free of generated ids,
 random tokens and clocks but keeping which digest belongs to which token, every token's claims, and each timestamp's
 distance from the start in minutes. `tests/api.rs` sends the same requests to the Rust router and must record the same.
 

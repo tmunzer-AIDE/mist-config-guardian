@@ -10,6 +10,7 @@
  "scenarios": [
   {
    "name": "bootstrap the first administrator",
+   "settings": {},
    "steps": [
     {
      "op": "request",
@@ -383,6 +384,7 @@
   },
   {
    "name": "password sign-in, session cookies, CSRF and sign-out",
+   "settings": {},
    "steps": [
     {
      "op": "insert",
@@ -400,7 +402,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Q1RqQoxPVj1LYaf7Cydc3g$hFc9DQQxcfMlbfxooB+Zxy7afG1QwFqSlLyfFE/IOZU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1BfB3eN2N1U6dRo3qOOObQ$QvdsttIweClFKwOcUxcRdHv/EoVZh3SV69SddToHIkM",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -431,7 +433,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6uAgcOJrxqY97SfBo/H6Ig$3odBFdXfkFdPVBhSh8Yvzj4PznBassZVbGHs41Ofrdo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/IPkNoZmW1kOTxokACuxcA$Av3SniiP3I4jf/bC/SebiBL6SkCAaHLpG5JntgMqEKk",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -462,7 +464,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$howOHLbcz5mgSnCmaH+05Q$WMe/wzrDRydcFX02KCPBawkojN1Ql9iwsejxxNMH84w",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$627QKdj+hPbuk1OyD5qUpg$06+Ra1M+LsK/L7IA9BeLG5kIfQCq0sTt7Z5d5qDCjpc",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -493,7 +495,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jz3tJq+O85hQPNQ3oIn9Xg$OstP9a1UiYbmZLOYTyYpQpVDYtC9dfQgw6hw0HditX0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$gtnBagg8CzLkhLKNg9wbgw$eykTbmEmavfOGa87wEQFX5dHmdTWtbsKVjLEf94Dhs0",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -1271,6 +1273,7 @@
   },
   {
    "name": "idle, expired and revoked sessions; activity is recorded once a minute",
+   "settings": {},
    "steps": [
     {
      "op": "insert",
@@ -1288,7 +1291,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$yWV519TCNky6KYZ1zdVgfg$pMEdh8to+Z+U4uUTs3A//VBAC1jifhP+7ODcxwq9DpE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$q0qyspBFXMhsEUucSIXr8Q$85OZBb3KT82y4Af2S/a+Xa04uSa3KosEF0JACTOX28I",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -1319,7 +1322,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$PnhuG3z06flERqr3/iCtWw$i768ji5+mAE96t9rA8NCEL8XuW/8761Ikjmp2XFI9wE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$gV5F59CtFefse7VtEdkCxw$zH9B4WoWAsTONMnrvP4uDGg4UwRLrJ64nj53uoFaZ74",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -1350,7 +1353,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Qe6D5NYujr4xKMcupqz7Og$ySYhN4XkjnWcHId0J5vAffbUNVcU6dcF3Q1PvZqyEt4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$N6nH6NbBfDbFjYifvmYNcQ$OXQDKosxwOwBWThz2qJe8nl1+N4mKJFT0azSA9IMtrA",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -1381,7 +1384,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/iQakieVSktDxsOTJ8XH4w$qYlvB3JMjhUTbe1sg8LSjMJVXrelKsJ7x17Ngs42itw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$eUPR1/g1Kx2EIMXhhi8/Rg$JL3yz77erlGxmB3d2Ghss+DMhDJIuhXU0T+gUQKBb2I",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -1991,6 +1994,7 @@
   },
   {
    "name": "sign-in failures are throttled per account and released per address",
+   "settings": {},
    "steps": [
     {
      "op": "insert",
@@ -2008,7 +2012,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$tefoNXvjuSmRkSGE1SDMrw$S6TtEFVULxlmxb8opBSfWqOd1Gja+Xssqx6BceyG6tQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$JHT9NLlPJR8w1KnqeZlKXw$k1kbwMciKdNOYAfLHdvg8vhAZVsLaCtTTg9ZuC32tGg",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -2039,7 +2043,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1Mdbrb8Sg6uvg6733yl2bw$fEuNrWz1SgH+O2kVBZfmXzxt6xv/28n1pQlSqtvu7AE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$WjmLGxkPojm/SxdrGZrHCw$KjciCEahu+4wSPxeafr4P5keY8QNEMCyvmeEnGBy5+8",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -2070,7 +2074,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$U5wFvLiko2ZWIWuBW5QPXg$pW4wSRF4K4cPOc2cOJW9ra2mlCaW1YfyOnPLN4kI8HA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$BMjFnVWpjsIkOJeMPtdm1Q$rJbR2M/V3eJMN0wv7+PxtRu1Z7EK5T8F8oBzz78mCJE",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -2101,7 +2105,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0cmp88t14TzBQazbbAmSKQ$5h/nw9m1SSPxz7UYN6ypeH34QJGKeQe4eR9j7dn1/gk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$KFM+i/siu/NwQkU/yCUcsA$nWAklPh3DsRd6WS4Im0kGbfnGjG3VJKVeVzuYDz/ICw",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -2631,6 +2635,7 @@
   },
   {
    "name": "bearer access tokens",
+   "settings": {},
    "steps": [
     {
      "op": "insert",
@@ -2648,7 +2653,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$oDs6L+t0A9Qp+93RKjGJNg$ijoJBAZcCO/BHJwHiUYSEn9+YX0QaG3clrNjbFNDVNM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$egqUnSpAi0wzBTf0xFwu5Q$u00g5lLDGU22PCSZZeKuS3DwyU5mjDEpCBpCsTA3tlQ",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -2679,7 +2684,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$qeZHLZKpT8wCz04k0Q5eXw$/ujgfs0XOc1ID6jCbQlTeLSj3GZgSyrGx1RoCtE/UYU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$H9UhCwwAHdCvIQZDk2CEWA$7O0AQnwjhdJ6UifPr1HQAhoqf5Ks+AMOZduXXk4O3RM",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -2710,7 +2715,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$yTBy0DZMaJ07kvrEx1iUQg$jjWNwGx4nns/yiWKL7TKNO2bVtmA165jF1X/ERK/tY0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+h3YHnUQj5iB/i6vNi7XNg$8eMax8vlhZgw9IrN1oaPyU4qthRQs8XUbtsuZ3CsDwk",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -2741,7 +2746,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/aMyf1zNqIs34MdvKm+wYg$tZ8OrzwiWFScSrsMVMSL9hzTdxCZ/jcR32qa4d/cb/M",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$WUPhmUtD66u854u8EJarhQ$BmlTiO/XPIWGEkl0VZnT8l/evOx4LlhV/BlmvIOIapk",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -3285,6 +3290,7 @@
   },
   {
    "name": "an account with an authenticator is challenged for its code",
+   "settings": {},
    "steps": [
     {
      "op": "insert",
@@ -3302,7 +3308,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$cpL5OIds7ftLo06ZR+oqGA$WS8w6vLOzuazDzvQAXuYw1hu/f7ozwvbbqmRBUrdR/U",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$tbOE93WpKLwQb+wNq2MGcw$y9Vhkk6X/vkk4KQt+Yh8Q8AefNZWALy/DIK4RN+bxCA",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -3333,7 +3339,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$lpTcED+pG1utLFXq/4Vwwg$xPm9D8qx7qjRw5WJ/ztf5u0Oe+DeJegJRU0UUm/T/OA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$sftR3xvx3/zWTQppY8lyfA$an070VnpmuPw7TkZ4gDi/DyLKKfVmJwF8/4QdE60zAw",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -3364,7 +3370,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ah3/WUwGTLuuGGk3eVtXBg$Fb8jULrz8aq7cAemKzeETuTEu8sl5ZlCKV3OXHR9c0I",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$cM+RTZZKA60MBdKM3N7guQ$DRUcp3PI+ukRpaOOeZLYd/f0JKqZjIf2GIhaEdYyMns",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -3395,7 +3401,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$LblFIK5RNCs0CsrBhga1dg$NQ90dsoE6O4tBBFnWt+Rr5nr5/TC7qPWbE4TqcI2/wU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$PNyrCqaCWumZgaZZlcZSDg$x12wXQYPU5ks92JXOERX9Wf3CNfC9FjRV+MVIFY+GLs",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -3633,6 +3639,7 @@
   },
   {
    "name": "authenticator enrollment, recovery codes, step-up and removal",
+   "settings": {},
    "steps": [
     {
      "op": "insert",
@@ -3650,7 +3657,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$QpOfhnTUh35GCB1X7ktPXw$0bwH8eFuiWn0fha0dRQvBwdEri72umquRkFI3K+T0QE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$I+8MLn8Zm2/jxquy3SKpAg$VcKjRM+EjED6V92aJjhVHsbdzBsQqNND1bEtDYX8LkQ",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -3681,7 +3688,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$fTTcQiWBUNi+PuR86FXkBw$dMm4syfOfv1igEljuoy1Gr3119K17U2Z0hGcMqielgg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$d3vDe17BedLM8dJ0bZNOVw$gIpA0uHBJSXx4Eu1XIECECr/imCJ7mVjX+vLaUwsfQE",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -3712,7 +3719,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mjGrzTIBDMShWav8+6HGRg$kL3MYdQbylLceVypOqF1qEsFK6z6R3GDhNhp6V2zKW8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$RNoMgkfvhcJMtGjhl+hSNQ$nGKBm7CK8HAlj/VOxwjfox+jm9wHBYhkJ4m5tLesczw",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -3743,7 +3750,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$dc8VEx1mcXugZGVcC7eHsA$uq5U0S8wTSyM6S/hN6jF2EvZFsPe7225VfGru81V7NI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$CM+Z+MhuJcmJDbYl+66/Xw$sDSBKL9RUetFFMlFniMmu7gshmWPzVFF6PF46BxHcuk",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -5042,7 +5049,7 @@
      },
      {
       "_id": "id8",
-      "key": "mfa:65a1f0000000000000000001",
+      "key": "mfa:id1",
       "created_at": "<date 0m>",
       "expires_at": "<date 15m>",
       "failures": 1,
@@ -5050,7 +5057,7 @@
      },
      {
       "_id": "id9",
-      "key": "user:65a1f0000000000000000001",
+      "key": "user:id1",
       "created_at": "<date 0m>",
       "expires_at": "<date 15m>",
       "failures": 2,
@@ -5061,6 +5068,7 @@
   },
   {
    "name": "completing a sign-in with an authenticator or recovery code",
+   "settings": {},
    "steps": [
     {
      "op": "insert",
@@ -5078,7 +5086,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$rk/NjfC9XvVTofPQbrikGQ$xiRaEb035g5rONMowj2+Bc2IVn7giLUjYbvj+0AnaP4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$uqZaDau77ze/9XRTrdyAYg$Qh+tp0UIfM/YBtJeTNo9wNEaXWuMquHK4slG0mPiAO4",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -5109,7 +5117,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$MOv48t9VAJaaCD+gMNOevg$CjwkmdR+GqhMBB40eK8s9sZo8FbaR+T5nCvcI9EC9J8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$lpXEK7JVQII0Q4YakhYBag$ClzZE3+XY9UWcvCb3Hho42YQDZqXPHASrsIez15enyg",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -5140,7 +5148,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$apEnI9XGXGmfjwcgjotuVw$XqPa0AKGKkN7ZvF1eIcZad/VPwoyfnaZ2dIPK/Ui32k",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$q2A3r+k6vVUoTZzy7vWgBw$X9RtPjaUW8SZQaGVkqKH4a5EafJTxKvX6r36eb5AoZs",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -5171,7 +5179,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$agxDbdg7sAIn1x6FCWGXmA$JRLzztLWYSqQnIk1gX9cXaoc1vZlrhCERnFh16Vh3p4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$2IR7DGO05miyoWTMkodElg$6aY2bAfKL4HAtIRnPOwCoRei9DryL+BoIOgIKSd695c",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -5203,7 +5211,7 @@
      "update": {
       "$set": {
        "totp": {
-        "encrypted_secret": "v1:7i2HfIdjtN8LaezNA2ml09_TYMUsNVUZqX8SpM7jtWJqDtrzKuawa-TbUpxwzSwlfRirgFIuvb6cvo91",
+        "encrypted_secret": "v1:puexijmgQDnErZ7aCbPV3Au06R8iG3i_aBLTneL3YbrCw8_v-ywcfGtK5rXjqg6B1P2mvBFZKrdYI4i3",
         "confirmed_at": {
          "$now": -60
         },
@@ -6370,7 +6378,7 @@
      },
      {
       "_id": "id9",
-      "key": "mfa:65a1f0000000000000000002",
+      "key": "mfa:id1",
       "created_at": "<date 0m>",
       "expires_at": "<date 15m>",
       "failures": 2,
@@ -6378,7 +6386,7 @@
      },
      {
       "_id": "id10",
-      "key": "user:65a1f0000000000000000003",
+      "key": "user:id2",
       "created_at": "<date 0m>",
       "expires_at": "<date 15m>",
       "failures": 1,
@@ -6400,6 +6408,7 @@
   },
   {
    "name": "registering passkeys and managing them",
+   "settings": {},
    "steps": [
     {
      "op": "insert",
@@ -6417,7 +6426,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$74QrV239sPW8CmfHJE1k+g$2iwCt77OZpeH8xJ+kNlJ1hOolpfSZymeV+izqJyX8Lw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$uKoop9gCoCzzn5UsrVLG7Q$+Qylf1gqSo/kNKSfwHViQ9o+K55kPg76tALO+3MF100",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -6448,7 +6457,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ulEZ4GLFtpnaNZxjovxnVg$zQsTbsVJCbRd4j7eZ/NHhv5Z9f1uUNvaHaiiw/xwTj8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jq/IjMuc7iCF9WIpMjcoaA$PIQul5/3t/1GYSUQolHe5jhF9xkSsJQstT5piCPbQhI",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -6479,7 +6488,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Et+pTpWOKwte5DeApbF8KQ$SP/GJVxaYMdp4s/has65OZECA4VHIAQw3r5XCwkT2hc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$XfrN5RP2kK9/5TuVqePKsA$m7bdPp9LQDW68UgFYgVCSYTxH++HVdyvxIw61o5HJqY",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -6510,7 +6519,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$2GroqcYxfXr1leZaQ0Nh/g$MUl8Ouf4Kw9mHmjaCcfi02jPBis/eadtPxL7927h9r8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Z+2JTs6msgioFjOwnuiOKg$T0xJStVk/PzpI4jBuVNXcHUkfyInag6iDCp/YsoI3lQ",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -9165,6 +9174,7 @@
   },
   {
    "name": "signing in with a passkey",
+   "settings": {},
    "steps": [
     {
      "op": "insert",
@@ -9182,7 +9192,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$b3E4CEnE7QSMzMgXcql2TA$Zqr8K/1Ikzh6tyfFBY2N3LhxOnog/Rllb0dxTNsAe80",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$y/wTFmgSOpcZpJVHOfa3dQ$+U5SwWIjmThCUTDmXgLKMSjeHcXMols2CHqcQjR8j0I",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -9213,7 +9223,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$i1azkq8bdZYmOBislG73ZA$6lMte55gHbtoy+5jvbIj+w3QwdnGPmr6qX9Xrfyqhqs",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$c6qlWy+H+SzqZld2xO6Ohw$Ht1BxL3zn1IxYV7JpclyTNxw/w8HaXm3GskOtbWUpHg",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -9244,7 +9254,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5PmgLYZhEMEsz9pvQb8Mig$VsL7PJP5RkMCaTmC4KlATfahLrcRQ7G8qgg5W3EeNlA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/DUQqoV0ieT5pzJXCtDUlw$cZHM5nHxdYLtAV9xnB+ncu9oIYaPRvV0ZN65rygTwEg",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -9275,7 +9285,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$QYIRrLNjVsynhlyX1piPOg$Yfc9dUrT2xseP2zOF15ka54/Agzh+bdFYBHLY1vstdA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$CKcuieJVr3DGokN6zIbq+w$DyeblZbGqFo6rlSlGEjNjjJxGT26l/xQprHf4B6SFG8",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -9432,7 +9442,7 @@
      "update": {
       "$set": {
        "totp": {
-        "encrypted_secret": "v1:Cu_2cZdAaOtMt9Y3YFiq5gCg_EJ5SFm08hJCHBdSytqLxWl9YTdz0j-_7mVs-FlXp1oFtP4SDpNtp2rC",
+        "encrypted_secret": "v1:zuunlAWJmoNjo4Ji1VBgoyil2PQJM51sScI1QbL_HQ6i6oK0nWNhEneHYjhhKDSmjZhd0cQVApcVaf-4",
         "confirmed_at": {
          "$now": -60
         },
@@ -11497,6 +11507,7 @@
   },
   {
    "name": "editing the profile",
+   "settings": {},
    "steps": [
     {
      "op": "insert",
@@ -11514,7 +11525,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$2x+Ml338xaPweUKMWrVyTQ$5BsjCxkYLyw2IJEi0AYnaCzupgCzRM+cTJHCh2cKAoI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$BrXRx18Xn77GH/2jRlDkoA$PDm2nEU1w/GQLl0K4Y406njpMFSWKIQ7oMxYAMOWdxg",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -11545,7 +11556,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SK5HgoNyHIWbWhIUwytMSw$qF/h7p8mCA84vMLt7VYyeAR6GDp3h5R9mLp33GY5RaQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$VXLmDQyG8wRKfVnh3zf8GA$0+3d42S4SLgXmP3nGA5UTH4MMo4ozX+Sx82sYCcA3sU",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -11576,7 +11587,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YKDe2teIOy/akZHBtMm7hQ$hr0Jhn7KkVA6EM+yLRHGkYk0R+H8oAlm44VFcvXZtdI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$74BnS90VcS0IcimfTV19DA$YUpulimiuBa3DioM6srEECJJP5BN/urRQjQij/9gDWM",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -11607,7 +11618,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$FWAzX++mfb1yI9/akRQyEQ$OOXym/Y/PJuCVq6jKsu0ulUMgZMAPMtAoRscTnF51Pc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/pY2ZDctKsSpEhfNLrxLDA$usfi+sZQp8LpRBtGUNfExlRfuMYdMX8d7mQwj7N2WSc",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -12469,6 +12480,7 @@
   },
   {
    "name": "changing the email address",
+   "settings": {},
    "steps": [
     {
      "op": "insert",
@@ -12486,7 +12498,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$RiY+QzVulHpBxo39QCjYlw$HiBqe2Uguh6ML197j/uhBU/J5X1QKy64POf1OeOOLIY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$RE2b48yP4Ds/RJFOZld+og$PfA1PrFMFKHieW1UmvWwyHGWtQChSv5eReGcjxaa4hQ",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -12517,7 +12529,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$b2ySCEhJBwcHG2T22fHCWw$brTArixc4bAyPsjraac+I1ONJWHABvnMJnwVa12irkQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$DYpvg73H9Oux+wLKNEwiqA$k0q7kryN1nP4fK9K0x4yzzKoYqIjYjIt1XUBioMBIZ8",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -12548,7 +12560,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$xGsbLNjO8PC6zEF6msrkDw$TbIU3qBmMNXqX1eAipFq3DBEHqVKqMP7zbxsrBUqywc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/vRZBOzbix3or9Q0FAG7Ag$frKoLR60LSnAIZIafmVfOOPKhySEfKaxGTQRHH5Ahg0",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -12579,7 +12591,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$PYTF0YYqXGqK3Sl7eptTBA$9XC9rcdCrWHyZD4cgeXUDtBewuBRyGzws/gdu4iCVyc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ZNCYcqeawZKTWsF4w7ql9g$u33gs+Rp2DekGAZYMgyMqRUVqSMOwHa7LKRifIcYSDQ",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -13531,6 +13543,7 @@
   },
   {
    "name": "changing the password",
+   "settings": {},
    "steps": [
     {
      "op": "insert",
@@ -13548,7 +13561,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1KLIiIlKI0yqBWhwPWk2dA$wbxvCI1VkQ15Fkd8g6UwRfXJoh/3oz4jovhevbB6nEs",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$2IDXK8EZfmewBVMg3xISYQ$09H7IqiaUdapKuuBBvjKifLcFLRudxidsVE2873Hlcc",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -13579,7 +13592,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$G9DvUXzrqTTWfDubpt9XqQ$rmi2EWiV82/4i5eCfDTC3+afVE+7bUvCVhQ2f2En6JI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$EX/xVtCyMUryQwf9sd/PmQ$fjcZJfw6TK9walT9B/PhnwI7wjCzInRmtzEowD6Bv9I",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -13610,7 +13623,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$KlTAUIbR/JATKLwtaAO1Uw$mXbGGXC0cqZeUqdm+oB44d75An9rAmB7iN/DaAi3NKo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$llFapL69l1Td1q60/mPkrA$iC5dkF/uww7dEp3G6vIdqxTw9Katp59y6QRoMWHReDc",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -13641,7 +13654,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$LDSybw+OQKzTFvvnanHbEg$5Xll+4FgQcwoQJmFShq2qe3JYIig3HZwjNKYi70MD5Y",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$guXQYZvYBSWw/tEF3jq6bw$IWVSSuWgwk0K5u4/RnJQDN+wW3OaKsC6BRD71JYd1cU",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -14509,6 +14522,7 @@
   },
   {
    "name": "listing and signing out sessions",
+   "settings": {},
    "steps": [
     {
      "op": "insert",
@@ -14526,7 +14540,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/BP+G3R/NGfvcSJDm2TYkQ$AU0+KaEsmd596RJSElq/19mWegjL68dB8o9BMcjMLDc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$An+iPLjKaNPdyJmeu2wEeQ$3umSepFA0orWvAjQuO2wZIlJovJSAy8J0bauRI0dEVk",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -14557,7 +14571,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jPm8SjW2Lc3e16/lTPTJwQ$vNz8ZzbezpIEpIGkLZDPLr+ahQSyFOXr+4UF0uE9kTQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$f27wmd/kNRs/yrSH07USGg$XAjl7e3BX+7bSsiSEPtpUsmtvfknkaJJvvOq7Agr2pU",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -14588,7 +14602,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$nKAwkm/AD40j6oW6NiYM9A$PSvzl7lpfvKd9Iwe4nVnxRb3mKKCQP+I3nSFxsrQC64",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$K+2Q9i+FIXjv2vUEi3rBCA$TWiKIGVn9z0onBy8KeO/w0oRcoDMjdzyoQD5TLR1McI",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -14619,7 +14633,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$DNSqPDx9Zr8s+oWwLlUs3w$jgM3WPVA/rE43/QSR69E6iGrG9YjBBg8sULkJLid2Oc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$FCTat5fM3oPZmPy4I+BNDw$km8z10JJ2/EhfjrbEfJtxeorRvSVBi+u5b2S9X7G3OI",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -15472,7 +15486,8 @@
    }
   },
   {
-   "name": "writes to organizations are refused while browsing the past",
+   "name": "listing, editing, deactivating and activating users",
+   "settings": {},
    "steps": [
     {
      "op": "insert",
@@ -15490,7 +15505,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$p6xN5LIUkgBn5xFmUCGzCw$o3RX7iTwfN5O2sHRL2Ga+Hmxkn5ZBOD8fqscmYBaHqk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$WgCgNcCgvi89fFboS4KxcQ$r15WvFKtA8ubfpOs4EQ77rcXRb5KyiiSGKIqJhp9Wic",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -15521,7 +15536,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$97yTZuIR80kfN6MY3QvFNA$Xz0rDVS/X1/heEyvB2Czwcd9sN2e652RC6EgLON7Z84",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$HskpilVQTxPLKYmkYvidPQ$eubNEoEhYwnk2JTR8xyxlBmkKPztafP03lP4XuLyP7E",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -15552,7 +15567,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$N4i+6bHgw4wi67A/mrV6TA$/wk0ZBTW2yLu0TwpR440jjrEWjhHIhKBjV/dGLs7Qj0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$QXVvOCn3M8vMDm9nXaz7mQ$+UsUzegLi6DBghLDlmZXGMuLQ3K0zDtdzg1DUc0t3g0",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -15583,7 +15598,5553 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$WDSL2WPxdMnVB/9ECI6GpA$zVghrF5aPNThkAeawkDvcufWcc2weH73/Gf3qXpibq0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$WaHLZhuysJ3vRBwUbyI+0g$vsWvq3PNs/pixm5TYPHQIPmM9KgEU+M6Qfbqn+QGluc",
+       "role": "operator",
+       "is_active": false,
+       "status": "deactivated",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      }
+     ]
+    },
+    {
+     "op": "request",
+     "client": "z",
+     "method": "GET",
+     "path": "/api/v1/users"
+    },
+    {
+     "op": "request",
+     "client": "o",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "operator@example.net",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "o",
+     "method": "GET",
+     "path": "/api/v1/users"
+    },
+    {
+     "op": "request",
+     "client": "o",
+     "method": "PATCH",
+     "path": "/api/v1/users/65a1f0000000000000000003",
+     "csrf": true,
+     "json": {
+      "role": "operator"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "admin@example.net",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "viewer@example.net",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/users"
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/users",
+     "query": {
+      "role": "operator"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/users",
+     "query": {
+      "status": "deactivated"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/users",
+     "query": {
+      "q": "OPER"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/users",
+     "query": {
+      "q": "r@e"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/users",
+     "query": {
+      "q": "a.m"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/users",
+     "query": {
+      "q": "  "
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/users",
+     "query": {
+      "skip": "1",
+      "limit": "2"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/users",
+     "query": {
+      "skip": "9"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/users",
+     "query": {
+      "role": "operator",
+      "status": "active",
+      "q": "example"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/users",
+     "query": {
+      "limit": "0",
+      "skip": "-1"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/users",
+     "query": {
+      "limit": "201",
+      "role": "boss",
+      "status": "gone"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/users",
+     "query": {
+      "limit": "ten",
+      "skip": "1.5",
+      "q": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "PATCH",
+     "path": "/api/v1/users/65a1f0000000000000000003",
+     "csrf": true,
+     "json": {
+      "role": "boss",
+      "display_name": ""
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "PATCH",
+     "path": "/api/v1/users/not-an-id",
+     "csrf": true,
+     "json": {
+      "role": 3
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "PATCH",
+     "path": "/api/v1/users/65a1f00000000000000000ff",
+     "csrf": true,
+     "json": {
+      "role": "viewer"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "PATCH",
+     "path": "/api/v1/users/65a1f0000000000000000003",
+     "csrf": true,
+     "json": {}
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "PATCH",
+     "path": "/api/v1/users/65a1f0000000000000000003",
+     "csrf": true,
+     "json": {
+      "display_name": "   "
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "PATCH",
+     "path": "/api/v1/users/65a1f0000000000000000003",
+     "csrf": true,
+     "json": {
+      "display_name": "  Vera  ",
+      "role": "operator"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "PATCH",
+     "path": "/api/v1/users/65a1f0000000000000000003",
+     "csrf": true,
+     "json": {
+      "role": null,
+      "display_name": null
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "PATCH",
+     "path": "/api/v1/users/65a1f0000000000000000001",
+     "csrf": true,
+     "json": {
+      "role": "operator"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/65a1f0000000000000000001/deactivate",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "PATCH",
+     "path": "/api/v1/users/65a1f0000000000000000002",
+     "csrf": true,
+     "json": {
+      "role": "administrator"
+     }
+    },
+    {
+     "op": "request",
+     "client": "o",
+     "method": "GET",
+     "path": "/api/v1/users",
+     "query": {
+      "limit": "1"
+     }
+    },
+    {
+     "op": "request",
+     "client": "o",
+     "method": "PATCH",
+     "path": "/api/v1/users/65a1f0000000000000000001",
+     "csrf": true,
+     "json": {
+      "role": "viewer"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/users"
+    },
+    {
+     "op": "request",
+     "client": "o",
+     "method": "PATCH",
+     "path": "/api/v1/users/65a1f0000000000000000001",
+     "csrf": true,
+     "json": {
+      "role": "administrator"
+     }
+    },
+    {
+     "op": "insert",
+     "collection": "webauthn_credentials",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000c1"
+       },
+       "created_at": {
+        "$now": -60
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "user_id": {
+        "$oid": "65a1f0000000000000000003"
+       },
+       "credential_id": "Y3JlZA",
+       "public_key": "cGs",
+       "sign_count": 0,
+       "transports": [],
+       "name": "Laptop",
+       "backed_up": false,
+       "last_used_at": null
+      }
+     ]
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/65a1f0000000000000000003/deactivate",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/auth/me"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "viewer@example.net",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/65a1f0000000000000000003/deactivate",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/not-an-id/deactivate",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/65a1f00000000000000000ff/deactivate",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/65a1f0000000000000000003/activate",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/65a1f0000000000000000003/activate",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/65a1f00000000000000000ff/activate",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "viewer@example.net",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/65a1f0000000000000000002/deactivate",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "o",
+     "method": "POST",
+     "path": "/api/v1/users/65a1f0000000000000000002/deactivate",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/users",
+     "query": {
+      "role": "administrator"
+     }
+    }
+   ],
+   "results": [
+    null,
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Invalid or expired credentials"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#1",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#1",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id1",
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Administrator role required"
+     }
+    },
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Administrator role required"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#2",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#2",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id2",
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#3",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#3",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id3",
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "email": "admin@example.net",
+        "display_name": "Admin",
+        "role": "administrator",
+        "status": "active",
+        "is_active": true,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": "<iso 0m Z>",
+        "created_at": "<iso -600m Z>"
+       },
+       {
+        "id": "id4",
+        "email": "gone@example.net",
+        "display_name": "Gone",
+        "role": "operator",
+        "status": "deactivated",
+        "is_active": false,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": null,
+        "created_at": "<iso -600m Z>"
+       },
+       {
+        "id": "id1",
+        "email": "operator@example.net",
+        "display_name": "Operator",
+        "role": "operator",
+        "status": "active",
+        "is_active": true,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": "<iso 0m Z>",
+        "created_at": "<iso -600m Z>"
+       },
+       {
+        "id": "id3",
+        "email": "viewer@example.net",
+        "display_name": "Viewer",
+        "role": "viewer",
+        "status": "active",
+        "is_active": true,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": "<iso 0m Z>",
+        "created_at": "<iso -600m Z>"
+       }
+      ],
+      "total": 4
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id4",
+        "email": "gone@example.net",
+        "display_name": "Gone",
+        "role": "operator",
+        "status": "deactivated",
+        "is_active": false,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": null,
+        "created_at": "<iso -600m Z>"
+       },
+       {
+        "id": "id1",
+        "email": "operator@example.net",
+        "display_name": "Operator",
+        "role": "operator",
+        "status": "active",
+        "is_active": true,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": "<iso 0m Z>",
+        "created_at": "<iso -600m Z>"
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id4",
+        "email": "gone@example.net",
+        "display_name": "Gone",
+        "role": "operator",
+        "status": "deactivated",
+        "is_active": false,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": null,
+        "created_at": "<iso -600m Z>"
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id1",
+        "email": "operator@example.net",
+        "display_name": "Operator",
+        "role": "operator",
+        "status": "active",
+        "is_active": true,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": "<iso 0m Z>",
+        "created_at": "<iso -600m Z>"
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id1",
+        "email": "operator@example.net",
+        "display_name": "Operator",
+        "role": "operator",
+        "status": "active",
+        "is_active": true,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": "<iso 0m Z>",
+        "created_at": "<iso -600m Z>"
+       },
+       {
+        "id": "id3",
+        "email": "viewer@example.net",
+        "display_name": "Viewer",
+        "role": "viewer",
+        "status": "active",
+        "is_active": true,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": "<iso 0m Z>",
+        "created_at": "<iso -600m Z>"
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [],
+      "total": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "email": "admin@example.net",
+        "display_name": "Admin",
+        "role": "administrator",
+        "status": "active",
+        "is_active": true,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": "<iso 0m Z>",
+        "created_at": "<iso -600m Z>"
+       },
+       {
+        "id": "id4",
+        "email": "gone@example.net",
+        "display_name": "Gone",
+        "role": "operator",
+        "status": "deactivated",
+        "is_active": false,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": null,
+        "created_at": "<iso -600m Z>"
+       },
+       {
+        "id": "id1",
+        "email": "operator@example.net",
+        "display_name": "Operator",
+        "role": "operator",
+        "status": "active",
+        "is_active": true,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": "<iso 0m Z>",
+        "created_at": "<iso -600m Z>"
+       },
+       {
+        "id": "id3",
+        "email": "viewer@example.net",
+        "display_name": "Viewer",
+        "role": "viewer",
+        "status": "active",
+        "is_active": true,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": "<iso 0m Z>",
+        "created_at": "<iso -600m Z>"
+       }
+      ],
+      "total": 4
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id4",
+        "email": "gone@example.net",
+        "display_name": "Gone",
+        "role": "operator",
+        "status": "deactivated",
+        "is_active": false,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": null,
+        "created_at": "<iso -600m Z>"
+       },
+       {
+        "id": "id1",
+        "email": "operator@example.net",
+        "display_name": "Operator",
+        "role": "operator",
+        "status": "active",
+        "is_active": true,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": "<iso 0m Z>",
+        "created_at": "<iso -600m Z>"
+       }
+      ],
+      "total": 4
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [],
+      "total": 4
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id1",
+        "email": "operator@example.net",
+        "display_name": "Operator",
+        "role": "operator",
+        "status": "active",
+        "is_active": true,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": "<iso 0m Z>",
+        "created_at": "<iso -600m Z>"
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "greater_than_equal",
+        "loc": [
+         "query",
+         "skip"
+        ]
+       },
+       {
+        "type": "greater_than_equal",
+        "loc": [
+         "query",
+         "limit"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "enum",
+        "loc": [
+         "query",
+         "role"
+        ]
+       },
+       {
+        "type": "enum",
+        "loc": [
+         "query",
+         "status"
+        ]
+       },
+       {
+        "type": "less_than_equal",
+        "loc": [
+         "query",
+         "limit"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "string_too_long",
+        "loc": [
+         "query",
+         "q"
+        ]
+       },
+       {
+        "type": "int_parsing",
+        "loc": [
+         "query",
+         "skip"
+        ]
+       },
+       {
+        "type": "int_parsing",
+        "loc": [
+         "query",
+         "limit"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "string_too_short",
+        "loc": [
+         "body",
+         "display_name"
+        ]
+       },
+       {
+        "type": "enum",
+        "loc": [
+         "body",
+         "role"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "user_id"
+        ]
+       },
+       {
+        "type": "enum",
+        "loc": [
+         "body",
+         "role"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "User not found"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id3",
+      "email": "viewer@example.net",
+      "display_name": "Viewer",
+      "role": "viewer",
+      "status": "active",
+      "is_active": true,
+      "mfa_enabled": false,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "last_login_at": "<iso 0m Z>",
+      "created_at": "<iso -600m Z>"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id3",
+      "email": "viewer@example.net",
+      "display_name": "Viewer",
+      "role": "viewer",
+      "status": "active",
+      "is_active": true,
+      "mfa_enabled": false,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "last_login_at": "<iso 0m Z>",
+      "created_at": "<iso -600m Z>"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id3",
+      "email": "viewer@example.net",
+      "display_name": "Vera",
+      "role": "operator",
+      "status": "active",
+      "is_active": true,
+      "mfa_enabled": false,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "last_login_at": "<iso 0m Z>",
+      "created_at": "<iso -600m Z>"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id3",
+      "email": "viewer@example.net",
+      "display_name": "Vera",
+      "role": "operator",
+      "status": "active",
+      "is_active": true,
+      "mfa_enabled": false,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "last_login_at": "<iso 0m Z>",
+      "created_at": "<iso -600m Z>"
+     }
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "You cannot remove your own administrator access"
+     }
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "You cannot remove your own administrator access"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id1",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "role": "administrator",
+      "status": "active",
+      "is_active": true,
+      "mfa_enabled": false,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "last_login_at": "<iso 0m Z>",
+      "created_at": "<iso -600m Z>"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "email": "admin@example.net",
+        "display_name": "Admin",
+        "role": "administrator",
+        "status": "active",
+        "is_active": true,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": "<iso 0m Z>",
+        "created_at": "<iso -600m Z>"
+       }
+      ],
+      "total": 4
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id2",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "role": "viewer",
+      "status": "active",
+      "is_active": true,
+      "mfa_enabled": false,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "last_login_at": "<iso 0m Z>",
+      "created_at": "<iso -600m Z>"
+     }
+    },
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Administrator role required"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id2",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "role": "administrator",
+      "status": "active",
+      "is_active": true,
+      "mfa_enabled": false,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "last_login_at": "<iso 0m Z>",
+      "created_at": "<iso -600m Z>"
+     }
+    },
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id3",
+      "email": "viewer@example.net",
+      "display_name": "Vera",
+      "role": "operator",
+      "status": "deactivated",
+      "is_active": false,
+      "mfa_enabled": false,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "last_login_at": "<iso 0m Z>",
+      "created_at": "<iso -600m Z>"
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Invalid or expired credentials"
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Invalid email or password"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id3",
+      "email": "viewer@example.net",
+      "display_name": "Vera",
+      "role": "operator",
+      "status": "deactivated",
+      "is_active": false,
+      "mfa_enabled": false,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "last_login_at": "<iso 0m Z>",
+      "created_at": "<iso -600m Z>"
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "user_id"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "User not found"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id3",
+      "email": "viewer@example.net",
+      "display_name": "Vera",
+      "role": "operator",
+      "status": "active",
+      "is_active": true,
+      "mfa_enabled": false,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "last_login_at": "<iso 0m Z>",
+      "created_at": "<iso -600m Z>"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id3",
+      "email": "viewer@example.net",
+      "display_name": "Vera",
+      "role": "operator",
+      "status": "active",
+      "is_active": true,
+      "mfa_enabled": false,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "last_login_at": "<iso 0m Z>",
+      "created_at": "<iso -600m Z>"
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "User not found"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#4",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#4",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id3",
+       "email": "viewer@example.net",
+       "display_name": "Vera",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id1",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "role": "administrator",
+      "status": "deactivated",
+      "is_active": false,
+      "mfa_enabled": false,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "last_login_at": "<iso 0m Z>",
+      "created_at": "<iso -600m Z>"
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Invalid or expired credentials"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "email": "admin@example.net",
+        "display_name": "Admin",
+        "role": "administrator",
+        "status": "active",
+        "is_active": true,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": "<iso 0m Z>",
+        "created_at": "<iso -600m Z>"
+       },
+       {
+        "id": "id1",
+        "email": "operator@example.net",
+        "display_name": "Operator",
+        "role": "administrator",
+        "status": "deactivated",
+        "is_active": false,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": "<iso 0m Z>",
+        "created_at": "<iso -600m Z>"
+       }
+      ],
+      "total": 2
+     }
+    }
+   ],
+   "dump": {
+    "users": [
+     {
+      "_id": "id2",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "administrator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id1",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "administrator",
+      "is_active": false,
+      "status": "deactivated",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id3",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "viewer@example.net",
+      "display_name": "Vera",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "Europe/Paris",
+       "clock": "12h",
+       "landing_page": "changes"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id4",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "gone@example.net",
+      "display_name": "Gone",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": false,
+      "status": "deactivated",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     }
+    ],
+    "user_sessions": [
+     {
+      "_id": "id5",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "token_hash": "sha256(cg_session#1)",
+      "csrf_hash": "sha256(cg_csrf#1)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": "<date 0m>",
+      "mfa_verified_at": null
+     },
+     {
+      "_id": "id6",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id2",
+      "token_hash": "sha256(cg_session#2)",
+      "csrf_hash": "sha256(cg_csrf#2)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": null
+     },
+     {
+      "_id": "id7",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id3",
+      "token_hash": "sha256(cg_session#3)",
+      "csrf_hash": "sha256(cg_csrf#3)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": "<date 0m>",
+      "mfa_verified_at": null
+     },
+     {
+      "_id": "id8",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id3",
+      "token_hash": "sha256(cg_session#4)",
+      "csrf_hash": "sha256(cg_csrf#4)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": null
+     }
+    ],
+    "throttle_buckets": [
+     {
+      "_id": "id9",
+      "key": "address:127.0.0.1",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 15m>",
+      "failures": 1,
+      "updated_at": "<date 0m>"
+     }
+    ]
+   }
+  },
+  {
+   "name": "inviting users and accepting invitations",
+   "settings": {},
+   "steps": [
+    {
+     "op": "insert",
+     "collection": "users",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000001"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0OxzIsFtbTvwsrQ6igzvEg$NPqYwf4a+1SXOaeUJQr5izWpCvA1Wmu4NTUWUihgd9c",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000002"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$qM/7X97YuEUXglwcNqjDOA$2tBisVFJcofuwnYNKHLA76VcrC98vPTiJSLdJW0KzTo",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000003"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$FTAA3/T2gzf1SZ7qzXbJww$KCKaAho6Cpe2H7nJRy7GiPyKHHCfUxVBf/csEgLfwsI",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000004"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "gone@example.net",
+       "display_name": "Gone",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$J7zcpT6o2yNhBlVjFDogAQ$0sDH2tSU7ZA3+kWfIfJBUzue9rwLwFBddrEYGvDqt4I",
+       "role": "operator",
+       "is_active": false,
+       "status": "deactivated",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      }
+     ]
+    },
+    {
+     "op": "request",
+     "client": "z",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "x@example.net",
+      "display_name": "X"
+     }
+    },
+    {
+     "op": "request",
+     "client": "z",
+     "method": "POST",
+     "path": "/api/v1/users/accept-invitation",
+     "json": {}
+    },
+    {
+     "op": "request",
+     "client": "o",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "operator@example.net",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "o",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "x@example.net",
+      "display_name": "X"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "admin@example.net",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {}
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "not-an-email",
+      "display_name": "",
+      "role": "boss"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "Admin@EXAMPLE.net",
+      "display_name": "Again"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "New.Person@Example.NET",
+      "display_name": "  New Person "
+     },
+     "save": {
+      "first": "invitation_token",
+      "newcomer": "user.id"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "new.person@example.net",
+      "display_name": "Twice"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/users",
+     "query": {
+      "status": "invited"
+     }
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "POST",
+     "path": "/api/v1/users/accept-invitation",
+     "json": {
+      "token": "",
+      "password": "short",
+      "display_name": ""
+     }
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "POST",
+     "path": "/api/v1/users/accept-invitation",
+     "json": {
+      "token": "not-the-token",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "POST",
+     "path": "/api/v1/users/accept-invitation",
+     "body": "{\"token\": \"x\"}"
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "POST",
+     "path": "/api/v1/users/accept-invitation",
+     "json": {
+      "token": {
+       "$var": "first"
+      },
+      "password": "a chosen passphrase",
+      "display_name": "  Chosen Name  "
+     }
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "POST",
+     "path": "/api/v1/users/accept-invitation",
+     "json": {
+      "token": {
+       "$var": "first"
+      },
+      "password": "a chosen passphrase"
+     }
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "new.person@example.net",
+      "password": "a chosen passphrase"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/{newcomer}/resend-invitation",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/not-an-id/resend-invitation",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/65a1f00000000000000000ff/resend-invitation",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "second@example.net",
+      "display_name": "Second",
+      "role": "operator"
+     },
+     "save": {
+      "second": "invitation_token",
+      "second_id": "user.id"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/{second_id}/resend-invitation",
+     "csrf": true,
+     "save": {
+      "second_again": "invitation_token"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     }
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "POST",
+     "path": "/api/v1/users/accept-invitation",
+     "json": {
+      "token": {
+       "$var": "second"
+      },
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "shift",
+     "collection": "users",
+     "filter": {
+      "email": "second@example.net"
+     },
+     "fields": [
+      "invitation_expires_at"
+     ],
+     "minutes": -10081
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "POST",
+     "path": "/api/v1/users/accept-invitation",
+     "json": {
+      "token": {
+       "$var": "second_again"
+      },
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "third@example.net",
+      "display_name": "Third"
+     },
+     "save": {
+      "third": "invitation_token",
+      "third_id": "user.id"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/{third_id}/activate",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/{third_id}/deactivate",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "POST",
+     "path": "/api/v1/users/accept-invitation",
+     "json": {
+      "token": {
+       "$var": "third"
+      },
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/{third_id}/activate",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/{third_id}/resend-invitation",
+     "csrf": true,
+     "save": {
+      "third_again": "invitation_token"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     }
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "POST",
+     "path": "/api/v1/users/accept-invitation",
+     "json": {
+      "token": {
+       "$var": "third_again"
+      },
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/users",
+     "query": {
+      "q": "third"
+     }
+    },
+    {
+     "op": "mailer",
+     "smtp": {
+      "smtp_enabled": true,
+      "smtp_security": "none",
+      "smtp_from_address": "guardian@example.net"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "fourth@example.net",
+      "display_name": "Fourth"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     }
+    }
+   ],
+   "results": [
+    null,
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Invalid or expired credentials"
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "missing",
+        "loc": [
+         "body",
+         "token"
+        ]
+       },
+       {
+        "type": "missing",
+        "loc": [
+         "body",
+         "password"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#1",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#1",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id1",
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Administrator role required"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#2",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#2",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id2",
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "missing",
+        "loc": [
+         "body",
+         "email"
+        ]
+       },
+       {
+        "type": "missing",
+        "loc": [
+         "body",
+         "display_name"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "body",
+         "email"
+        ]
+       },
+       {
+        "type": "string_too_short",
+        "loc": [
+         "body",
+         "display_name"
+        ]
+       },
+       {
+        "type": "enum",
+        "loc": [
+         "body",
+         "role"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "A user with this email already exists"
+     }
+    },
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id3",
+       "email": "new.person@example.net",
+       "display_name": "New Person",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "not_configured",
+      "invitation_token": "invitation_token#1",
+      "invitation_url": null,
+      "delivery_detail": null
+     }
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "A user with this email already exists"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id3",
+        "email": "new.person@example.net",
+        "display_name": "New Person",
+        "role": "viewer",
+        "status": "invited",
+        "is_active": false,
+        "mfa_enabled": false,
+        "invitation_expires_at": "<iso 10080m Z>",
+        "invitation_revoked_at": null,
+        "last_login_at": null,
+        "created_at": "<iso 0m Z>"
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "string_too_short",
+        "loc": [
+         "body",
+         "token"
+        ]
+       },
+       {
+        "type": "too_short",
+        "loc": [
+         "body",
+         "password"
+        ]
+       },
+       {
+        "type": "string_too_short",
+        "loc": [
+         "body",
+         "display_name"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "This invitation is invalid or has expired"
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "model_attributes_type",
+        "loc": [
+         "body"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id3",
+      "email": "new.person@example.net",
+      "display_name": "Chosen Name",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "mfa_enabled": false,
+      "passkey_count": 0,
+      "last_login_at": null
+     }
+    },
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "This invitation is invalid or has expired"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#3",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#3",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id3",
+       "email": "new.person@example.net",
+       "display_name": "Chosen Name",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "This account has already accepted its invitation"
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "user_id"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "User not found"
+     }
+    },
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id4",
+       "email": "second@example.net",
+       "display_name": "Second",
+       "role": "operator",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "not_configured",
+      "invitation_token": "invitation_token#2",
+      "invitation_url": null,
+      "delivery_detail": null
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id4",
+       "email": "second@example.net",
+       "display_name": "Second",
+       "role": "operator",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "not_configured",
+      "invitation_token": "invitation_token#3",
+      "invitation_url": null,
+      "delivery_detail": null
+     }
+    },
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "This invitation is invalid or has expired"
+     }
+    },
+    null,
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "This invitation is invalid or has expired"
+     }
+    },
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id5",
+       "email": "third@example.net",
+       "display_name": "Third",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "not_configured",
+      "invitation_token": "invitation_token#4",
+      "invitation_url": null,
+      "delivery_detail": null
+     }
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "This account has not accepted its invitation yet"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id5",
+      "email": "third@example.net",
+      "display_name": "Third",
+      "role": "viewer",
+      "status": "deactivated",
+      "is_active": false,
+      "mfa_enabled": false,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": "<iso 0m Z>",
+      "last_login_at": null,
+      "created_at": "<iso 0m Z>"
+     }
+    },
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "This invitation is invalid or has expired"
+     }
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "This invitation was revoked before it was accepted; send a new invitation instead"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id5",
+       "email": "third@example.net",
+       "display_name": "Third",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "not_configured",
+      "invitation_token": "invitation_token#5",
+      "invitation_url": null,
+      "delivery_detail": null
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id5",
+      "email": "third@example.net",
+      "display_name": "Third",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "mfa_enabled": false,
+      "passkey_count": 0,
+      "last_login_at": null
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id5",
+        "email": "third@example.net",
+        "display_name": "Third",
+        "role": "viewer",
+        "status": "active",
+        "is_active": true,
+        "mfa_enabled": false,
+        "invitation_expires_at": null,
+        "invitation_revoked_at": null,
+        "last_login_at": null,
+        "created_at": "<iso 0m Z>"
+       }
+      ],
+      "total": 1
+     }
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id6",
+       "email": "fourth@example.net",
+       "display_name": "Fourth",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "not_configured",
+      "invitation_token": "invitation_token#6",
+      "invitation_url": null,
+      "delivery_detail": "No activation link could be built: the application has no resolvable public base URL. Set PUBLIC_BASE_URL, or configure exactly one CORS origin."
+     }
+    }
+   ],
+   "dump": {
+    "users": [
+     {
+      "_id": "id2",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "administrator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id1",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id7",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "viewer@example.net",
+      "display_name": "Viewer",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "Europe/Paris",
+       "clock": "12h",
+       "landing_page": "changes"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id8",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "gone@example.net",
+      "display_name": "Gone",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": false,
+      "status": "deactivated",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id3",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "new.person@example.net",
+      "display_name": "Chosen Name",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id2",
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": "<date 0m>",
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id4",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "second@example.net",
+      "display_name": "Second",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": false,
+      "status": "invited",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id2",
+      "invitation_token_hash": "sha256(invitation_token#3)",
+      "invitation_expires_at": "<date -1m>",
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id5",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "third@example.net",
+      "display_name": "Third",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id2",
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": "<date 0m>",
+      "last_login_at": null
+     },
+     {
+      "_id": "id6",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "fourth@example.net",
+      "display_name": "Fourth",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": false,
+      "status": "invited",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id2",
+      "invitation_token_hash": "sha256(invitation_token#6)",
+      "invitation_expires_at": "<date 10080m>",
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     }
+    ],
+    "user_sessions": [
+     {
+      "_id": "id9",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "token_hash": "sha256(cg_session#1)",
+      "csrf_hash": "sha256(cg_csrf#1)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": null
+     },
+     {
+      "_id": "id10",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id2",
+      "token_hash": "sha256(cg_session#2)",
+      "csrf_hash": "sha256(cg_csrf#2)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": null
+     },
+     {
+      "_id": "id11",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id3",
+      "token_hash": "sha256(cg_session#3)",
+      "csrf_hash": "sha256(cg_csrf#3)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": null
+     }
+    ],
+    "throttle_buckets": [
+     {
+      "_id": "id12",
+      "key": "address:127.0.0.1",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 15m>",
+      "failures": 0,
+      "updated_at": "<date 0m>"
+     },
+     {
+      "_id": "id13",
+      "key": "invite-sender:id2",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 60m>",
+      "failures": 10,
+      "updated_at": "<date 0m>"
+     },
+     {
+      "_id": "id14",
+      "key": "invite-target:id3",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 1m>",
+      "failures": 1,
+      "updated_at": "<date 0m>"
+     },
+     {
+      "_id": "id15",
+      "key": "invite-target:id16",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 1m>",
+      "failures": 1,
+      "updated_at": "<date 0m>"
+     },
+     {
+      "_id": "id17",
+      "key": "invite-target:id4",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 1m>",
+      "failures": 1,
+      "updated_at": "<date 0m>"
+     },
+     {
+      "_id": "id18",
+      "key": "invite-target:id5",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 1m>",
+      "failures": 1,
+      "updated_at": "<date 0m>"
+     }
+    ]
+   }
+  },
+  {
+   "name": "delivering invitations by mail",
+   "settings": {
+    "PUBLIC_BASE_URL": "https://guardian.example.net/"
+   },
+   "steps": [
+    {
+     "op": "insert",
+     "collection": "users",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000001"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5u0Yzj3gEt1xU3+SI5+yyQ$qjB8EboUZGPm0oGhMh9/LZzRcdo3/61KwkNp55SqokA",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000002"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$kfncQxM/1R9QlqD8Y8rqHA$dwmrBG3OZn+e3vPQqCMb4wElDTm9c1c1qhSV8y2A0oA",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000003"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$uGm9wxrr6HTBAWscA7TOGg$l01FjS1CQF30IGjymj6vgoUUyePwFboMph5+OxgSnpY",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000004"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "gone@example.net",
+       "display_name": "Gone",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$HcvxzAbse7MXo5p/NIcERg$JfRTkqEHV1bgPmZYs6zpbPoDhmKGl3cQBYqujcdxke0",
+       "role": "operator",
+       "is_active": false,
+       "status": "deactivated",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      }
+     ]
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "admin@example.net",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "nomail@example.net",
+      "display_name": "Invitee"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     }
+    },
+    {
+     "op": "mailer",
+     "smtp": {
+      "smtp_enabled": true,
+      "smtp_security": "none",
+      "smtp_from_address": "guardian@example.net",
+      "smtp_from_name": "Config, Guardian"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "one@example.net",
+      "display_name": "One"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     },
+     "save_mail": "one"
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "POST",
+     "path": "/api/v1/users/accept-invitation",
+     "json": {
+      "token": {
+       "$var": "one"
+      },
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "PATCH",
+     "path": "/api/v1/users/65a1f0000000000000000001",
+     "csrf": true,
+     "json": {
+      "display_name": "Zoë <Admin> & Co"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "two@example.net",
+      "display_name": "Invitee"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     }
+    },
+    {
+     "op": "mailer",
+     "smtp": {
+      "smtp_enabled": true,
+      "smtp_security": "none",
+      "smtp_from_address": "guardian@example.net",
+      "smtp_from_name": "Config, Guardian"
+     },
+     "replies": {
+      "rcpt": [
+       550,
+       "5.1.1 Mailbox unavailable"
+      ]
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "three@example.net",
+      "display_name": "Invitee"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     }
+    },
+    {
+     "op": "mailer",
+     "smtp": {
+      "smtp_enabled": true,
+      "smtp_security": "none",
+      "smtp_from_address": "guardian@example.net",
+      "smtp_from_name": "Config, Guardian"
+     },
+     "replies": {
+      "mail": [
+       553,
+       "5.7.1 Sender not allowed"
+      ]
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "four@example.net",
+      "display_name": "Invitee"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     }
+    },
+    {
+     "op": "mailer",
+     "smtp": {
+      "smtp_enabled": true,
+      "smtp_security": "none",
+      "smtp_from_address": "guardian@example.net",
+      "smtp_from_name": "Config, Guardian"
+     },
+     "replies": {
+      "data": [
+       554,
+       "5.3.0 No data accepted"
+      ]
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "five@example.net",
+      "display_name": "Invitee"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     }
+    },
+    {
+     "op": "mailer",
+     "smtp": {
+      "smtp_enabled": true,
+      "smtp_security": "none",
+      "smtp_from_address": "guardian@example.net",
+      "smtp_from_name": "Config, Guardian"
+     },
+     "replies": {
+      "end": [
+       552,
+       "5.3.4 Message too big xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ]
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "six@example.net",
+      "display_name": "Invitee"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     }
+    },
+    {
+     "op": "mailer",
+     "smtp": {
+      "smtp_enabled": true,
+      "smtp_security": "none",
+      "smtp_from_address": "guardian@example.net",
+      "smtp_from_name": "Config, Guardian"
+     },
+     "replies": {
+      "end": "drop"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "seven@example.net",
+      "display_name": "Invitee"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     }
+    },
+    {
+     "op": "mailer",
+     "smtp": {
+      "smtp_enabled": true,
+      "smtp_security": "none",
+      "smtp_from_address": "guardian@example.net",
+      "smtp_from_name": "Config, Guardian"
+     },
+     "closed": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "eight@example.net",
+      "display_name": "Invitee"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     }
+    },
+    {
+     "op": "mailer",
+     "smtp": {
+      "smtp_enabled": true,
+      "smtp_security": "none",
+      "smtp_from_address": "guardian@example.net",
+      "smtp_from_name": "Config, Guardian",
+      "smtp_username": "relay"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "nine@example.net",
+      "display_name": "Invitee"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     }
+    },
+    {
+     "op": "mailer",
+     "smtp": {
+      "smtp_enabled": true,
+      "smtp_security": "none",
+      "smtp_from_address": "guardian@example.net",
+      "smtp_from_name": "Config, Guardian",
+      "encrypted_smtp_password": "v1:not-a-sealed-value"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "ten@example.net",
+      "display_name": "Invitee"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     }
+    },
+    {
+     "op": "mailer",
+     "smtp": {
+      "smtp_enabled": true,
+      "smtp_security": "none",
+      "smtp_from_address": "guardian@example.net",
+      "smtp_from_name": "Config, Guardian",
+      "encrypted_smtp_password": "v1:olbBm_1rG9DmHjIMlX7wm09h9RsJD0RPyWcBJ5crDB_ZsvM="
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "eleven@example.net",
+      "display_name": "Invitee"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     }
+    },
+    {
+     "op": "mailer",
+     "smtp": {
+      "smtp_enabled": false,
+      "smtp_security": "none",
+      "smtp_from_address": "guardian@example.net",
+      "smtp_from_name": "Config, Guardian"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "twelve@example.net",
+      "display_name": "Invitee"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     }
+    },
+    {
+     "op": "mailer",
+     "smtp": {
+      "smtp_enabled": true,
+      "smtp_security": "none",
+      "smtp_from_address": "guardian@example.net",
+      "smtp_from_name": "Config, Guardian"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/65a1f00000000000000000ff/resend-invitation",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/users",
+     "query": {
+      "q": "twelve"
+     },
+     "save": {
+      "twelve": "items.0.id"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users/{twelve}/resend-invitation",
+     "csrf": true,
+     "save_mail": "twelve_token"
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "POST",
+     "path": "/api/v1/users/accept-invitation",
+     "json": {
+      "token": {
+       "$var": "twelve_token"
+      },
+      "password": "correct horse battery staple"
+     }
+    }
+   ],
+   "results": [
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#1",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#1",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id1",
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id2",
+       "email": "nomail@example.net",
+       "display_name": "Invitee",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "not_configured",
+      "invitation_token": "invitation_token#1",
+      "invitation_url": "https://guardian.example.net/accept-invitation#token=invitation_token#1",
+      "delivery_detail": null
+     }
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id3",
+       "email": "one@example.net",
+       "display_name": "One",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "sent",
+      "invitation_token": null,
+      "invitation_url": null,
+      "delivery_detail": null
+     },
+     "mail": [
+      {
+       "mail_from": "guardian@example.net",
+       "rcpt_to": [
+        "one@example.net"
+       ],
+       "from": {
+        "name": "Config, Guardian",
+        "address": "guardian@example.net"
+       },
+       "to": [
+        "one@example.net"
+       ],
+       "subject": "Your invitation to Mist Config Guardian",
+       "text": "Admin has invited you to Mist Config Guardian.\n\nChoose a password to activate your account:\nhttps://guardian.example.net/accept-invitation#token=invitation_token#2\n\nThis link expires in 7 days. If you were not expecting this invitation, you can ignore this message.",
+       "html": "<p>Admin has invited you to Mist Config Guardian.</p><p><a href=\"https://guardian.example.net/accept-invitation#token=invitation_token#2\">Choose a password to activate your account</a></p><p>This link expires in 7 days. If you were not expecting this invitation, you can ignore this message.</p>"
+      }
+     ]
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id3",
+      "email": "one@example.net",
+      "display_name": "One",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "mfa_enabled": false,
+      "passkey_count": 0,
+      "last_login_at": null
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id1",
+      "email": "admin@example.net",
+      "display_name": "Zoë <Admin> & Co",
+      "role": "administrator",
+      "status": "active",
+      "is_active": true,
+      "mfa_enabled": false,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "last_login_at": "<iso 0m Z>",
+      "created_at": "<iso -600m Z>"
+     }
+    },
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id4",
+       "email": "two@example.net",
+       "display_name": "Invitee",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "sent",
+      "invitation_token": null,
+      "invitation_url": null,
+      "delivery_detail": null
+     },
+     "mail": [
+      {
+       "mail_from": "guardian@example.net",
+       "rcpt_to": [
+        "two@example.net"
+       ],
+       "from": {
+        "name": "Config, Guardian",
+        "address": "guardian@example.net"
+       },
+       "to": [
+        "two@example.net"
+       ],
+       "subject": "Your invitation to Mist Config Guardian",
+       "text": "Zoë <Admin> & Co has invited you to Mist Config Guardian.\n\nChoose a password to activate your account:\nhttps://guardian.example.net/accept-invitation#token=invitation_token#3\n\nThis link expires in 7 days. If you were not expecting this invitation, you can ignore this message.",
+       "html": "<p>Zoë &lt;Admin&gt; &amp; Co has invited you to Mist Config Guardian.</p><p><a href=\"https://guardian.example.net/accept-invitation#token=invitation_token#3\">Choose a password to activate your account</a></p><p>This link expires in 7 days. If you were not expecting this invitation, you can ignore this message.</p>"
+      }
+     ]
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id5",
+       "email": "three@example.net",
+       "display_name": "Invitee",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "failed",
+      "invitation_token": "invitation_token#4",
+      "invitation_url": "https://guardian.example.net/accept-invitation#token=invitation_token#4",
+      "delivery_detail": "The server refused the message: {'three@example.net': (550, b'5.1.1 Mailbox unavailable')}"
+     }
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id6",
+       "email": "four@example.net",
+       "display_name": "Invitee",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "failed",
+      "invitation_token": "invitation_token#5",
+      "invitation_url": "https://guardian.example.net/accept-invitation#token=invitation_token#5",
+      "delivery_detail": "The server refused the message: (553, b'5.7.1 Sender not allowed', 'guardian@example.net')"
+     }
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id7",
+       "email": "five@example.net",
+       "display_name": "Invitee",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "failed",
+      "invitation_token": "invitation_token#6",
+      "invitation_url": "https://guardian.example.net/accept-invitation#token=invitation_token#6",
+      "delivery_detail": "The server refused the message: (554, b'5.3.0 No data accepted')"
+     }
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id8",
+       "email": "six@example.net",
+       "display_name": "Invitee",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "failed",
+      "invitation_token": "invitation_token#7",
+      "invitation_url": "https://guardian.example.net/accept-invitation#token=invitation_token#7",
+      "delivery_detail": "The server refused the message: (552, b'5.3.4 Message too big xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     "mail": [
+      {
+       "mail_from": "guardian@example.net",
+       "rcpt_to": [
+        "six@example.net"
+       ],
+       "from": {
+        "name": "Config, Guardian",
+        "address": "guardian@example.net"
+       },
+       "to": [
+        "six@example.net"
+       ],
+       "subject": "Your invitation to Mist Config Guardian",
+       "text": "Zoë <Admin> & Co has invited you to Mist Config Guardian.\n\nChoose a password to activate your account:\nhttps://guardian.example.net/accept-invitation#token=invitation_token#7\n\nThis link expires in 7 days. If you were not expecting this invitation, you can ignore this message.",
+       "html": "<p>Zoë &lt;Admin&gt; &amp; Co has invited you to Mist Config Guardian.</p><p><a href=\"https://guardian.example.net/accept-invitation#token=invitation_token#7\">Choose a password to activate your account</a></p><p>This link expires in 7 days. If you were not expecting this invitation, you can ignore this message.</p>"
+      }
+     ]
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id9",
+       "email": "seven@example.net",
+       "display_name": "Invitee",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "uncertain",
+      "invitation_token": "invitation_token#8",
+      "invitation_url": "https://guardian.example.net/accept-invitation#token=invitation_token#8",
+      "delivery_detail": "No confirmation was received: Connection unexpectedly closed"
+     },
+     "mail": [
+      {
+       "mail_from": "guardian@example.net",
+       "rcpt_to": [
+        "seven@example.net"
+       ],
+       "from": {
+        "name": "Config, Guardian",
+        "address": "guardian@example.net"
+       },
+       "to": [
+        "seven@example.net"
+       ],
+       "subject": "Your invitation to Mist Config Guardian",
+       "text": "Zoë <Admin> & Co has invited you to Mist Config Guardian.\n\nChoose a password to activate your account:\nhttps://guardian.example.net/accept-invitation#token=invitation_token#8\n\nThis link expires in 7 days. If you were not expecting this invitation, you can ignore this message.",
+       "html": "<p>Zoë &lt;Admin&gt; &amp; Co has invited you to Mist Config Guardian.</p><p><a href=\"https://guardian.example.net/accept-invitation#token=invitation_token#8\">Choose a password to activate your account</a></p><p>This link expires in 7 days. If you were not expecting this invitation, you can ignore this message.</p>"
+      }
+     ]
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id10",
+       "email": "eight@example.net",
+       "display_name": "Invitee",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "failed",
+      "invitation_token": "invitation_token#9",
+      "invitation_url": "https://guardian.example.net/accept-invitation#token=invitation_token#9",
+      "delivery_detail": "Could not connect: [Errno 111] Connection refused"
+     }
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id11",
+       "email": "nine@example.net",
+       "display_name": "Invitee",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "not_configured",
+      "invitation_token": "invitation_token#10",
+      "invitation_url": "https://guardian.example.net/accept-invitation#token=invitation_token#10",
+      "delivery_detail": null
+     }
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id12",
+       "email": "ten@example.net",
+       "display_name": "Invitee",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "not_configured",
+      "invitation_token": "invitation_token#11",
+      "invitation_url": "https://guardian.example.net/accept-invitation#token=invitation_token#11",
+      "delivery_detail": null
+     }
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id13",
+       "email": "eleven@example.net",
+       "display_name": "Invitee",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "sent",
+      "invitation_token": null,
+      "invitation_url": null,
+      "delivery_detail": null
+     },
+     "mail": [
+      {
+       "mail_from": "guardian@example.net",
+       "rcpt_to": [
+        "eleven@example.net"
+       ],
+       "from": {
+        "name": "Config, Guardian",
+        "address": "guardian@example.net"
+       },
+       "to": [
+        "eleven@example.net"
+       ],
+       "subject": "Your invitation to Mist Config Guardian",
+       "text": "Zoë <Admin> & Co has invited you to Mist Config Guardian.\n\nChoose a password to activate your account:\nhttps://guardian.example.net/accept-invitation#token=invitation_token#12\n\nThis link expires in 7 days. If you were not expecting this invitation, you can ignore this message.",
+       "html": "<p>Zoë &lt;Admin&gt; &amp; Co has invited you to Mist Config Guardian.</p><p><a href=\"https://guardian.example.net/accept-invitation#token=invitation_token#12\">Choose a password to activate your account</a></p><p>This link expires in 7 days. If you were not expecting this invitation, you can ignore this message.</p>"
+      }
+     ]
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id14",
+       "email": "twelve@example.net",
+       "display_name": "Invitee",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "not_configured",
+      "invitation_token": "invitation_token#13",
+      "invitation_url": "https://guardian.example.net/accept-invitation#token=invitation_token#13",
+      "delivery_detail": null
+     }
+    },
+    null,
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "User not found"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id14",
+        "email": "twelve@example.net",
+        "display_name": "Invitee",
+        "role": "viewer",
+        "status": "invited",
+        "is_active": false,
+        "mfa_enabled": false,
+        "invitation_expires_at": "<iso 10080m Z>",
+        "invitation_revoked_at": null,
+        "last_login_at": null,
+        "created_at": "<iso 0m Z>"
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id14",
+       "email": "twelve@example.net",
+       "display_name": "Invitee",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "sent",
+      "invitation_token": null,
+      "invitation_url": null,
+      "delivery_detail": null
+     },
+     "mail": [
+      {
+       "mail_from": "guardian@example.net",
+       "rcpt_to": [
+        "twelve@example.net"
+       ],
+       "from": {
+        "name": "Config, Guardian",
+        "address": "guardian@example.net"
+       },
+       "to": [
+        "twelve@example.net"
+       ],
+       "subject": "Your invitation to Mist Config Guardian",
+       "text": "Zoë <Admin> & Co has invited you to Mist Config Guardian.\n\nChoose a password to activate your account:\nhttps://guardian.example.net/accept-invitation#token=invitation_token#14\n\nThis link expires in 7 days. If you were not expecting this invitation, you can ignore this message.",
+       "html": "<p>Zoë &lt;Admin&gt; &amp; Co has invited you to Mist Config Guardian.</p><p><a href=\"https://guardian.example.net/accept-invitation#token=invitation_token#14\">Choose a password to activate your account</a></p><p>This link expires in 7 days. If you were not expecting this invitation, you can ignore this message.</p>"
+      }
+     ]
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id14",
+      "email": "twelve@example.net",
+      "display_name": "Invitee",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "mfa_enabled": false,
+      "passkey_count": 0,
+      "last_login_at": null
+     }
+    }
+   ],
+   "dump": {
+    "users": [
+     {
+      "_id": "id1",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "admin@example.net",
+      "display_name": "Zoë <Admin> & Co",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "administrator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id15",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id16",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "viewer@example.net",
+      "display_name": "Viewer",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "Europe/Paris",
+       "clock": "12h",
+       "landing_page": "changes"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id17",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "gone@example.net",
+      "display_name": "Gone",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": false,
+      "status": "deactivated",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id2",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "nomail@example.net",
+      "display_name": "Invitee",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": false,
+      "status": "invited",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id1",
+      "invitation_token_hash": "sha256(invitation_token#1)",
+      "invitation_expires_at": "<date 10080m>",
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id3",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "one@example.net",
+      "display_name": "One",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id1",
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": "<date 0m>",
+      "last_login_at": null
+     },
+     {
+      "_id": "id4",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "two@example.net",
+      "display_name": "Invitee",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": false,
+      "status": "invited",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id1",
+      "invitation_token_hash": "sha256(invitation_token#3)",
+      "invitation_expires_at": "<date 10080m>",
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id5",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "three@example.net",
+      "display_name": "Invitee",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": false,
+      "status": "invited",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id1",
+      "invitation_token_hash": "sha256(invitation_token#4)",
+      "invitation_expires_at": "<date 10080m>",
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id6",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "four@example.net",
+      "display_name": "Invitee",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": false,
+      "status": "invited",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id1",
+      "invitation_token_hash": "sha256(invitation_token#5)",
+      "invitation_expires_at": "<date 10080m>",
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id7",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "five@example.net",
+      "display_name": "Invitee",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": false,
+      "status": "invited",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id1",
+      "invitation_token_hash": "sha256(invitation_token#6)",
+      "invitation_expires_at": "<date 10080m>",
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id8",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "six@example.net",
+      "display_name": "Invitee",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": false,
+      "status": "invited",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id1",
+      "invitation_token_hash": "sha256(invitation_token#7)",
+      "invitation_expires_at": "<date 10080m>",
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id9",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "seven@example.net",
+      "display_name": "Invitee",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": false,
+      "status": "invited",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id1",
+      "invitation_token_hash": "sha256(invitation_token#8)",
+      "invitation_expires_at": "<date 10080m>",
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id10",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "eight@example.net",
+      "display_name": "Invitee",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": false,
+      "status": "invited",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id1",
+      "invitation_token_hash": "sha256(invitation_token#9)",
+      "invitation_expires_at": "<date 10080m>",
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id11",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "nine@example.net",
+      "display_name": "Invitee",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": false,
+      "status": "invited",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id1",
+      "invitation_token_hash": "sha256(invitation_token#10)",
+      "invitation_expires_at": "<date 10080m>",
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id12",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "ten@example.net",
+      "display_name": "Invitee",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": false,
+      "status": "invited",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id1",
+      "invitation_token_hash": "sha256(invitation_token#11)",
+      "invitation_expires_at": "<date 10080m>",
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id13",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "eleven@example.net",
+      "display_name": "Invitee",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": false,
+      "status": "invited",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id1",
+      "invitation_token_hash": "sha256(invitation_token#12)",
+      "invitation_expires_at": "<date 10080m>",
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id14",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "twelve@example.net",
+      "display_name": "Invitee",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id1",
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": "<date 0m>",
+      "last_login_at": null
+     }
+    ],
+    "user_sessions": [
+     {
+      "_id": "id18",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "token_hash": "sha256(cg_session#1)",
+      "csrf_hash": "sha256(cg_csrf#1)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": null
+     }
+    ],
+    "throttle_buckets": [
+     {
+      "_id": "id19",
+      "key": "address:127.0.0.1",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 15m>",
+      "failures": 0,
+      "updated_at": "<date 0m>"
+     },
+     {
+      "_id": "id20",
+      "key": "invite-sender:id1",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 60m>",
+      "failures": 15,
+      "updated_at": "<date 0m>"
+     },
+     {
+      "_id": "id21",
+      "key": "invite-target:id22",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 1m>",
+      "failures": 1,
+      "updated_at": "<date 0m>"
+     },
+     {
+      "_id": "id23",
+      "key": "invite-target:id14",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 1m>",
+      "failures": 1,
+      "updated_at": "<date 0m>"
+     }
+    ]
+   }
+  },
+  {
+   "name": "an activation link built from the only allowed origin",
+   "settings": {
+    "CORS_ORIGINS": "https://app.example.net/",
+    "APP_NAME": "Gardien des configurations"
+   },
+   "steps": [
+    {
+     "op": "insert",
+     "collection": "users",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000001"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$GdjYM2s/1hNI01gEaMkXpw$62fA7z/8bMSnT9kbmBiP3GXjGujEnplymBrJUQLfBBU",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000002"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+VjGcIph8bVGHv7n2Ixqkg$D9N2sm7ylcOl7VcFtAVQx7jaNENQaiHURcqN/HKXgCo",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000003"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$sOiWoOlz8yUMnKGBp+DZaw$MJ17RnL4vK0jTQto+tWci19f8degu6w0ggt2LYYMTZM",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000004"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "gone@example.net",
+       "display_name": "Gone",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$PMiqybEruCd7J4zUc9Txew$lo9A1zrzNQG3KICCFpItnqLHOnD2JTBMkeux8ayU23A",
+       "role": "operator",
+       "is_active": false,
+       "status": "deactivated",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      }
+     ]
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "admin@example.net",
+      "password": "correct horse battery staple"
+     },
+     "headers": {
+      "origin": "https://app.example.net"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "solo@example.net",
+      "display_name": "Invitee"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     },
+     "headers": {
+      "origin": "https://app.example.net"
+     }
+    },
+    {
+     "op": "mailer",
+     "smtp": {
+      "smtp_enabled": true,
+      "smtp_security": "none",
+      "smtp_from_address": "guardian@example.net",
+      "smtp_from_name": ""
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/users",
+     "csrf": true,
+     "json": {
+      "email": "mailed@example.net",
+      "display_name": "Invitee"
+     },
+     "secrets": {
+      "invitation_token": "invitation_token"
+     },
+     "headers": {
+      "origin": "https://app.example.net"
+     }
+    }
+   ],
+   "results": [
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "access-control-allow-credentials": "true"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#1",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#1",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id1",
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json",
+      "access-control-allow-credentials": "true"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id2",
+       "email": "solo@example.net",
+       "display_name": "Invitee",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "not_configured",
+      "invitation_token": "invitation_token#1",
+      "invitation_url": "https://app.example.net/accept-invitation#token=invitation_token#1",
+      "delivery_detail": null
+     }
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json",
+      "access-control-allow-credentials": "true"
+     },
+     "cookies": [],
+     "body": {
+      "user": {
+       "id": "id3",
+       "email": "mailed@example.net",
+       "display_name": "Invitee",
+       "role": "viewer",
+       "status": "invited",
+       "is_active": false,
+       "mfa_enabled": false,
+       "invitation_expires_at": "<iso 10080m Z>",
+       "invitation_revoked_at": null,
+       "last_login_at": null,
+       "created_at": "<iso 0m Z>"
+      },
+      "invitation_expires_at": "<iso 10080m Z>",
+      "delivery": "sent",
+      "invitation_token": null,
+      "invitation_url": null,
+      "delivery_detail": null
+     },
+     "mail": [
+      {
+       "mail_from": "guardian@example.net",
+       "rcpt_to": [
+        "mailed@example.net"
+       ],
+       "from": {
+        "name": "",
+        "address": "guardian@example.net"
+       },
+       "to": [
+        "mailed@example.net"
+       ],
+       "subject": "Your invitation to Gardien des configurations",
+       "text": "Admin has invited you to Gardien des configurations.\n\nChoose a password to activate your account:\nhttps://app.example.net/accept-invitation#token=invitation_token#2\n\nThis link expires in 7 days. If you were not expecting this invitation, you can ignore this message.",
+       "html": "<p>Admin has invited you to Gardien des configurations.</p><p><a href=\"https://app.example.net/accept-invitation#token=invitation_token#2\">Choose a password to activate your account</a></p><p>This link expires in 7 days. If you were not expecting this invitation, you can ignore this message.</p>"
+      }
+     ]
+    }
+   ],
+   "dump": {
+    "users": [
+     {
+      "_id": "id1",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "administrator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id4",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id5",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "viewer@example.net",
+      "display_name": "Viewer",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "Europe/Paris",
+       "clock": "12h",
+       "landing_page": "changes"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id6",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "gone@example.net",
+      "display_name": "Gone",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": false,
+      "status": "deactivated",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id2",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "solo@example.net",
+      "display_name": "Invitee",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": false,
+      "status": "invited",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id1",
+      "invitation_token_hash": "sha256(invitation_token#1)",
+      "invitation_expires_at": "<date 10080m>",
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id3",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "email": "mailed@example.net",
+      "display_name": "Invitee",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": false,
+      "status": "invited",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": "id1",
+      "invitation_token_hash": "sha256(invitation_token#2)",
+      "invitation_expires_at": "<date 10080m>",
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     }
+    ],
+    "user_sessions": [
+     {
+      "_id": "id7",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "token_hash": "sha256(cg_session#1)",
+      "csrf_hash": "sha256(cg_csrf#1)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": null
+     }
+    ],
+    "throttle_buckets": [
+     {
+      "_id": "id8",
+      "key": "address:127.0.0.1",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 15m>",
+      "failures": 0,
+      "updated_at": "<date 0m>"
+     },
+     {
+      "_id": "id9",
+      "key": "invite-sender:id1",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 60m>",
+      "failures": 2,
+      "updated_at": "<date 0m>"
+     }
+    ]
+   }
+  },
+  {
+   "name": "writes to organizations are refused while browsing the past",
+   "settings": {},
+   "steps": [
+    {
+     "op": "insert",
+     "collection": "users",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000001"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$HpWfTnckY5Vf6pEYgc9sXQ$k47S+JWwR2a6RkZsBZIhy7OVF6mAeKLfHQsl5rBXtcY",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000002"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$4s9wAVDn1sZZIOqo8pC3cQ$GQnWLv5vIWxupjSp9HW7yGx9PbWPUQ4L3irc8ZvhJnQ",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000003"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ZPQhXzzGRtY+nLLHODEUSA$XVaOzLMAiLBr2hJkIVcA4dg6P4l/aT+b01Qu5K2Lopw",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000004"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "gone@example.net",
+       "display_name": "Gone",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8twEbAA9k/zj2XKsC1zG4Q$3REsQpg78L80kkuFgbb6vWJ+acEjQ5XSYvBLn/QiTTw",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -15983,6 +21544,7 @@
   },
   {
    "name": "cross-origin requests from the configured origins",
+   "settings": {},
    "steps": [
     {
      "op": "request",

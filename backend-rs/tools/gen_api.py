@@ -18,12 +18,16 @@ claims of every signed token, and the parameters of every password hash.
 import asyncio
 import base64
 import datetime as dt
+import email
+import email.policy
 import hashlib
 import json
 import os
 import re
+import socket
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 SECRET_KEY = "api-test-secret-key-not-a-secret-but-long-enough-for-hs256-0123456789"
 # The settings both backends run the scenarios under; written into the fixture for the Rust test.
@@ -36,6 +40,8 @@ ENVIRONMENT = {
     "CORS_ORIGINS": "http://localhost:4200,https://guardian.example.net",
 }
 os.environ.update(ENVIRONMENT)
+# The settings a scenario may override (its ``settings``); cleared before each scenario.
+SETTING_OVERRIDES = ["PUBLIC_BASE_URL", "CORS_ORIGINS", "APP_NAME", "ENVIRONMENT"]
 
 import cbor2  # noqa: E402
 import httpx  # noqa: E402
@@ -82,11 +88,13 @@ RECORDED_HEADERS = [
 ]
 
 OID = re.compile(r"^[0-9a-f]{24}$")
+SCOPED_OID = re.compile(r"^([a-z-]+):([0-9a-f]{24})$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 ARGON2 = re.compile(r"^(\$argon2(?:id|i|d)\$v=\d+\$m=\d+,t=\d+,p=\d+\$)[A-Za-z0-9+/]+\$[A-Za-z0-9+/]+$")
 # Pydantic's form of an aware UTC datetime: microseconds only when there are any.
 ISO = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{6})?(Z|\+00:00)$")
 # The seconds left in a throttle window, which depend on when the request lands inside it.
+TOKEN_IN_LINK = re.compile(r"#token=([A-Za-z0-9_.~%-]+)")
 WINDOW = re.compile(r"^Too many attempts; try again in (\d+) seconds$")
 
 
@@ -148,6 +156,8 @@ class Normalizer:
             return self.secrets[text]
         if text.startswith("<svg"):
             return "<svg>"
+        if "#token=" in text:
+            return self.embedded(text)
         if text.startswith("otpauth://"):
             for value, label in self.secrets.items():
                 if label.startswith("totp_secret#"):
@@ -155,6 +165,9 @@ class Normalizer:
             return text
         if OID.match(text):
             return self.oid(text)
+        if match := SCOPED_OID.match(text):
+            # A throttle scope naming a generated id.
+            return f"{match.group(1)}:{self.oid(match.group(2))}"
         if HEX64.match(text):
             return f"sha256({self.digests[text]})" if text in self.digests else "<sha256>"
         if match := ARGON2.match(text):
@@ -169,6 +182,21 @@ class Normalizer:
         if text.count(".") == 2 and text.startswith("eyJ"):
             return self.token(text)
         return text
+
+    def embedded(self, text: str) -> str:
+        """Text that carries secrets inside it, such as an activation link or a message, with each one labelled."""
+        for value, label in sorted(self.secrets.items(), key=lambda item: -len(item[0])):
+            text = text.replace(value, label)
+        return text
+
+    def mail(self, message: dict) -> dict:
+        """A received message, its activation token labelled first."""
+        for token in TOKEN_IN_LINK.findall(message["text"]):
+            self.secret(unquote(token), "invitation_token")
+        return {
+            key: self.embedded(item) if key in {"text", "html"} else self.value(item)
+            for key, item in message.items()
+        }
 
     def token(self, text: str) -> object:
         header = json.loads(base64.urlsafe_b64decode(text.split(".")[0] + "=="))
@@ -200,6 +228,110 @@ class Normalizer:
             parsed[key] = item if item else True
         shown = value if value in {"", '""'} else self.secret(value, name)
         return {"name": name, "value": shown, "attributes": dict(sorted(parsed.items()))}
+
+
+class FakeSmtp:
+    """A mail server on loopback that records what it is sent and answers as a ``mailer`` step scripts it.
+
+    ``replies`` may refuse a command (``mail``, ``rcpt``, ``data``) or the end of the message (``end``) with a
+    ``[code, text]`` reply, or drop the connection once the message has been written (``end: "drop"``).
+    """
+
+    def __init__(self) -> None:
+        self.replies: dict[str, object] = {}
+        self.received: list[dict] = []
+        self.server: asyncio.Server | None = None
+        self.port = 0
+
+    async def start(self) -> None:
+        self.server = await asyncio.start_server(self.serve, "127.0.0.1", 0)
+        self.port = self.server.sockets[0].getsockname()[1]
+
+    async def stop(self) -> None:
+        if self.server is not None:
+            self.server.close()
+            await self.server.wait_closed()
+
+    async def serve(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        async def say(line: str) -> None:
+            writer.write(line.encode() + b"\r\n")
+            await writer.drain()
+
+        def scripted(name: str) -> str | None:
+            reply = self.replies.get(name)
+            return f"{reply[0]} {reply[1]}" if isinstance(reply, list) else None
+
+        try:
+            await say("220 fake-smtp.test ESMTP")
+            mail_from, rcpt_to = None, []
+            while line := await reader.readline():
+                command = line.decode(errors="replace").rstrip("\r\n")
+                verb = command.split(" ", 1)[0].upper()
+                if verb in {"EHLO", "HELO"}:
+                    await say("250 fake-smtp.test")
+                elif verb == "MAIL":
+                    if refusal := scripted("mail"):
+                        await say(refusal)
+                        continue
+                    mail_from = command.split(":", 1)[1].strip().strip("<>")
+                    await say("250 2.1.0 OK")
+                elif verb == "RCPT":
+                    if refusal := scripted("rcpt"):
+                        await say(refusal)
+                        continue
+                    rcpt_to.append(command.split(":", 1)[1].strip().strip("<>"))
+                    await say("250 2.1.5 OK")
+                elif verb == "DATA":
+                    if refusal := scripted("data"):
+                        await say(refusal)
+                        continue
+                    await say("354 End data with <CR><LF>.<CR><LF>")
+                    data = b""
+                    while (chunk := await reader.readline()) and chunk.rstrip(b"\r\n") != b".":
+                        data += chunk[1:] if chunk.startswith(b"..") else chunk
+                    self.received.append(received_message(mail_from, rcpt_to, data))
+                    if self.replies.get("end") == "drop":
+                        return
+                    await say(scripted("end") or "250 2.0.0 Queued")
+                elif verb == "RSET":
+                    mail_from, rcpt_to = None, []
+                    await say("250 2.0.0 OK")
+                elif verb == "QUIT":
+                    await say("221 2.0.0 Bye")
+                    return
+                else:
+                    await say("502 5.5.2 Command not recognized")
+        except ConnectionError:
+            pass
+        finally:
+            writer.close()
+
+
+def received_message(mail_from: str | None, rcpt_to: list[str], data: bytes) -> dict:
+    """What a message says once decoded, whatever MIME encoding carried it."""
+    message = email.message_from_bytes(data, policy=email.policy.default)
+    sender = message["From"].addresses[0]
+
+    def part(kind: str) -> str | None:
+        body = message.get_body((kind,))
+        return None if body is None else body.get_content().replace("\r\n", "\n").rstrip()
+
+    return {
+        "mail_from": mail_from,
+        "rcpt_to": list(rcpt_to),
+        "from": {"name": sender.display_name, "address": sender.addr_spec},
+        "to": [address.addr_spec for address in message["To"].addresses],
+        "subject": str(message["Subject"]),
+        "text": part("plain"),
+        "html": part("html"),
+    }
+
+
+def closed_port() -> int:
+    """A loopback port nothing listens on."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
 
 
 def b64url(data: bytes) -> str:
@@ -328,7 +460,7 @@ class Client:
                 self.cookies[name] = value
 
 
-async def run_scenario(app: object, database: object, scenario: dict) -> dict:
+async def run_scenario(app: object, database: object, scenario: dict, smtp: FakeSmtp) -> dict:
     start = dt.datetime.now(dt.UTC)
     norm = Normalizer(start)
     clients: dict[str, Client] = {}
@@ -368,6 +500,14 @@ async def run_scenario(app: object, database: object, scenario: dict) -> dict:
                 totp = pyotp.TOTP(resolve(step["secret"], variables))
                 variables[step["name"]] = totp.generate_otp(totp.timecode(now) + step.get("offset", 0))
                 results.append(None)
+            elif op == "mailer":
+                # The stored mail settings, all of them, pointed at the fake server (or at a port nothing listens on).
+                smtp.replies = step.get("replies", {})
+                fields = {"smtp_host": "127.0.0.1", "smtp_port": closed_port() if step.get("closed") else smtp.port,
+                          **materialize(resolve(step.get("smtp", {}), variables), now)}
+                await database["application_configuration"].replace_one(
+                    {"key": "global"}, {"created_at": now, "updated_at": now, "key": "global", **fields}, upsert=True)
+                results.append(None)
             elif op == "passkey":
                 variables[step["name"]] = passkey(step, variables)
                 results.append(None)
@@ -389,6 +529,7 @@ async def run_scenario(app: object, database: object, scenario: dict) -> dict:
                     kwargs["content"] = step["body"].encode()
                 if "query" in step:
                     kwargs["params"] = resolve(step["query"], variables)
+                delivered = len(smtp.received)
                 response = await http.request(step["method"], resolve(step["path"], variables), **kwargs)
                 # Each scripted client keeps its own cookies; httpx's shared jar would hand them to every other.
                 http.cookies.clear()
@@ -413,11 +554,20 @@ async def run_scenario(app: object, database: object, scenario: dict) -> dict:
                     for path, kind in step.get("secrets", {}).items():
                         found = path_get(data, path)
                         for item in found if isinstance(found, list) else [found]:
-                            norm.secret(item, kind)
+                            if item is not None:
+                                norm.secret(item, kind)
+                    mail = [norm.mail(m) for m in smtp.received[delivered:]]
                     body = norm.value(validation_shape(data) if response.status_code == 422 else data)
                 else:
+                    mail = [norm.mail(m) for m in smtp.received[delivered:]]
                     body = response.text
                 recorded["body"] = body
+                if mail:
+                    recorded["mail"] = mail
+                if "save_mail" in step:
+                    variables[step["save_mail"]] = (
+                        unquote(TOKEN_IN_LINK.findall(mail[-1]["text"] and smtp.received[-1]["text"])[0])
+                        if mail else None)
                 results.append(recorded)
             else:
                 raise ValueError(f"unknown step {op}")
@@ -426,7 +576,8 @@ async def run_scenario(app: object, database: object, scenario: dict) -> dict:
         documents = [norm.value(d) async for d in database[name].find({})]
         if documents:
             dump[name] = documents
-    return {"name": scenario["name"], "steps": scenario["steps"], "results": results, "dump": dump}
+    return {"name": scenario["name"], "settings": scenario.get("settings", {}), "steps": scenario["steps"],
+            "results": results, "dump": dump}
 
 
 def validation_shape(data: dict) -> dict:
@@ -439,24 +590,32 @@ async def main(out_dir: Path) -> None:
     client = AsyncMongoClient(url, tz_aware=True)
     name = f"guardian_api_gen_{os.getpid()}"
     database = client[name]
-    app = create_app()
+    smtp = FakeSmtp()
+    await smtp.start()
     out = []
     # A stored expiry the TTL monitor removed mid-scenario would make the recording depend on its timing.
     await client.admin.command({"setParameter": 1, "ttlMonitorEnabled": False})
     try:
         vault = CredentialVault(get_settings())
 
-        def seal(secret: str) -> str:
-            return vault.encrypt_for_context(secret, context="totp-secret")
+        def seal(secret: str, context: str = "totp-secret") -> str:
+            return vault.encrypt_for_context(secret, context=context)
 
         for scenario in SCENARIOS(hash_password, seal):
             await client.drop_database(name)
             await init_beanie(database=database, document_models=document_models())
-            out.append(await run_scenario(app, database, scenario))
+            # A scenario may run under other settings: the app is built again from them.
+            for key in SETTING_OVERRIDES:
+                os.environ.pop(key, None)
+            os.environ.update(ENVIRONMENT | scenario.get("settings", {}))
+            get_settings.cache_clear()
+            smtp.received.clear()
+            out.append(await run_scenario(create_app(), database, scenario, smtp))
             print(f"{scenario['name']}: {len(scenario['steps'])} steps", file=sys.stderr)
     finally:
         await client.admin.command({"setParameter": 1, "ttlMonitorEnabled": True})
         await client.drop_database(name)
+        await smtp.stop()
         await client.close()
     text = json_util.dumps({"environment": ENVIRONMENT, "scenarios": out}, indent=1, ensure_ascii=False)
     (out_dir / "api.json").write_text(text + "\n")
