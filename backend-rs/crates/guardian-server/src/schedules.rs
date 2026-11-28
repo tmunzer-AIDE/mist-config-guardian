@@ -58,10 +58,19 @@ pub const PYTHON_BEAT: &[PeriodicTask] = &[
     },
 ];
 
+/// Periodic work the Python backend does not have.
+pub const RUST_ONLY: &[PeriodicTask] = &[PeriodicTask {
+    // Each organization's reconciliation schedule, which Python stores but never runs.
+    kind: crate::reconciliation::SCHEDULE_JOB,
+    every: crate::reconciliation::SCHEDULE_EVERY,
+    phase: 1,
+}];
+
 /// The schedules whose handlers are registered.
 pub fn enabled(registered: &[String]) -> Vec<Schedule> {
     PYTHON_BEAT
         .iter()
+        .chain(RUST_ONLY)
         .filter(|t| registered.iter().any(|k| k == t.kind))
         .map(|t| Schedule::every(t.kind, t.kind, t.every))
         .collect()

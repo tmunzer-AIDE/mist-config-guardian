@@ -6,6 +6,7 @@ pub mod http;
 pub mod mist;
 pub mod processing;
 pub mod projection;
+pub mod reconciliation;
 pub mod schedules;
 pub mod serve;
 pub mod snapshots;
