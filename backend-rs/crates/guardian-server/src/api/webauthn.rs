@@ -768,6 +768,13 @@ pub fn verify_authentication(
     })
 }
 
+/// The COSE algorithm of a stored credential's public key, when it is a key this service verifies sign-ins with.
+pub fn stored_key_algorithm(public_key: &str) -> Result<i64, Rejected> {
+    let key = decode_public_key(&decode(public_key)?)?;
+    verifying_key(&key)?;
+    i64::try_from(key.alg()).map_err(|_| Rejected("Unsupported COSE algorithm"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

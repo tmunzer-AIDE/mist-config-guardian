@@ -1464,7 +1464,27 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
         ],
     }
 
+    def forwarded(client: str, address: str, **extra: object) -> dict:
+        return login(client, "viewer@example.net", headers={"x-forwarded-for": address}, **extra)
+
+    proxy_steps = [
+        staff(hash_password),
+        forwarded("a", "203.0.113.9"),
+        forwarded("b", "203.0.113.9, 198.51.100.2, 127.0.0.1"),
+        forwarded("c", "[2001:db8::1]:443, 10.1.2.3:8080"),
+        forwarded("d", "not-an-address"),
+        forwarded("e", "127.0.0.1, 127.0.0.1"),
+        forwarded("f", ""),
+        login("g", "viewer@example.net", password="wrong", headers={"x-forwarded-for": "192.0.2.77"}),
+        get("a", "/account/sessions"),
+    ]
+    behind_proxy = {"name": "the client address a trusted proxy forwards", "steps": proxy_steps}
+    trusted_network = {"name": "the client address when only a proxy network is trusted",
+                       "settings": {"FORWARDED_ALLOW_IPS": "10.0.0.0/8, 192.168.0.0/16"}, "steps": proxy_steps}
+    trusting_all = {"name": "the client address when every proxy is trusted",
+                    "settings": {"FORWARDED_ALLOW_IPS": "*"}, "steps": proxy_steps}
+
     return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, passkeys,
             passkey_sign_in, profile, email_change, password, sessions, administration, invitations, delivery,
             single_origin, ai_settings, smtp_settings, production_mail, refused_mail, notifications, onboarding, managing, mist_sign_in,
-            guard, cors]
+            behind_proxy, trusted_network, trusting_all, guard, cors]

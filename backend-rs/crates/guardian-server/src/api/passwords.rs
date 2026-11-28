@@ -32,6 +32,16 @@ pub fn verify(password: &str, stored: &str) -> bool {
     }
 }
 
+/// Whether a stored hash is an Argon2 hash `verify` can check a password against.
+pub fn readable(stored: &str) -> bool {
+    PasswordHash::new(stored).is_ok_and(|parsed| {
+        matches!(
+            parsed.algorithm.as_str(),
+            "argon2id" | "argon2i" | "argon2d"
+        )
+    })
+}
+
 /// Spend one verification on an address that has no account, so timing does not tell them apart.
 pub fn verify_decoy(password: &str) {
     static DECOY: OnceLock<String> = OnceLock::new();

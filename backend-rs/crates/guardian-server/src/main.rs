@@ -7,7 +7,7 @@ use guardian_core::vault::Vault;
 use guardian_server::config::{Role, Settings};
 use guardian_server::mist::MistEndpoint;
 use guardian_server::processing::Processor;
-use guardian_server::{serve, shadow, verify};
+use guardian_server::{gate, serve, shadow, verify};
 use guardian_store::Store;
 use guardian_store::documents::snapshot::SnapshotKind;
 use std::path::PathBuf;
@@ -36,6 +36,30 @@ enum Command {
         /// Check at most this many documents per collection.
         #[arg(long)]
         limit: Option<i64>,
+        /// Also write the full report as JSON to this file.
+        #[arg(long)]
+        json: Option<PathBuf>,
+    },
+    /// Copy the accounts, their passkeys and the application settings from the Python backend's database into this
+    /// service's database (`MONGODB_DB_NAME`), replacing an earlier copy, then check that every account and passkey
+    /// is one a sign-in here can use. Reads the Python database only. Exits with status 2 when a check fails.
+    GateAccounts {
+        /// The Python backend's database, on the same server.
+        #[arg(long)]
+        primary_db: String,
+        /// Check this service's database as it is, without copying.
+        #[arg(long)]
+        check_only: bool,
+    },
+    /// Ask the Python API and this service the same read-only questions as every active account, and report each
+    /// answer that differs. Run it right after `gate-accounts`. Exits with status 2 when anything differs.
+    GateCompare {
+        /// The Python API's base address, such as `http://config-guardian-mist-config-guardian-api:8000`.
+        #[arg(long)]
+        python_url: String,
+        /// This service's base address.
+        #[arg(long, default_value = "http://127.0.0.1:8000")]
+        rust_url: String,
         /// Also write the full report as JSON to this file.
         #[arg(long)]
         json: Option<PathBuf>,
@@ -198,6 +222,50 @@ async fn run() -> Result<ExitCode> {
                 bson::DateTime::now().timestamp_millis() - settle_minutes * 60_000,
             );
             let report = shadow::compare(&primary, &store, seeded.id, since, until).await?;
+            print!("{}", report.render());
+            if let Some(path) = json {
+                std::fs::write(&path, serde_json::to_vec_pretty(&report)?)
+                    .with_context(|| format!("writing {}", path.display()))?;
+            }
+            Ok(if report.passed() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(2)
+            })
+        }
+        Command::GateAccounts {
+            primary_db,
+            check_only,
+        } => {
+            let (primary, store) = shadow_stores(&settings, &primary_db).await?;
+            if !check_only {
+                for (name, count) in gate::copy_accounts(&primary, &store).await? {
+                    println!("copied {count} documents of {name}");
+                }
+            }
+            let vault = Vault::new(&settings.credential_encryption_key);
+            let report = gate::check_accounts(&store, &vault).await?;
+            print!("{}", report.render());
+            Ok(if report.passed() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(2)
+            })
+        }
+        Command::GateCompare {
+            python_url,
+            rust_url,
+            json,
+        } => {
+            let store = Store::connect(
+                &settings.mongodb_url,
+                &settings.mongodb_db_name,
+                settings.mongodb_connect_timeout,
+            )
+            .await
+            .context("connecting to MongoDB")?;
+            let report =
+                gate::compare(&store, &settings.secret_key, &python_url, &rust_url).await?;
             print!("{}", report.render());
             if let Some(path) = json {
                 std::fs::write(&path, serde_json::to_vec_pretty(&report)?)
