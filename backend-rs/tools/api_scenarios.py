@@ -2061,8 +2061,332 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
         ],
     }
 
+    # Point in time: the time bar's markers, the mode a request browses in, a reconstructed state and one object.
+    pit = f"/organizations/{org}/point-in-time"
+    kept, removed, site_wlan, late = ("65a1f00000000000000004a1", "65a1f00000000000000004a2",
+                                      "65a1f00000000000000004a3", "65a1f00000000000000004a4")
+    foreign = "65a1f00000000000000004a5"
+    as_of = "x-config-guardian-as-of"
+    point_in_time = {
+        "name": "point in time: markers, mode, reconstructed state and one object at an instant",
+        "steps": [
+            staff(hash_password),
+            {"op": "insert", "collection": "organizations",
+             "documents": [organization(org, "mist-one"), organization(other_org, "mist-two")]},
+            {"op": "insert", "collection": "logical_objects", "documents": [
+                logical(kept, "wlans", "Guest", -10, current_version=3),
+                logical(removed, "wlans", "Corp", -100, is_deleted=True, current_version=2),
+                logical(site_wlan, "site_wlans", "Lobby", -150, site="site-paris"),
+                logical(late, "rftemplates", "Campus", -50),
+                logical(foreign, "wlans", "Elsewhere", -300, organization_id=other_org),
+            ]},
+            {"op": "insert", "collection": "object_versions", "documents": [
+                version("65a1f00000000000000004b1", kept, 1, "initial", {"ssid": "Guest", "psk": "one"}, -300),
+                version("65a1f00000000000000004b2", kept, 2, "updated", {"ssid": "Guest", "psk": "two"}, -150),
+                version("65a1f00000000000000004b3", kept, 3, "updated", {"ssid": "Guest 3"}, -10),
+                version("65a1f00000000000000004b4", removed, 1, "initial", {"ssid": "Corp"}, -300),
+                version("65a1f00000000000000004b5", removed, 2, "deleted", {"ssid": "Corp"}, -100, is_deleted=True),
+                version("65a1f00000000000000004b6", site_wlan, 1, "initial", {"ssid": "Lobby"}, -250),
+                version("65a1f00000000000000004b7", late, 1, "created", {"name": "Campus"}, -50),
+                version("65a1f00000000000000004b8", foreign, 1, "initial", {"ssid": "Elsewhere"}, -300,
+                        organization_id=other_org),
+                # Filed under this organization although its object is another's: never this organization's.
+                version("65a1f00000000000000004b9", foreign, 2, "updated", {"ssid": "Astray"}, -300),
+            ]},
+            {"op": "insert", "collection": "audit_change_groups", "documents": [
+                change_group("65a1f00000000000000004c1", "audit-pit-1", -10, message="Update WLAN \"Guest\"",
+                             changed_objects=[touched("wlans", "Guest")], impact_severity="warning"),
+                change_group("65a1f00000000000000004c2", "audit-pit-2", -50, actor="admin",
+                             changed_objects=[touched("rftemplates", "Campus", event="created")],
+                             impact_severity="critical"),
+                change_group("65a1f00000000000000004c3", "audit-pit-3", -2000,
+                             changed_objects=[touched("wlans", "Corp", event="deleted")]),
+                change_group("65a1f00000000000000004c4", "audit-pit-4", -20, summary="no captured difference"),
+                change_group("65a1f00000000000000004c5", "audit-pit-5", -30, organization_id=other_org,
+                             changed_objects=[touched("wlans", "Elsewhere")]),
+                change_group("65a1f00000000000000004c6", "audit-pit-6", -100, occurred_at=None,
+                             created_at={"$now": -100}, changed_objects=[touched("wlans", "Corp", event="deleted")]),
+                # Inside thirty days, outside seven.
+                change_group("65a1f00000000000000004c7", "audit-pit-7", -42000,
+                             changed_objects=[touched("wlans", "Guest")]),
+            ]},
+            login("v", "viewer@example.net"),
+            get("n", f"{pit}/markers"),
+            get("v", f"{pit}/markers"),
+            get("v", f"{pit}/markers", query={"range": "7d"}),
+            get("v", f"{pit}/markers", query={"range": "30d"}),
+            get("v", f"{pit}/markers", query={"range": "1y"}),
+            get("v", f"{pit}/markers", headers={as_of: {"$now": -30}}),
+            get("v", f"{pit}/markers", query={"range": "7d"}, headers={as_of: {"$now": -30, "offset": 120}}),
+            get("v", f"{pit}/markers", headers={as_of: {"$now": -40, "offset": None}}),
+            get("v", f"{pit}/markers", headers={as_of: {"$now": -40, "offset": -330}}),
+            get("v", f"{pit}/markers", headers={as_of: "nope"}),
+            get("v", f"{pit}/markers", query={"range": "1y"}, headers={as_of: ""}),
+            get("n", f"{pit}/mode"),
+            get("v", f"{pit}/mode"),
+            get("v", f"{pit}/mode", headers={as_of: {"$now": -60}}),
+            get("v", f"{pit}/mode", headers={as_of: {"$now": -60, "offset": 60}}),
+            get("v", f"{pit}/mode", headers={as_of: {"$now": -60, "offset": None}}),
+            get("v", f"{pit}/mode", headers={as_of: "2026-13-01"}),
+            get("v", "/organizations/nope/point-in-time/mode", headers={as_of: "x"}),
+            get("v", f"/organizations/{missing_org}/point-in-time/mode", headers={as_of: "x"}),
+            get("n", f"{pit}/state", query={"at": {"$now": -200}}),
+            get("v", f"{pit}/state", query={"at": {"$now": -200}}),
+            get("v", f"{pit}/state", query={"at": {"$now": -60}}),
+            get("v", f"{pit}/state", query={"at": {"$now": -60, "offset": 120}}),
+            get("v", f"{pit}/state", query={"at": {"$now": -400}}),
+            get("v", f"{pit}/state", query={"at": {"$now": 0}, "scope": "site", "site_id": "site-paris"}),
+            get("v", f"{pit}/state", query={"at": {"$now": 0}, "scope": "org", "site_id": "site-paris"}),
+            get("v", f"{pit}/state", query={"at": {"$now": 0}, "scope": "site"}),
+            get("v", f"{pit}/state", query={"at": {"$now": 0}, "scope": "site", "site_id": ""}),
+            get("v", f"{pit}/state"),
+            get("v", f"{pit}/state", query={"at": "nope", "scope": "region"}),
+            get("v", "/organizations/nope/point-in-time/state", query={"scope": "region"}),
+            get("n", f"{pit}/objects/{kept}"),
+            get("v", f"{pit}/objects/{kept}"),
+            get("v", f"{pit}/objects/{kept}", query={"at": {"$now": -200}}),
+            get("v", f"{pit}/objects/{kept}", headers={as_of: {"$now": -200}}),
+            get("v", f"{pit}/objects/{kept}", query={"at": {"$now": -20}}, headers={as_of: {"$now": -200}}),
+            get("v", f"{pit}/objects/{kept}", query={"at": {"$now": -400}}),
+            get("v", f"{pit}/objects/{removed}"),
+            get("v", f"{pit}/objects/{removed}", query={"at": {"$now": -200}}),
+            get("v", f"{pit}/objects/{foreign}", query={"at": {"$now": -200}}),
+            get("v", f"{pit}/objects/65a1f00000000000000004af"),
+            get("v", f"{pit}/objects/x", query={"at": "bad"}, headers={as_of: "bad"}),
+            get("v", f"/organizations/nope/point-in-time/objects/x", query={"at": "bad"}, headers={as_of: "bad"}),
+            get("v", f"/organizations/{missing_org}/point-in-time/objects/x", query={"at": "bad"}),
+            get("v", f"/organizations/{other_org}/point-in-time/objects/{foreign}"),
+        ],
+    }
+
+    # The Overview: badge counts from one facet, the feed through the change summaries, and the sections that
+    # only have a present (safety net, pending approvals, failed restores).
+    def manifest(oid: str, minutes: int, kind: str, status: str, organization_id: str = org, **fields: object) -> dict:
+        document = {"_id": {"$oid": oid}, "created_at": {"$now": minutes}, "updated_at": {"$now": minutes + 5},
+                    "organization_id": {"$oid": organization_id}, "kind": kind, "status": status, "active": False,
+                    "started_at": {"$now": minutes + 1}, "completed_at": {"$now": minutes + 5},
+                    "discovered_objects": 42, "created_versions": 3, "unchanged_objects": 39, "deleted_objects": 0,
+                    "errors": []}
+        document.update(fields)
+        return document
+
+    def approval(oid: str, minutes: int, operation: str, status: str = "pending", organization_id: str = org,
+                 **fields: object) -> dict:
+        document = {"_id": {"$oid": oid}, "created_at": {"$now": minutes}, "updated_at": {"$now": minutes},
+                    "organization_id": {"$oid": organization_id}, "restore_operation_id": {"$oid": operation},
+                    "requested_by": {"$oid": OPERATOR}, "requested_by_email": "operator@example.net",
+                    "plan_hash": "sha256:plan", "intent_hash": None, "action_signature": None,
+                    "triggered_rules": [], "status": status, "decided_by": None, "decided_by_email": None,
+                    "decided_at": None, "decision_reason": None, "expires_at": {"$now": minutes + 1440},
+                    "summary": "", "object_count": 0, "delete_count": 0}
+        document.update(fields)
+        return document
+
+    def action(order: int) -> dict:
+        return {"logical_object_id": {"$oid": "65a1f00000000000000000d1"},
+                "source_version_id": {"$oid": "65a1f00000000000000000d2"}, "baseline_version_id": None,
+                "order": order, "action": "update", "scope": "org", "object_type": "wlans", "object_name": "Guest",
+                "current_mist_id": "wlan-1", "site_mist_id": None, "protected_configuration": {},
+                "expected_current_hash": None, "depends_on": [], "reference_remap": {}, "reason": "restore",
+                "status": "failed" if order == 1 else "completed", "resulting_mist_id": None, "error": None,
+                "outcome_unknown": False}
+
+    view = f"/organizations/{org}/overview"
+    webhook_secret = "v1:a-sealed-webhook-secret"
+    overview = {
+        "name": "the overview: counts, the feed and the safety net, now and at a past instant",
+        "steps": [
+            staff(hash_password),
+            {"op": "insert", "collection": "organizations", "documents": [
+                {**organization(org, "mist-one"), "encrypted_webhook_secret": webhook_secret,
+                 "webhook_last_received_at": {"$now": -5}, "credential_verified_at": {"$now": -2880},
+                 "credential_error": None, "initial_snapshot_completed_at": {"$now": -890},
+                 "reconciliation_cron": "0 */6 * * *"},
+                organization(other_org, "mist-two"),
+            ]},
+            {"op": "insert", "collection": "monitoring_sessions", "documents": [
+                monitoring("65a1f00000000000000005e1", "aabbccddee51", "ap",
+                           baseline=sle(-100, {"coverage": 98.0}, {"coverage": 120}),
+                           observations=[sle(-70, {"coverage": 60.5}, {"coverage": 90})],
+                           impact_severity="critical", peak_impact_severity="critical",
+                           degraded_metrics=["coverage"]),
+            ]},
+            {"op": "insert", "collection": "audit_change_groups", "documents": [
+                change_group("65a1f00000000000000005c1", "audit-ov-1", -10, actor="viewer",
+                             changed_objects=[touched("wlans", "Guest")], impact_severity="critical",
+                             recovery_state="unrecovered", monitoring_session_ids=[{"$oid": "65a1f00000000000000005e1"}],
+                             affected_site_ids=[paris]),
+                change_group("65a1f00000000000000005c2", "audit-ov-2", -20, actor="VIEWER@example.net",
+                             changed_objects=[touched("wlans", "Corp")], impact_severity="warning"),
+                change_group("65a1f00000000000000005c3", "audit-ov-3", -30, actor="viewer2",
+                             changed_objects=[touched("zones", "Lobby")], impact_severity="critical",
+                             recovery_state="unrecovered"),
+                change_group("65a1f00000000000000005c4", "audit-ov-4", -40, actor="admin",
+                             changed_objects=[touched("sites", "Paris", fields=("notes",))],
+                             impact_severity="warning", recovery_state="unrecovered"),
+                change_group("65a1f00000000000000005c5", "audit-ov-5", -50, summary="no captured difference",
+                             actor="viewer"),
+                change_group("65a1f00000000000000005c6", "audit-ov-6", -3000, actor="viewer",
+                             changed_objects=[touched("rftemplates", "Campus", event="created")],
+                             impact_severity="critical"),
+                change_group("65a1f00000000000000005c7", "audit-ov-7", -42000, actor="admin@example.net",
+                             changed_objects=[touched("wlans", "Old")]),
+                change_group("65a1f00000000000000005c9", "audit-ov-9", -35, recovery_state="unrecovered",
+                             changed_objects=[touched("wlans", "Lobby")]),
+                change_group("65a1f00000000000000005c8", "audit-ov-8", -15, organization_id=other_org,
+                             changed_objects=[touched("wlans", "Elsewhere")], impact_severity="critical"),
+            ]},
+            {"op": "insert", "collection": "restore_operations", "documents": [
+                {**restore("65a1f00000000000000005a1", -60, "exact", "failed"),
+                 "actions": [action(0), action(1), action(2)], "failure_action_order": 1,
+                 "completed_at": {"$now": -55}},
+                {**restore("65a1f00000000000000005a2", -70, "non_destructive", "compensation_available"),
+                 "updated_at": {"$now": -50}},
+                {**restore("65a1f00000000000000005a3", -80, "exact", "failed"), "actions": [action(0)]},
+                restore("65a1f00000000000000005a4", -90, "exact", "completed"),
+                restore("65a1f00000000000000005a5", -95, "exact", "failed", organization_id=other_org),
+            ]},
+            {"op": "insert", "collection": "restore_approvals", "documents": [
+                approval("65a1f00000000000000005b1", -45, "65a1f00000000000000005a1", object_count=1),
+                approval("65a1f00000000000000005b2", -65, "65a1f00000000000000005a2", summary="Restore Guest WLAN",
+                         object_count=4, delete_count=2),
+                approval("65a1f00000000000000005b3", -25, "65a1f00000000000000005a3", delete_count=1),
+                approval("65a1f00000000000000005b4", -35, "65a1f00000000000000005a4", status="approved"),
+                approval("65a1f00000000000000005b5", -35, "65a1f00000000000000005a5", organization_id=other_org),
+            ]},
+            {"op": "insert", "collection": "snapshot_manifests", "documents": [
+                manifest("65a1f00000000000000005d1", -300, "reconciliation", "completed"),
+                manifest("65a1f00000000000000005d2", -130, "manual", "completed", discovered_objects=44),
+                manifest("65a1f00000000000000005d3", -20, "manual", "running", completed_at=None),
+                manifest("65a1f00000000000000005d4", -400, "initial", "completed", organization_id=other_org),
+            ]},
+            login("v", "viewer@example.net"),
+            login("a", "admin@example.net"),
+            get("n", view),
+            get("v", view),
+            get("a", view),
+            get("v", view, query={"counts_only": "true"}),
+            get("v", view, query={"range": "7d"}),
+            get("v", view, query={"range": "30d", "counts_only": "yes"}),
+            get("v", view, query={"as_of": {"$now": -12, "offset": 120}}),
+            get("v", view, query={"as_of": {"$now": -12}, "range": "7d", "counts_only": "1"}),
+            get("v", view, query={"range": "1y", "counts_only": "maybe", "as_of": "nope"}),
+            get("v", "/organizations/nope/overview", query={"range": "1y"}),
+            get("v", f"/organizations/{missing_org}/overview", query={"range": "1y"}),
+            get("v", f"/organizations/{other_org}/overview"),
+            # A backup that gave up part way, a webhook gap and a credential Mist refused.
+            {"op": "insert", "collection": "snapshot_manifests", "documents": [
+                manifest("65a1f00000000000000005d5", -15, "manual", "partial",
+                         errors=[{"object_type": "wlans", "scope_id": None, "message": "timeout", "retryable": True},
+                                 {"object_type": "maps", "scope_id": "site-1", "message": "denied",
+                                  "retryable": False}]),
+            ]},
+            {"op": "update", "collection": "organizations", "filter": {"_id": {"$oid": org}}, "update": {"$set": {
+                "webhook_last_received_at": {"$now": -95}, "credential_error": "401 Unauthorized"}}},
+            get("v", view),
+            # The newest attempts failed, the reconciliation among them.
+            {"op": "insert", "collection": "snapshot_manifests", "documents": [
+                manifest("65a1f00000000000000005d6", -12, "reconciliation", "failed"),
+            ]},
+            {"op": "update", "collection": "organizations", "filter": {"_id": {"$oid": org}}, "update": {"$set": {
+                "webhook_last_received_at": None, "credential_error": ""}}},
+            get("v", view),
+            {"op": "update", "collection": "snapshot_manifests", "filter": {"_id": {"$oid": "65a1f00000000000000005d6"}},
+             "update": {"$set": {"status": "partial"}}},
+            {"op": "update", "collection": "organizations", "filter": {"_id": {"$oid": org}}, "update": {"$set": {
+                "encrypted_webhook_secret": "", "reconciliation_cron": "*/15 * * * *",
+                "credential_verified_at": None}}},
+            get("v", view),
+            # Only old completed runs: the backup is days behind, the reconciliation overdue, then never completed.
+            {"op": "update", "collection": "snapshot_manifests", "filter": {"status": {"$in": ["partial", "failed"]}},
+             "update": {"$set": {"status": "running"}}},
+            {"op": "update", "collection": "organizations", "filter": {"_id": {"$oid": org}}, "update": {"$set": {
+                "reconciliation_cron": "0 2,14 * * *"}}},
+            get("v", view),
+            {"op": "update", "collection": "snapshot_manifests", "filter": {"kind": "reconciliation"},
+             "update": {"$set": {"status": "running"}}},
+            get("v", view),
+            {"op": "update", "collection": "organizations", "filter": {"_id": {"$oid": org}}, "update": {"$set": {
+                "reconciliation_cron": "0 2 1 * *"}}},
+            get("v", view),
+            {"op": "update", "collection": "organizations", "filter": {"_id": {"$oid": org}}, "update": {
+                "$set": {"reconciliation_cron": "not a cron"}, "$unset": {"initial_snapshot_completed_at": ""}}},
+            get("v", view),
+            # A fifteen-minute schedule nothing kept, then one a stale run kept, then backups days behind.
+            {"op": "update", "collection": "organizations", "filter": {"_id": {"$oid": org}}, "update": {"$set": {
+                "reconciliation_cron": "*/15 * * * *", "credential_verified_at": {"$now": -2880}}}},
+            get("v", view),
+            # The clock runs from the first snapshot, not from onboarding.
+            {"op": "update", "collection": "organizations", "filter": {"_id": {"$oid": org}}, "update": {"$set": {
+                "reconciliation_cron": "0 */6 * * *", "initial_snapshot_completed_at": {"$now": -100}}}},
+            get("v", view),
+            {"op": "update", "collection": "organizations", "filter": {"_id": {"$oid": org}}, "update": {"$set": {
+                "reconciliation_cron": "*/15 * * * *"}}},
+            {"op": "update", "collection": "snapshot_manifests", "filter": {"_id": {"$oid": "65a1f00000000000000005d1"}},
+             "update": {"$set": {"status": "completed"}}},
+            get("v", view),
+            {"op": "update", "collection": "snapshot_manifests", "filter": {"_id": {"$oid": "65a1f00000000000000005d1"}},
+             "update": {"$set": {"created_at": {"$now": -2000}, "completed_at": {"$now": -1995}}}},
+            {"op": "update", "collection": "snapshot_manifests", "filter": {"_id": {"$oid": "65a1f00000000000000005d2"}},
+             "update": {"$set": {"created_at": {"$now": -3000}, "completed_at": {"$now": -2995}}}},
+            get("v", view),
+            # No snapshot has finished: no backup, and no reconciliation row at all.
+            {"op": "update", "collection": "snapshot_manifests", "filter": {"_id": {"$oid": "65a1f00000000000000005d4"}},
+             "update": {"$set": {"status": "running"}}},
+            get("v", f"/organizations/{other_org}/overview"),
+        ],
+    }
+
+    # Snapshots: queued unless one is in progress, and the history newest first.
+    shots = f"/organizations/{org}/snapshots"
+    snapshots = {
+        "name": "snapshots: queued once at a time, and the history newest first",
+        "steps": [
+            staff(hash_password),
+            {"op": "insert", "collection": "organizations",
+             "documents": [organization(org, "mist-one"), organization(other_org, "mist-two")]},
+            {"op": "insert", "collection": "snapshot_manifests", "documents": [
+                manifest(f"65a1f00000000000000006d{n}", -300 + 10 * n, "manual", "completed",
+                         completed_at=None if n == 2 else {"$now": -295 + 10 * n})
+                for n in range(1, 6)
+            ] + [
+                manifest("65a1f00000000000000006e1", -100, "initial", "partial", organization_id=other_org,
+                         errors=[{"object_type": "wlans", "scope_id": None, "message": "timeout",
+                                  "retryable": True}]),
+            ]},
+            login("v", "viewer@example.net"),
+            login("o", "operator@example.net"),
+            get("n", shots),
+            get("v", shots),
+            get("v", shots, query={"skip": "1", "limit": "2"}),
+            get("v", shots, query={"skip": "-1", "limit": "201"}),
+            get("v", shots, query={"limit": "0"}),
+            get("v", "/organizations/nope/snapshots", query={"skip": "x"}),
+            get("v", f"/organizations/{missing_org}/snapshots"),
+            get("v", f"/organizations/{missing_org}/snapshots", query={"limit": "0"}),
+            get("v", f"/organizations/{other_org}/snapshots"),
+            send("n", "POST", shots, json={}),
+            send("v", "POST", shots, json={}),
+            send("v", "POST", shots, body="{nope", headers={"content-type": "application/json"}),
+            send("o", "POST", shots, body="{nope", headers={"content-type": "application/json"}),
+            send("o", "POST", shots),
+            send("o", "POST", shots, json={"kind": "weekly"}),
+            send("o", "POST", "/organizations/nope/snapshots", json={"kind": "weekly"}),
+            send("o", "POST", f"/organizations/{missing_org}/snapshots", json={}),
+            send("o", "POST", shots, json={}),
+            send("o", "POST", shots, json={"kind": "manual"}),
+            send("o", "POST", f"/organizations/{other_org}/snapshots", json={"kind": "reconciliation"}),
+            get("v", shots, query={"limit": "1"}),
+            # A snapshot whose run was lost no longer holds the slot.
+            {"op": "update", "collection": "snapshot_manifests", "filter": {"active": True},
+             "update": {"$set": {"updated_at": {"$now": -600}, "created_at": {"$now": -600}}}},
+            send("o", "POST", shots, json={"kind": "initial"}),
+            get("v", shots, query={"limit": "2"}),
+        ],
+    }
+
     return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, passkeys,
             passkey_sign_in, profile, email_change, password, sessions, administration, invitations, delivery,
             single_origin, ai_settings, smtp_settings, production_mail, refused_mail, notifications, onboarding, managing, mist_sign_in,
-            history, diffs, change_list, change_detail, search,
+            history, diffs, change_list, change_detail, search, point_in_time, overview, snapshots,
             behind_proxy, trusted_network, trusting_all, guard, cors]

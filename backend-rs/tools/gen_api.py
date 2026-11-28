@@ -77,6 +77,7 @@ DUMPED = [
     "application_configuration",
     "notifications",
     "organizations",
+    "snapshot_manifests",
 ]
 # A sealed value in these contexts is shown opened, so a secret stored under the wrong context or a stale one shows.
 # The Mist organization the scenarios' tokens belong to, whose webhook secret is shown opened.
@@ -109,7 +110,10 @@ SCOPED_OID = re.compile(r"^([a-z-]+):([0-9a-f]{24})$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 ARGON2 = re.compile(r"^(\$argon2(?:id|i|d)\$v=\d+\$m=\d+,t=\d+,p=\d+\$)[A-Za-z0-9+/]+\$[A-Za-z0-9+/]+$")
 # Pydantic's form of an aware UTC datetime: microseconds only when there are any.
-ISO = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{6})?(Z|\+00:00)$")
+CLOCK = re.compile(r"^\d\d:\d\dZ$")
+MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+DAY = re.compile(r"^(\d\d) (" + "|".join(MONTHS) + ")$")
+ISO = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{6})?(Z|[+-]\d\d:\d\d)$")
 # The seconds left in a throttle window, which depend on when the request lands inside it.
 TOKEN_IN_LINK = re.compile(r"#token=([A-Za-z0-9_.~%-]+)")
 WINDOW = re.compile(r"^Too many attempts; try again in (\d+) seconds$")
@@ -205,6 +209,19 @@ class Normalizer:
                     continue
                 return f"<sealed {context}: {self.secrets.get(plain, plain)}>"
             return "<sealed>"
+        if CLOCK.match(text):
+            # A time of day the overview prints (`14:18Z`): which minute it falls in depends on when a step ran.
+            return "<clock>"
+        if match := DAY.match(text):
+            # A day the overview prints (`06 SEP`), by its days from the start's.
+            month = MONTHS.index(match.group(2)) + 1
+            days = []
+            for year in (self.start.year - 1, self.start.year, self.start.year + 1):
+                try:
+                    days.append((dt.date(year, month, int(match.group(1))) - self.start.date()).days)
+                except ValueError:
+                    continue
+            return f"<day {min(days, key=abs)}d>"
         if match := ISO.match(text):
             moment = dt.datetime.fromisoformat(text.replace("Z", "+00:00"))
             return f"<iso {self.minutes(moment)}m {match.group(2)}>"
@@ -499,6 +516,21 @@ def resolve(value: object, variables: dict[str, object]) -> object:
     return value
 
 
+def instant_text(item: object) -> object:
+    """{"$now": minutes} as text a client would send: an instant relative to the run, in UTC with ``Z``.
+
+    ``"offset"`` (minutes east) writes the same instant in local time with that offset, or with none when null.
+    """
+    if not (isinstance(item, dict) and "$now" in item and set(item) <= {"$now", "offset"}):
+        return item
+    moment = dt.datetime.now(dt.UTC).replace(microsecond=0) + dt.timedelta(minutes=item["$now"])
+    if "offset" not in item:
+        return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+    if item["offset"] is None:
+        return moment.strftime("%Y-%m-%dT%H:%M:%S")
+    return moment.astimezone(dt.timezone(dt.timedelta(minutes=item["offset"]))).isoformat()
+
+
 def materialize(value: object, now: dt.datetime) -> object:
     """Turn the extended JSON of an insert step into BSON values, with {"$now": minutes} relative to the run."""
     if isinstance(value, dict):
@@ -593,7 +625,8 @@ async def run_scenario(app: object, database: object, scenario: dict, smtp: Fake
                 results.append(None)
             elif op == "request":
                 client = clients.setdefault(step.get("client", "a"), Client())
-                headers = {"user-agent": USER_AGENT, **resolve(step.get("headers", {}), variables)}
+                extra = {name: instant_text(value) for name, value in resolve(step.get("headers", {}), variables).items()}
+                headers = {"user-agent": USER_AGENT, **extra}
                 if client.cookies:
                     headers["cookie"] = "; ".join(f"{k}={v}" for k, v in client.cookies.items())
                 if step.get("csrf") and "cg_csrf" in client.cookies:
@@ -608,12 +641,7 @@ async def run_scenario(app: object, database: object, scenario: dict, smtp: Fake
                 if "body" in step:
                     kwargs["content"] = step["body"].encode()
                 if "query" in step:
-                    kwargs["params"] = {
-                        # {"$now": minutes} is an instant relative to the run, as text a client would send.
-                        key: (dt.datetime.now(dt.UTC) + dt.timedelta(minutes=item["$now"])).strftime("%Y-%m-%dT%H:%M:%SZ")
-                        if isinstance(item, dict) and set(item) == {"$now"} else item
-                        for key, item in resolve(step["query"], variables).items()
-                    }
+                    kwargs["params"] = {key: instant_text(item) for key, item in resolve(step["query"], variables).items()}
                 delivered = len(smtp.received)
                 asked = len(MIST.log)
                 response = await http.request(step["method"], resolve(step["path"], variables), **kwargs)
@@ -691,6 +719,11 @@ async def main(out_dir: Path) -> None:
             super().__init__(*args, transport=mock, **kwargs)
 
     mist_integration.httpx = types.SimpleNamespace(**{**vars(httpx), "AsyncClient": MistClient})
+    # The snapshot route queues its job through Celery, which has no broker here: the queued task takes a fresh
+    # identifier, as the Rust job queue gives its job one.
+    from mist_config_guardian_backend.worker import celery_app
+
+    celery_app.send_task = lambda *args, **kwargs: types.SimpleNamespace(id=str(ObjectId()))
     out = []
     # A stored expiry the TTL monitor removed mid-scenario would make the recording depend on its timing.
     await client.admin.command({"setParameter": 1, "ttlMonitorEnabled": False})

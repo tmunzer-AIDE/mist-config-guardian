@@ -15,7 +15,8 @@ It writes three files:
   movement measure, the recovery and confidence grades and every template.
 - ``device_impacts.jsonl``: a monitoring session (mostly corrected, some as stored) with lifecycle instants, read by ``impact_from_session`` at a
   fixed instant, live and historical, as the change detail and the site workspace show each device.
-- ``datetimes.jsonl``: query text and what Pydantic reads from it as a ``datetime | None``, or the error it reports.
+- ``datetimes.jsonl``: query text and what Pydantic reads from it as a ``datetime | None`` (the stored instant, and
+  how a response writes it and the start of a day-long window ending at it), or the error it reports.
 """
 
 import asyncio
@@ -441,6 +442,9 @@ def datetime_texts():
     for _ in range(300):
         texts.append(str(rnd.choice([rnd.randint(-10**12, 10**13), rnd.uniform(-1e10, 1e13)])))
     texts.extend("".join(rnd.choice(string.printable) for _ in range(rnd.randint(0, 25))) for _ in range(200))
+    # Offsets a response writes back: zero either way, half hours, and a fraction beside them.
+    texts.extend(["2026-11-28T10:00:00+00:00", "2026-11-28T10:00:00-00:00", "2026-11-28T10:00:00.5+01:30",
+                  "2026-11-28T00:30:00+05:45", "0001-01-01T00:00:00Z", "0001-01-02T00:00:00+01:00"])
     return texts
 
 
@@ -457,7 +461,12 @@ def datetime_rows():
         aware = value.replace(tzinfo=UTC) if value.tzinfo is None else value
         # PyMongo keeps milliseconds, truncating toward the past.
         millis = (aware - datetime(1970, 1, 1, tzinfo=UTC)) // timedelta(milliseconds=1)
-        rows.append({"text": text, "millis": millis})
+        # As a response echoes it (`as_of`), and the start of a day-long window ending at it, in its own offset.
+        try:
+            start = adapter.dump_python(aware - timedelta(hours=24), mode="json")
+        except OverflowError:
+            start = None
+        rows.append({"text": text, "millis": millis, "iso": adapter.dump_python(aware, mode="json"), "start": start})
     return rows
 
 

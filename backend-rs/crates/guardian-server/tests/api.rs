@@ -53,6 +53,7 @@ const DUMPED: &[&str] = &[
     "application_configuration",
     "notifications",
     "organizations",
+    "snapshot_manifests",
 ];
 /// A sealed value in these contexts is shown opened, as `SEALED_CONTEXTS` in `gen_api.py`.
 const SEALED_CONTEXTS: &[&str] = &[
@@ -80,8 +81,14 @@ struct Normalizer {
     hex64: Regex,
     argon2: Regex,
     iso: Regex,
+    clock: Regex,
+    day: Regex,
     window: Regex,
 }
+
+const MONTHS: [&str; 12] = [
+    "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
+];
 
 impl Normalizer {
     fn new(start_ms: i64, secret_key: &str, vault: Vault) -> Self {
@@ -102,7 +109,10 @@ impl Normalizer {
                 r"^(\$argon2(?:id|i|d)\$v=\d+\$m=\d+,t=\d+,p=\d+\$)[A-Za-z0-9+/]+\$[A-Za-z0-9+/]+$",
             )
             .unwrap(),
-            iso: Regex::new(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{6})?(Z|\+00:00)$").unwrap(),
+            iso: Regex::new(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{6})?(Z|[+-]\d\d:\d\d)$")
+                .unwrap(),
+            clock: Regex::new(r"^\d\d:\d\dZ$").unwrap(),
+            day: Regex::new(&format!(r"^(\d\d) ({})$", MONTHS.join("|"))).unwrap(),
             window: Regex::new(r"^Too many attempts; try again in (\d+) seconds$").unwrap(),
         }
     }
@@ -263,6 +273,24 @@ impl Normalizer {
                 }
             }
             return json!("<sealed>");
+        }
+        let start = chrono::DateTime::from_timestamp_millis(self.start_ms).unwrap();
+        if self.clock.is_match(text) {
+            // A time of day the overview prints (`14:18Z`): which minute it falls in depends on when a step ran.
+            return json!("<clock>");
+        }
+        if let Some(m) = self.day.captures(text) {
+            // A day the overview prints (`06 SEP`), by its days from the start's.
+            use chrono::Datelike;
+            let month = MONTHS.iter().position(|name| *name == &m[2]).unwrap() as u32 + 1;
+            let day: u32 = m[1].parse().unwrap();
+            let days = [start.year() - 1, start.year(), start.year() + 1]
+                .into_iter()
+                .filter_map(|year| chrono::NaiveDate::from_ymd_opt(year, month, day))
+                .map(|date| (date - start.date_naive()).num_days())
+                .min_by_key(|days| days.abs())
+                .unwrap();
+            return json!(format!("<day {days}d>"));
         }
         if let Some(m) = self.iso.captures(text) {
             let moment = chrono::DateTime::parse_from_rfc3339(text).unwrap();
@@ -815,6 +843,28 @@ fn resolve(value: &Value, variables: &HashMap<String, Value>) -> Value {
     }
 }
 
+/// `{"$now": minutes}` as text a client would send: an instant relative to the run, in UTC with `Z`. `"offset"`
+/// (minutes east) writes the same instant in local time with that offset, or with none when null.
+fn instant_text(value: &Value) -> String {
+    let Some(minutes) = value.get("$now").and_then(Value::as_f64) else {
+        return value
+            .as_str()
+            .map_or_else(|| value.to_string(), str::to_string);
+    };
+    let now = chrono::Utc::now();
+    let now = now - chrono::Duration::nanoseconds(i64::from(now.timestamp_subsec_nanos()));
+    let moment = now + chrono::Duration::milliseconds((minutes * 60_000.0) as i64);
+    match value.get("offset") {
+        None => moment.format("%Y-%m-%dT%H:%M:%SZ").to_string(),
+        Some(Value::Null) => moment.format("%Y-%m-%dT%H:%M:%S").to_string(),
+        Some(offset) => {
+            let east =
+                chrono::FixedOffset::east_opt((offset.as_i64().unwrap() * 60) as i32).unwrap();
+            moment.with_timezone(&east).to_rfc3339()
+        }
+    }
+}
+
 /// Extended JSON of an insert or update step into BSON, `{"$now": minutes}` relative to now.
 fn materialize(value: &Value, now_ms: i64) -> Bson {
     match value {
@@ -1181,17 +1231,13 @@ async fn run(
                 if let Some(query) = step.get("query") {
                     let query = resolve(query, &variables);
                     let encoded: String = form_urlencoded::Serializer::new(String::new())
-                        .extend_pairs(query.as_object().unwrap().iter().map(|(k, v)| {
-                            // {"$now": minutes} is an instant relative to the run, as text a client would send.
-                            let text = match v.get("$now").and_then(Value::as_f64) {
-                                Some(minutes) => (chrono::Utc::now()
-                                    + chrono::Duration::milliseconds((minutes * 60_000.0) as i64))
-                                .format("%Y-%m-%dT%H:%M:%SZ")
-                                .to_string(),
-                                None => v.as_str().map_or_else(|| v.to_string(), str::to_string),
-                            };
-                            (k.clone(), text)
-                        }))
+                        .extend_pairs(
+                            query
+                                .as_object()
+                                .unwrap()
+                                .iter()
+                                .map(|(k, v)| (k.clone(), instant_text(v))),
+                        )
                         .finish();
                     path = format!("{path}?{encoded}");
                 }
@@ -1205,7 +1251,7 @@ async fn run(
                 if let Some(extra) = step.get("headers") {
                     for (name, value) in resolve(extra, &variables).as_object().unwrap() {
                         headers.retain(|(n, _)| n != name);
-                        headers.push((name.clone(), value.as_str().unwrap().to_string()));
+                        headers.push((name.clone(), instant_text(value)));
                     }
                 }
                 if !client.cookies.is_empty() {
