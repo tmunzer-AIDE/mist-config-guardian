@@ -4,7 +4,7 @@ use crate::config::Settings;
 use axum::extract::State;
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use serde_json::json;
 use std::sync::Arc;
@@ -37,7 +37,7 @@ pub fn router(state: AppState) -> Router {
         .api_v1_prefix
         .trim_end_matches('/')
         .to_string();
-    use crate::api::auth;
+    use crate::api::{account, auth};
     let api = Router::new()
         .route("/health", get(health))
         .route("/ready", get(ready))
@@ -50,6 +50,16 @@ pub fn router(state: AppState) -> Router {
             get(auth::bootstrap_state).post(auth::bootstrap),
         )
         .route("/auth/login", post(auth::login))
+        .route("/auth/login/mfa", post(auth::login_mfa))
+        .route("/account/profile", get(account::get_profile))
+        .route("/account/totp/enroll", post(account::enroll_totp))
+        .route("/account/totp/confirm", post(account::confirm_totp))
+        .route("/account/mfa/step-up", post(account::step_up))
+        .route("/account/totp", delete(account::disable_totp))
+        .route(
+            "/account/totp/recovery-codes",
+            post(account::regenerate_recovery_codes),
+        )
         .route("/auth/logout", post(auth::logout))
         .route("/auth/me", get(auth::me))
         .fallback(not_found)

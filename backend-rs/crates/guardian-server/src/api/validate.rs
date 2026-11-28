@@ -8,23 +8,28 @@ use axum::body::Bytes;
 use axum::http::HeaderMap;
 use serde_json::{Map, Value, json};
 
-/// Parse a JSON request body as FastAPI does before validation.
-pub fn json_body(headers: &HeaderMap, bytes: &Bytes) -> Result<Value, ApiError> {
+/// A request body as FastAPI holds it between reading and validation.
+#[derive(Debug, Clone)]
+pub enum Body {
+    /// No bytes at all.
+    Missing,
+    /// Bytes that were not declared as JSON, kept as text.
+    Raw(String),
+    /// A decoded JSON document.
+    Json(Value),
+}
+
+/// Read a body as FastAPI does before anything else runs: only malformed JSON is refused here, ahead of the
+/// route's dependencies; every other problem with it is a validation error reported after them.
+pub fn parse_body(headers: &HeaderMap, bytes: &Bytes) -> Result<Body, ApiError> {
     if bytes.is_empty() {
-        return Err(ApiError::Validation(vec![error(
-            "missing",
-            json!(["body"]),
-            "Field required",
-            Value::Null,
-            None,
-        )]));
+        return Ok(Body::Missing);
     }
-    let is_json = match headers
+    // Strict content types: a body without one, or with a type that is not JSON, stays raw bytes.
+    let is_json = headers
         .get(axum::http::header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
-    {
-        None => true,
-        Some(value) => {
+        .is_some_and(|value| {
             let essence = value
                 .split(';')
                 .next()
@@ -33,23 +38,19 @@ pub fn json_body(headers: &HeaderMap, bytes: &Bytes) -> Result<Value, ApiError> 
                 .to_ascii_lowercase();
             essence == "application/json"
                 || (essence.starts_with("application/") && essence.ends_with("+json"))
-        }
-    };
+        });
     if !is_json {
-        // FastAPI validates the raw bytes against the model, which is never an object.
-        return Err(ApiError::Validation(vec![error(
-            "model_attributes_type",
-            json!(["body"]),
-            "Input should be a valid dictionary or object to extract fields from",
-            Value::String(String::from_utf8_lossy(bytes).into_owned()),
-            None,
-        )]));
+        return Ok(Body::Raw(String::from_utf8_lossy(bytes).into_owned()));
     }
-    serde_json::from_slice(bytes).map_err(|e| {
+    serde_json::from_slice(bytes).map(Body::Json).map_err(|e| {
         // Python reports the character offset where decoding stopped.
         let text = String::from_utf8_lossy(bytes);
         let mut offset = 0usize;
-        for (index, line) in text.split('\n').enumerate() {
+        if e.is_eof() {
+            // Python stops at the end of the text when it ends too early.
+            offset = text.chars().count();
+        }
+        for (index, line) in text.split('\n').enumerate().take_while(|_| !e.is_eof()) {
             if index + 1 == e.line() {
                 offset += e.column().saturating_sub(1);
                 break;
@@ -65,6 +66,8 @@ pub fn json_body(headers: &HeaderMap, bytes: &Bytes) -> Result<Value, ApiError> 
         )])
     })
 }
+
+static NULL: Value = Value::Null;
 
 /// One Pydantic error object.
 pub fn error(kind: &str, loc: Value, msg: &str, input: Value, ctx: Option<Value>) -> Value {
@@ -88,9 +91,23 @@ pub struct Model<'a> {
 }
 
 impl<'a> Model<'a> {
-    /// A JSON body validated as a model.
-    pub fn body(value: &'a Value) -> Self {
-        Self::at("body", value)
+    /// A request body validated as a model.
+    pub fn body(body: &'a Body) -> Self {
+        let refused = |kind: &str, msg: &str, input: Value| Self {
+            location: "body",
+            fields: None,
+            input: &NULL,
+            errors: vec![error(kind, json!(["body"]), msg, input, None)],
+        };
+        match body {
+            Body::Json(value) => Self::at("body", value),
+            Body::Missing => refused("missing", "Field required", Value::Null),
+            Body::Raw(text) => refused(
+                "model_attributes_type",
+                "Input should be a valid dictionary or object to extract fields from",
+                json!(text),
+            ),
+        }
     }
 
     /// Fields read from `location` (`"body"` or `"query"`).
@@ -378,7 +395,7 @@ mod tests {
 
     #[test]
     fn errors_come_in_field_order_and_all_at_once() {
-        let body = json!({ "email": "nope", "display_name": "", "password": "short" });
+        let body = Body::Json(json!({ "email": "nope", "display_name": "", "password": "short" }));
         let mut model = Model::body(&body);
         model.email("email");
         model.string("display_name", 1, 120);

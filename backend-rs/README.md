@@ -93,6 +93,12 @@ Each one has a test.
   as BSON Binary subtype 4. Legacy `cloud_region` values `global` and `europe` read as `global_01` and `emea_01`.
 - Vault: key SHA-256(`CREDENTIAL_ENCRYPTION_KEY`), AAD `mist-config-guardian:{context}:v1`, stored as `v1:` and
   urlsafe base64. Legacy contexts are tried where Python tries them.
+
+Authenticator codes are pyotp's (six digits, 30 seconds, SHA-1, one step either side), each accepted once by recording
+its time step on the account; recovery codes are stored as the SHA-256 of their normalized form and removed by the
+database as they are used. Secrets are sealed with the credential vault under Python's `totp-secret` context. The QR
+code is drawn as segno draws it, one path of runs; its modules can differ from segno's (another encoder may choose
+another mask), so the comparison checks it is an SVG and a unit test scans it back to the provisioning URI.
 - Configuration hashes are taken over plaintext, so protected values are revealed first. Restored versions hash
   Mist's read-back, masks included, so a mismatch there is expected and tolerated by the gate.
 - Webhook events are merged as `{**delivery, **event}`, keys keeping their first position, before they are hashed.
@@ -119,6 +125,11 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `GET`/`POST /auth/bootstrap` | the first administrator |
 | `POST /auth/login` | password sign-in: a session, or a second-factor challenge for an account with an authenticator |
 | `POST /auth/logout`, `GET /auth/me` | sign-out and the signed-in account |
+| `POST /auth/login/mfa` | completing a challenged sign-in with an authenticator or recovery code |
+| `GET /account/profile` | the signed-in account's editable profile |
+| `POST /account/totp/enroll`, `POST /account/totp/confirm` | authenticator enrollment, after the password, and its recovery codes |
+| `POST /account/mfa/step-up` | renewing a session's step-up with a code |
+| `DELETE /account/totp`, `POST /account/totp/recovery-codes` | removing the authenticator or replacing its recovery codes, after a fresh step-up and the password |
 
 Around every route, as in Python: Starlette's CORS behaviour with the configured origins, the refusal of writes to
 organization state under `X-Config-Guardian-As-Of`, FastAPI's 404, 405 and 422 bodies, and the signed-in user taken
@@ -153,7 +164,7 @@ sweep over 40 sets of receipt states.
 
 `tools/gen_api.py` sends the request scenarios of `tools/api_scenarios.py` to the Python API (through its ASGI app, on
 a fresh database per scenario): several browsers with their own cookies, documents inserted, stored clocks moved back,
-bearer tokens minted. It records every response (status, the headers a browser acts on, cookies with their
+bearer tokens minted, authenticator codes computed. It records every response (status, the headers a browser acts on, cookies with their
 attributes, the JSON body) and the stored sessions, accounts, throttle counts and challenges, free of generated ids,
 random tokens and clocks but keeping which digest belongs to which token, every token's claims, and each timestamp's
 distance from the start in minutes. `tests/api.rs` sends the same requests to the Rust router and must record the same.

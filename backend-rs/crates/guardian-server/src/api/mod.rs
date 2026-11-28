@@ -4,12 +4,15 @@
 //! Each route answers what the Python route answers on the same data, compared request by request by the API test
 //! against recordings of the Python backend (`tools/gen_api.py`).
 
+pub mod account;
 pub mod auth;
 pub mod cors;
+pub mod mfa;
 pub mod passwords;
 pub mod sessions;
 pub mod throttle;
 pub mod tokens;
+pub mod totp;
 pub mod users;
 pub mod validate;
 

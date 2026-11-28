@@ -400,7 +400,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ugGfkLszaGN0WewlLpWGRQ$KIzjkGR1YEHwuho6N+XKwVKlzGdEEUUiJXk+DyrC1wE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mqCLT5DMwLiWI+UKbzE+9g$dSeJjMV6TBVQRTIrBX7LCk6+k19YN7fSGDTrLcmdvTk",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -431,7 +431,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$gboMy8xzOaoHL3IxoID9WQ$aBI+381+Y23Ope4l65Ivi5kftc9QrzJ1zeCeAkAV6eQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ZSK7MIo568mQmG75kCgf4g$hjM/OG9V86ebh1OzaAJkW6ZRGL1A4ElaGH3pQbtCcCI",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -462,7 +462,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$wziHZfHA6lfWWg4UTcfEnA$ZuKih8Zfcqt94q/4p4f9ZpzdFGg2j+ROomSYs+hVtAU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$orHw59kUhn1P+1QAotlubg$cDAj1E3B9iYRT/T+hbmeKiaif4vilx5ihaUKXibVCHU",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -493,7 +493,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$f721rxxTvZ23CfWNsd+2wA$L6fFBFgNVs1NatkVQifPD0NVkXP8g1u2QMkrCCOp3v4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3BxHRVObcHr45xrhetVeYg$o7/ActJCUJVlc3HtOBVBJR2CSNjryr0+QsKpM3hQANM",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -1288,7 +1288,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Iw/WPuClL3H/8k0df+LhMw$WFNcMrxc0cz9igB+9HkcROGVxMiVPepNXE0TF9YmZuk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1N+GEdmiKD/m8b78TJPe9Q$WdySK2tziIk6BLQrn+2Vc2Hyl84BpXzedzEs4qO/QAo",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -1319,7 +1319,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$QIE2eEsxXGSH3MnZ0LWCoQ$30WL+exMp0ngAYOnzv+7IsEEaMltRC9BRYWxvEl7YDY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$JTBE3DTwnLMSczeAYNXqbQ$hmbNqGlYatuokiGdpFrRzJhulxv86mtSMX0hyb4nwmE",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -1350,7 +1350,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$hR/flv6/Xe2A7BoDXcpvfg$cvwFhn6VHvkyZ2lb1blEGhFGwxKQnJCwtocgfR4DH10",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$WMJfS3HzURU4J7Uk3JeSTA$P3pMwTilMTqtUJ9wR0usaavh0IB+G/Gjmg+0Xechfuw",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -1381,7 +1381,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$OtmYP9a5dMHygyYQ+6RxlQ$GSFampnpP6g6z1kF5lGHxZC9nqRNebH2zSOYYoYXQlI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5jQwUG4Ezr2y4+tUO+MjjQ$fM2OJ0SXZqI1/r4YKtcLfNCITNHZYjVvzO/BeWX03xo",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -2008,7 +2008,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$sobSd6UwIoMxfL1ZSGz4fQ$h9wjBYL6HXAXckUcpIxjFPEpiqTHK3uTeyy42iOqBWw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$J6W+19Nf4oBmhTpQYxmlgg$UpR0bUjCDYbWO359tpT+9iqx1bGf9yobL4UJQS4jI7g",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -2039,7 +2039,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$IaslVTgr10ipjbZserbxEg$HCIkH+B3TrSppIzqiDJrFgjX05ols6gKESuCPti67HA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$WnJYiYLACLTlM1c1tfJwrg$eZMfp0ZesXNhlJhIsHZI7GYCcYVDtczSLzgv0ljkueQ",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -2070,7 +2070,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$LXxy200X6Ceszh2wagil0A$V9wOcyKypg9WIx3OsJ9JYTHAojPvwgoPb2QGloGdhxQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0lphY1uYyTMi1kpLMjQ1qQ$xKU2/wjZhyoG1Nm8IePSLoD7Q+SNDtKHY3B+Vi1zi64",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -2101,7 +2101,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Kawgs9IbNhpGTytnc99qNw$rEdbgE7ZFVITw5lueMGylPVrz/ubWI+p32FWZlTImUs",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bovogb+zpE6YpLkRPuf6OQ$kOO79sO2Obpst0zHGO/EMn7OpqFL0sxDW9NATF+XLDA",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -2648,7 +2648,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$JJyQtjpoAD+gpvNLKFOvSg$lLhRa1vbXQZZ/AUFhD19DH56hyFfxxzpwzT+YGyaWzk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$riy53nAICVZG4ddQ++gSrQ$mxDBljJfyg15pFGg4eHxtuiiLfiDzaB8ZFEs1mT7Y9c",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -2679,7 +2679,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$k62yS2lZ79oz5hzAh2qOmw$TzZ0EGI2F81YJPZUclYjcVsrEewMFfu3EoBQxsIFrOg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$K5ev6isaFPd1GFAYVZszLg$rWCqToyDvTU9llTofAVQFRTXo82g3HNHjxuLlmGyEMY",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -2710,7 +2710,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3ug5fCQh/bDpc8Aao0JpBQ$U9XNhRS5QvCiqJmoVDNVq41VP0mizrWb1yz4Gndldkw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$yRZJXb5PFb0oU1+bEeYZnA$dUpwGjiP81VqI0AA/HzY0gP9QHsLC3RAfi7i2xdPYFs",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -2741,7 +2741,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bLUENp1He7sHOjpjh8oDsg$yzwQZm16Rrap2cY/YnRYHtZQ+s+OSwI8mmlUKF4XuGU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$AKAB8HlQYST5up9sHaGLcw$xBUMnbRJcbdUiTDzEVx3xTR2dZqG0yLLZTSPQB0sY+o",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -3302,7 +3302,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$EEHvLiW7vVP7ScVcscSh6A$KYG2v0CNPctMnjgQrLEvkaLKWJWp7cIqUELbatDQVBs",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$DLr0fidD6rjFDmrSsiBKgg$4mhNMqHFZkukXs2iGieZsBStd7BxWTReuQ37hmiQqYc",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -3333,7 +3333,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$23lW2d/8P7uqTYjaCRNQow$d+J1uBZBbNbrZUMnpqKQHDqRDWqXBGTGUeL6puz1f7o",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$EhaC2bZur/SZqDZ2bRPr5w$w9L51eJqej84CsnCObacz3W4EDt6/U3KGbnlcOP6t28",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -3364,7 +3364,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$t51pLQOSUJm9RWL0oBINcg$/Us2XFCOWFxpU5/Semg2kvplM1MPguWaDFA7SGNe+vc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$FK5NtrkccQbkPdwUDSzzNw$iJtUl2cvjDJoiR7iMv3G8yTvuxXMTrsNu/BIlFJuj0w",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -3395,7 +3395,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$crTd1lmrC+kugkjXKJOmCw$8wxwk/dD1KcmcmhIS5t9spaFHXyLc+IsVgwGcXjFuNM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$HPCxTmgoYg5aA0TetlCimw$Ytu3H1/sMFglNsU4GuGVllnv/D+9nTpVC9Db4afkDcg",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -3632,7 +3632,7 @@
    }
   },
   {
-   "name": "writes to organizations are refused while browsing the past",
+   "name": "authenticator enrollment, recovery codes, step-up and removal",
    "steps": [
     {
      "op": "insert",
@@ -3650,7 +3650,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$TQgRC1tufgO//711yiDyFw$9BNbg46sEnmumpngsemn0nWOx++nbStgpKyVpJEAI+U",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3TJ2CBIM0yUsUl6DKiBT2Q$VHxpu6EhVHQOvITW/QsGlw/slqpk1bsZXPV9jl81nlU",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -3681,7 +3681,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$hk/yJ9YbROn7vURmebqzdg$wITh5rK05OSIz9B3O1eFeAd1hgmrVltV3xoffmt6Md4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$gVBE3Y1zA2tE4Ghtod0E5g$q5WfCflJpM65WHubuTEsjTJP/jiBTNpbAYjZKV/Xe5A",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -3712,7 +3712,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$gE4WWyZt3WaL4oDh+GxLbA$AcD4Kcx4pyurUJsygjk/aQ0P4C+O5k+otf0+jMMND7E",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$BvDpAFtN1u7gmWEB6wJkfw$5w98O/Iw1KzHucM4nyz1iscarOJpTMEHfGmONRoyze0",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -3743,7 +3743,2774 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SiYzujYELIB8TS9NAZccag$ssDc3cKPX+vFS2So5M5daGW1eBQyK2Mu4ZAEgvw+pX4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$vzlN47DRo77DAL/NFaLAIA$jQzKp/bu1tyX3ZaNxI2QKDazLVRld713o3Hh9j1j6jk",
+       "role": "operator",
+       "is_active": false,
+       "status": "deactivated",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      }
+     ]
+    },
+    {
+     "op": "request",
+     "client": "b",
+     "method": "POST",
+     "path": "/api/v1/account/totp/enroll",
+     "csrf": true,
+     "body": "{",
+     "headers": {
+      "content-type": "application/json"
+     }
+    },
+    {
+     "op": "request",
+     "client": "b",
+     "method": "POST",
+     "path": "/api/v1/account/totp/enroll",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "admin@example.net",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/totp/enroll",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/totp/enroll",
+     "csrf": true,
+     "body": "{\"password\": \"x\"}"
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/totp/enroll",
+     "csrf": true,
+     "json": {
+      "password": ""
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/totp/enroll",
+     "json": {
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/totp/enroll",
+     "csrf": true,
+     "json": {
+      "password": "wrong"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/totp/enroll",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "first": "secret"
+     },
+     "secrets": {
+      "secret": "totp_secret"
+     }
+    },
+    {
+     "op": "shift",
+     "collection": "pending_totp_enrollments",
+     "filter": {},
+     "fields": [
+      "expires_at"
+     ],
+     "minutes": -16
+    },
+    {
+     "op": "totp",
+     "name": "expired_code",
+     "secret": {
+      "$var": "first"
+     },
+     "offset": 0
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/totp/confirm",
+     "csrf": true,
+     "json": {
+      "code": {
+       "$var": "expired_code"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/totp/enroll",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "secrets": {
+      "secret": "totp_secret"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/totp/enroll",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "secret": "secret"
+     },
+     "secrets": {
+      "secret": "totp_secret"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/totp/confirm",
+     "csrf": true,
+     "json": {
+      "code": "12345678901234567"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/totp/confirm",
+     "csrf": true,
+     "json": {
+      "code": "000000"
+     }
+    },
+    {
+     "op": "totp",
+     "name": "code",
+     "secret": {
+      "$var": "secret"
+     },
+     "offset": 0
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/totp/confirm",
+     "csrf": true,
+     "json": {
+      "code": {
+       "$var": "code"
+      }
+     },
+     "save": {
+      "rc1": "recovery_codes.0",
+      "rc2": "recovery_codes.1"
+     },
+     "secrets": {
+      "recovery_codes": "recovery"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/totp/confirm",
+     "csrf": true,
+     "json": {
+      "code": {
+       "$var": "code"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/totp/enroll",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/auth/me"
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/logout",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "admin@example.net",
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "challenge": "challenge_token"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "challenge"
+      },
+      "code": "999999"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "challenge"
+      },
+      "code": {
+       "$var": "rc1"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/account/profile"
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/mfa/step-up",
+     "csrf": true,
+     "json": {
+      "code": {
+       "$var": "rc1"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/mfa/step-up",
+     "csrf": true,
+     "json": {
+      "code": ""
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/mfa/step-up",
+     "csrf": true,
+     "json": {
+      "code": {
+       "$var": "code"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/mfa/step-up",
+     "csrf": true,
+     "json": {
+      "code": {
+       "$var": "code"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/totp/recovery-codes",
+     "csrf": true,
+     "json": {
+      "password": "wrong"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/totp/recovery-codes",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "rc3": "recovery_codes.0"
+     },
+     "secrets": {
+      "recovery_codes": "recovery"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/mfa/step-up",
+     "csrf": true,
+     "json": {
+      "code": {
+       "$var": "rc2"
+      }
+     }
+    },
+    {
+     "op": "shift",
+     "collection": "user_sessions",
+     "filter": {},
+     "fields": [
+      "mfa_verified_at"
+     ],
+     "minutes": -11
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "DELETE",
+     "path": "/api/v1/account/totp",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "DELETE",
+     "path": "/api/v1/account/totp",
+     "csrf": true
+    },
+    {
+     "op": "totp",
+     "name": "next",
+     "secret": {
+      "$var": "secret"
+     },
+     "offset": 1
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/mfa/step-up",
+     "csrf": true,
+     "json": {
+      "code": {
+       "$var": "next"
+      }
+     }
+    },
+    {
+     "op": "totp",
+     "name": "previous",
+     "secret": {
+      "$var": "secret"
+     },
+     "offset": -1
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/mfa/step-up",
+     "csrf": true,
+     "json": {
+      "code": {
+       "$var": "previous"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "DELETE",
+     "path": "/api/v1/account/totp",
+     "csrf": true,
+     "json": {
+      "password": "wrong"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "DELETE",
+     "path": "/api/v1/account/totp",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "DELETE",
+     "path": "/api/v1/account/totp",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/totp/recovery-codes",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/mfa/step-up",
+     "csrf": true,
+     "json": {
+      "code": "123456"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/auth/me"
+    }
+   ],
+   "results": [
+    null,
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "json_invalid",
+        "loc": [
+         "body",
+         1
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Invalid or expired credentials"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#1",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#1",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id1",
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "missing",
+        "loc": [
+         "body"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "model_attributes_type",
+        "loc": [
+         "body"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "too_short",
+        "loc": [
+         "body",
+         "password"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Missing or invalid CSRF token"
+     }
+    },
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "The password you entered is incorrect"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "secret": "totp_secret#1",
+      "otpauth_uri": "otpauth://totp/Mist%20Config%20Guardian:admin%40example.net?secret=totp_secret#1&issuer=Mist%20Config%20Guardian",
+      "issuer": "Mist Config Guardian",
+      "qr_svg": "<svg>"
+     }
+    },
+    null,
+    null,
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Start enrollment again; the pending setup expired"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "secret": "totp_secret#2",
+      "otpauth_uri": "otpauth://totp/Mist%20Config%20Guardian:admin%40example.net?secret=totp_secret#2&issuer=Mist%20Config%20Guardian",
+      "issuer": "Mist Config Guardian",
+      "qr_svg": "<svg>"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "secret": "totp_secret#3",
+      "otpauth_uri": "otpauth://totp/Mist%20Config%20Guardian:admin%40example.net?secret=totp_secret#3&issuer=Mist%20Config%20Guardian",
+      "issuer": "Mist Config Guardian",
+      "qr_svg": "<svg>"
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "string_too_long",
+        "loc": [
+         "body",
+         "code"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "recovery_codes": [
+       "recovery#1",
+       "recovery#2",
+       "recovery#3",
+       "recovery#4",
+       "recovery#5",
+       "recovery#6",
+       "recovery#7",
+       "recovery#8",
+       "recovery#9",
+       "recovery#10"
+      ],
+      "generated_at": "<iso 0m Z>"
+     }
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "An authenticator application is already enrolled"
+     }
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "An authenticator application is already enrolled"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id1",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "role": "administrator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "mfa_enabled": true,
+      "passkey_count": 0,
+      "last_login_at": "<iso 0m Z>"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "\"\"",
+       "attributes": {
+        "expires": "<date>",
+        "max-age": "0",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "\"\"",
+       "attributes": {
+        "expires": "<date>",
+        "max-age": "0",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "signed_out": true
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "mfa_required": true,
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "id1",
+        "iss": "mist-config-guardian",
+        "aud": "mfa-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>",
+        "jti": "handle#1"
+       },
+       "signed_with_secret_key": true
+      },
+      "methods": [
+       "totp",
+       "recovery_code"
+      ]
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#2",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#2",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id1",
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "mfa_enabled": true,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id1",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "pending_email": null,
+      "pending_email_expires_at": null,
+      "password_changed_at": null
+     }
+    },
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "string_too_short",
+        "loc": [
+         "body",
+         "code"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "verified_at": "<iso 0m Z>",
+      "expires_at": "<iso 10m Z>"
+     }
+    },
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "The password you entered is incorrect"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "recovery_codes": [
+       "recovery#11",
+       "recovery#12",
+       "recovery#13",
+       "recovery#14",
+       "recovery#15",
+       "recovery#16",
+       "recovery#17",
+       "recovery#18",
+       "recovery#19",
+       "recovery#20"
+      ],
+      "generated_at": "<iso 0m Z>"
+     }
+    },
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    null,
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Confirm your authenticator code again before continuing"
+     }
+    },
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Confirm your authenticator code again before continuing"
+     }
+    },
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "verified_at": "<iso 0m Z>",
+      "expires_at": "<iso 10m Z>"
+     }
+    },
+    null,
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "The password you entered is incorrect"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id1",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "pending_email": null,
+      "pending_email_expires_at": null,
+      "password_changed_at": null
+     }
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "No authenticator application is enrolled"
+     }
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "No authenticator application is enrolled"
+     }
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "No authenticator application is enrolled"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id1",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "role": "administrator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "mfa_enabled": false,
+      "passkey_count": 0,
+      "last_login_at": "<iso 0m Z>"
+     }
+    }
+   ],
+   "dump": {
+    "users": [
+     {
+      "_id": "id1",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "administrator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": "<step>",
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id2",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id3",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "viewer@example.net",
+      "display_name": "Viewer",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "Europe/Paris",
+       "clock": "12h",
+       "landing_page": "changes"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id4",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "gone@example.net",
+      "display_name": "Gone",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": false,
+      "status": "deactivated",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     }
+    ],
+    "user_sessions": [
+     {
+      "_id": "id5",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "token_hash": "sha256(cg_session#1)",
+      "csrf_hash": "sha256(cg_csrf#1)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": "<date 0m>",
+      "mfa_verified_at": null
+     },
+     {
+      "_id": "id6",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "token_hash": "sha256(cg_session#2)",
+      "csrf_hash": "sha256(cg_csrf#2)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": "<date 0m>"
+     }
+    ],
+    "throttle_buckets": [
+     {
+      "_id": "id7",
+      "key": "address:127.0.0.1",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 15m>",
+      "failures": 5,
+      "updated_at": "<date 0m>"
+     },
+     {
+      "_id": "id8",
+      "key": "mfa:65a1f0000000000000000001",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 15m>",
+      "failures": 1,
+      "updated_at": "<date 0m>"
+     },
+     {
+      "_id": "id9",
+      "key": "user:65a1f0000000000000000001",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 15m>",
+      "failures": 2,
+      "updated_at": "<date 0m>"
+     }
+    ]
+   }
+  },
+  {
+   "name": "completing a sign-in with an authenticator or recovery code",
+   "steps": [
+    {
+     "op": "insert",
+     "collection": "users",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000001"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mdk1rc+csM8Hf+EjUAcVZw$u90OfGjGop66htrt0+us8Of7YBcoOeFESVh4co26VQ0",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000002"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$u+NTdcsKHYpkjzDOVNwCSQ$XFn4GIzSpY4Kcq3tpwpSiBOXPmr0G4Roq/iME5IMM1A",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000003"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$a5esvAuGD4egMmza1qA5VQ$di2tV+LkUp15afWKqBUoAYAKKlny5bj4zapN4mJ2bd0",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000004"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "gone@example.net",
+       "display_name": "Gone",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3Fi3a33MbIsF7MpHfHuMsw$Ux9I2dlZA37n7m9p9I2N3NcbbMhLaue0XnaOUvToRgY",
+       "role": "operator",
+       "is_active": false,
+       "status": "deactivated",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      }
+     ]
+    },
+    {
+     "op": "update",
+     "collection": "users",
+     "filter": {
+      "_id": {
+       "$oid": "65a1f0000000000000000002"
+      }
+     },
+     "update": {
+      "$set": {
+       "totp": {
+        "encrypted_secret": "v1:NEMphGBZY3vMJQa0DmeIEHmWtNuo3C5u6-9eLPyz031ZpkX_2P6DZa29VQB2WplXRbNXzjezXSBOwF-6",
+        "confirmed_at": {
+         "$now": -60
+        },
+        "recovery_code_hashes": [
+         "59158e9f11434e40f5af83230f07877ecf9acd90b9fbeb6002a5e836b6edecee",
+         "1089cf6610f2b10bbabf88e5208f7935b42aa89b53f80e930299e2b29a45ee55"
+        ],
+        "recovery_codes_viewed_at": {
+         "$now": -60
+        }
+       }
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "operator@example.net",
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "first": "challenge_token"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "first"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": "",
+      "code": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": "not-a-token",
+      "code": "123456"
+     }
+    },
+    {
+     "op": "token",
+     "name": "wrong_audience",
+     "claims": {
+      "sub": "65a1f0000000000000000002",
+      "iss": "mist-config-guardian",
+      "aud": "mist-config-guardian",
+      "jti": "h",
+      "iat": 0,
+      "exp": 5
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "wrong_audience"
+      },
+      "code": "123456"
+     }
+    },
+    {
+     "op": "token",
+     "name": "no_record",
+     "claims": {
+      "sub": "65a1f0000000000000000002",
+      "iss": "mist-config-guardian",
+      "aud": "mfa-challenge",
+      "jti": "unknown",
+      "iat": 0,
+      "exp": 5
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "no_record"
+      },
+      "code": "123456"
+     }
+    },
+    {
+     "op": "token",
+     "name": "no_handle",
+     "claims": {
+      "sub": "65a1f0000000000000000002",
+      "iss": "mist-config-guardian",
+      "aud": "mfa-challenge",
+      "iat": 0,
+      "exp": 5
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "no_handle"
+      },
+      "code": "123456"
+     }
+    },
+    {
+     "op": "totp",
+     "name": "too_old",
+     "secret": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+     "offset": -2
+    },
+    {
+     "op": "totp",
+     "name": "too_new",
+     "secret": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+     "offset": 2
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "first"
+      },
+      "code": {
+       "$var": "too_old"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "first"
+      },
+      "code": {
+       "$var": "too_new"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "first"
+      },
+      "code": "000000"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "first"
+      },
+      "code": "000001"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "first"
+      },
+      "code": "000002"
+     }
+    },
+    {
+     "op": "totp",
+     "name": "code",
+     "secret": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+     "offset": -1
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "first"
+      },
+      "code": {
+       "$var": "code"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "operator@example.net",
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "second": "challenge_token"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "second"
+      },
+      "code": {
+       "$var": "code"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/auth/me"
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "second"
+      },
+      "code": {
+       "$var": "code"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "b",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "operator@example.net",
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "third": "challenge_token"
+     }
+    },
+    {
+     "op": "request",
+     "client": "b",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "third"
+      },
+      "code": {
+       "$var": "code"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "b",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "third"
+      },
+      "code": "aaaaa bbbbb"
+     }
+    },
+    {
+     "op": "request",
+     "client": "c",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "operator@example.net",
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "fourth": "challenge_token"
+     }
+    },
+    {
+     "op": "request",
+     "client": "c",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "fourth"
+      },
+      "code": "AAAAA-BBBBB"
+     }
+    },
+    {
+     "op": "update",
+     "collection": "users",
+     "filter": {
+      "_id": {
+       "$oid": "65a1f0000000000000000002"
+      }
+     },
+     "update": {
+      "$set": {
+       "is_active": false
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "c",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "fourth"
+      },
+      "code": "CCCCC-DDDDD"
+     }
+    },
+    {
+     "op": "update",
+     "collection": "users",
+     "filter": {
+      "_id": {
+       "$oid": "65a1f0000000000000000002"
+      }
+     },
+     "update": {
+      "$set": {
+       "is_active": true
+      }
+     }
+    },
+    {
+     "op": "token",
+     "name": "access",
+     "claims": {
+      "sub": "65a1f0000000000000000002",
+      "iss": "mist-config-guardian",
+      "aud": "mist-config-guardian",
+      "iat": 0,
+      "exp": 30
+     }
+    },
+    {
+     "op": "request",
+     "client": "d",
+     "method": "POST",
+     "path": "/api/v1/account/mfa/step-up",
+     "json": {
+      "code": "123456"
+     },
+     "bearer": {
+      "$var": "access"
+     }
+    },
+    {
+     "op": "request",
+     "client": "d",
+     "method": "DELETE",
+     "path": "/api/v1/account/totp",
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "bearer": {
+      "$var": "access"
+     }
+    },
+    {
+     "op": "request",
+     "client": "e",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "viewer@example.net",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "e",
+     "method": "POST",
+     "path": "/api/v1/account/mfa/step-up",
+     "csrf": true,
+     "json": {
+      "code": "123456"
+     }
+    },
+    {
+     "op": "request",
+     "client": "e",
+     "method": "DELETE",
+     "path": "/api/v1/account/totp",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "e",
+     "method": "GET",
+     "path": "/api/v1/account/profile"
+    }
+   ],
+   "results": [
+    null,
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "mfa_required": true,
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "id1",
+        "iss": "mist-config-guardian",
+        "aud": "mfa-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>",
+        "jti": "handle#1"
+       },
+       "signed_with_secret_key": true
+      },
+      "methods": [
+       "totp",
+       "recovery_code"
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "missing",
+        "loc": [
+         "body",
+         "code"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "string_too_short",
+        "loc": [
+         "body",
+         "challenge_token"
+        ]
+       },
+       {
+        "type": "string_too_long",
+        "loc": [
+         "body",
+         "code"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    null,
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    null,
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    null,
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    null,
+    null,
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    null,
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "mfa_required": true,
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "id1",
+        "iss": "mist-config-guardian",
+        "aud": "mfa-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>",
+        "jti": "handle#2"
+       },
+       "signed_with_secret_key": true
+      },
+      "methods": [
+       "totp",
+       "recovery_code"
+      ]
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#1",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#1",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id1",
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "mfa_enabled": true,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id1",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "role": "operator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "mfa_enabled": true,
+      "passkey_count": 0,
+      "last_login_at": "<iso 0m Z>"
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "mfa_required": true,
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "id1",
+        "iss": "mist-config-guardian",
+        "aud": "mfa-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>",
+        "jti": "handle#3"
+       },
+       "signed_with_secret_key": true
+      },
+      "methods": [
+       "totp",
+       "recovery_code"
+      ]
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#2",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#2",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id1",
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "mfa_enabled": true,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "mfa_required": true,
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "id1",
+        "iss": "mist-config-guardian",
+        "aud": "mfa-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>",
+        "jti": "handle#4"
+       },
+       "signed_with_secret_key": true
+      },
+      "methods": [
+       "totp",
+       "recovery_code"
+      ]
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    null,
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That code is not valid"
+     }
+    },
+    null,
+    null,
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "This request has no browser session to confirm"
+     }
+    },
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Confirm your authenticator code again before continuing"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#3",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#3",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id2",
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "No authenticator application is enrolled"
+     }
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "No authenticator application is enrolled"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id2",
+      "email": "viewer@example.net",
+      "display_name": "Viewer",
+      "preferences": {
+       "timezone": "Europe/Paris",
+       "clock": "12h",
+       "landing_page": "changes"
+      },
+      "pending_email": null,
+      "pending_email_expires_at": null,
+      "password_changed_at": null
+     }
+    }
+   ],
+   "dump": {
+    "users": [
+     {
+      "_id": "id3",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "administrator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id1",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": {
+       "encrypted_secret": "<sealed>",
+       "confirmed_at": "<date -60m>",
+       "recovery_code_hashes": [
+        "<sha256>"
+       ],
+       "recovery_codes_viewed_at": "<date -60m>"
+      },
+      "totp_last_used_step": "<step>",
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id2",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "viewer@example.net",
+      "display_name": "Viewer",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "Europe/Paris",
+       "clock": "12h",
+       "landing_page": "changes"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id4",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "gone@example.net",
+      "display_name": "Gone",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": false,
+      "status": "deactivated",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     }
+    ],
+    "user_sessions": [
+     {
+      "_id": "id5",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "token_hash": "sha256(cg_session#1)",
+      "csrf_hash": "sha256(cg_csrf#1)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": "<date 0m>"
+     },
+     {
+      "_id": "id6",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "token_hash": "sha256(cg_session#2)",
+      "csrf_hash": "sha256(cg_csrf#2)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": "<date 0m>"
+     },
+     {
+      "_id": "id7",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id2",
+      "token_hash": "sha256(cg_session#3)",
+      "csrf_hash": "sha256(cg_csrf#3)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": null
+     }
+    ],
+    "throttle_buckets": [
+     {
+      "_id": "id8",
+      "key": "address:127.0.0.1",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 15m>",
+      "failures": 11,
+      "updated_at": "<date 0m>"
+     },
+     {
+      "_id": "id9",
+      "key": "mfa:65a1f0000000000000000002",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 15m>",
+      "failures": 2,
+      "updated_at": "<date 0m>"
+     },
+     {
+      "_id": "id10",
+      "key": "user:65a1f0000000000000000003",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 15m>",
+      "failures": 1,
+      "updated_at": "<date 0m>"
+     }
+    ],
+    "login_challenges": [
+     {
+      "_id": "id11",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "handle": "handle#4",
+      "user_id": "id1",
+      "attempts": 2,
+      "expires_at": "<date 5m>"
+     }
+    ]
+   }
+  },
+  {
+   "name": "writes to organizations are refused while browsing the past",
+   "steps": [
+    {
+     "op": "insert",
+     "collection": "users",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000001"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+/mU5zto9zjxgGSvjUBjaw$k9xy2eC1JAdPo28M3E/uEYhXXKXDJ79fad1Z0WZt56g",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000002"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$h9ZtGrCFTQOEJ6ep5SUSMQ$9xN9YliTjYvgfYKzVSPfYjBNqy+BWYLchDRdwchFxvA",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000003"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6GWfGnc4hXkNsB/+OLh2iw$uuiOB6h2in56zkDTUXEqLPaFtXmWhODkVlcTzjKZk8M",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000004"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "gone@example.net",
+       "display_name": "Gone",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Wds9w7tygsiy/Or9siYJEA$oNrwlbV6q7uW/esE8Hl+NB1NKqm78+jfACOso64RcUM",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
