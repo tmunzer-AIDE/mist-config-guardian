@@ -55,6 +55,9 @@ const DUMPED: &[&str] = &[
     "organizations",
     "snapshot_manifests",
     "restore_approvals",
+    "restore_operations",
+    "restore_operation_state",
+    "restore_leases",
 ];
 /// A sealed value in these contexts is shown opened, as `SEALED_CONTEXTS` in `gen_api.py`.
 const SEALED_CONTEXTS: &[&str] = &[
@@ -1096,10 +1099,10 @@ async fn run(
     secret_key: &str,
     smtp: &FakeSmtp,
     mist: &FakeMist,
-    vault: Vault,
+    janitor: &guardian_server::restores::Janitor,
 ) -> (Vec<Value>, Value) {
     let start_ms = DateTime::now().timestamp_millis();
-    let mut norm = Normalizer::new(start_ms, secret_key, vault);
+    let mut norm = Normalizer::new(start_ms, secret_key, janitor.vault.clone());
     let mut clients: HashMap<String, Client> = HashMap::new();
     let mut variables: HashMap<String, Value> = HashMap::new();
     let mut results = Vec::new();
@@ -1190,6 +1193,42 @@ async fn run(
             "mist" => {
                 mist.script(step.get("routes").unwrap_or(&json!({})));
                 results.push(Value::Null);
+            }
+            "job" => {
+                let asked = mist.asked();
+                let returned = match step["name"].as_str().unwrap() {
+                    "restores.expire_credentials" => {
+                        guardian_server::restores::expire_stale_credentials(
+                            store,
+                            &janitor.vault,
+                            &janitor.endpoint,
+                        )
+                        .await
+                        .unwrap()
+                    }
+                    "restores.recover_interrupted" => {
+                        guardian_server::restores::recover_interrupted(
+                            store,
+                            &janitor.vault,
+                            &janitor.endpoint,
+                            janitor.heartbeat_timeout,
+                        )
+                        .await
+                        .unwrap()
+                    }
+                    "restores.expire_approvals" => {
+                        guardian_server::approvals::expire_pending(store)
+                            .await
+                            .unwrap()
+                    }
+                    other => panic!("unknown job {other}"),
+                };
+                let mut recorded = json!({ "returned": returned });
+                let sent = mist.since(asked);
+                if !sent.is_empty() {
+                    recorded["mist"] = norm.json(&Value::Array(sent));
+                }
+                results.push(recorded);
             }
             "mailer" => {
                 // The stored mail settings, all of them, pointed at the fake server (or at a port nothing listens on).
@@ -1511,7 +1550,18 @@ async fn every_recorded_request_is_answered_as_python_answered_it() {
             &secret_key,
             &smtp,
             &mist,
-            Vault::new(&settings.credential_encryption_key),
+            &guardian_server::restores::Janitor {
+                store: store.clone(),
+                vault: Vault::new(&settings.credential_encryption_key),
+                endpoint: guardian_server::mist::MistEndpoint {
+                    base_url_override: Some(mist.origin.clone()),
+                    use_proxy: false,
+                    ..Default::default()
+                },
+                heartbeat_timeout: Duration::from_secs(
+                    settings.restore_worker_heartbeat_timeout_minutes as u64 * 60,
+                ),
+            },
         )
         .await;
         let name = scenario["name"].as_str().unwrap();

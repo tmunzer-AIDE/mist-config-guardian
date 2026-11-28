@@ -61,8 +61,15 @@ queues one reconciliation snapshot for each verified organization whose first sn
 (read in UTC) has an occurrence with none queued since. An occurrence missed while the service was down is still run,
 once; while another snapshot of the organization is in progress it waits for it. The
 `webhooks.retry_pending` sweep is scheduled every minute, as in Celery beat, and the `restores.expire_approvals` job every 5 minutes marks pending
-restore approvals past their window expired (`src/approvals.rs`); `src/schedules.rs` lists each beat entry with the phase
-that ports it.
+restore approvals past their window expired (`src/approvals.rs`). Two restore janitors run every minute
+(`src/restores.rs`): `restores.expire_credentials` fails each planned or queued restore whose delegated Mist credential
+lapsed before it ran, and `restores.recover_interrupted` closes each running restore silent for longer than
+`RESTORE_WORKER_HEARTBEAT_TIMEOUT_MINUTES` (default 15, at least 5) as a crash inside the executor would: writes in
+flight marked unconfirmed, compensation kept available for anything that reached Mist, its organization lease released
+and the mandatory failure alert raised, unless its worker wrote progress since it was read. Both sign out a captured
+Mist session, best effort. The organization lease itself (one restore writing to an organization at a time, a lapsed
+lease taken over by timestamp) is in the same file, for the executor. `src/schedules.rs` lists each beat entry with the
+phase that ports it.
 
 ## The shadow run
 

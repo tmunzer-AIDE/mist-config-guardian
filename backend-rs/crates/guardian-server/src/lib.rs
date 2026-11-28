@@ -16,6 +16,7 @@ pub mod notifications;
 pub mod processing;
 pub mod projection;
 pub mod reconciliation;
+pub mod restores;
 pub mod schedules;
 pub mod serve;
 pub mod shadow;

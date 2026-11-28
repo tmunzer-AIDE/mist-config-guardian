@@ -79,6 +79,9 @@ DUMPED = [
     "organizations",
     "snapshot_manifests",
     "restore_approvals",
+    "restore_operations",
+    "restore_operation_state",
+    "restore_leases",
 ]
 # A sealed value in these contexts is shown opened, so a secret stored under the wrong context or a stale one shows.
 # The Mist organization the scenarios' tokens belong to, whose webhook secret is shown opened.
@@ -568,6 +571,25 @@ class Client:
                 self.cookies[name] = value
 
 
+async def run_job(name: str, vault: CredentialVault) -> int:
+    """The body of one periodic restore task (``tasks/restores.py``), on the scenario's database."""
+    from mist_config_guardian_backend.integrations.mist import MistVerificationService  # noqa: PLC0415
+    from mist_config_guardian_backend.services.approvals import expire_pending_approvals  # noqa: PLC0415
+    from mist_config_guardian_backend.services.restore_authorization import (  # noqa: PLC0415
+        RestoreAuthorizationService,
+    )
+    from mist_config_guardian_backend.services.restore_recovery import RestoreRecoveryService  # noqa: PLC0415
+
+    settings = get_settings()
+    if name == "restores.expire_credentials":
+        return await RestoreAuthorizationService(settings, vault, MistVerificationService()).expire_stale_credentials()
+    if name == "restores.recover_interrupted":
+        return await RestoreRecoveryService(settings, vault).recover_interrupted()
+    if name == "restores.expire_approvals":
+        return await expire_pending_approvals()
+    raise ValueError(f"unknown job {name}")
+
+
 async def run_scenario(app: object, database: object, scenario: dict, smtp: FakeSmtp, vault: CredentialVault) -> dict:
     start = dt.datetime.now(dt.UTC)
     norm = Normalizer(start, vault)
@@ -611,6 +633,13 @@ async def run_scenario(app: object, database: object, scenario: dict, smtp: Fake
             elif op == "mist":
                 MIST.script(step.get("routes", {}))
                 results.append(None)
+            elif op == "job":
+                # One run of a periodic job, as Celery beat starts it, with what it asked Mist.
+                asked = len(MIST.log)
+                recorded = {"returned": await run_job(step["name"], vault)}
+                if len(MIST.log) > asked:
+                    recorded["mist"] = norm.value(MIST.log[asked:])
+                results.append(recorded)
             elif op == "mailer":
                 # The stored mail settings, all of them, pointed at the fake server (or at a port nothing listens on).
                 smtp.replies = step.get("replies", {})
@@ -720,6 +749,10 @@ async def main(out_dir: Path) -> None:
             super().__init__(*args, transport=mock, **kwargs)
 
     mist_integration.httpx = types.SimpleNamespace(**{**vars(httpx), "AsyncClient": MistClient})
+    # Restore cleanup signs captured Mist sessions out with its own client.
+    import mist_config_guardian_backend.services.restore_authorization as restore_authorization  # noqa: PLC0415
+
+    restore_authorization.httpx = mist_integration.httpx
     # The snapshot route queues its job through Celery, which has no broker here: the queued task takes a fresh
     # identifier, as the Rust job queue gives its job one.
     from mist_config_guardian_backend.worker import celery_app

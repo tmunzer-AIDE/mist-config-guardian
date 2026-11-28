@@ -86,9 +86,27 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             crate::approvals::EXPIRE_JOB,
             crate::approvals::expire_handler(store.clone()),
         );
+        let janitor = crate::restores::Janitor {
+            store: store.clone(),
+            vault: Vault::new(&settings.credential_encryption_key),
+            endpoint: MistEndpoint::default(),
+            heartbeat_timeout: Duration::from_secs(
+                u64::try_from(settings.restore_worker_heartbeat_timeout_minutes).unwrap_or(15) * 60,
+            ),
+        };
+        runner.handle(
+            crate::restores::EXPIRE_CREDENTIALS_JOB,
+            crate::restores::expire_credentials_handler(janitor.clone()),
+        );
+        runner.handle(
+            crate::restores::RECOVER_JOB,
+            crate::restores::recover_handler(janitor),
+        );
         registered.extend([
             PROCESS_JOB.to_string(),
             crate::approvals::EXPIRE_JOB.to_string(),
+            crate::restores::EXPIRE_CREDENTIALS_JOB.to_string(),
+            crate::restores::RECOVER_JOB.to_string(),
             processing::RETRY_JOB.to_string(),
             projection::BACKFILL_JOB.to_string(),
             hashes::BACKFILL_JOB.to_string(),

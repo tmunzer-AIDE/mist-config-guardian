@@ -71,6 +71,8 @@ pub struct Settings {
     pub mfa_step_up_window_minutes: i32,
     pub mfa_challenge_max_attempts: i64,
     pub sign_in_throttle_window_minutes: i64,
+    /// A running restore silent this long has no worker left, and its organization lease lasts exactly as long.
+    pub restore_worker_heartbeat_timeout_minutes: i64,
     pub sign_in_failures_per_account: i64,
     pub sign_in_failures_per_address: i64,
     pub invitation_sends_per_target_per_minute: i64,
@@ -190,6 +192,11 @@ impl Settings {
                 "SIGN_IN_THROTTLE_WINDOW_MINUTES",
                 "15",
             )?,
+            restore_worker_heartbeat_timeout_minutes: integer(
+                &get,
+                "RESTORE_WORKER_HEARTBEAT_TIMEOUT_MINUTES",
+                "15",
+            )?,
             sign_in_failures_per_account: integer(&get, "SIGN_IN_FAILURES_PER_ACCOUNT", "10")?,
             sign_in_failures_per_address: integer(&get, "SIGN_IN_FAILURES_PER_ADDRESS", "100")?,
             invitation_sends_per_target_per_minute: integer(
@@ -266,6 +273,13 @@ impl Settings {
         if self.job_concurrency == 0 {
             bail!("GUARDIAN_JOB_CONCURRENCY must be at least 1");
         }
+        // Near the one-minute heartbeat, the janitor would close runs still writing and let the next restore take
+        // their organization mid-write.
+        if self.restore_worker_heartbeat_timeout_minutes < MIN_RESTORE_HEARTBEAT_TIMEOUT_MINUTES {
+            bail!(
+                "RESTORE_WORKER_HEARTBEAT_TIMEOUT_MINUTES must be at least {MIN_RESTORE_HEARTBEAT_TIMEOUT_MINUTES}"
+            );
+        }
         Ok(())
     }
 }
@@ -286,6 +300,8 @@ impl Settings {
         }
     }
 }
+
+const MIN_RESTORE_HEARTBEAT_TIMEOUT_MINUTES: i64 = 5;
 
 /// An integer setting.
 fn integer<T: std::str::FromStr>(
