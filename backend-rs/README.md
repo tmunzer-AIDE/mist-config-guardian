@@ -1,7 +1,11 @@
 # backend-rs: the Rust backend for Mist Config Guardian
 
-This is phase 0 of the Rust rewrite plan: the foundations and the proof that Rust reads, decrypts and hashes what the
-Python backend wrote, byte for byte. It runs beside the Python backend on the same MongoDB and changes nothing in it.
+This is the Rust rewrite of the backend, in progress. Phase 0 laid the foundations and proved that Rust reads,
+decrypts and hashes what the Python backend wrote, byte for byte. Phase 1 ports the capture pipeline: webhook intake,
+processing into object versions, snapshots, change groups and reconciliation.
+
+`verify-db` only reads, so it can run against the production database. `serve` now writes receipts and versions, so
+until cutover it runs against a database of its own (the shadow run), never the one the Python backend uses.
 The Python backend stays the system of record until cutover (phase 6).
 
 ## What is here
@@ -34,10 +38,14 @@ variables (`MONGODB_URL`, `MONGODB_DB_NAME`, `CREDENTIAL_ENCRYPTION_KEY`, `SECRE
 | `GUARDIAN_LOG`, `GUARDIAN_LOG_FORMAT=json` | `info` | Log filter and format |
 | `WEBHOOK_MAX_BODY_BYTES` | `1048576` | Larger webhook deliveries are refused with 413, as in Python |
 
-No Python periodic task is ported yet, so `serve` schedules nothing real: `src/schedules.rs` lists each Celery beat
-entry with the phase that ports it. Under the API prefix it serves `/health`, `/ready` and the Mist webhook receiver
+Under the API prefix it serves `/health`, `/ready` and the Mist webhook receiver
 `POST /webhooks/mist/{organization_id}`, which stores receipts exactly as Python does and queues a `webhooks.process`
-job for each. That job's handler comes with the next step of phase 1; until then the jobs wait in the queue.
+job for each. That job processes the receipt as `WebhookProcessingService.process` does: it adds the receipt to its
+audit's change group, reads what the audit changed from the Mist API (`src/mist.rs`, the same requests, paging and
+retries as the Python client) and appends a version when the configuration changed, or records the deletion. The
+change-group projection, deployment monitoring and Guardian, which Python runs after that, come in later steps, so
+the Rust service is not yet a replacement for the Python worker. The `webhooks.retry_pending` sweep is scheduled
+every minute, as in Celery beat; `src/schedules.rs` lists each beat entry with the phase that ports it.
 
 ## The compatibility gate
 
@@ -66,6 +74,14 @@ Each one has a test.
   Mist's read-back, masks included, so a mismatch there is expected and tolerated by the gate.
 - Webhook events are merged as `{**delivery, **event}`, keys keeping their first position, before they are hashed.
   Python's `$` matches before a trailing newline, and an audit message is matched with that rule.
+- `json.loads` reads `-0` as the integer 0 and serde_json as the float -0.0, which writes back differently and
+  changes a digest; `pyjson::loads` reads it as 0. Every JSON body from Mist goes through it.
+- Configurations are compared as Python compares the dicts: `1 == 1.0 == True`, an integer equals a float only
+  exactly, and a top-level field missing on one side equals `null` when changed fields are listed. A configuration
+  that compares equal but hashes differently (`1` became `1.0`) is unchanged: its stored digest is rewritten, and no
+  version is added.
+- `processing_error` keeps Python's `"{exception class}: {message}"` wording, including the messages
+  `datetime.fromtimestamp` raises for an event time past year 9999.
 - Known gaps against Python's `json.loads`, none seen in 657,702 real receipts: Rust refuses `NaN` and `Infinity`
   literals, lone surrogate escapes and UTF-16 or UTF-32 bodies, and reads integers beyond 64 bits as floats.
   An invalid organization id in the webhook path is refused with 422 and a plain message, not FastAPI's
@@ -77,6 +93,13 @@ Each one has a test.
 scripts/check.sh                                                   # format, lint, unit, golden, Python comparison
 GUARDIAN_TEST_MONGODB_URL=mongodb://localhost:27017 scripts/check.sh --mongo   # plus queue, kill test and fixture gate
 ```
+
+With MongoDB, `tools/gen_capture.py` also runs Python's ingestion and processing services over 60 generated
+scenarios (signed deliveries, a fake Mist API answering with pages, retries, failures and broken replies, objects
+changing, disappearing and coming back, digests rewritten as older releases wrote them) and dumps what they recorded;
+`tests/capture.rs` replays the scenarios in Rust and must record the same receipts, objects, versions, digests,
+changed fields, references and change-group memberships, after the same Mist requests. It does the same for the retry
+sweep over 40 sets of receipt states.
 
 The Python comparison re-exports the registry from the Python code and requires it to match
 `crates/guardian-core/data/registry.json`, and generates fresh golden values with the Python code

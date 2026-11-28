@@ -60,6 +60,19 @@ pub enum DecryptError {
     Authentication,
 }
 
+impl DecryptError {
+    /// The message Python's `CredentialDecryptionError` carries, as `processing_error` records it. The format
+    /// version is cut to 8 characters here, where Python keeps it whole.
+    pub fn python_message(&self) -> String {
+        match self {
+            Self::Format(version) => format!("Unsupported credential format: {version}"),
+            Self::Base64 => "Encrypted credential is not valid base64".into(),
+            Self::Incomplete => "Encrypted credential payload is incomplete".into(),
+            Self::Authentication => "Encrypted credential could not be authenticated".into(),
+        }
+    }
+}
+
 /// Python's `base64.urlsafe_b64decode` accepts input with or without padding.
 const URL_SAFE_LENIENT: GeneralPurpose = GeneralPurpose::new(
     &base64::alphabet::URL_SAFE,

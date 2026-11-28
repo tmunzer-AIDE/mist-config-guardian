@@ -302,8 +302,10 @@ pub fn audit_id(topic: &str, event: &Map<String, Value>) -> Option<String> {
 
 /// Hand one receipt to the job queue, or mark it for the retry sweep as Python does when Celery is unreachable.
 pub async fn queue_receipt(store: &Store, queue: &JobQueue, receipt_id: ObjectId) -> bool {
+    // One attempt: a failure is recorded on the receipt, and the retry sweep decides when to try again.
     let job = NewJob::new(PROCESS_JOB, doc! { "receipt_id": receipt_id })
-        .key(format!("webhook:{receipt_id}"));
+        .key(format!("webhook:{receipt_id}"))
+        .max_attempts(1);
     match queue.enqueue(job).await {
         Ok(Enqueued::Created(_) | Enqueued::Duplicate) => true,
         Err(error) => {
@@ -325,7 +327,7 @@ use guardian_store::common::StoredDocument as _;
 /// `json.loads(body)`, which also accepts a UTF-8 byte order mark.
 fn decode_payload(body: &[u8]) -> Result<Map<String, Value>, IngestError> {
     let body = body.strip_prefix(b"\xef\xbb\xbf").unwrap_or(body);
-    match serde_json::from_slice::<Value>(body) {
+    match guardian_core::pyjson::loads_slice(body) {
         Ok(Value::Object(map)) => Ok(map),
         Ok(_) => Err(IngestError::Payload(
             "Webhook body must be a JSON object".into(),

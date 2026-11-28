@@ -6,6 +6,7 @@
 
 pub mod audits;
 pub mod canonical;
+pub mod capture;
 pub mod deployment;
 pub mod pyjson;
 pub mod registry;

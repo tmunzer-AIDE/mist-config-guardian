@@ -1,7 +1,10 @@
 //! The Mist Config Guardian service: HTTP API, job runner and scheduler, and the compatibility gate.
 
+pub mod capture;
 pub mod config;
 pub mod http;
+pub mod mist;
+pub mod processing;
 pub mod schedules;
 pub mod serve;
 pub mod verify;
