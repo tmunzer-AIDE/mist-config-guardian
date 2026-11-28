@@ -9,6 +9,7 @@ pub mod auth;
 pub mod configuration;
 pub mod cors;
 pub mod health;
+pub mod history;
 pub mod mail;
 pub mod mfa;
 pub mod mist_identity;
