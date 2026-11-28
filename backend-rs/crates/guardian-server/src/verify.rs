@@ -110,6 +110,11 @@ pub struct ReceiptReport {
     pub decrypted: u64,
     pub hash_matched: u64,
     pub reserialized_identical: u64,
+    /// Receipts whose `event_id`, `audit_id` and deployment signal ingestion derives again from the stored event.
+    pub derived_matched: u64,
+    pub derived_differ: u64,
+    /// Stored audits that today's filter would not keep: stored before the filter existed. Informational.
+    pub audits_before_filter: u64,
     pub examples: Vec<String>,
 }
 
@@ -134,6 +139,7 @@ impl Report {
             && self.receipts.decrypted == self.receipts.checked
             && self.receipts.hash_matched == self.receipts.checked
             && self.receipts.reserialized_identical == self.receipts.checked
+            && self.receipts.derived_differ == 0
     }
 
     /// A plain-text summary for the terminal.
@@ -245,6 +251,18 @@ impl Report {
             "\nWebhook receipts: {} checked, {} decrypted, {} payload hashes match, {} re-serialize identically",
             r.checked, r.decrypted, r.hash_matched, r.reserialized_identical
         );
+        let _ = writeln!(
+            s,
+            "    event id, audit id and deployment signal derived again: {} match, {} differ",
+            r.derived_matched, r.derived_differ
+        );
+        if r.audits_before_filter > 0 {
+            let _ = writeln!(
+                s,
+                "    {} audits stored before the configuration-change filter existed (today's filter would skip them)",
+                r.audits_before_filter
+            );
+        }
         for example in &r.examples {
             let _ = writeln!(s, "        e.g. {example}");
         }
@@ -658,6 +676,9 @@ fn check_receipt(
     } else {
         example(&mut r.examples, format!("{id}: payload hash differs"));
     }
+    if let Ok(serde_json::Value::Object(event)) = serde_json::from_str(&serialized) {
+        check_derived(id, d, &event, stored_hash, r);
+    }
     match serde_json::from_str(&serialized) {
         Ok(event) if serialize_event(&event) == serialized => r.reserialized_identical += 1,
         Ok(_) => example(
@@ -669,6 +690,54 @@ fn check_receipt(
             format!("{id}: event is not JSON Rust can read: {error}"),
         ),
     }
+}
+
+/// Derive what ingestion stores beside the event again, from the stored event.
+fn check_derived(
+    id: &str,
+    d: &Document,
+    event: &serde_json::Map<String, serde_json::Value>,
+    stored_hash: &str,
+    r: &mut ReceiptReport,
+) {
+    use crate::webhooks::{audit_id, event_id, stored_signal};
+    use guardian_store::documents::webhook::DeploymentSignal;
+    let topic = string_at(d, "topic").unwrap_or("");
+    let stored_event_id = string_at(d, "event_id").unwrap_or("");
+    let event_id_ok = match event_id(event) {
+        Some(expected) => expected == stored_event_id,
+        None => stored_event_id
+            .strip_prefix("generated-")
+            .and_then(|rest| rest.split_once('-'))
+            .is_some_and(|(index, hash)| {
+                index.parse::<usize>().is_ok() && stored_hash.starts_with(hash) && hash.len() == 24
+            }),
+    };
+    let audit_id_ok = audit_id(topic, event).as_deref() == string_at(d, "audit_id");
+    let deployment_ok = !d.get_bool("deployment_normalized").unwrap_or(false) || {
+        let expected =
+            guardian_core::deployment::normalize_deployment(topic, event).map(stored_signal);
+        let stored = match d.get("deployment") {
+            None | Some(Bson::Null) => None,
+            Some(Bson::Document(doc)) => bson::from_document::<DeploymentSignal>(doc.clone()).ok(),
+            Some(_) => return derived_differs(id, "deployment is not a document", r),
+        };
+        expected == stored
+    };
+    if topic == "audits" && !guardian_core::audits::is_configuration_change(event) {
+        r.audits_before_filter += 1;
+    }
+    match (event_id_ok, audit_id_ok, deployment_ok) {
+        (true, true, true) => r.derived_matched += 1,
+        (false, _, _) => derived_differs(id, "event_id differs", r),
+        (_, false, _) => derived_differs(id, "audit_id differs", r),
+        (_, _, false) => derived_differs(id, "deployment signal differs", r),
+    }
+}
+
+fn derived_differs(id: &str, what: &str, r: &mut ReceiptReport) {
+    r.derived_differ += 1;
+    example(&mut r.examples, format!("{id}: {what}"));
 }
 
 async fn check_indexes(store: &Store, existing: &[String]) -> Result<Vec<IndexReport>> {

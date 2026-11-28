@@ -195,7 +195,9 @@ async def main(db_name):
                  "mac": "aabbccddeeff", "site_id": str(uuid.uuid4()), "timestamp": 1_764_000_000 + i, "ratio": 0.1 * i,
                  "message": "é😀 \x7f", "nested": json_value()}
         serialized = json.dumps(event, sort_keys=True, separators=(",", ":"))
-        await build(WebhookReceipt, i % 2 == 0, organization_id=org.id, topic=topic,
+        # The fields ingestion derives from the event are derived the same way, so the gate can check them.
+        await build(WebhookReceipt, i % 2 == 0, organization_id=org.id, topic=topic, event_id=event["id"],
+                    audit_id=event["id"] if topic == "audits" else None, deployment_normalized=True,
                     payload_hash=hashlib.sha256(serialized.encode()).hexdigest(), signature_version="v2",
                     encrypted_payload=vault.encrypt_for_context(serialized, context=f"webhook-payload:{org.mist_org_id}"),
                     deployment=normalize_deployment(topic, event)).insert()

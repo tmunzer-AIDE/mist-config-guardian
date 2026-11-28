@@ -177,3 +177,62 @@ fn webhook_signatures_match_python() {
         );
     }
 }
+
+fn object(text: &str) -> serde_json::Map<String, Value> {
+    match serde_json::from_str(text).unwrap() {
+        Value::Object(map) => map,
+        _ => panic!("not an object"),
+    }
+}
+
+#[test]
+fn audit_targets_and_filter_match_python() {
+    use guardian_core::audits::{is_configuration_change, resolve_audit_target};
+    let rows = rows("audits.jsonl");
+    assert!(rows.len() >= 3000);
+    for row in rows {
+        let event = object(row["event"].as_str().unwrap());
+        let got = resolve_audit_target(&event).map(|t| {
+            serde_json::json!({
+                "key": t.definition.key, "scope": t.definition.scope.as_str(), "object_id": t.object_id,
+                "site_id": t.site_id, "deleted": t.deleted, "object_name": t.object_name,
+                "definitions": t.definitions().iter().map(|d| d.key.clone()).collect::<Vec<_>>(),
+            })
+        });
+        assert_eq!(
+            got.unwrap_or(Value::Null),
+            row["target"],
+            "{}",
+            row["event"]
+        );
+        assert_eq!(
+            Value::Bool(is_configuration_change(&event)),
+            row["configuration_change"],
+            "{}",
+            row["event"]
+        );
+    }
+}
+
+#[test]
+fn deployment_signals_match_python() {
+    use guardian_core::deployment::normalize_deployment;
+    let rows = rows("deployment.jsonl");
+    assert!(rows.len() >= 2000);
+    for row in rows {
+        let event = object(row["event"].as_str().unwrap());
+        let got = normalize_deployment(row["topic"].as_str().unwrap(), &event).map(|s| {
+            serde_json::json!({
+                "event_type": s.event_type, "outcome": s.outcome, "device_type": s.device_type,
+                "device_mac": s.device_mac, "site_id": s.site_id.map(|u| u.hyphenated().to_string()),
+                "occurred_at_ms": s.occurred_at_ms, "gaps": s.gaps,
+            })
+        });
+        assert_eq!(
+            got.unwrap_or(Value::Null),
+            row["signal"],
+            "{}",
+            row["event"]
+        );
+    }
+}

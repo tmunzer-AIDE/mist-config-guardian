@@ -32,9 +32,12 @@ variables (`MONGODB_URL`, `MONGODB_DB_NAME`, `CREDENTIAL_ENCRYPTION_KEY`, `SECRE
 | `GUARDIAN_JOB_LEASE_SECONDS` | `300` | A job whose runner stops renewing for this long is retried elsewhere |
 | `GUARDIAN_SHUTDOWN_GRACE_SECONDS` | `30` | How long SIGTERM waits for running jobs |
 | `GUARDIAN_LOG`, `GUARDIAN_LOG_FORMAT=json` | `info` | Log filter and format |
+| `WEBHOOK_MAX_BODY_BYTES` | `1048576` | Larger webhook deliveries are refused with 413, as in Python |
 
 No Python periodic task is ported yet, so `serve` schedules nothing real: `src/schedules.rs` lists each Celery beat
-entry with the phase that ports it. Only `/health` and `/ready` are served under the API prefix so far.
+entry with the phase that ports it. Under the API prefix it serves `/health`, `/ready` and the Mist webhook receiver
+`POST /webhooks/mist/{organization_id}`, which stores receipts exactly as Python does and queues a `webhooks.process`
+job for each. That job's handler comes with the next step of phase 1; until then the jobs wait in the queue.
 
 ## The compatibility gate
 
@@ -45,7 +48,7 @@ MONGODB_URL=... MONGODB_DB_NAME=... CREDENTIAL_ENCRYPTION_KEY=... ./target/relea
 It writes nothing. It checks that every document of every collection reads into its Rust type and back without
 losing or changing a field, that every declared index exists, that every stored credential and protected value
 decrypts, that every stored configuration hash recomputes, and that every webhook receipt decrypts, hashes and
-re-serializes identically. It exits 2 when the gate fails. The report prints counts and field paths, never values.
+re-serializes identically and carries the event id, audit id and deployment signal ingestion derives from it. It exits 2 when the gate fails. The report prints counts and field paths, never values.
 
 ## Compatibility contracts
 
@@ -61,6 +64,12 @@ Each one has a test.
   urlsafe base64. Legacy contexts are tried where Python tries them.
 - Configuration hashes are taken over plaintext, so protected values are revealed first. Restored versions hash
   Mist's read-back, masks included, so a mismatch there is expected and tolerated by the gate.
+- Webhook events are merged as `{**delivery, **event}`, keys keeping their first position, before they are hashed.
+  Python's `$` matches before a trailing newline, and an audit message is matched with that rule.
+- Known gaps against Python's `json.loads`, none seen in 657,702 real receipts: Rust refuses `NaN` and `Infinity`
+  literals, lone surrogate escapes and UTF-16 or UTF-32 bodies, and reads integers beyond 64 bits as floats.
+  An invalid organization id in the webhook path is refused with 422 and a plain message, not FastAPI's
+  validation list.
 
 ## Tests
 
@@ -72,7 +81,8 @@ GUARDIAN_TEST_MONGODB_URL=mongodb://localhost:27017 scripts/check.sh --mongo   #
 The Python comparison re-exports the registry from the Python code and requires it to match
 `crates/guardian-core/data/registry.json`, and generates fresh golden values with the Python code
 (`tools/gen_golden.py`) that the Rust tests must pass. `tools/seed_python_fixtures.py` writes every collection through
-the Python models for the gate. `ci/backend-rs.yml` runs all of it on GitHub Actions once copied to `.github/workflows/`.
+the Python models for the gate. `.github/workflows/backend-rs.yml` runs all of it on every pull request that touches
+either backend.
 
 ## Image
 

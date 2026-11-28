@@ -41,8 +41,11 @@ env -u GUARDIAN_TEST_MONGODB_URL cargo test --workspace --locked
 
 if [[ "${1:-}" == "--mongo" ]]; then
   : "${GUARDIAN_TEST_MONGODB_URL:?set GUARDIAN_TEST_MONGODB_URL for --mongo}"
-  step "MongoDB queue, scheduler and kill tests"
+  step "MongoDB queue, scheduler, kill and webhook intake tests"
   cargo test --workspace --locked -- --test-threads 2
+
+  step "webhook intake against deliveries freshly processed by Python"
+  GUARDIAN_GOLDEN_DIR="$golden" cargo test --locked -p guardian-server --test ingest
 
   step "gate: a Python-written fixture database reads, decrypts and hashes identically"
   db="guardian_fixtures_ci_$$"

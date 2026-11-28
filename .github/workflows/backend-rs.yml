@@ -1,13 +1,12 @@
-# GitHub Actions workflow for backend-rs. The repository has no workflows yet; to enable this one, copy it to
-# .github/workflows/backend-rs.yml.
+# Checks the Rust backend, and that it still agrees with the Python backend it is replacing.
 name: backend-rs
 
 on:
   pull_request:
-    paths: ["backend-rs/**", "backend/src/**", "backend/uv.lock"]
+    paths: ["backend-rs/**", "backend/src/**", "backend/uv.lock", ".github/workflows/backend-rs.yml"]
   push:
     branches: [main]
-    paths: ["backend-rs/**", "backend/src/**", "backend/uv.lock"]
+    paths: ["backend-rs/**", "backend/src/**", "backend/uv.lock", ".github/workflows/backend-rs.yml"]
 
 jobs:
   check:

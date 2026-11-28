@@ -4,7 +4,7 @@ use crate::config::Settings;
 use axum::extract::State;
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde_json::json;
 use std::sync::Arc;
@@ -19,6 +19,15 @@ pub struct AppState {
     pub settings: Arc<Settings>,
     /// Set once the database is connected and its indexes are in place, as Python's `database.ready`.
     pub ready: Arc<AtomicBool>,
+    /// The database, the vault and the job queue; absent only in tests of routes that need none of them.
+    pub services: Option<Arc<Services>>,
+}
+
+/// What the routes that touch data share.
+pub struct Services {
+    pub store: guardian_store::Store,
+    pub vault: guardian_core::vault::Vault,
+    pub queue: guardian_jobs::JobQueue,
 }
 
 /// The whole application: API under the configured prefix, then the web application, compressed.
@@ -31,6 +40,10 @@ pub fn router(state: AppState) -> Router {
     let api = Router::new()
         .route("/health", get(health))
         .route("/ready", get(ready))
+        .route(
+            "/webhooks/mist/{organization_id}",
+            post(crate::webhooks::receive),
+        )
         .fallback(not_found)
         .with_state(state.clone());
     let mut app = Router::new().nest(&prefix, api);
@@ -88,6 +101,7 @@ mod tests {
         router(AppState {
             settings: Arc::new(settings),
             ready: Arc::new(AtomicBool::new(ready)),
+            services: None,
         })
     }
 
