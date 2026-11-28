@@ -11,6 +11,7 @@ pub mod deployment;
 pub mod diffing;
 pub mod pyjson;
 pub mod registry;
+pub mod relationships;
 pub mod secrets;
 pub mod vault;
 pub mod webhook;

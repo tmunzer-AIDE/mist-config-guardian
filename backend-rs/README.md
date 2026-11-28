@@ -13,7 +13,7 @@ The Python backend stays the system of record until cutover (phase 6).
 
 | Crate | What it holds |
 | --- | --- |
-| `guardian-core` | Pure code: the vault (AES-256-GCM, Python's contexts and key derivation), configuration hashes (`v2:` HMAC and the legacy SHA-256), canonical JSON identical to Python's `json.dumps`, secret protection and reveal, webhook payload hashes and signatures, and the object registry exported from Python. |
+| `guardian-core` | Pure code: the vault (AES-256-GCM, Python's contexts and key derivation), configuration hashes (`v2:` HMAC and the legacy SHA-256), canonical JSON identical to Python's `json.dumps`, secret protection and reveal, webhook payload hashes and signatures, the object registry exported from Python, and the relationship catalog restore plans from (`data/relationships.json`). |
 | `guardian-store` | Typed documents for all 24 collections, with Python's field names, defaults and indexes, and a round-trip checker. |
 | `guardian-jobs` | The job queue (MongoDB collection `jobs`, leases, heartbeats, retries, a sweeper) and the scheduler (`job_schedules`, one winner per slot). This replaces Celery, beat and Redis. |
 | `guardian-server` | The `guardian` binary: `serve` (API, runner and scheduler, or one role) and `verify-db` (the compatibility gate). |
@@ -280,6 +280,12 @@ The Python comparison re-exports the registry and the time zone list from the Py
 between related configurations. `tools/seed_python_fixtures.py` writes every collection through
 the Python models for the gate. `.github/workflows/backend-rs.yml` runs all of it on every pull request that touches
 either backend.
+
+The relationship catalog (`crates/guardian-core/data/relationships.json`) has no Python counterpart: it describes Mist
+itself. `tools/check_catalog.py <mist.openapi.json>` checks that every field path in it leads to an id field in the
+public Mist OpenAPI specification (github.com/Mist-Automation-Programmability/mist_openapi), and `scripts/check.sh` runs
+it when `GUARDIAN_MIST_OPENAPI` names a downloaded copy. The Rust tests check that every catalogued type is in the
+registry and every registry type is catalogued.
 
 ## Image
 
