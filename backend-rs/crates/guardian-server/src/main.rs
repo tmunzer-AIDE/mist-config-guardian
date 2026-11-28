@@ -2,9 +2,14 @@
 
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
+use guardian_core::canonical::HashKey;
+use guardian_core::vault::Vault;
 use guardian_server::config::{Role, Settings};
+use guardian_server::mist::MistEndpoint;
+use guardian_server::processing::Processor;
 use guardian_server::{serve, verify};
 use guardian_store::Store;
+use guardian_store::documents::snapshot::SnapshotKind;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -34,6 +39,16 @@ enum Command {
         /// Also write the full report as JSON to this file.
         #[arg(long)]
         json: Option<PathBuf>,
+    },
+    /// Take one snapshot of an organization now, as the `snapshots.collect` job does, and print its manifest. For a
+    /// fresh database, such as the shadow run's, this records the baseline later webhooks compare against.
+    Snapshot {
+        /// The organization's database id.
+        #[arg(long)]
+        organization: String,
+        /// `initial`, `manual` or `reconciliation`.
+        #[arg(long, default_value = "manual")]
+        kind: String,
     },
 }
 
@@ -93,6 +108,56 @@ async fn run() -> Result<ExitCode> {
             } else {
                 ExitCode::from(2)
             })
+        }
+        Command::Snapshot { organization, kind } => {
+            let organization: bson::oid::ObjectId = organization
+                .parse()
+                .context("--organization is not an ObjectId")?;
+            let kind = match kind.as_str() {
+                "initial" => SnapshotKind::Initial,
+                "manual" => SnapshotKind::Manual,
+                "reconciliation" => SnapshotKind::Reconciliation,
+                other => anyhow::bail!("unknown snapshot kind {other:?}"),
+            };
+            let store = Store::connect(
+                &settings.mongodb_url,
+                &settings.mongodb_db_name,
+                settings.mongodb_connect_timeout,
+            )
+            .await
+            .context("connecting to MongoDB")?;
+            store
+                .ensure_indexes(&[])
+                .await
+                .context("creating indexes")?;
+            let processor = Processor {
+                store,
+                vault: Vault::new(&settings.credential_encryption_key),
+                hash_key: HashKey::derive(&settings.credential_encryption_key),
+                mist: MistEndpoint::default(),
+            };
+            let manifest = processor
+                .run_snapshot(organization, kind, None)
+                .await
+                .map_err(|e| anyhow::anyhow!(e.to_string()))?;
+            println!(
+                "{} {}: {} discovered, {} new versions, {} unchanged, {} errors",
+                manifest.id,
+                manifest.status.as_str(),
+                manifest.discovered_objects,
+                manifest.created_versions,
+                manifest.unchanged_objects,
+                manifest.errors.len()
+            );
+            for error in &manifest.errors {
+                println!(
+                    "  {} {}: {}",
+                    error.object_type,
+                    error.scope_id.as_deref().unwrap_or("org"),
+                    error.message
+                );
+            }
+            Ok(ExitCode::SUCCESS)
         }
     }
 }

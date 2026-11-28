@@ -20,11 +20,14 @@ use guardian_core::vault::{
 use guardian_core::webhook::SignatureVersion;
 use guardian_server::mist::MistEndpoint;
 use guardian_server::processing::Processor;
+use guardian_server::snapshots::new_manifest;
 use guardian_server::webhooks::ingest;
 use guardian_store::Store;
 use guardian_store::common::StoredDocument;
 use guardian_store::documents::organization::Organization;
-use guardian_store::documents::snapshot::{LogicalObject, ObjectIncarnation, ObjectVersion};
+use guardian_store::documents::snapshot::{
+    LogicalObject, ObjectIncarnation, ObjectVersion, SnapshotKind, SnapshotManifest, SnapshotStatus,
+};
 use guardian_store::documents::webhook::{AuditChangeGroup, WebhookReceipt};
 use hmac::{Hmac, Mac};
 use serde_json::{Map, Value, json};
@@ -185,8 +188,25 @@ async fn dump(store: &Store, vault: &Vault, log: Vec<Value>) -> Value {
     let mut groups: Vec<AuditChangeGroup> = all(store).await;
     groups.sort_by(|a, b| a.audit_id.cmp(&b.audit_id));
     let organization = all::<Organization>(store).await.remove(0);
+    let mut manifests: Vec<SnapshotManifest> = all(store).await;
+    manifests.sort_by_key(|m| (m.created_at, m.id));
+    let manifest_label: HashMap<ObjectId, String> = manifests
+        .iter()
+        .enumerate()
+        .map(|(i, m)| (m.id, format!("M{i}")))
+        .collect();
     let ms = |t: DateTime| t.timestamp_millis();
     json!({
+        "initial_snapshot": organization.initial_snapshot_completed_at.is_some(),
+        "manifests": manifests.iter().map(|m| json!({
+            "kind": m.kind.as_str(), "status": m.status.as_str(), "active": m.active,
+            "started": m.started_at.is_some(), "completed": m.completed_at.is_some(),
+            "discovered_objects": m.discovered_objects, "created_versions": m.created_versions,
+            "unchanged_objects": m.unchanged_objects, "deleted_objects": m.deleted_objects,
+            "errors": m.errors.iter().map(|e| json!({
+                "object_type": e.object_type, "scope_id": e.scope_id, "message": e.message, "retryable": e.retryable,
+            })).collect::<Vec<_>>(),
+        })).collect::<Vec<_>>(),
         "token_current": vault.decrypt_for_context(&organization.encrypted_service_token, MIST_CREDENTIAL_CONTEXT).is_ok(),
         "requests": log,
         "receipts": receipts.iter().map(|r| json!({
@@ -217,7 +237,7 @@ async fn dump(store: &Store, vault: &Vault, log: Vec<Value>) -> Value {
                     "target_mist_id": r.target_mist_id, "target_type": r.target_type,
                     "target_logical_object_id": r.target_logical_object_id.map(|o| o.to_hex()), "field_path": r.field_path,
                 })).collect::<Vec<_>>(),
-                "is_deleted": v.is_deleted, "actor": v.actor, "audit_id": v.audit_id, "snapshot": v.snapshot_id.is_some(),
+                "is_deleted": v.is_deleted, "actor": v.actor, "audit_id": v.audit_id, "snapshot": v.snapshot_id.map(|id| manifest_label[&id].clone()),
             })
         }).collect::<Vec<_>>(),
         "change_groups": groups.iter().map(|g| {
@@ -382,6 +402,29 @@ async fn processing_records_what_python_records() {
                     delivered.push(id);
                     let _ = processor.process(id).await;
                 }
+            } else if let Some(kind) = step.get("snapshot") {
+                let kind = match kind.as_str().unwrap() {
+                    "initial" => SnapshotKind::Initial,
+                    "manual" => SnapshotKind::Manual,
+                    _ => SnapshotKind::Reconciliation,
+                };
+                let _ = processor.run_snapshot(organization.id, kind, None).await;
+            } else if let Some(hours) = step.get("stale_manifest") {
+                let then = DateTime::from_millis(
+                    DateTime::now().timestamp_millis() - hours.as_i64().unwrap() * 3_600_000,
+                );
+                let mut manifest = new_manifest(organization.id, SnapshotKind::Manual);
+                manifest.status = SnapshotStatus::Running;
+                (
+                    manifest.started_at,
+                    manifest.created_at,
+                    manifest.updated_at,
+                ) = (Some(then), then, then);
+                // Refused while one is already active, as in the generator.
+                let _ = store
+                    .collection::<SnapshotManifest>()
+                    .insert_one(&manifest)
+                    .await;
             } else if step.get("reprocess").is_some() {
                 for id in &delivered {
                     let _ = processor.process(*id).await;
