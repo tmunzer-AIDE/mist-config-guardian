@@ -61,12 +61,12 @@ impl ObjectDefinition {
     }
 }
 
-/// Every definition, organization objects first, in the Python order.
 /// The fields every object type ignored before type-specific ignored fields existed (Python's
 /// `DEFAULT_IGNORED_FIELDS`). Hashes stored then were taken with the type-specific fields included, and Python's own
 /// hash backfill accepts this policy as a known older one.
 pub const DEFAULT_IGNORED_FIELDS: &[&str] = &["created_time", "modified_time", "last_seen"];
 
+/// Every definition, organization objects first, in the Python order.
 pub fn definitions() -> &'static [ObjectDefinition] {
     static DEFINITIONS: OnceLock<Vec<ObjectDefinition>> = OnceLock::new();
     DEFINITIONS.get_or_init(|| {
