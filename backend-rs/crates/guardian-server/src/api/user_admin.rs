@@ -113,7 +113,7 @@ async fn keep_an_administrator(
 }
 
 /// The query string as Starlette reads it: the last value of a repeated name wins.
-fn query(raw: Option<&str>) -> Value {
+pub(super) fn query(raw: Option<&str>) -> Value {
     let mut map = Map::new();
     for (key, value) in form_urlencoded::parse(raw.unwrap_or_default().as_bytes()) {
         map.insert(key.into_owned(), Value::String(value.into_owned()));

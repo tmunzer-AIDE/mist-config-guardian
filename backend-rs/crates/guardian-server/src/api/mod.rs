@@ -6,9 +6,12 @@
 
 pub mod account;
 pub mod auth;
+pub mod configuration;
 pub mod cors;
+pub mod health;
 pub mod mail;
 pub mod mfa;
+pub mod notifications;
 pub mod passkeys;
 pub mod passwords;
 pub mod sessions;

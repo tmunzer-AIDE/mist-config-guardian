@@ -37,7 +37,7 @@ pub fn router(state: AppState) -> Router {
         .api_v1_prefix
         .trim_end_matches('/')
         .to_string();
-    use crate::api::{account, auth, passkeys, user_admin};
+    use crate::api::{account, auth, configuration, health, notifications, passkeys, user_admin};
     let api = Router::new()
         .route("/health", get(health))
         .route("/ready", get(ready))
@@ -102,6 +102,32 @@ pub fn router(state: AppState) -> Router {
             post(user_admin::deactivate_user),
         )
         .route("/users/{user_id}/activate", post(user_admin::activate_user))
+        .route(
+            "/settings/impact-ai",
+            get(configuration::get_impact_ai).put(configuration::update_impact_ai),
+        )
+        .route(
+            "/settings/smtp",
+            get(configuration::get_smtp).put(configuration::update_smtp),
+        )
+        .route("/settings/smtp/test", post(configuration::test_smtp))
+        .route(
+            "/organizations/{organization_id}/notifications",
+            get(notifications::list),
+        )
+        .route(
+            "/organizations/{organization_id}/notifications/unread-count",
+            get(notifications::unread_count),
+        )
+        .route(
+            "/organizations/{organization_id}/notifications/read-all",
+            post(notifications::read_all),
+        )
+        .route(
+            "/organizations/{organization_id}/notifications/{notification_id}/read",
+            post(notifications::read_one),
+        )
+        .route("/system/health", get(health::system_health))
         .route("/account/sessions", get(account::list_sessions))
         .route(
             "/account/sessions/revoke-others",

@@ -387,6 +387,133 @@ impl<'a> Model<'a> {
         }
     }
 
+    /// A `bool` with a default, read as Pydantic's lax mode reads one from JSON or from query text.
+    pub fn boolean(&mut self, name: &str, default: bool) -> Option<bool> {
+        let Some(value) = self.present(name, false) else {
+            return Some(default);
+        };
+        let parsing = "Input should be a valid boolean, unable to interpret input";
+        let outcome = match value {
+            Value::Bool(b) => Ok(*b),
+            Value::String(text) => str_as_bool(text).ok_or(("bool_parsing", parsing)),
+            Value::Number(number) => match (number.as_i64(), number.as_f64()) {
+                (Some(0), _) => Ok(false),
+                (Some(1), _) => Ok(true),
+                (Some(_), _) => Err(("bool_parsing", parsing)),
+                (None, Some(0.0)) => Ok(false),
+                (None, Some(1.0)) => Ok(true),
+                _ => Err(("bool_type", "Input should be a valid boolean")),
+            },
+            _ => Err(("bool_type", "Input should be a valid boolean")),
+        };
+        match outcome {
+            Ok(b) => Some(b),
+            Err((kind, msg)) => {
+                self.push(kind, name, msg, value.clone(), None);
+                None
+            }
+        }
+    }
+
+    /// An `int` with a default and `ge`/`le` bounds, from a JSON number, a whole float or text.
+    pub fn integer(&mut self, name: &str, default: i64, ge: i64, le: i64) -> Option<i64> {
+        let Some(value) = self.present(name, false) else {
+            return Some(default);
+        };
+        // Beyond 64 bits only the bounds can be at fault; the sign says which.
+        let number: Result<i128, (&str, &str)> = match value {
+            Value::Bool(b) => Ok(i128::from(*b)),
+            Value::Number(n) => match (n.as_i64(), n.as_u64(), n.as_f64()) {
+                (Some(i), _, _) => Ok(i128::from(i)),
+                (None, Some(u), _) => Ok(i128::from(u)),
+                (None, None, Some(f)) if f.fract() == 0.0 => {
+                    Ok(f.clamp(i128::MIN as f64, i128::MAX as f64) as i128)
+                }
+                _ => Err((
+                    "int_from_float",
+                    "Input should be a valid integer, got a number with a fractional part",
+                )),
+            },
+            Value::String(text) => parse_int(text).map(i128::from).ok_or((
+                "int_parsing",
+                "Input should be a valid integer, unable to parse string as an integer",
+            )),
+            _ => Err(("int_type", "Input should be a valid integer")),
+        };
+        let number = match number {
+            Ok(number) => number,
+            Err((kind, msg)) => {
+                self.push(kind, name, msg, value.clone(), None);
+                return None;
+            }
+        };
+        if number < i128::from(ge) {
+            self.push(
+                "greater_than_equal",
+                name,
+                &format!("Input should be greater than or equal to {ge}"),
+                value.clone(),
+                Some(json!({ "ge": ge })),
+            );
+            return None;
+        }
+        if number > i128::from(le) {
+            self.push(
+                "less_than_equal",
+                name,
+                &format!("Input should be less than or equal to {le}"),
+                value.clone(),
+                Some(json!({ "le": le })),
+            );
+            return None;
+        }
+        Some(number as i64)
+    }
+
+    /// A `str` with a default and a maximum length: absent gives the default, `null` is refused.
+    pub fn defaulted_string(&mut self, name: &str, default: &str, max: usize) -> Option<String> {
+        let Some(value) = self.present(name, false) else {
+            return Some(default.to_string());
+        };
+        let text = self.text(name, value)?;
+        self.bounded(name, text, 0, max, false)
+            .then(|| text.to_string())
+    }
+
+    /// A `SecretStr | None` with length bounds applied to a given string.
+    pub fn optional_secret(
+        &mut self,
+        name: &str,
+        min: usize,
+        max: usize,
+    ) -> Option<Option<String>> {
+        match self.present(name, false) {
+            None | Some(Value::Null) => Some(None),
+            Some(value) => {
+                let text = self.text(name, value)?;
+                self.bounded(name, text, min, max, true)
+                    .then(|| Some(text.to_string()))
+            }
+        }
+    }
+
+    /// Whether every field so far validated, which is when Pydantic runs a model validator.
+    pub fn fields_valid(&self) -> bool {
+        self.errors.is_empty()
+    }
+
+    /// A model validator's `ValueError`: located at the model itself, with the whole input.
+    pub fn model_error(&mut self, message: &str) {
+        let input = self.input.clone();
+        self.errors.push(error(
+            "value_error",
+            json!([self.location]),
+            &format!("Value error, {message}"),
+            input,
+            Some(json!({ "error": {} })),
+        ));
+    }
+
     /// The collected errors, or nothing when the model is valid.
     pub fn finish(self) -> Result<(), ApiError> {
         if self.errors.is_empty() {
@@ -427,6 +554,15 @@ pub fn parse_int(text: &str) -> Option<i64> {
     let digits: String = whole.chars().filter(|c| *c != '_').collect();
     let number: i64 = digits.parse().ok()?;
     Some(if negative { -number } else { number })
+}
+
+/// The words Pydantic reads as a boolean, in any case and without surrounding space.
+fn str_as_bool(text: &str) -> Option<bool> {
+    match text.to_ascii_lowercase().as_str() {
+        "0" | "off" | "f" | "false" | "n" | "no" => Some(false),
+        "1" | "on" | "t" | "true" | "y" | "yes" => Some(true),
+        _ => None,
+    }
 }
 
 /// How Pydantic names a field restricted to a set of strings.
