@@ -1,0 +1,148 @@
+# The phase 1 shadow run: the Rust service beside the Python release, fed by a second webhook of the lab
+# organization and writing to its own database on the release's MongoDB. README.md beside this file is the runbook.
+#
+# Written for the release `config-guardian` in namespace `mist`. Replace every <...> before applying:
+#   <image>         the image built with `docker build -f backend-rs/Dockerfile --target service .`, pushed to a
+#                   registry the cluster pulls from
+#   <shadow-host>   the public host name Mist will deliver the second webhook to
+#   <ingress-class> and <tls-secret>, as the release's own ingress uses them
+#
+# The secret `guardian-shadow` (created by hand, see the runbook) holds MONGODB_URL for a MongoDB user that may write
+# only the shadow database and read the Python one. CREDENTIAL_ENCRYPTION_KEY and SECRET_KEY come from the release's
+# secret, so the copied lab organization decrypts and digests are keyed the same on both sides.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: guardian-shadow
+  labels:
+    app.kubernetes.io/name: guardian-shadow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: guardian-shadow
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: guardian-shadow
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: guardian
+          image: <image>
+          args: ["serve"]
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: ENVIRONMENT
+              value: production
+            - name: MONGODB_DB_NAME
+              value: mist_config_guardian_shadow
+            - name: MONGODB_URL
+              valueFrom:
+                secretKeyRef:
+                  name: guardian-shadow
+                  key: MONGODB_URL
+            - name: CREDENTIAL_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mist-config-guardian-secrets
+                  key: CREDENTIAL_ENCRYPTION_KEY
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mist-config-guardian-secrets
+                  key: SECRET_KEY
+            - name: GUARDIAN_LOG
+              value: info,guardian_server=debug,mongodb=warn,tower_http=warn
+          readinessProbe:
+            httpGet:
+              path: /api/v1/ready
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: guardian-shadow
+  labels:
+    app.kubernetes.io/name: guardian-shadow
+spec:
+  selector:
+    app.kubernetes.io/name: guardian-shadow
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# Only the webhook receiver is published.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: guardian-shadow
+  labels:
+    app.kubernetes.io/name: guardian-shadow
+spec:
+  ingressClassName: <ingress-class>
+  tls:
+    - hosts:
+        - <shadow-host>
+      secretName: <tls-secret>
+  rules:
+    - host: <shadow-host>
+      http:
+        paths:
+          - path: /api/v1/webhooks/mist/
+            pathType: Prefix
+            backend:
+              service:
+                name: guardian-shadow
+                port:
+                  name: http
+---
+# The release's MongoDB accepts connections only from the release's own pods. This adds the shadow pod; policies add
+# up, so nothing else changes.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: guardian-shadow-to-mongodb
+  labels:
+    app.kubernetes.io/name: guardian-shadow
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mist-config-guardian
+      app.kubernetes.io/instance: config-guardian
+      app.kubernetes.io/component: mongodb
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: guardian-shadow
+      ports:
+        - protocol: TCP
+          port: 27017

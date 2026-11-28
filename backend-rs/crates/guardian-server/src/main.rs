@@ -7,7 +7,7 @@ use guardian_core::vault::Vault;
 use guardian_server::config::{Role, Settings};
 use guardian_server::mist::MistEndpoint;
 use guardian_server::processing::Processor;
-use guardian_server::{serve, verify};
+use guardian_server::{serve, shadow, verify};
 use guardian_store::Store;
 use guardian_store::documents::snapshot::SnapshotKind;
 use std::path::PathBuf;
@@ -49,6 +49,36 @@ enum Command {
         /// `initial`, `manual` or `reconciliation`.
         #[arg(long, default_value = "manual")]
         kind: String,
+    },
+    /// Copy one organization from the Python backend's database into this service's database (`MONGODB_DB_NAME`),
+    /// to start a shadow run. Reads the Python database only. When `GUARDIAN_SHADOW_WEBHOOK_SECRET` is set, the copy
+    /// verifies deliveries with that secret, for a second webhook created with a new one.
+    ShadowSeed {
+        /// The Python backend's database, on the same server.
+        #[arg(long)]
+        primary_db: String,
+        /// The organization's Mist id.
+        #[arg(long)]
+        organization: String,
+    },
+    /// Compare what this service and the Python backend recorded for one organization during a shadow run. Writes
+    /// nothing. Exits with status 2 when an event was lost or anything differs.
+    ShadowCompare {
+        /// The Python backend's database, on the same server.
+        #[arg(long)]
+        primary_db: String,
+        /// The organization's Mist id.
+        #[arg(long)]
+        organization: String,
+        /// Start of the window (RFC 3339). Defaults to when this service's first snapshot completed.
+        #[arg(long)]
+        since: Option<String>,
+        /// Leave out the newest receipts, still being delivered or processed.
+        #[arg(long, default_value_t = 15)]
+        settle_minutes: i64,
+        /// Also write the full report as JSON to this file.
+        #[arg(long)]
+        json: Option<PathBuf>,
     },
 }
 
@@ -98,6 +128,76 @@ async fn run() -> Result<ExitCode> {
             .await
             .context("connecting to MongoDB")?;
             let report = verify::verify(&store, &settings, limit).await?;
+            print!("{}", report.render());
+            if let Some(path) = json {
+                std::fs::write(&path, serde_json::to_vec_pretty(&report)?)
+                    .with_context(|| format!("writing {}", path.display()))?;
+            }
+            Ok(if report.passed() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(2)
+            })
+        }
+        Command::ShadowSeed {
+            primary_db,
+            organization,
+        } => {
+            let (primary, store) = shadow_stores(&settings, &primary_db).await?;
+            store
+                .ensure_indexes(&[])
+                .await
+                .context("creating indexes")?;
+            let vault = Vault::new(&settings.credential_encryption_key);
+            let secret = std::env::var("GUARDIAN_SHADOW_WEBHOOK_SECRET").ok();
+            let (id, created) = shadow::seed(
+                &primary,
+                &store,
+                &organization,
+                secret.as_deref().map(|s| (s, &vault)),
+            )
+            .await?;
+            if secret.is_some() {
+                println!(
+                    "the shadow copy verifies deliveries with the secret from GUARDIAN_SHADOW_WEBHOOK_SECRET"
+                );
+            }
+            println!(
+                "{} {id} into {}; take its first snapshot with: guardian snapshot --organization {id} --kind initial",
+                if created {
+                    "copied"
+                } else {
+                    "already present:"
+                },
+                settings.mongodb_db_name
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::ShadowCompare {
+            primary_db,
+            organization,
+            since,
+            settle_minutes,
+            json,
+        } => {
+            let (primary, store) = shadow_stores(&settings, &primary_db).await?;
+            let seeded = store
+                .collection::<guardian_store::documents::organization::Organization>()
+                .find_one(bson::doc! { "mist_org_id": &organization })
+                .await?
+                .context("the organization is not in the shadow database; run shadow-seed first")?;
+            let since = match since {
+                Some(text) => {
+                    bson::DateTime::parse_rfc3339_str(&text).context("--since is not RFC 3339")?
+                }
+                None => seeded
+                    .initial_snapshot_completed_at
+                    .context("the shadow run has no completed first snapshot yet; pass --since")?,
+            };
+            let until = bson::DateTime::from_millis(
+                bson::DateTime::now().timestamp_millis() - settle_minutes * 60_000,
+            );
+            let report = shadow::compare(&primary, &store, seeded.id, since, until).await?;
             print!("{}", report.render());
             if let Some(path) = json {
                 std::fs::write(&path, serde_json::to_vec_pretty(&report)?)
@@ -160,4 +260,28 @@ async fn run() -> Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
     }
+}
+
+/// The Python backend's database and this service's, on the same server; refused when they are the same.
+async fn shadow_stores(settings: &Settings, primary_db: &str) -> Result<(Store, Store)> {
+    if primary_db == settings.mongodb_db_name {
+        anyhow::bail!(
+            "MONGODB_DB_NAME is the Python backend's database; the shadow run needs its own"
+        );
+    }
+    let primary = Store::connect(
+        &settings.mongodb_url,
+        primary_db,
+        settings.mongodb_connect_timeout,
+    )
+    .await
+    .context("connecting to the Python database")?;
+    let shadow = Store::connect(
+        &settings.mongodb_url,
+        &settings.mongodb_db_name,
+        settings.mongodb_connect_timeout,
+    )
+    .await
+    .context("connecting to the shadow database")?;
+    Ok((primary, shadow))
 }

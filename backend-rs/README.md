@@ -54,6 +54,14 @@ read failures kept on the manifest and a lost snapshot's manifest released after
 --organization <id>` runs one directly, to record the baseline of a fresh database such as the shadow run's. The
 `webhooks.retry_pending` sweep is scheduled every minute, as in Celery beat; `src/schedules.rs` lists each beat entry with the phase that ports it.
 
+## The shadow run
+
+Phase 1 ends with 14 days of the Rust service fed by a second webhook of the lab organization, writing to its own
+database, while Python keeps serving. `guardian shadow-seed` copies the lab organization into that database, and
+`guardian shadow-compare` reads both databases and reports events the Rust service lost, receipts processed
+differently, and objects whose resulting digest, changed fields or event differ (`src/shadow.rs`; both only read the
+Python database). `deploy/shadow/` has the Kubernetes manifests and the runbook.
+
 ## The compatibility gate
 
 ```sh

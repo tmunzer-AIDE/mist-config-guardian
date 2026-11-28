@@ -8,6 +8,7 @@ pub mod processing;
 pub mod projection;
 pub mod schedules;
 pub mod serve;
+pub mod shadow;
 pub mod snapshots;
 pub mod verify;
 pub mod webhooks;
