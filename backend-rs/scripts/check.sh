@@ -50,6 +50,6 @@ if [[ "${1:-}" == "--mongo" ]]; then
     "${PY[@]}" tools/seed_python_fixtures.py "$db"
   cargo build --release --locked -p guardian-server
   MONGODB_URL="$GUARDIAN_TEST_MONGODB_URL" MONGODB_DB_NAME="$db" CREDENTIAL_ENCRYPTION_KEY=fixture-key-not-a-secret \
-    ./target/release/guardian verify-db
+    "${CARGO_TARGET_DIR:-target}/release/guardian" verify-db
 fi
 step "all checks passed"
