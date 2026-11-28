@@ -19,6 +19,8 @@ thiserror.workspace = true
 axum.workspace = true
 bson.workspace = true
 clap.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+croner.workspace = true
 dotenvy.workspace = true
 futures-util.workspace = true
 base64.workspace = true
