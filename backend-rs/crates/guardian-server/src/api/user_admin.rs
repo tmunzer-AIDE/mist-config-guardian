@@ -122,7 +122,7 @@ pub(super) fn query(raw: Option<&str>) -> Value {
 }
 
 /// `re.escape` for MongoDB's PCRE: every ASCII character but letters, digits and `_` taken literally.
-fn regex_escape(term: &str) -> String {
+pub(super) fn regex_escape(term: &str) -> String {
     let mut out = String::new();
     for c in term.chars() {
         if c.is_ascii() && !c.is_ascii_alphanumeric() && c != '_' {

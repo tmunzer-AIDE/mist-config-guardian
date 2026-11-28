@@ -175,6 +175,8 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `POST /organizations/{organization_id}/webhook-secret/rotate` | a new webhook signing secret, sealed for that organization and shown once |
 | `GET /organizations/{organization_id}/notifications`, `/unread-count` | the notification feed as one member sees it, newest first, and the unread badge |
 | `POST /organizations/{organization_id}/notifications/read-all`, `/{notification_id}/read` | read receipts, kept per member |
+| `GET /organizations/{organization_id}/objects`, `/facets` | the configuration catalogue: filtered by scope, type, site and deleted state, searched for literally in names, types and Mist ids, sorted with the id as tie-breaker, and every type and site in it counted |
+| `GET /organizations/{organization_id}/objects/{logical_object_id}`, `/versions` | one object's identity, and its versions newest first with every protected secret redacted and no digest |
 | `GET /system/health` | the service health tab (its rows are Rust's own, below) |
 
 Around every route, as in Python: the client address a trusted proxy forwards, read as uvicorn reads it
@@ -231,7 +233,8 @@ sweep over 40 sets of receipt states.
 `tools/gen_api.py` sends the request scenarios of `tools/api_scenarios.py` to the Python API (through its ASGI app, on
 a fresh database per scenario): several browsers with their own cookies, documents inserted, stored clocks moved back,
 bearer tokens minted, authenticator codes computed, passkeys created and used, mail settings stored and invitations
-mailed to a scripted mail server, connection tests against it, organizations onboarded and Mist sign-ins answered by a
+mailed to a scripted mail server, connection tests against it, configuration catalogues and their versions read,
+organizations onboarded and Mist sign-ins answered by a
 scripted Mist API (each answer in turn: a status, JSON or a raw body, cookies, or a dropped connection; every region
 points at it, so the host each region names is compared separately), each scenario under its own settings where it
 needs them. It records every response (status, the headers a browser acts on, cookies with their
