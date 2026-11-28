@@ -1,0 +1,12 @@
+//! Pure building blocks shared by every part of the Rust backend.
+//!
+//! Nothing in this crate touches the network, the database or the clock, so every function can be checked against
+//! values produced by the Python backend. The byte-level contracts these functions keep are listed in
+//! `backend-rs/README.md` under "Compatibility contracts".
+
+pub mod canonical;
+pub mod pyjson;
+pub mod registry;
+pub mod secrets;
+pub mod vault;
+pub mod webhook;
