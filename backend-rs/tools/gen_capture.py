@@ -6,12 +6,13 @@ Run from backend-rs/ with the Python backend's environment and a MongoDB it may 
 
 Each scenario is a sequence of steps against one organization: set what the fake Mist API answers, deliver a signed
 webhook through the real ingestion service and process its receipts with the real processing service, process every
-receipt again, or rewrite stored digests the way older releases wrote them. After the last step the database is
+receipt again, rewrite stored digests the way older releases wrote them, take a snapshot, strip change-group
+projections back to what older releases stored, or run the projection backfill. After the last step the database is
 dumped in a form free of generated identifiers and clocks. The Rust test replays the same steps against its own
 database and fake Mist, and must dump the same thing.
 
-Processing runs as far as the Rust port goes: the change-group projection, deployment monitoring and Guardian are
-replaced by no-ops here, and are compared when they are ported.
+Processing runs as far as the Rust port goes: deployment monitoring and Guardian are replaced by no-ops here, and are
+compared when they are ported. Without monitoring sessions, every change group is projected without them.
 """
 
 import asyncio
@@ -54,6 +55,7 @@ from mist_config_guardian_backend.services.monitoring import MonitoringEventServ
 from mist_config_guardian_backend.services.webhooks import WebhookIngestionService  # noqa: E402
 from mist_config_guardian_backend.snapshots.canonical import configuration_hash, legacy_configuration_hash  # noqa: E402
 from mist_config_guardian_backend.services.snapshots import SnapshotService  # noqa: E402
+from mist_config_guardian_backend.tasks import change_groups as change_group_tasks  # noqa: E402
 from mist_config_guardian_backend.snapshots.registry import (  # noqa: E402
     DEFAULT_IGNORED_FIELDS,
     ORG_OBJECTS,
@@ -85,9 +87,13 @@ KINDS = [
     ("site", "maps", False, "Map", None),
     ("site", "devices", False, "Device", "all"),
     ("site", "settings", True, "Site Settings", None),
+    # Outside network service: their change groups are excluded from impact validation.
+    ("org", "webhooks", False, "Webhook", None),
+    ("org", "alarmtemplates", False, "Alarm Template", None),
 ]
 ID_FIELD = {"wlans": "wlan_id", "maps": "map_id", "devices": "device_id", "deviceprofiles": "deviceprofile_id",
-            "switchprofiles": "deviceprofile_id", "hubprofiles": "deviceprofile_id", "sites": "site_id"}
+            "switchprofiles": "deviceprofile_id", "hubprofiles": "deviceprofile_id", "sites": "site_id",
+            "webhooks": "webhook_id", "alarmtemplates": "alarmtemplate_id"}
 
 
 def route(scope, key, site):
@@ -126,6 +132,8 @@ def configuration(key, object_id, site):
         config["portal_sso_url"] = f"https://portal/{rnd.randint(0, 9)}"
     if site is not None and rnd.random() < 0.5:
         config["site_id"] = site
+    if key in ("sites", "devices") and rnd.random() < 0.5:
+        config["notes"] = rnd.choice(NAMES)
     return config
 
 
@@ -143,6 +151,9 @@ def mutate(config):
         del config[rnd.choice(keys)]
     elif r < 0.65:
         config[rnd.choice(["new_field", "vlan_id"])] = None
+    elif r < 0.7:
+        # Descriptive metadata only, which is outside network service for sites and devices.
+        config["ssid" if "ssid" in config else rnd.choice(["name", "notes"])] = rnd.choice(NAMES) + "x"
     elif r < 0.75:
         # 1 and 1.0 and True compare equal in Python but hash differently.
         for k, v in list(config.items()):
@@ -218,9 +229,9 @@ def evolve(state):
             objects.append(configuration(key, rnd.choice(IDS), objects[0].get("site_id")))
 
 
-def mist_step(state):
+def mist_step(state, clean=None):
     # A clean Mist answers everything, so a snapshot can complete.
-    clean = rnd.random() < 0.35
+    clean = rnd.random() < 0.35 if clean is None else clean
     routes = {route(scope, key, site): render(objects, get_definition(scope, key).is_list is False, clean)
               for (scope, key, site), objects in state.items()}
     # Everything else a snapshot reads: mostly empty or a bare singleton, sometimes missing (404).
@@ -234,7 +245,7 @@ def mist_step(state):
 
 
 def audit_event(state, n):
-    scope, key, singleton, noun, _ = rnd.choices(KINDS, weights=[4, 1, 1, 1, 1, 1, 4, 3, 2, 2])[0]
+    scope, key, singleton, noun, _ = rnd.choices(KINDS, weights=[4, 2, 1, 1, 1, 1, 4, 3, 2, 2, 1, 1])[0]
     site = rnd.choice(SITES) if scope == "site" else None
     objects = state[(scope, key, site)]
     target = rnd.choice(objects) if objects else {}
@@ -297,6 +308,23 @@ def scenario(index):
             if rnd.random() < 0.15:
                 topic, batch = "device-events", [device_event(events)]
             steps.append({"deliver": {"topic": topic, "events": batch}})
+        elif r < 0.55:
+            # Only a site's or a device's descriptive metadata changes, and its audit arrives: excluded from impact
+            # validation, unless the object had not been captured before.
+            scope, key, noun = rnd.choice([("org", "sites", "Site"), ("site", "devices", "Device")])
+            site = rnd.choice(SITES) if scope == "site" else None
+            objects = [o for o in state[(scope, key, site)] if o.get("id")]
+            if not objects:
+                continue
+            target = rnd.choice(objects)
+            for field in rnd.sample(["name", "notes"] + (["address"] if key == "sites" else []), rnd.randint(1, 2)):
+                target[field] = rnd.choice(NAMES) + "m"
+            steps.append(mist_step(state, clean=True))
+            events += 1
+            event = {"id": f"evt-{events}", "audit_id": f"aud-{rnd.randint(0, 6)}", ID_FIELD[key]: target["id"],
+                     "site_id": site or target["id"], "message": f'Update {noun} "{target.get("name", "")}"'}
+            steps.append({"deliver": {"topic": "audits", "events": [event]}})
+            past.append(event)
         elif r < 0.78:
             evolve(state)
             steps.append(mist_step(state))
@@ -304,8 +332,16 @@ def scenario(index):
             steps.append({"reprocess": True})
         elif r < 0.9:
             steps.append({"rewrite_hashes": rnd.choice(["legacy", "older_policy"])})
-        elif r < 0.97:
+        elif r < 0.93:
             steps.append({"snapshot": rnd.choice(["manual", "reconciliation"])})
+        elif r < 0.96:
+            # Groups as older releases left them: never projected, or projected under the first impact policy.
+            # One choice per group, in audit order, repeating.
+            steps.append({"legacy_groups": [rnd.choice(["unprojected", "policy_1", "keep"]) for _ in range(5)]})
+            if rnd.random() < 0.6:
+                steps.append({"backfill": True})
+        elif r < 0.985:
+            steps.append({"backfill": True})
         else:
             # A snapshot whose worker was lost (7 hours: released) or that is still running (1 hour: refuses).
             steps.append({"stale_manifest": rnd.choice([7, 1])})
@@ -351,7 +387,7 @@ async def run(spec, db, fake):
     await organization.insert()
     fake.log = []
     processor = webhook_processing.WebhookProcessingService(vault)
-    receipts = []
+    receipts, backfilled = [], []
     for step in spec["steps"]:
         if "routes" in step:
             fake.load(step["routes"])
@@ -381,9 +417,13 @@ async def run(spec, db, fake):
                 await SnapshotManifest(organization_id=organization.id, kind=SnapshotKind.MANUAL,
                                        status=SnapshotStatus.RUNNING, started_at=then, created_at=then,
                                        updated_at=then).insert()
+        elif "legacy_groups" in step:
+            await legacy_groups(step["legacy_groups"])
+        elif "backfill" in step:
+            backfilled.append(await change_group_tasks._backfill_change_group_projections())
         else:
             await rewrite_hashes(step["rewrite_hashes"])
-    return await dump(fake.log)
+    return {**await dump(fake.log), "backfilled": backfilled}
 
 
 async def process(processor, receipt_id):
@@ -391,6 +431,24 @@ async def process(processor, receipt_id):
         await processor.process(receipt_id)
     except Exception:  # noqa: BLE001
         pass  # recorded on the receipt
+
+
+PROJECTION_FIELDS = ["changed_objects", "affected_devices", "monitoring_session_ids", "impact_severity",
+                     "recovery_state", "baseline_confidence", "deterministic_assessment", "evidence",
+                     "degraded_metrics", "summary", "projection_updated_at", "projection_revision",
+                     "impact_policy_version"]
+
+
+async def legacy_groups(choices):
+    """Strip projections the way releases before them stored groups, or mark them projected under policy 1."""
+    collection = AuditChangeGroup.get_pymongo_collection()
+    groups = await collection.find({}, {"_id": 1}).sort("audit_id", 1).to_list()
+    for index, group in enumerate(groups):
+        choice = choices[index % len(choices)]
+        if choice == "unprojected":
+            await collection.update_one({"_id": group["_id"]}, {"$unset": dict.fromkeys(PROJECTION_FIELDS, "")})
+        elif choice == "policy_1":
+            await collection.update_one({"_id": group["_id"]}, {"$set": {"impact_policy_version": 1}})
 
 
 async def rewrite_hashes(kind):
@@ -410,6 +468,27 @@ def ms(value):
     return None if value is None else round(value.timestamp() * 1000)
 
 
+def raw_group(group, receipt_label, logical_label, version_label, created):
+    """A stored change group as it is in MongoDB, every field present, identifiers as labels and clocks by presence."""
+    out = {"fields": sorted(group)}
+    for key, value in group.items():
+        if key in ("_id", "organization_id", "created_at", "updated_at"):
+            continue
+        if key == "projection_updated_at":
+            value = value is not None
+        elif key == "occurred_at":
+            value = ("receipt" if ms(value) in created else "group" if ms(value) == ms(group["created_at"])
+                     else ms(value))
+        elif key == "receipt_ids":
+            value = sorted(receipt_label[r] for r in value)
+        elif key == "changed_objects":
+            value = [{**ref, "logical_object_id": logical_label[ref["logical_object_id"]],
+                      "before_version_id": version_label.get(ref["before_version_id"]),
+                      "after_version_id": version_label.get(ref["after_version_id"])} for ref in value]
+        out[key] = value
+    return out
+
+
 async def dump(log):
     receipts = await WebhookReceipt.find_all().sort("created_at", "_id").to_list()
     receipt_label = {r.id: f"R{i}" for i, r in enumerate(receipts)}
@@ -421,7 +500,8 @@ async def dump(log):
     incarnation_label = {inc.id: f"I{i}" for i, inc in enumerate(incarnations)}
     versions = sorted(await ObjectVersion.find_all().to_list(),
                       key=lambda v: (logical_label[v.logical_object_id], v.version))
-    groups = sorted(await AuditChangeGroup.find_all().to_list(), key=lambda g: g.audit_id)
+    version_label = {v.id: f"{logical_label[v.logical_object_id]}@{v.version}" for v in versions}
+    raw_groups = await AuditChangeGroup.get_pymongo_collection().find({}).sort("audit_id", 1).to_list()
     manifests = await SnapshotManifest.find_all().sort("created_at", "_id").to_list()
     manifest_label = {m.id: f"M{i}" for i, m in enumerate(manifests)}
     organization = await Organization.find_one()
@@ -467,11 +547,7 @@ async def dump(log):
                       "references": [r.model_dump(mode="json") for r in v.references], "is_deleted": v.is_deleted,
                       "actor": v.actor, "audit_id": v.audit_id, "snapshot": manifest_label.get(v.snapshot_id)}
                      for v in versions],
-        "change_groups": [{"audit_id": g.audit_id, "actor": g.actor, "method": g.method, "message": g.message,
-                           "source": g.source.value, "occurred_at": "receipt" if ms(g.occurred_at) in created else ms(g.occurred_at),
-                           "receipts": sorted(receipt_label[r] for r in g.receipt_ids),
-                           "affected_site_ids": g.affected_site_ids, "affected_object_ids": g.affected_object_ids,
-                           "projection_revision": g.projection_revision} for g in groups],
+        "change_groups": [raw_group(g, receipt_label, logical_label, version_label, created) for g in raw_groups],
     }
 
 
@@ -524,9 +600,22 @@ async def main(out):
 
     mist_config.httpx.AsyncClient = FakeMistClient
     mist_config.asyncio = type("asyncio", (), {"sleep": staticmethod(AsyncMock())})
-    # Not ported yet: compared once they are.
-    webhook_processing.WebhookProcessingService.project = AsyncMock(return_value=None)
+    # Not ported yet: compared once it is.
     MonitoringEventService.handle = AsyncMock(return_value=None)
+
+    class SharedDatabase:
+        """The backfill task connects on its own; here it uses the connection already open."""
+
+        def __init__(self, _settings):
+            pass
+
+        async def connect(self):
+            pass
+
+        async def close(self):
+            pass
+
+    change_group_tasks.DatabaseManager = SharedDatabase
 
     rows = []
     try:

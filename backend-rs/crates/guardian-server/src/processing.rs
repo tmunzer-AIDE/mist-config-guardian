@@ -1,8 +1,8 @@
 //! Processing stored webhook receipts (`services/webhook_processing.py`, `tasks/webhooks.py`).
 //!
-//! Ported so far: the receipt's status transitions, the change-group membership merge, and the audit's version
-//! capture. Not yet ported, and done by the Python worker until their phases: the change-group projection rebuild
-//! (phase 1, next), deployment monitoring (phase 5) and Guardian (phase 7).
+//! Ported so far: the receipt's status transitions, the change-group membership merge, the audit's version capture
+//! and the change-group projection rebuild. Not yet ported, and done by the Python worker until their phases:
+//! deployment monitoring (phase 5) and Guardian (phase 7).
 
 use crate::capture::{Recorder, db_error, is_duplicate_key};
 use crate::mist::MistEndpoint;
@@ -148,7 +148,10 @@ impl Processor {
         }
         self.recorder()
             .apply_audit(receipt, &payload, organization, &self.mist)
-            .await
+            .await?;
+        // Deployment monitoring runs here once it is ported (phase 5). The projection is rebuilt from scratch, so the
+        // order and number of deliveries do not matter.
+        self.project(receipt, &payload).await
     }
 
     /// Open the audit's change group if needed and merge this receipt into it, in place: a whole-document save would

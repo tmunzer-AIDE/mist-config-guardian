@@ -1,6 +1,6 @@
 //! Webhook processing against scenarios Python's own processing service ran (`tools/gen_capture.py`): the same
-//! deliveries and Mist answers must leave the same receipts, objects, versions, digests, changed fields, references
-//! and change-group memberships, from the same Mist requests. Needs `GUARDIAN_TEST_MONGODB_URL`.
+//! deliveries and Mist answers must leave the same receipts, objects, versions, digests, changed fields, references,
+//! change-group memberships and projections, from the same Mist requests. Needs `GUARDIAN_TEST_MONGODB_URL`.
 
 use axum::Router;
 use axum::extract::{Request, State};
@@ -8,7 +8,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use base64::Engine as _;
 use bson::oid::ObjectId;
-use bson::{DateTime, Document, doc};
+use bson::{Bson, DateTime, Document, doc};
 use futures_util::TryStreamExt;
 use guardian_core::canonical::{HashKey, canonical_json_bson, legacy_configuration_hash};
 use guardian_core::capture::bson_to_json;
@@ -150,6 +150,77 @@ fn protected_paths(value: &bson::Bson, path: &str, out: &mut Vec<String>) {
     }
 }
 
+/// A stored change group as it is in MongoDB, every field present, identifiers as labels and clocks by presence.
+fn raw_group(
+    group: &Document,
+    receipt_label: &HashMap<ObjectId, String>,
+    logical_label: &HashMap<ObjectId, String>,
+    version_label: &HashMap<ObjectId, String>,
+    created: &BTreeSet<i64>,
+) -> Value {
+    let mut fields: Vec<&String> = group.keys().collect();
+    fields.sort();
+    let mut out = Map::new();
+    out.insert("fields".into(), json!(fields));
+    let label = |labels: &HashMap<ObjectId, String>, value: &Bson| match value {
+        Bson::ObjectId(id) => json!(labels.get(id)),
+        _ => Value::Null,
+    };
+    for (key, value) in group {
+        let value = match key.as_str() {
+            "_id" | "organization_id" | "created_at" | "updated_at" => continue,
+            "projection_updated_at" => json!(!matches!(value, Bson::Null)),
+            "occurred_at" => match value {
+                Bson::DateTime(t) if created.contains(&t.timestamp_millis()) => json!("receipt"),
+                Bson::DateTime(t) if Some(*t) == group.get_datetime("created_at").ok().copied() => {
+                    json!("group")
+                }
+                Bson::DateTime(t) => json!(t.timestamp_millis()),
+                _ => Value::Null,
+            },
+            "receipt_ids" => {
+                let mut members: Vec<Value> = value
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|r| label(receipt_label, r))
+                    .collect();
+                members.sort_by_key(|m| m.to_string());
+                json!(members)
+            }
+            "changed_objects" => json!(
+                value
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|r| {
+                        let r = r.as_document().unwrap();
+                        let mut row = bson_to_json(r);
+                        row.insert(
+                            "logical_object_id".into(),
+                            label(logical_label, r.get("logical_object_id").unwrap()),
+                        );
+                        for field in ["before_version_id", "after_version_id"] {
+                            row.insert(
+                                field.into(),
+                                label(version_label, r.get(field).unwrap_or(&Bson::Null)),
+                            );
+                        }
+                        Value::Object(row)
+                    })
+                    .collect::<Vec<_>>()
+            ),
+            _ => bson_to_json_value(value),
+        };
+        out.insert(key.clone(), value);
+    }
+    Value::Object(out)
+}
+
+fn bson_to_json_value(value: &Bson) -> Value {
+    bson_to_json(&doc! { "v": value.clone() })["v"].clone()
+}
+
 /// The database in `gen_capture.py`'s form: generated identifiers replaced by labels, clocks by presence.
 async fn dump(store: &Store, vault: &Vault, log: Vec<Value>) -> Value {
     let mut receipts: Vec<WebhookReceipt> = all(store).await;
@@ -185,8 +256,25 @@ async fn dump(store: &Store, vault: &Vault, log: Vec<Value>) -> Value {
         .collect();
     let mut versions: Vec<ObjectVersion> = all(store).await;
     versions.sort_by_key(|v| (logical_label[&v.logical_object_id].clone(), v.version));
-    let mut groups: Vec<AuditChangeGroup> = all(store).await;
-    groups.sort_by(|a, b| a.audit_id.cmp(&b.audit_id));
+    let version_label: HashMap<ObjectId, String> = versions
+        .iter()
+        .map(|v| {
+            (
+                v.id,
+                format!("{}@{}", logical_label[&v.logical_object_id], v.version),
+            )
+        })
+        .collect();
+    let groups: Vec<Document> = store
+        .database()
+        .collection::<Document>(AuditChangeGroup::COLLECTION)
+        .find(doc! {})
+        .sort(doc! { "audit_id": 1 })
+        .await
+        .unwrap()
+        .try_collect()
+        .await
+        .unwrap();
     let organization = all::<Organization>(store).await.remove(0);
     let mut manifests: Vec<SnapshotManifest> = all(store).await;
     manifests.sort_by_key(|m| (m.created_at, m.id));
@@ -195,7 +283,6 @@ async fn dump(store: &Store, vault: &Vault, log: Vec<Value>) -> Value {
         .enumerate()
         .map(|(i, m)| (m.id, format!("M{i}")))
         .collect();
-    let ms = |t: DateTime| t.timestamp_millis();
     json!({
         "initial_snapshot": organization.initial_snapshot_completed_at.is_some(),
         "manifests": manifests.iter().map(|m| json!({
@@ -240,19 +327,58 @@ async fn dump(store: &Store, vault: &Vault, log: Vec<Value>) -> Value {
                 "is_deleted": v.is_deleted, "actor": v.actor, "audit_id": v.audit_id, "snapshot": v.snapshot_id.map(|id| manifest_label[&id].clone()),
             })
         }).collect::<Vec<_>>(),
-        "change_groups": groups.iter().map(|g| {
-            let occurred = g.occurred_at.map(ms);
-            let mut members: Vec<&String> = g.receipt_ids.iter().map(|r| &receipt_label[r]).collect();
-            members.sort();
-            json!({
-                "audit_id": g.audit_id, "actor": g.actor, "method": g.method, "message": g.message,
-                "source": g.source.as_str(),
-                "occurred_at": match occurred { Some(t) if created.contains(&t) => json!("receipt"), other => json!(other) },
-                "receipts": members, "affected_site_ids": g.affected_site_ids,
-                "affected_object_ids": g.affected_object_ids, "projection_revision": g.projection_revision,
-            })
-        }).collect::<Vec<_>>(),
+        "change_groups": groups.iter().map(|g| raw_group(g, &receipt_label, &logical_label, &version_label, &created)).collect::<Vec<_>>(),
     })
+}
+
+const PROJECTION_FIELDS: &[&str] = &[
+    "changed_objects",
+    "affected_devices",
+    "monitoring_session_ids",
+    "impact_severity",
+    "recovery_state",
+    "baseline_confidence",
+    "deterministic_assessment",
+    "evidence",
+    "degraded_metrics",
+    "summary",
+    "projection_updated_at",
+    "projection_revision",
+    "impact_policy_version",
+];
+
+/// Strip projections the way releases before them stored groups, or mark them projected under policy 1: one choice
+/// per group, in audit order, repeating.
+async fn legacy_groups(store: &Store, choices: &[Value]) {
+    let collection = store
+        .database()
+        .collection::<Document>(AuditChangeGroup::COLLECTION);
+    let groups: Vec<Document> = collection
+        .find(doc! {})
+        .sort(doc! { "audit_id": 1 })
+        .projection(doc! { "_id": 1 })
+        .await
+        .unwrap()
+        .try_collect()
+        .await
+        .unwrap();
+    for (index, group) in groups.iter().enumerate() {
+        let update = match choices[index % choices.len()].as_str().unwrap() {
+            "unprojected" => {
+                let fields: Document = PROJECTION_FIELDS
+                    .iter()
+                    .map(|f| (f.to_string(), Bson::String(String::new())))
+                    .collect();
+                doc! { "$unset": fields }
+            }
+            "policy_1" => doc! { "$set": { "impact_policy_version": 1 } },
+            _ => continue,
+        };
+        collection
+            .update_one(doc! { "_id": group.get_object_id("_id").unwrap() }, update)
+            .await
+            .unwrap();
+    }
 }
 
 /// Give every live object's newest version the digest an older release wrote for it.
@@ -374,6 +500,7 @@ async fn processing_records_what_python_records() {
             .unwrap();
         *fake.lock().unwrap() = FakeMist::default();
         let mut delivered = Vec::new();
+        let mut backfilled = Vec::new();
         for step in row["steps"].as_array().unwrap() {
             if let Some(routes) = step.get("routes") {
                 let mut fake = fake.lock().unwrap();
@@ -425,6 +552,10 @@ async fn processing_records_what_python_records() {
                     .collection::<SnapshotManifest>()
                     .insert_one(&manifest)
                     .await;
+            } else if let Some(choices) = step.get("legacy_groups") {
+                legacy_groups(&store, choices.as_array().unwrap()).await;
+            } else if step.get("backfill").is_some() {
+                backfilled.push(processor.backfill_projections().await.unwrap());
             } else if step.get("reprocess").is_some() {
                 for id in &delivered {
                     let _ = processor.process(*id).await;
@@ -440,7 +571,8 @@ async fn processing_records_what_python_records() {
             }
         }
         let log = std::mem::take(&mut fake.lock().unwrap().log);
-        let actual = dump(&store, &vault, log).await;
+        let mut actual = dump(&store, &vault, log).await;
+        actual["backfilled"] = json!(backfilled);
         let expected = &row["expected"];
         versions += expected["versions"].as_array().unwrap().len();
         receipts += expected["receipts"].as_array().unwrap().len();
