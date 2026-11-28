@@ -66,5 +66,8 @@ if [[ "${1:-}" == "--mongo" ]]; then
   cargo build --release --locked -p guardian-server
   MONGODB_URL="$GUARDIAN_TEST_MONGODB_URL" MONGODB_DB_NAME="$db" CREDENTIAL_ENCRYPTION_KEY=fixture-key-not-a-secret \
     "${CARGO_TARGET_DIR:-target}/release/guardian" verify-db
+
+  step "phase 2 gate: Python-written accounts sign in to Rust, and both APIs answer alike"
+  scripts/gate_accounts.sh
 fi
 step "all checks passed"

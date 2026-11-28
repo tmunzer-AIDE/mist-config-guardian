@@ -200,6 +200,12 @@ pub fn router(state: AppState) -> Router {
             origins,
             crate::api::cors::cors,
         ))
+        .layer(axum::middleware::from_fn_with_state(
+            Arc::new(crate::forwarded::Trusted::parse(
+                &state.settings.forwarded_allow_ips,
+            )),
+            crate::forwarded::client_address,
+        ))
         .layer(CompressionLayer::new())
         .layer(TraceLayer::new_for_http())
 }

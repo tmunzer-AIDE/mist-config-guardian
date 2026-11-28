@@ -78,6 +78,8 @@ pub struct Settings {
     pub webauthn_rp_id: String,
     pub webauthn_rp_name: String,
     pub webauthn_origin: String,
+    /// The proxies whose `X-Forwarded-For` names the client, as uvicorn reads `FORWARDED_ALLOW_IPS`.
+    pub forwarded_allow_ips: String,
 }
 
 impl std::fmt::Debug for Settings {
@@ -203,6 +205,7 @@ impl Settings {
             webauthn_rp_id: get("WEBAUTHN_RP_ID", "localhost"),
             webauthn_rp_name: get("WEBAUTHN_RP_NAME", "Mist Config Guardian"),
             webauthn_origin: get("WEBAUTHN_ORIGIN", "http://localhost:4200"),
+            forwarded_allow_ips: get("FORWARDED_ALLOW_IPS", "127.0.0.1"),
         };
         if environment == Environment::Production
             && lookup("SESSION_COOKIE_SECURE").is_some()

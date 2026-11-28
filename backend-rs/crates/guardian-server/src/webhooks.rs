@@ -6,7 +6,7 @@
 
 use crate::http::{AppState, detail};
 use axum::Json;
-use axum::extract::{ConnectInfo, Path, Request, State};
+use axum::extract::{Path, Request, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use bson::oid::ObjectId;
@@ -26,7 +26,6 @@ use guardian_store::documents::webhook::{
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
-use std::net::SocketAddr;
 
 /// The job that processes one receipt. Python's Celery task has the same name.
 pub const PROCESS_JOB: &str = "webhooks.process";
@@ -67,10 +66,7 @@ pub async fn receive(
     Path(organization_id): Path<String>,
     request: Request,
 ) -> Response {
-    let peer = request
-        .extensions()
-        .get::<ConnectInfo<SocketAddr>>()
-        .map(|c| c.0.ip().to_string());
+    let peer = crate::api::client_ip(request.extensions());
     let (parts, body) = request.into_parts();
     let headers = parts.headers;
     let Some(services) = state.services.clone() else {

@@ -59,6 +59,19 @@ spec:
                 secretKeyRef:
                   name: mist-config-guardian-secrets
                   key: SECRET_KEY
+            # The client address behind the ingress, trusted as the release trusts it.
+            - name: FORWARDED_ALLOW_IPS
+              valueFrom:
+                configMapKeyRef:
+                  name: config-guardian-mist-config-guardian
+                  key: FORWARDED_ALLOW_IPS
+            # Where a browser reaches this service for the phase 2 gate (gate.yaml).
+            - name: CORS_ORIGINS
+              value: https://<shadow-host>
+            - name: WEBAUTHN_ORIGIN
+              value: https://<shadow-host>
+            - name: WEBAUTHN_RP_ID
+              value: <shadow-host>
             - name: GUARDIAN_LOG
               value: info,guardian_server=debug,mongodb=warn,tower_http=warn
           readinessProbe:

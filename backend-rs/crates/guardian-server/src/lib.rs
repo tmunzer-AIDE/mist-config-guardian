@@ -3,6 +3,8 @@
 pub mod api;
 pub mod capture;
 pub mod config;
+pub mod forwarded;
+pub mod gate;
 pub mod hashes;
 pub mod http;
 pub mod mist;

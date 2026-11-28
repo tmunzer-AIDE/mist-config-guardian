@@ -70,6 +70,13 @@ database, while Python keeps serving. `guardian shadow-seed` copies the lab orga
 differently, and objects whose resulting digest, changed fields or event differ (`src/shadow.rs`; both only read the
 Python database). `deploy/shadow/` has the Kubernetes manifests and the runbook.
 
+Phase 2 ends with people signing in to that same deployment with their existing accounts (`src/gate.rs`).
+`guardian gate-accounts` copies the accounts, their passkeys and the application settings into the shadow database and
+checks each one as a sign-in reads it: the password hash, the authenticator secret and every passkey's public key.
+`guardian gate-compare` then asks the Python API and the Rust service the same read-only questions as every active
+account. `scripts/gate_accounts.sh` runs both against accounts written by the Python models and both APIs started
+for real, and checks that each command refuses a damaged copy.
+
 ## The compatibility gate
 
 ```sh
@@ -170,7 +177,8 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `POST /organizations/{organization_id}/notifications/read-all`, `/{notification_id}/read` | read receipts, kept per member |
 | `GET /system/health` | the service health tab (its rows are Rust's own, below) |
 
-Around every route, as in Python: Starlette's CORS behaviour with the configured origins, the refusal of writes to
+Around every route, as in Python: the client address a trusted proxy forwards, read as uvicorn reads it
+(`FORWARDED_ALLOW_IPS`), Starlette's CORS behaviour with the configured origins, the refusal of writes to
 organization state under `X-Config-Guardian-As-Of`, FastAPI's 404, 405 and 422 bodies, and the signed-in user taken
 from a live cookie session (CSRF checked on every state-changing request) or else a bearer access token. Sessions,
 throttle counts and sign-in challenges live in the same collections, written the same way, so either backend honours
