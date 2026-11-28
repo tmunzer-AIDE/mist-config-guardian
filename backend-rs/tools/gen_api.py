@@ -101,6 +101,7 @@ RECORDED_HEADERS = [
     "access-control-expose-headers",
     "vary",
     "allow",
+    "content-disposition",
 ]
 
 OID = re.compile(r"^[0-9a-f]{24}$")

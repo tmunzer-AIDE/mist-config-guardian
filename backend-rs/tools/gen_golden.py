@@ -343,6 +343,124 @@ def main(out):
     import asyncio  # noqa: PLC0415
 
     write(out / "ingest.jsonl", asyncio.run(ingest_rows(1500)))
+    write(out / "diff.jsonl", diff_rows(1000))
+
+
+DIFF_KEYS = ["id", "name", "mac", "port_id", "_id", "ssid", "vlan_id", "auth", "psk", "radius", "band_24", "band_5",
+             "rf_template_id", "port-usages", "dhcpd_config", "networks", "notes", "modified_time", "created_time",
+             "last_seen", "image1_url", "thumbnail_url", "Zeta", "alpha", "é", "a.b", "x[0]", "ünïcode", "power",
+             "gateway", "enabled", "tags", "~/slash"]
+DIFF_SCALARS = [0, 1, -1, 7, 1.0, 2.5, -0.0, 1e21, 1e-7, True, False, None, "", "on", "off", "Guest", "guest", "10",
+                10, "True", "日本"]
+DIFF_LONG = ["x" * 130, "日本語 " * 30]
+
+
+def diff_scalar(rng):
+    return rng.choice(DIFF_LONG) if rng.random() < 0.02 else rng.choice(DIFF_SCALARS)
+
+
+def diff_secret(rng):
+    secret = {"$encrypted": rng.choice(["v1:aaa", "v1:bbb", "v1:ccc"])}
+    if rng.random() < 0.6:
+        secret["$fingerprint"] = rng.choice(["f1", "f2", ""])
+    if rng.random() < 0.1:
+        secret["$encrypted"] = rng.choice([7, None, {"nested": 1}])
+    return secret
+
+
+def diff_value(rng, depth=0):
+    r = rng.random()
+    if depth > 2 or r < 0.35:
+        return diff_scalar(rng)
+    if r < 0.45:
+        return diff_secret(rng)
+    if r < 0.7:
+        if rng.random() < 0.5:
+            identity = rng.choice(["id", "_id", "name", "mac", "port_id", "missing"])
+            return [{identity: rng.choice([f"k{i}", i, f"k{i}"]), "v": diff_value(rng, depth + 2)}
+                    for i in range(rng.randint(0, 8))]
+        return [diff_value(rng, depth + 1) for _ in range(rng.randint(0, 9))]
+    return {rng.choice(DIFF_KEYS): diff_value(rng, depth + 1) for _ in range(rng.randint(0, 5))}
+
+
+def diff_mutate(rng, value, depth=0):
+    """A changed copy: values replaced, keys added and dropped, lists reordered, grown and shrunk."""
+    r = rng.random()
+    if r < 0.4:
+        return value
+    if r < 0.5:
+        return diff_value(rng, depth)
+    if isinstance(value, dict):
+        out = {key: diff_mutate(rng, child, depth + 1) for key, child in value.items() if rng.random() > 0.15}
+        for _ in range(rng.choice([0, 0, 1, 2])):
+            out[rng.choice(DIFF_KEYS)] = diff_value(rng, depth + 1)
+        return out
+    if isinstance(value, list):
+        if rng.random() < 0.3:
+            return rng.sample(value, len(value))
+        out = [diff_mutate(rng, child, depth + 1) for child in value]
+        if rng.random() < 0.3:
+            rng.shuffle(out)
+        if out and rng.random() < 0.2:
+            out.pop(rng.randrange(len(out)))
+        if rng.random() < 0.2:
+            out.append(diff_value(rng, depth + 1))
+        return out
+    return diff_scalar(rng) if rng.random() < 0.5 else value
+
+
+def diff_rows(count):
+    """The structured diff, its raw view and its JSON Patch for pairs of related configurations.
+
+    The configurations are written as JSON text, so their own key order, which the diff follows, survives the
+    sorted rows.
+    """
+    from mist_config_guardian_backend.services.diff import (  # noqa: PLC0415
+        build_json_patch,
+        count_document_lines,
+        diff_configurations,
+        redact_document,
+    )
+
+    rng = random.Random(20261129)
+    rows = []
+    for index in range(count):
+        before = {rng.choice(DIFF_KEYS): diff_value(rng) for _ in range(rng.randint(0, 7))}
+        if index % 4 == 0:
+            identity = rng.choice(["id", "_id", "name", "mac", "port_id"])
+            before["networks"] = [{identity: rng.choice([f"k{i}", i, float(i), i == 1]), "vlan": diff_scalar(rng),
+                                   "psk": diff_secret(rng)} for i in range(rng.randint(1, 8))]
+            if rng.random() < 0.5:
+                # A second key that identifies the items too: the first in IDENTITY_KEYS order is the one used.
+                for i, item in enumerate(before["networks"]):
+                    item.setdefault("name", f"n{(i * 7) % 11}")
+        after = diff_mutate(rng, before)
+        if not isinstance(after, dict):
+            after = {"replaced": after}
+        if index % 7 == 0:
+            before, after = after, before
+        include_entries = rng.random() < 0.8
+        sections = rng.choice([None, None, [], [rng.choice(DIFF_KEYS)], list(before)[:2]])
+        max_entries = rng.choice([5000, 5000, 5000, 3, 1, 0])
+        diff = diff_configurations(before, after, include_entries=include_entries, sections=sections,
+                                   max_entries=max_entries)
+        rows.append({"before": json.dumps(before), "after": json.dumps(after), "include_entries": include_entries, "sections": sections,
+                     "max_entries": max_entries, "diff": diff.model_dump(mode="json", exclude={"from_version",
+                                                                                              "to_version"}),
+                     "patch": build_json_patch(before, after), "lines": count_document_lines(before, after),
+                     "redacted": redact_document(after)})
+    # A wide change, past the compact limit, and a long list reordered.
+    wide_before = {f"k{i:02d}": i for i in range(30)} | {"tags": list(range(12)), "auth": {"psk": diff_secret(rng)}}
+    wide_after = {f"k{i:02d}": i + 1 for i in range(0, 30, 2)} | {"tags": list(range(11, -1, -1)),
+                                                                   "auth": {"psk": diff_secret(rng)}}
+    for before, after in [(wide_before, wide_after), (wide_after, wide_before)]:
+        diff = diff_configurations(before, after)
+        rows.append({"before": json.dumps(before), "after": json.dumps(after), "include_entries": True, "sections": None,
+                     "max_entries": 5000, "diff": diff.model_dump(mode="json", exclude={"from_version",
+                                                                                        "to_version"}),
+                     "patch": build_json_patch(before, after), "lines": count_document_lines(before, after),
+                     "redacted": redact_document(after)})
+    return rows
 
 
 if __name__ == "__main__":
