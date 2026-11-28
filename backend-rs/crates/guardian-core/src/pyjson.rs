@@ -19,6 +19,53 @@ use std::fmt::Write as _;
 #[error("a {0} value cannot be written as JSON")]
 pub struct UnsupportedValue(pub &'static str);
 
+/// Parse JSON text into the value Python's `json.loads` returns, where the two parsers differ in a way that matters.
+///
+/// `json.loads` reads `-0` as the integer `0`, which writes back as `0`; serde_json reads it as the float `-0.0`,
+/// which writes back as `-0.0` and changes every digest over the value. A bare `-0` outside strings is read as `0`.
+/// The remaining differences are refusals, not different values: see "Known gaps" in the README.
+pub fn loads(text: &str) -> serde_json::Result<Value> {
+    serde_json::from_str(&without_negative_integer_zero(text))
+}
+
+/// [`loads`] for bytes, which must be UTF-8 as they are for `json.loads` given a UTF-8 body.
+pub fn loads_slice(bytes: &[u8]) -> serde_json::Result<Value> {
+    match std::str::from_utf8(bytes) {
+        Ok(text) => loads(text),
+        // Let serde_json report the encoding error at its position.
+        Err(_) => serde_json::from_slice(bytes),
+    }
+}
+
+/// Replace each `-0` integer token with ` 0`, keeping every byte offset.
+fn without_negative_integer_zero(text: &str) -> std::borrow::Cow<'_, str> {
+    let bytes = text.as_bytes();
+    let mut positions = Vec::new();
+    let (mut i, mut in_string) = (0, false);
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\\' if in_string => i += 1,
+            b'"' => in_string = !in_string,
+            b'-' if !in_string
+                && bytes.get(i + 1) == Some(&b'0')
+                && !matches!(bytes.get(i + 2), Some(b'.' | b'e' | b'E' | b'0'..=b'9')) =>
+            {
+                positions.push(i);
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    if positions.is_empty() {
+        return std::borrow::Cow::Borrowed(text);
+    }
+    let mut out = bytes.to_vec();
+    for position in positions {
+        out[position] = b' ';
+    }
+    std::borrow::Cow::Owned(String::from_utf8(out).expect("an ASCII byte was replaced by another"))
+}
+
 /// How mapping keys are ordered on output.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyOrder {
@@ -290,5 +337,18 @@ mod tests {
         ]
         .concat();
         assert_eq!(s, expected);
+    }
+
+    #[test]
+    fn negative_integer_zero_reads_as_python_reads_it() {
+        let value = loads(r#"{"a": -0, "b": [-0, -0.0, -0e1, -01], "c": "-0", "d\\": "x\\\"-0"}"#);
+        // "-01" is invalid JSON for both parsers.
+        assert!(value.is_err());
+        let value =
+            loads(r#"{"a": -0, "b": [-0, -0.0, -0e1], "c": "-0", "d\\": "x\\\"-0"}"#).unwrap();
+        assert_eq!(
+            dumps_json(&value, KeyOrder::AsIs),
+            r#"{"a":0,"b":[0,-0.0,-0.0],"c":"-0","d\\":"x\\\"-0"}"#
+        );
     }
 }

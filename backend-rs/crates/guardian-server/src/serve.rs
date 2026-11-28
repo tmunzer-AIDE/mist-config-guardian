@@ -2,10 +2,14 @@
 
 use crate::config::{Role, Settings};
 use crate::http::{AppState, Services, router};
+use crate::mist::MistEndpoint;
+use crate::processing::{self, Processor};
 use crate::schedules;
+use crate::webhooks::PROCESS_JOB;
 use anyhow::{Context, Result};
 use bson::doc;
 use futures_util::FutureExt;
+use guardian_core::canonical::HashKey;
 use guardian_core::vault::Vault;
 use guardian_jobs::{Handler, HandlerError, JobQueue, Runner, RunnerConfig, Scheduler};
 use guardian_store::Store;
@@ -47,6 +51,18 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             },
         );
         let mut registered = Vec::new();
+        let processor = Arc::new(Processor {
+            store: store.clone(),
+            vault: Vault::new(&settings.credential_encryption_key),
+            hash_key: HashKey::derive(&settings.credential_encryption_key),
+            mist: MistEndpoint::default(),
+        });
+        runner.handle(PROCESS_JOB, processing::process_handler(processor.clone()));
+        runner.handle(
+            processing::RETRY_JOB,
+            processing::retry_handler(processor, queue.clone()),
+        );
+        registered.extend([PROCESS_JOB.to_string(), processing::RETRY_JOB.to_string()]);
         if selftest_jobs {
             runner.handle("selftest.sleep", selftest_sleep(store.clone()));
             registered.push("selftest.sleep".to_string());

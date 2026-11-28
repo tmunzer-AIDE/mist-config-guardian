@@ -175,6 +175,9 @@ def delivery():
         body = b"[1, 2]"
     elif r < 0.07:
         body = b"\xef\xbb\xbf" + body
+    elif r < 0.12 and b": 0" in body:
+        # json.loads reads -0 as the integer 0, which changes the payload hash if read as -0.0.
+        body = body.replace(b": 0", b": -0", 1)
     return body
 
 
