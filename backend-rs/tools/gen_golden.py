@@ -344,6 +344,96 @@ def main(out):
 
     write(out / "ingest.jsonl", asyncio.run(ingest_rows(1500)))
     write(out / "diff.jsonl", diff_rows(1000))
+    write(out / "approvals.jsonl", approval_rows(300))
+
+
+APPROVAL_TYPES = ["wlans", "sites", "networktemplates", "rftemplates", "WLANs", "devices", "maps", "psks", "İd", "ﬁ"]
+
+
+def approval_rows(count):
+    """Plans and policies with the digests and rules the approval service derives from them."""
+    from datetime import UTC, datetime, timedelta  # noqa: PLC0415
+    from types import SimpleNamespace  # noqa: PLC0415
+
+    import bson  # noqa: PLC0415
+    from bson import ObjectId  # noqa: PLC0415
+
+    from mist_config_guardian_backend.models.approval import ApprovalPolicy  # noqa: PLC0415
+    from mist_config_guardian_backend.models.restore import RestoreAction, RestoreMode  # noqa: PLC0415
+    from mist_config_guardian_backend.services import approvals  # noqa: PLC0415
+
+    rng = random.Random(41)
+    ids = [ObjectId(f"65a1f0000000000000{n:06x}") for n in range(12)]
+
+    def storable(value):
+        # MongoDB cannot store a key holding a NUL byte, so a stored plan never has one.
+        if isinstance(value, dict):
+            return {key: storable(child) for key, child in value.items() if "\x00" not in key}
+        if isinstance(value, list):
+            return [storable(child) for child in value]
+        return value
+
+    def configuration():
+        config = storable(mapping())
+        if rng.random() < 0.5:
+            plain = rng.choice(["hunter2", "日本", "x"])
+            marker = {"$encrypted": vault.encrypt_for_context(plain, context="snapshot:psk")}
+            if rng.random() < 0.7:
+                marker["$fingerprint"] = vault.fingerprint(plain)
+            config[rng.choice(["psk", "radius"])] = rng.choice([marker, [marker, {"x": marker}]])
+        return config
+
+    def action(order):
+        fields = {
+            "logical_object_id": rng.choice(ids), "source_version_id": rng.choice(ids), "order": order,
+            "action": rng.choice(["create", "update", "update", "delete"]), "scope": rng.choice(["org", "site"]),
+            "object_type": rng.choice(APPROVAL_TYPES), "object_name": rng.choice(STRINGS),
+            "current_mist_id": rng.choice(["", "wlan-1", "日本"]), "site_mist_id": rng.choice([None, "site-1"]),
+            "protected_configuration": configuration(),
+            "expected_current_hash": rng.choice([None, "v2:abc", hashlib.sha256(b"x").hexdigest()]),
+            "reason": rng.choice(["restore", "restore", "reference_rewrite"]),
+            "status": rng.choice(["pending", "completed", "failed"]),
+        }
+        if rng.random() < 0.3:
+            fields["reference_remap"] = storable({rng.choice(KEYS): rng.choice(STRINGS) for _ in range(rng.randint(1, 4))})
+        if rng.random() < 0.2:
+            fields["written_configuration"] = configuration()
+        return RestoreAction(**fields)
+
+    rows = []
+    for _ in range(count):
+        orders = rng.sample(range(40), rng.choice([0, 1, 2, 3, 5, 8, 12]))
+        target = datetime(2026, 1, 1, tzinfo=UTC) + timedelta(milliseconds=rng.randint(0, 10**11) * rng.choice([1, 1000]))
+        # A Beanie document cannot be built without a database; the digests read only these attributes.
+        operation = SimpleNamespace(
+            organization_id=rng.choice(ids), requested_by=rng.choice(ids),
+            mode=RestoreMode(rng.choice(["exact", "non_destructive"])),
+            requested_version_ids=rng.sample(ids, rng.randint(0, 4)), target_at=target,
+            actions=[action(order) for order in orders],
+        )
+        policy = ApprovalPolicy(
+            enabled=rng.random() < 0.8, require_for_organization_scope=rng.random() < 0.7,
+            require_for_exact_deletes=rng.random() < 0.7, object_count_threshold=rng.choice([None, 1, 2, 5, 25]),
+            sensitive_object_types=rng.sample(["wlans", "SITES", "psks", "i̇d", "FI", "maps"], rng.randint(0, 3)),
+        )
+        operation_document = {
+            "_id": ObjectId(), "organization_id": operation.organization_id, "requested_by": operation.requested_by,
+            "mode": str(operation.mode), "requested_version_ids": operation.requested_version_ids,
+            "target_at": operation.target_at, "actions": [item.model_dump(mode="python") for item in operation.actions],
+        }
+        rows.append({
+            # BSON, so the order of every mapping survives as stored (the rows are written with sorted keys).
+            "operation": base64.b64encode(bson.encode(operation_document)).decode(),
+            "policy": policy.model_dump(mode="json"),
+            "plan_hash": approvals.compute_plan_hash(operation.actions),
+            "intent_hash": approvals.compute_intent_hash(operation),
+            "action_signature": approvals.compute_action_signature(operation.actions),
+            "triggered": [rule.model_dump(mode="json") for rule in
+                          approvals.evaluate_approval_policy(policy, operation.actions, operation.mode)],
+            "summary": approvals.plan_summary(operation),
+            "delete_count": approvals.delete_count(operation),
+        })
+    return rows
 
 
 DIFF_KEYS = ["id", "name", "mac", "port_id", "_id", "ssid", "vlan_id", "auth", "psk", "radius", "band_24", "band_5",

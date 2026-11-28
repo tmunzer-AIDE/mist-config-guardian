@@ -39,6 +39,7 @@ golden=$(mktemp -d)
 trap 'rm -rf "$golden"' EXIT
 "${PY[@]}" tools/gen_golden.py "$golden"
 GUARDIAN_GOLDEN_DIR="$golden" cargo test --locked -p guardian-core --test golden
+GUARDIAN_GOLDEN_DIR="$golden" cargo test --locked -p guardian-server --test approvals approval_digests
 
 step "unit and committed golden tests"
 env -u GUARDIAN_TEST_MONGODB_URL cargo test --workspace --locked

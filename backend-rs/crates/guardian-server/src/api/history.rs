@@ -19,7 +19,7 @@ use guardian_store::documents::snapshot::{LogicalObject, ObjectVersion};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
 
-const ORGANIZATION_NOT_FOUND: &str = "Organization not found";
+pub(super) const ORGANIZATION_NOT_FOUND: &str = "Organization not found";
 const OBJECT_NOT_FOUND: &str = "Object not found";
 const SORTS: &[&str] = &[
     "updated_at",

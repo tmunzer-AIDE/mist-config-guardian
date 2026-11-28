@@ -2385,8 +2385,175 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
         ],
     }
 
+    # Two-person restore approvals: a request bound to the plan's digest, refused to its own requester, reopened
+    # when it lapsed, and invalidated once the plan it was bound to changes.
+    second_admin = "65a1f0000000000000000005"
+
+    def planned(oid: str, minutes: int, actions: list, status: str = "planned", organization_id: str = org,
+                mode: str = "exact") -> dict:
+        return {"_id": {"$oid": oid}, "created_at": {"$now": minutes}, "updated_at": {"$now": minutes},
+                "organization_id": {"$oid": organization_id}, "requested_by": {"$oid": OPERATOR}, "mode": mode,
+                "include_dependencies": True, "requested_version_ids": [{"$oid": "65a1f00000000000000000d2"}],
+                "baseline_snapshot_id": None, "superseded_by": None, "target_at": {"$now": -60}, "status": status,
+                "actions": actions, "warnings": [], "preflight_errors": [], "credential_actor": None,
+                "encrypted_delegated_credential": None, "delegated_credential_expires_at": None,
+                "started_at": None, "completed_at": None, "failure_action_order": None, "task_id": None}
+
+    def step(order: int, object_type: str = "wlans", kind: str = "update", scope: str = "org", **fields: object) -> dict:
+        document = {"logical_object_id": {"$oid": f"65a1f00000000000000007{order:02x}"},
+                    "source_version_id": {"$oid": "65a1f00000000000000000d2"}, "baseline_version_id": None,
+                    "order": order, "action": kind, "scope": scope, "object_type": object_type,
+                    "object_name": f"Object {order}", "current_mist_id": f"mist-{order}",
+                    "site_mist_id": None if scope == "org" else "site-1",
+                    "protected_configuration": {"name": f"Object {order}", "psk": {
+                        "$encrypted": "v1:not-a-real-ciphertext", "$fingerprint": f"fp{order}"}},
+                    "expected_current_hash": "v2:abc", "depends_on": [], "reference_remap": {}, "reason": "restore",
+                    "status": "pending", "resulting_mist_id": None, "error": None, "outcome_unknown": False,
+                    "compensates_action_order": None, "applied_hash": None, "written_configuration": None,
+                    "resulting_site_mist_id": None}
+        document.update(fields)
+        return document
+
+    approvals_path = f"/organizations/{org}/approvals"
+    policy = {"enabled": True, "require_for_organization_scope": True, "require_for_exact_deletes": True,
+              "object_count_threshold": 2, "sensitive_object_types": ["PSKs"], "expiry_hours": 6}
+    approvals = {
+        "name": "approvals: requested, decided by a second administrator, reopened and invalidated",
+        "steps": [
+            staff(hash_password),
+            {"op": "insert", "collection": "users", "documents": [
+                user(hash_password, second_admin, "second@example.net", "administrator")]},
+            {"op": "insert", "collection": "organizations", "documents": [
+                {**organization(org, "mist-one"), "approval_policy": policy}, organization(other_org, "mist-two")]},
+            {"op": "insert", "collection": "restore_operations", "documents": [
+                planned("65a1f00000000000000008a1", -30, [
+                    step(2, "psks", "delete", "site"), step(1), step(3, "sites", "create", "org",
+                                                                   reference_remap={"b": "2", "a": "1"})]),
+                planned("65a1f00000000000000008a2", -29, [step(1)], status="completed"),
+                planned("65a1f00000000000000008a3", -28, [step(1)], organization_id=other_org),
+                planned("65a1f00000000000000008a4", -27, [step(1)]),
+                planned("65a1f00000000000000008a5", -26, [step(1, "maps", "delete")], mode="non_destructive"),
+                planned("65a1f00000000000000008a6", -25, [step(1)]),
+                planned("65a1f00000000000000008a7", -24, []),
+                planned("65a1f00000000000000008a8", -23, [step(n, f"type{n % 6}") for n in range(7)],
+                        organization_id=other_org),
+            ]},
+            {"op": "insert", "collection": "restore_approvals", "documents": [
+                approval("65a1f00000000000000009a4", -27, "65a1f00000000000000008a4", status="rejected",
+                         decided_by={"$oid": ADMIN}, decided_by_email="admin@example.net",
+                         decided_at={"$now": -26}, decision_reason="no"),
+                approval("65a1f00000000000000009a6", -25, "65a1f00000000000000008a6"),
+                approval("65a1f00000000000000009b1", -40, "65a1f00000000000000008b1"),
+            ]},
+            login("v", "viewer@example.net"),
+            login("o", "operator@example.net"),
+            login("a", "admin@example.net"),
+            login("s", "second@example.net"),
+            # Who may ask, and what a request must name.
+            send("n", "POST", approvals_path, json={"restore_operation_id": "65a1f00000000000000008a1"}),
+            send("v", "POST", approvals_path, json={"restore_operation_id": "65a1f00000000000000008a1"}),
+            send("v", "POST", approvals_path, body="{nope", headers={"content-type": "application/json"}),
+            send("o", "POST", approvals_path, body="{nope", headers={"content-type": "application/json"}),
+            send("o", "POST", approvals_path),
+            send("o", "POST", approvals_path, json={}),
+            send("o", "POST", approvals_path, json={"restore_operation_id": "nope", "extra": 1}),
+            send("o", "POST", approvals_path, json=["65a1f00000000000000008a1"]),
+            send("o", "POST", "/organizations/nope/approvals", json={"restore_operation_id": "nope"}),
+            send("v", "POST", "/organizations/nope/approvals", json={"restore_operation_id": "nope"}),
+            send("o", "POST", f"/organizations/{missing_org}/approvals", json={"restore_operation_id": "x"}),
+            send("v", "POST", f"/organizations/{missing_org}/approvals", json={"restore_operation_id": "x"}),
+            send("o", "POST", approvals_path, json={"restore_operation_id": "65a1f00000000000000008a3"}),
+            send("o", "POST", approvals_path, json={"restore_operation_id": "65a1f00000000000000008ff"}),
+            send("o", "POST", approvals_path, json={"restore_operation_id": "65a1f00000000000000008a2"}),
+            send("o", "POST", approvals_path, json={"restore_operation_id": "65a1f00000000000000008a4"}),
+            # A plan the policy flags on every rule, then the same request again.
+            send("o", "POST", approvals_path, json={"restore_operation_id": "65a1f00000000000000008a1"},
+                 save={"first": "id"}),
+            send("o", "POST", approvals_path, json={"restore_operation_id": "65a1f00000000000000008a1"}),
+            send("a", "POST", approvals_path, json={"restore_operation_id": "65a1f00000000000000008a5"},
+                 save={"own": "id"}),
+            send("a", "POST", approvals_path, json={"restore_operation_id": "65a1f00000000000000008a7"}),
+            send("o", "POST", f"/organizations/{other_org}/approvals",
+                 json={"restore_operation_id": "65a1f00000000000000008a8"}),
+            # Reading the queue: newest first, by status, each status brought up to date.
+            get("n", approvals_path),
+            get("v", approvals_path),
+            get("v", approvals_path, query={"status": "pending", "limit": "2"}),
+            get("v", approvals_path, query={"status": "pending", "skip": "2"}),
+            get("v", approvals_path, query={"status": "invalidated"}),
+            get("v", approvals_path, query={"status": "open", "skip": "-1", "limit": "101"}),
+            get("v", approvals_path, query={"limit": "0"}),
+            get("v", "/organizations/nope/approvals", query={"limit": "0"}),
+            get("v", f"/organizations/{missing_org}/approvals", query={"limit": "0"}),
+            get("v", f"/organizations/{other_org}/approvals"),
+            get("v", f"{approvals_path}/{{first}}"),
+            get("v", f"{approvals_path}/nope"),
+            get("v", "/organizations/nope/approvals/nope"),
+            get("v", f"{approvals_path}/65a1f00000000000000009ff"),
+            get("v", f"/organizations/{other_org}/approvals/{{first}}"),
+            # Deciding: administrators only, never the requester, once.
+            send("o", "POST", f"{approvals_path}/{{first}}/approve", json={}),
+            send("n", "POST", f"{approvals_path}/{{first}}/approve", json={}),
+            send("n", "POST", f"{approvals_path}/{{first}}/approve", body="{nope",
+                 headers={"content-type": "application/json"}),
+            send("a", "POST", f"{approvals_path}/{{first}}/approve", body="{nope",
+                 headers={"content-type": "application/json"}),
+            send("a", "POST", f"{approvals_path}/{{first}}/approve"),
+            send("a", "POST", f"{approvals_path}/{{first}}/approve", json={"reason": "x" * 1001}),
+            send("a", "POST", f"{approvals_path}/{{first}}/approve", json={"reason": 5}),
+            send("a", "POST", f"{approvals_path}/nope/approve", json={"reason": 5}),
+            send("a", "POST", "/organizations/nope/approvals/nope/approve", json={"reason": 5}),
+            send("a", "POST", f"/organizations/{missing_org}/approvals/nope/approve", json={}),
+            send("a", "POST", f"{approvals_path}/65a1f00000000000000009ff/approve", json={}),
+            send("a", "POST", f"/organizations/{other_org}/approvals/{{first}}/approve", json={}),
+            send("a", "POST", f"{approvals_path}/{{own}}/approve", json={}),
+            send("a", "POST", f"{approvals_path}/{{own}}/reject", json={"reason": "mine"}),
+            send("a", "POST", f"{approvals_path}/{{first}}/approve", json={"reason": "Looks right ✓"}),
+            send("s", "POST", f"{approvals_path}/{{first}}/reject", json={"reason": "late"}),
+            send("s", "POST", f"{approvals_path}/{{own}}/reject", json={"reason": None}),
+            send("s", "POST", f"{approvals_path}/{{own}}/approve", json={}),
+            send("a", "POST", f"{approvals_path}/65a1f00000000000000009a4/approve", json={}),
+            # A stored approval whose digest is not its plan's is invalidated when read; deciding it is refused.
+            send("a", "POST", f"{approvals_path}/65a1f00000000000000009a6/approve", json={}),
+            get("v", f"{approvals_path}/65a1f00000000000000009a6"),
+            # An approval whose plan is gone.
+            get("v", f"{approvals_path}/65a1f00000000000000009b1"),
+            # A lapsed request expires when read, and asking again reopens it for whoever asks.
+            {"op": "update", "collection": "restore_approvals",
+             "filter": {"restore_operation_id": {"$oid": "65a1f00000000000000008a8"}},
+             "update": {"$set": {"expires_at": {"$now": -1}}}},
+            get("v", f"/organizations/{other_org}/approvals"),
+            # With the first request's notification gone from the feed, reopening asks again.
+            {"op": "update", "collection": "notifications", "filter": {}, "update": {"$set": {"dedupe_key": None}}},
+            send("a", "POST", f"/organizations/{other_org}/approvals",
+                 json={"restore_operation_id": "65a1f00000000000000008a8"}),
+            # The plan changes after approval: the approval no longer applies until it is asked for again.
+            {"op": "update", "collection": "restore_operations", "filter": {"_id": {"$oid": "65a1f00000000000000008a1"}},
+             "update": {"$set": {"actions.0.expected_current_hash": "v2:moved"}}},
+            get("v", approvals_path, query={"status": "approved"}),
+            get("v", f"{approvals_path}/{{first}}"),
+            send("s", "POST", approvals_path, json={"restore_operation_id": "65a1f00000000000000008a1"}),
+            send("s", "POST", f"{approvals_path}/{{first}}/approve", json={}),
+            send("a", "POST", f"{approvals_path}/{{first}}/approve", json={}),
+            # Progress is not part of what was reviewed.
+            {"op": "update", "collection": "restore_operations", "filter": {"_id": {"$oid": "65a1f00000000000000008a1"}},
+             "update": {"$set": {"actions.1.status": "completed", "actions.1.resulting_mist_id": "x"}}},
+            get("v", f"{approvals_path}/{{first}}"),
+            # A secret encrypted again under the same fingerprint is the same plan; a different secret is not.
+            {"op": "update", "collection": "restore_operations", "filter": {"_id": {"$oid": "65a1f00000000000000008a1"}},
+             "update": {"$set": {"actions.1.protected_configuration.psk": {
+                 "$encrypted": "v1:another-ciphertext", "$fingerprint": "fp1"}}}},
+            get("v", f"{approvals_path}/{{first}}"),
+            {"op": "update", "collection": "restore_operations", "filter": {"_id": {"$oid": "65a1f00000000000000008a1"}},
+             "update": {"$set": {"actions.1.protected_configuration.psk": {
+                 "$encrypted": "v1:another-ciphertext", "$fingerprint": "fp-other"}}}},
+            get("v", f"{approvals_path}/{{first}}"),
+            get("v", approvals_path),
+        ],
+    }
+
     return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, passkeys,
             passkey_sign_in, profile, email_change, password, sessions, administration, invitations, delivery,
             single_origin, ai_settings, smtp_settings, production_mail, refused_mail, notifications, onboarding, managing, mist_sign_in,
-            history, diffs, change_list, change_detail, search, point_in_time, overview, snapshots,
+            history, diffs, change_list, change_detail, search, point_in_time, overview, snapshots, approvals,
             behind_proxy, trusted_network, trusting_all, guard, cors]

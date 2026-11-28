@@ -40,8 +40,9 @@ pub fn router(state: AppState) -> Router {
         .trim_end_matches('/')
         .to_string();
     use crate::api::{
-        account, auth, change_groups, configuration, diff, health, history, notifications,
-        organizations, overview, passkeys, point_in_time, search, snapshots, user_admin,
+        account, approvals, auth, change_groups, configuration, diff, health, history,
+        notifications, organizations, overview, passkeys, point_in_time, search, snapshots,
+        user_admin,
     };
     let api = Router::new()
         .route("/health", get(health))
@@ -172,6 +173,22 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/organizations/{organization_id}/snapshots",
             get(snapshots::list).post(snapshots::trigger),
+        )
+        .route(
+            "/organizations/{organization_id}/approvals",
+            get(approvals::list).post(approvals::request),
+        )
+        .route(
+            "/organizations/{organization_id}/approvals/{approval_id}",
+            get(approvals::detail),
+        )
+        .route(
+            "/organizations/{organization_id}/approvals/{approval_id}/approve",
+            post(approvals::approve),
+        )
+        .route(
+            "/organizations/{organization_id}/approvals/{approval_id}/reject",
+            post(approvals::reject),
         )
         .route(
             "/organizations/{organization_id}/point-in-time/markers",
