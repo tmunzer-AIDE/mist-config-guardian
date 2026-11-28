@@ -5,6 +5,7 @@
 //! against recordings of the Python backend (`tools/gen_api.py`).
 
 pub mod account;
+pub mod approvals;
 pub mod auth;
 pub mod change_groups;
 pub mod configuration;

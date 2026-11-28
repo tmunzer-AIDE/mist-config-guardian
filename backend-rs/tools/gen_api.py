@@ -78,6 +78,7 @@ DUMPED = [
     "notifications",
     "organizations",
     "snapshot_manifests",
+    "restore_approvals",
 ]
 # A sealed value in these contexts is shown opened, so a secret stored under the wrong context or a stale one shows.
 # The Mist organization the scenarios' tokens belong to, whose webhook secret is shown opened.

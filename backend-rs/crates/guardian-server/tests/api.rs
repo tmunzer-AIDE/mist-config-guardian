@@ -54,6 +54,7 @@ const DUMPED: &[&str] = &[
     "notifications",
     "organizations",
     "snapshot_manifests",
+    "restore_approvals",
 ];
 /// A sealed value in these contexts is shown opened, as `SEALED_CONTEXTS` in `gen_api.py`.
 const SEALED_CONTEXTS: &[&str] = &[

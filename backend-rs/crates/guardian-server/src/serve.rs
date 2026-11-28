@@ -82,8 +82,13 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             reconciliation::SCHEDULE_JOB,
             reconciliation::schedule_handler(processor.clone(), queue.clone()),
         );
+        runner.handle(
+            crate::approvals::EXPIRE_JOB,
+            crate::approvals::expire_handler(store.clone()),
+        );
         registered.extend([
             PROCESS_JOB.to_string(),
+            crate::approvals::EXPIRE_JOB.to_string(),
             processing::RETRY_JOB.to_string(),
             projection::BACKFILL_JOB.to_string(),
             hashes::BACKFILL_JOB.to_string(),

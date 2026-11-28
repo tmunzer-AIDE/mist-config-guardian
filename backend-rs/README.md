@@ -60,7 +60,9 @@ each organization's `reconciliation_cron` and judges whether it was kept, but ne
 queues one reconciliation snapshot for each verified organization whose first snapshot is complete and whose schedule
 (read in UTC) has an occurrence with none queued since. An occurrence missed while the service was down is still run,
 once; while another snapshot of the organization is in progress it waits for it. The
-`webhooks.retry_pending` sweep is scheduled every minute, as in Celery beat; `src/schedules.rs` lists each beat entry with the phase that ports it.
+`webhooks.retry_pending` sweep is scheduled every minute, as in Celery beat, and the `restores.expire_approvals` job every 5 minutes marks pending
+restore approvals past their window expired (`src/approvals.rs`); `src/schedules.rs` lists each beat entry with the phase
+that ports it.
 
 ## The shadow run
 
@@ -186,6 +188,8 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `GET /organizations/{organization_id}/point-in-time/state`, `/objects/{logical_object_id}` | an organization or one site reconstructed at `at` from the version history (the newest version observed by then, tombstones left out, an object deleted since flagged), and one object's version at `at`, the as-of instant or now |
 | `GET /organizations/{organization_id}/overview` | the Overview: the badge counts from one facet (impact, recovery, approvals and failed restores withheld at a past instant), the newest 50 change summaries, and outside a past view the safety net (backup, webhook, reconciliation cadence, credential), pending approvals and failed restores; `counts_only` stops after the counts |
 | `GET`/`POST /organizations/{organization_id}/snapshots` | the snapshot history newest first, and a manual (or chosen kind of) snapshot queued as a `snapshots.collect` job unless one is in progress (409), a stale one released first; the answer's `task_id` is the job's id |
+| `GET`/`POST /organizations/{organization_id}/approvals`, `GET /organizations/{organization_id}/approvals/{approval_id}` | two-person restore approvals: asking a second administrator to review one plan (the organization's policy rules it triggers, bound to digests of the reviewed plan, what was asked for and which objects change; an expired or invalidated request reopened for whoever asks, a rejected one refused), and the queue newest first, each status brought up to date (a plan whose digest moved invalidates, a lapsed window expires) |
+| `POST /organizations/{organization_id}/approvals/{approval_id}/approve`, `/reject` | an administrator's decision, recorded once with one conditional write and never by the requester |
 | `GET /system/health` | the service health tab (its rows are Rust's own, below) |
 
 Around every route, as in Python: the client address a trusted proxy forwards, read as uvicorn reads it
