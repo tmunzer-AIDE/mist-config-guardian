@@ -1,0 +1,42 @@
+//! One module per Python model file. Field order follows the Python models, so documents encode in the same order.
+
+pub mod application;
+pub mod approval;
+pub mod challenge;
+pub mod guardian;
+pub mod monitoring;
+pub mod notification;
+pub mod organization;
+pub mod restore;
+pub mod session;
+pub mod snapshot;
+pub mod user;
+pub mod webhook;
+
+/// The 24 collections, in the order Python initializes them.
+pub const COLLECTIONS: [&str; 24] = [
+    "ai_request_audits",
+    "application_configuration",
+    "organizations",
+    "users",
+    "user_sessions",
+    "webauthn_credentials",
+    "webauthn_challenges",
+    "pending_totp_enrollments",
+    "login_challenges",
+    "throttle_buckets",
+    "logical_objects",
+    "object_incarnations",
+    "object_versions",
+    "snapshot_manifests",
+    "webhook_receipts",
+    "audit_change_groups",
+    "restore_operations",
+    "restore_operation_state",
+    "restore_leases",
+    "restore_approvals",
+    "monitoring_sessions",
+    "guardian_investigations",
+    "guardian_runs",
+    "notifications",
+];

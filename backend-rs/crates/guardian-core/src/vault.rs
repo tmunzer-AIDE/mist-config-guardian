@@ -117,14 +117,12 @@ impl Vault {
 
     /// Decrypt a value only in the context it was encrypted for.
     pub fn decrypt_for_context(&self, encrypted: &str, context: &str) -> Result<String, DecryptError> {
-        let (version, payload) = match encrypted.split_once(':') {
-            Some((v, p)) if v == FORMAT_VERSION => (v, p),
-            Some((v, _)) => return Err(DecryptError::Format(if v.is_empty() { "missing".into() } else { v.into() })),
-            None => {
-                return Err(DecryptError::Format(if encrypted.is_empty() { "missing".into() } else { encrypted.into() }));
-            }
+        // The error names the version prefix only, never the stored value.
+        let payload = match encrypted.split_once(':') {
+            Some((v, p)) if v == FORMAT_VERSION => p,
+            Some((v, _)) if !v.is_empty() => return Err(DecryptError::Format(v.chars().take(8).collect())),
+            _ => return Err(DecryptError::Format("missing".into())),
         };
-        let _ = version;
         let raw = URL_SAFE_LENIENT.decode(payload.as_bytes()).map_err(|_| DecryptError::Base64)?;
         if raw.len() <= NONCE_BYTES {
             return Err(DecryptError::Incomplete);
