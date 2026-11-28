@@ -39,13 +39,17 @@ os.environ.update(ENVIRONMENT)
 
 import httpx  # noqa: E402
 import jwt  # noqa: E402
+import pyotp  # noqa: E402
 from beanie import init_beanie  # noqa: E402
 from bson import ObjectId, json_util  # noqa: E402
 from pymongo import AsyncMongoClient  # noqa: E402
 
 from mist_config_guardian_backend.main import create_app  # noqa: E402
+from mist_config_guardian_backend.config import get_settings  # noqa: E402
 from mist_config_guardian_backend.models import document_models  # noqa: E402
 from mist_config_guardian_backend.security.auth import hash_password  # noqa: E402
+from mist_config_guardian_backend.security.credentials import CredentialVault  # noqa: E402
+from mist_config_guardian_backend.security.totp import normalize_recovery_code  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).parent))
 from api_scenarios import SCENARIOS  # noqa: E402
@@ -88,6 +92,7 @@ class Normalizer:
 
     def __init__(self, start: dt.datetime) -> None:
         self.start = start
+        self.first_step = pyotp.TOTP("A" * 32).timecode(start)
         self.ids: dict[str, str] = {}
         self.secrets: dict[str, str] = {}
         self.digests: dict[str, str] = {}
@@ -96,8 +101,17 @@ class Normalizer:
         if value not in self.secrets:
             label = f"{kind}#{sum(1 for v in self.secrets.values() if v.startswith(kind + '#')) + 1}"
             self.secrets[value] = label
-            self.digests[hashlib.sha256(value.encode()).hexdigest()] = label
+            # A recovery code is stored as the digest of its normalized form.
+            digested = normalize_recovery_code(value) if kind == "recovery" else value
+            self.digests[hashlib.sha256(digested.encode()).hexdigest()] = label
         return self.secrets[value]
+
+    def step(self, value: object) -> object:
+        """An authenticator time step, which depends on the clock: whether it is one the scenario could use."""
+        current = pyotp.TOTP("A" * 32).timecode(dt.datetime.now(dt.UTC))
+        if isinstance(value, int) and self.first_step - 2 <= value <= current + 2:
+            return "<step>"
+        return value
 
     def minutes(self, moment: dt.datetime) -> int:
         if moment.tzinfo is None:
@@ -106,7 +120,10 @@ class Normalizer:
 
     def value(self, value: object) -> object:
         if isinstance(value, dict):
-            return {key: self.value(item) for key, item in value.items()}
+            return {
+                key: self.step(item) if key == "totp_last_used_step" else self.value(item)
+                for key, item in value.items()
+            }
         if isinstance(value, list):
             return [self.value(item) for item in value]
         if isinstance(value, ObjectId):
@@ -123,6 +140,13 @@ class Normalizer:
     def string(self, text: str) -> object:
         if text in self.secrets:
             return self.secrets[text]
+        if text.startswith("<svg"):
+            return "<svg>"
+        if text.startswith("otpauth://"):
+            for value, label in self.secrets.items():
+                if label.startswith("totp_secret#"):
+                    text = text.replace(value, label)
+            return text
         if OID.match(text):
             return self.oid(text)
         if HEX64.match(text):
@@ -256,6 +280,11 @@ async def run_scenario(app: object, database: object, scenario: dict) -> dict:
                         claims[key] = int((now + dt.timedelta(minutes=claims[key])).timestamp())
                 variables[step["name"]] = jwt.encode(claims, step.get("key", SECRET_KEY), algorithm="HS256")
                 results.append(None)
+            elif op == "totp":
+                # The authenticator code of a secret, `offset` time steps from now.
+                totp = pyotp.TOTP(resolve(step["secret"], variables))
+                variables[step["name"]] = totp.generate_otp(totp.timecode(now) + step.get("offset", 0))
+                results.append(None)
             elif op == "request":
                 client = clients.setdefault(step.get("client", "a"), Client())
                 headers = {"user-agent": USER_AGENT, **resolve(step.get("headers", {}), variables)}
@@ -275,6 +304,8 @@ async def run_scenario(app: object, database: object, scenario: dict) -> dict:
                 if "query" in step:
                     kwargs["params"] = resolve(step["query"], variables)
                 response = await http.request(step["method"], resolve(step["path"], variables), **kwargs)
+                # Each scripted client keeps its own cookies; httpx's shared jar would hand them to every other.
+                http.cookies.clear()
                 cookies = response.headers.get_list("set-cookie")
                 client.absorb(cookies)
                 recorded: dict[str, object] = {"status": response.status_code}
@@ -292,6 +323,11 @@ async def run_scenario(app: object, database: object, scenario: dict) -> dict:
                     data = response.json()
                     for name, path in step.get("save", {}).items():
                         variables[name] = path_get(data, path)
+                    # Values that are random secrets in the response: labelled before anything else is.
+                    for path, kind in step.get("secrets", {}).items():
+                        found = path_get(data, path)
+                        for item in found if isinstance(found, list) else [found]:
+                            norm.secret(item, kind)
                     body = norm.value(validation_shape(data) if response.status_code == 422 else data)
                 else:
                     body = response.text
@@ -322,7 +358,12 @@ async def main(out_dir: Path) -> None:
     # A stored expiry the TTL monitor removed mid-scenario would make the recording depend on its timing.
     await client.admin.command({"setParameter": 1, "ttlMonitorEnabled": False})
     try:
-        for scenario in SCENARIOS(hash_password):
+        vault = CredentialVault(get_settings())
+
+        def seal(secret: str) -> str:
+            return vault.encrypt_for_context(secret, context="totp-secret")
+
+        for scenario in SCENARIOS(hash_password, seal):
             await client.drop_database(name)
             await init_beanie(database=database, document_models=document_models())
             out.append(await run_scenario(app, database, scenario))

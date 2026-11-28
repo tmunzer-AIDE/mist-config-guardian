@@ -54,6 +54,7 @@ const DUMPED: &[&str] = &[
 /// Labels by first appearance, exactly as `Normalizer` in `gen_api.py`.
 struct Normalizer {
     start_ms: i64,
+    first_step: i64,
     secret_key: String,
     ids: HashMap<String, String>,
     secrets: HashMap<String, String>,
@@ -70,6 +71,7 @@ impl Normalizer {
     fn new(start_ms: i64, secret_key: &str) -> Self {
         Self {
             start_ms,
+            first_step: start_ms.div_euclid(30_000),
             secret_key: secret_key.to_string(),
             ids: HashMap::new(),
             secrets: HashMap::new(),
@@ -94,9 +96,44 @@ impl Normalizer {
         *count += 1;
         let label = format!("{kind}#{count}");
         self.secrets.insert(value.to_string(), label.clone());
-        self.digests
-            .insert(hex::encode(Sha256::digest(value.as_bytes())), label.clone());
+        // A recovery code is stored as the digest of its normalized form.
+        let digested = if kind == "recovery" {
+            value
+                .to_uppercase()
+                .chars()
+                .filter(|c| c.is_alphanumeric())
+                .collect()
+        } else {
+            value.to_string()
+        };
+        self.digests.insert(
+            hex::encode(Sha256::digest(digested.as_bytes())),
+            label.clone(),
+        );
         label
+    }
+
+    /// An authenticator time step, which depends on the clock: whether it is one the scenario could use.
+    fn step(&self, value: &Bson) -> Value {
+        let current = DateTime::now().timestamp_millis().div_euclid(30_000);
+        let number = match value {
+            Bson::Int32(n) => Some(i64::from(*n)),
+            Bson::Int64(n) => Some(*n),
+            _ => None,
+        };
+        match number {
+            Some(n) if (self.first_step - 2..=current + 2).contains(&n) => json!("<step>"),
+            _ => self.plain(value),
+        }
+    }
+
+    fn plain(&self, value: &Bson) -> Value {
+        match value {
+            Bson::Int32(n) => json!(n),
+            Bson::Int64(n) => json!(n),
+            Bson::Null => Value::Null,
+            other => json!(format!("<unexpected {other:?}>")),
+        }
     }
 
     fn minutes(&self, millis: i64) -> i64 {
@@ -121,9 +158,18 @@ impl Normalizer {
 
     fn bson(&mut self, value: &Bson) -> Value {
         match value {
-            Bson::Document(d) => {
-                Value::Object(d.iter().map(|(k, v)| (k.clone(), self.bson(v))).collect())
-            }
+            Bson::Document(d) => Value::Object(
+                d.iter()
+                    .map(|(k, v)| {
+                        let shown = if k == "totp_last_used_step" {
+                            self.step(v)
+                        } else {
+                            self.bson(v)
+                        };
+                        (k.clone(), shown)
+                    })
+                    .collect(),
+            ),
             Bson::Array(items) => Value::Array(items.iter().map(|v| self.bson(v)).collect()),
             Bson::ObjectId(oid) => Value::String(self.label_oid(&oid.to_hex())),
             Bson::DateTime(d) => json!(format!("<date {}m>", self.minutes(d.timestamp_millis()))),
@@ -140,6 +186,18 @@ impl Normalizer {
     fn string(&mut self, text: &str) -> Value {
         if let Some(label) = self.secrets.get(text) {
             return json!(label);
+        }
+        if text.starts_with("<svg") {
+            return json!("<svg>");
+        }
+        if text.starts_with("otpauth://") {
+            let mut text = text.to_string();
+            for (value, label) in &self.secrets {
+                if label.starts_with("totp_secret#") {
+                    text = text.replace(value.as_str(), label);
+                }
+            }
+            return json!(text);
         }
         if self.oid.is_match(text) {
             return json!(self.label_oid(text));
@@ -429,6 +487,17 @@ async fn run(
                 );
                 results.push(Value::Null);
             }
+            "totp" => {
+                let secret = resolve(&step["secret"], &variables);
+                let offset = step["offset"].as_i64().unwrap_or(0);
+                let code = guardian_server::api::totp::code_at(
+                    secret.as_str().unwrap(),
+                    now_ms.div_euclid(30_000) + offset,
+                )
+                .unwrap();
+                variables.insert(step["name"].as_str().unwrap().to_string(), json!(code));
+                results.push(Value::Null);
+            }
             "request" => {
                 let client = clients
                     .entry(step["client"].as_str().unwrap_or("a").to_string())
@@ -570,6 +639,19 @@ async fn run(
                                 name.clone(),
                                 path_get(&data, path.as_str().unwrap()).clone(),
                             );
+                        }
+                    }
+                    // Values that are random secrets in the response: labelled before anything else is.
+                    if let Some(secrets) = step.get("secrets") {
+                        for (path, kind) in secrets.as_object().unwrap() {
+                            let found = path_get(&data, path);
+                            let items = match found {
+                                Value::Array(items) => items.clone(),
+                                other => vec![other.clone()],
+                            };
+                            for item in items {
+                                norm.secret(item.as_str().unwrap(), kind.as_str().unwrap());
+                            }
                         }
                     }
                     let data = if status == 422 {
