@@ -387,7 +387,7 @@ async def run(spec, db, fake):
     await organization.insert()
     fake.log = []
     processor = webhook_processing.WebhookProcessingService(vault)
-    receipts, backfilled = [], []
+    receipts, backfilled, clock = [], [], None
     for step in spec["steps"]:
         if "routes" in step:
             fake.load(step["routes"])
@@ -398,6 +398,7 @@ async def run(spec, db, fake):
             result = await WebhookIngestionService(vault).ingest(
                 organization.id, body=body, signature=signature, signature_version=SignatureVersion.V2,
                 source_ip="10.0.0.1")
+            clock = await distinct_clock(result.receipt_ids, receipts, clock)
             for receipt_id in result.receipt_ids:
                 receipts.append(receipt_id)
                 await process(processor, receipt_id)
@@ -424,6 +425,26 @@ async def run(spec, db, fake):
         else:
             await rewrite_hashes(step["rewrite_hashes"])
     return {**await dump(fake.log), "backfilled": backfilled}
+
+
+async def distinct_clock(receipt_ids, seen, last):
+    """Give each new receipt a creation time at least a millisecond after the previous one.
+
+    Change groups default to their receipt's time, and competing changes are counted over a window that includes its
+    start, so receipts created in the same millisecond in one run but not the other would count differently.
+    """
+    from datetime import timedelta  # noqa: PLC0415
+
+    collection = WebhookReceipt.get_pymongo_collection()
+    for receipt_id in receipt_ids:
+        if receipt_id in seen:
+            continue
+        created = (await collection.find_one({"_id": receipt_id}))["created_at"]
+        if last is not None and created <= last:
+            created = last + timedelta(milliseconds=1)
+            await collection.update_one({"_id": receipt_id}, {"$set": {"created_at": created}})
+        last = created
+    return last
 
 
 async def process(processor, receipt_id):

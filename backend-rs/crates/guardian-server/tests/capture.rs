@@ -331,6 +331,39 @@ async fn dump(store: &Store, vault: &Vault, log: Vec<Value>) -> Value {
     })
 }
 
+/// Give each new receipt a creation time at least a millisecond after the previous one, as the generator does: change
+/// groups default to their receipt's time, and competing changes are counted over a window that includes its start.
+async fn distinct_clock(
+    store: &Store,
+    ids: &[ObjectId],
+    seen: &[ObjectId],
+    mut last: Option<DateTime>,
+) -> Option<DateTime> {
+    let receipts = store.collection::<WebhookReceipt>();
+    for id in ids.iter().filter(|id| !seen.contains(id)) {
+        let mut created = receipts
+            .find_one(doc! { "_id": id })
+            .await
+            .unwrap()
+            .unwrap()
+            .created_at;
+        if let Some(previous) = last
+            && created <= previous
+        {
+            created = DateTime::from_millis(previous.timestamp_millis() + 1);
+            receipts
+                .update_one(
+                    doc! { "_id": id },
+                    doc! { "$set": { "created_at": created } },
+                )
+                .await
+                .unwrap();
+        }
+        last = Some(created);
+    }
+    last
+}
+
 const PROJECTION_FIELDS: &[&str] = &[
     "changed_objects",
     "affected_devices",
@@ -501,6 +534,7 @@ async fn processing_records_what_python_records() {
         *fake.lock().unwrap() = FakeMist::default();
         let mut delivered = Vec::new();
         let mut backfilled = Vec::new();
+        let mut clock = None;
         for step in row["steps"].as_array().unwrap() {
             if let Some(routes) = step.get("routes") {
                 let mut fake = fake.lock().unwrap();
@@ -525,6 +559,7 @@ async fn processing_records_what_python_records() {
                 )
                 .await
                 .unwrap();
+                clock = distinct_clock(&store, &ingested.receipt_ids, &delivered, clock).await;
                 for id in ingested.receipt_ids {
                     delivered.push(id);
                     let _ = processor.process(id).await;
