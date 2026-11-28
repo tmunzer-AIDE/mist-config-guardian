@@ -167,8 +167,8 @@ struct ImpactAiUpdate {
 
 fn impact_ai_update(model: &mut Model) -> Option<ImpactAiUpdate> {
     let enabled = model.boolean("enabled", false);
-    let base_url = model.defaulted_string("base_url", "", 2048);
-    let ai_model = model.defaulted_string("model", "", 255);
+    let base_url = model.defaulted_string("base_url", "", 0, 2048);
+    let ai_model = model.defaulted_string("model", "", 0, 255);
     let api_key = model.optional_secret("api_key", 1, 4096);
     let clear_api_key = model.boolean("clear_api_key", false);
     if !model.fields_valid() {
@@ -270,14 +270,14 @@ struct SmtpUpdate {
 
 fn smtp_update(model: &mut Model) -> Option<SmtpUpdate> {
     let enabled = model.boolean("enabled", false);
-    let host = model.defaulted_string("host", "", 255);
+    let host = model.defaulted_string("host", "", 0, 255);
     let port = model.integer("port", 587, 1, 65535);
     let security = model.defaulted_choice("security", SECURITIES, Choice::Literal);
-    let username = model.defaulted_string("username", "", 255);
+    let username = model.defaulted_string("username", "", 0, 255);
     let password = model.optional_secret("password", 0, 1024);
     let clear_password = model.boolean("clear_password", false);
-    let from_address = model.defaulted_string("from_address", "", 320);
-    let from_name = model.defaulted_string("from_name", "", 120);
+    let from_address = model.defaulted_string("from_address", "", 0, 320);
+    let from_name = model.defaulted_string("from_name", "", 0, 120);
     Some(SmtpUpdate {
         enabled: enabled?,
         host: host?,

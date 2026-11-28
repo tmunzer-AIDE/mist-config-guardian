@@ -90,6 +90,7 @@ async fn each_row_reports_what_the_database_shows() {
             store: store.clone(),
             vault: Vault::new(&settings.credential_encryption_key),
             queue: guardian_jobs::JobQueue::new(db, "health-test", Duration::from_secs(30)),
+            mist: guardian_server::mist::MistEndpoint::default(),
         })),
     });
     let token = tokens::encode(

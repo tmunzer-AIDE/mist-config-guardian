@@ -222,6 +222,7 @@ async fn the_route_answers_like_fastapi_and_queues_each_receipt() {
             store: store.clone(),
             vault,
             queue,
+            mist: guardian_server::mist::MistEndpoint::default(),
         })),
     });
     let send = |path: String, body: Vec<u8>, signature: Option<String>| {

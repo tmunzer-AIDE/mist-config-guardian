@@ -4,7 +4,7 @@ use crate::config::Settings;
 use axum::extract::State;
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{delete, get, patch, post};
+use axum::routing::{delete, get, patch, post, put};
 use axum::{Json, Router};
 use serde_json::json;
 use std::sync::Arc;
@@ -28,6 +28,8 @@ pub struct Services {
     pub store: guardian_store::Store,
     pub vault: guardian_core::vault::Vault,
     pub queue: guardian_jobs::JobQueue,
+    /// Where requests to Mist go.
+    pub mist: crate::mist::MistEndpoint,
 }
 
 /// The whole application: API under the configured prefix, then the web application, compressed.
@@ -37,7 +39,9 @@ pub fn router(state: AppState) -> Router {
         .api_v1_prefix
         .trim_end_matches('/')
         .to_string();
-    use crate::api::{account, auth, configuration, health, notifications, passkeys, user_admin};
+    use crate::api::{
+        account, auth, configuration, health, notifications, organizations, passkeys, user_admin,
+    };
     let api = Router::new()
         .route("/health", get(health))
         .route("/ready", get(ready))
@@ -51,6 +55,27 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/auth/login", post(auth::login))
         .route("/auth/login/mfa", post(auth::login_mfa))
+        .route("/auth/login/mist", post(auth::mist_login))
+        .route(
+            "/organizations",
+            get(organizations::list).post(organizations::create),
+        )
+        .route(
+            "/organizations/{organization_id}",
+            get(organizations::get).patch(organizations::update),
+        )
+        .route(
+            "/organizations/{organization_id}/service-token",
+            put(organizations::replace_service_token),
+        )
+        .route(
+            "/organizations/{organization_id}/verify",
+            post(organizations::verify),
+        )
+        .route(
+            "/organizations/{organization_id}/webhook-secret/rotate",
+            post(organizations::rotate_webhook_secret),
+        )
         .route(
             "/auth/passkey/options",
             post(passkeys::authentication_options),

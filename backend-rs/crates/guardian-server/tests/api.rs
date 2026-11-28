@@ -51,9 +51,16 @@ const DUMPED: &[&str] = &[
     "webauthn_credentials",
     "application_configuration",
     "notifications",
+    "organizations",
 ];
 /// A sealed value in these contexts is shown opened, as `SEALED_CONTEXTS` in `gen_api.py`.
-const SEALED_CONTEXTS: &[&str] = &["impact-ai-api-key", "smtp-password"];
+const SEALED_CONTEXTS: &[&str] = &[
+    "impact-ai-api-key",
+    "smtp-password",
+    "mist-api-credential",
+    "service-token",
+    "webhook-signature:a1b2c3d4-0000-4000-8000-00000000c0de",
+];
 
 /// Labels by first appearance, exactly as `Normalizer` in `gen_api.py`.
 struct Normalizer {
@@ -126,6 +133,12 @@ impl Normalizer {
             let padding = "=".repeat((4 - value.len() % 4) % 4);
             self.secrets
                 .insert(format!("{value}{padding}"), label.clone());
+        }
+        // A webhook secret is shown by its last four characters.
+        if kind == "webhook_secret" {
+            let tail = &value[value.len().saturating_sub(4)..];
+            self.secrets
+                .insert(tail.to_string(), format!("last4({label})"));
         }
         label
     }
@@ -884,12 +897,153 @@ impl Client {
     }
 }
 
+/// What a `mist` step scripted, and every request the service sent.
+#[derive(Default)]
+struct MistScript {
+    routes: Map<String, Value>,
+    served: HashMap<String, usize>,
+    log: Vec<Value>,
+}
+
+/// The Mist API on loopback, answering as a `mist` step scripts it, as `FakeMist` in `gen_api.py` does: each
+/// `"METHOD /path"` gives its answers in turn, the last one repeated, and an unscripted one is a 404.
+#[derive(Clone)]
+struct FakeMist {
+    origin: String,
+    script: Arc<std::sync::Mutex<MistScript>>,
+}
+
+impl FakeMist {
+    async fn start() -> Self {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let mist = Self {
+            origin: format!("http://{}", listener.local_addr().unwrap()),
+            script: Arc::default(),
+        };
+        let serving = mist.clone();
+        tokio::spawn(async move {
+            while let Ok((stream, _)) = listener.accept().await {
+                let serving = serving.clone();
+                tokio::spawn(async move { serving.serve(stream).await });
+            }
+        });
+        mist
+    }
+
+    fn script(&self, routes: &Value) {
+        let mut script = self.script.lock().unwrap();
+        script.routes = routes.as_object().cloned().unwrap_or_default();
+        script.served.clear();
+    }
+
+    fn asked(&self) -> usize {
+        self.script.lock().unwrap().log.len()
+    }
+
+    fn since(&self, count: usize) -> Vec<Value> {
+        self.script.lock().unwrap().log[count..].to_vec()
+    }
+
+    /// One request per connection: the answer closes it, or `drop` closes it without one.
+    async fn serve(&self, stream: tokio::net::TcpStream) {
+        use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+        let mut reader = BufReader::new(stream);
+        let mut line = String::new();
+        if reader.read_line(&mut line).await.unwrap_or(0) == 0 {
+            return;
+        }
+        let mut parts = line.split_whitespace();
+        let (method, target) = (
+            parts.next().unwrap_or_default().to_string(),
+            parts.next().unwrap_or_default().to_string(),
+        );
+        let path = target.split('?').next().unwrap_or_default().to_string();
+        let mut headers: HashMap<String, String> = HashMap::new();
+        loop {
+            let mut header = String::new();
+            if reader.read_line(&mut header).await.unwrap_or(0) == 0 {
+                return;
+            }
+            let header = header.trim_end_matches(['\r', '\n']);
+            if header.is_empty() {
+                break;
+            }
+            if let Some((name, value)) = header.split_once(':') {
+                headers.insert(name.trim().to_lowercase(), value.trim().to_string());
+            }
+        }
+        let length: usize = headers
+            .get("content-length")
+            .and_then(|l| l.parse().ok())
+            .unwrap_or(0);
+        let mut content = vec![0; length];
+        if reader.read_exact(&mut content).await.is_err() {
+            return;
+        }
+        let key = format!("{method} {path}");
+        let mut entry = json!({ "request": key });
+        for name in ["authorization", "cookie", "x-csrftoken", "referer"] {
+            if let Some(value) = headers.get(name) {
+                entry[name] = json!(value.replace(&self.origin, "<mist>"));
+            }
+        }
+        if !content.is_empty() {
+            entry["json"] = serde_json::from_slice(&content).unwrap();
+        }
+        let answer = {
+            let mut script = self.script.lock().unwrap();
+            script.log.push(entry);
+            let answers = script.routes.get(&key).and_then(Value::as_array).cloned();
+            match answers.filter(|a| !a.is_empty()) {
+                None => json!({ "status": 404, "json": {} }),
+                Some(answers) => {
+                    let served = script.served.entry(key).or_insert(0);
+                    let answer = answers[(*served).min(answers.len() - 1)].clone();
+                    *served += 1;
+                    answer
+                }
+            }
+        };
+        if answer["drop"] == true {
+            return;
+        }
+        let status = answer["status"].as_u64().unwrap_or(200);
+        let (body, json) = match answer.get("json") {
+            Some(data) => (serde_json::to_vec(data).unwrap(), true),
+            None => (
+                answer["body"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .as_bytes()
+                    .to_vec(),
+                false,
+            ),
+        };
+        let mut head = format!("HTTP/1.1 {status} Scripted\r\n");
+        if json {
+            head.push_str("content-type: application/json\r\n");
+        }
+        for cookie in answer["cookies"].as_array().into_iter().flatten() {
+            head.push_str(&format!("set-cookie: {}\r\n", cookie.as_str().unwrap()));
+        }
+        head.push_str(&format!(
+            "content-length: {}\r\nconnection: close\r\n\r\n",
+            body.len()
+        ));
+        let mut stream = reader.into_inner();
+        let _ = stream.write_all(head.as_bytes()).await;
+        let _ = stream.write_all(&body).await;
+        let _ = stream.shutdown().await;
+    }
+}
+
 async fn run(
     app: &Router,
     store: &Store,
     scenario: &Value,
     secret_key: &str,
     smtp: &FakeSmtp,
+    mist: &FakeMist,
     vault: Vault,
 ) -> (Vec<Value>, Value) {
     let start_ms = DateTime::now().timestamp_millis();
@@ -979,6 +1133,10 @@ async fn run(
                 )
                 .unwrap();
                 variables.insert(step["name"].as_str().unwrap().to_string(), json!(code));
+                results.push(Value::Null);
+            }
+            "mist" => {
+                mist.script(step.get("routes").unwrap_or(&json!({})));
                 results.push(Value::Null);
             }
             "mailer" => {
@@ -1103,6 +1261,7 @@ async fn run(
                     .extensions_mut()
                     .insert(ConnectInfo(SocketAddr::from(([127, 0, 0, 1], 123))));
                 let delivered = smtp.received();
+                let asked = mist.asked();
                 let response = app.clone().oneshot(request).await.unwrap();
                 let status = response.status().as_u16();
                 let cookies: Vec<String> = response
@@ -1187,6 +1346,10 @@ async fn run(
                 if !mail.is_empty() {
                     recorded["mail"] = Value::Array(mail.clone());
                 }
+                let sent = mist.since(asked);
+                if !sent.is_empty() {
+                    recorded["mist"] = norm.json(&Value::Array(sent));
+                }
                 if let Some(name) = step["save_mail"].as_str() {
                     let token = if mail.is_empty() {
                         Value::Null
@@ -1232,6 +1395,20 @@ async fn every_recorded_request_is_answered_as_python_answered_it() {
         .iter()
         .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string()))
         .collect();
+    // Every region is pointed at the scripted Mist API below, so which host each one names is compared here.
+    let hosts = fixture["region_hosts"].as_object().unwrap();
+    assert_eq!(
+        hosts.len(),
+        guardian_server::api::organizations::REGIONS.len()
+    );
+    for (name, host) in hosts {
+        let region = guardian_server::api::organizations::region(name);
+        assert_eq!(
+            guardian_server::mist::region_base_url(region),
+            host,
+            "{name}"
+        );
+    }
     let settings = Settings::from_lookup(|name| environment.get(name).cloned()).unwrap();
     let secret_key = settings.secret_key.clone();
     let name = format!("guardian_api_test_{}", std::process::id());
@@ -1245,6 +1422,7 @@ async fn every_recorded_request_is_answered_as_python_answered_it() {
         .run_command(doc! { "setParameter": 1, "ttlMonitorEnabled": false })
         .await;
     let smtp = FakeSmtp::start().await;
+    let mist = FakeMist::start().await;
     let mut failures = Vec::new();
     for scenario in fixture["scenarios"].as_array().unwrap() {
         store.database().drop().await.unwrap();
@@ -1264,15 +1442,22 @@ async fn every_recorded_request_is_answered_as_python_answered_it() {
                 store: store.clone(),
                 vault: Vault::new(&settings.credential_encryption_key),
                 queue,
+                mist: guardian_server::mist::MistEndpoint {
+                    base_url_override: Some(mist.origin.clone()),
+                    use_proxy: false,
+                    ..Default::default()
+                },
             })),
         });
         smtp.mailbox.lock().unwrap().received.clear();
+        mist.script(&json!({}));
         let (results, dump) = run(
             &app,
             &store,
             scenario,
             &secret_key,
             &smtp,
+            &mist,
             Vault::new(&settings.credential_encryption_key),
         )
         .await;
