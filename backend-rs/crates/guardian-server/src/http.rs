@@ -71,7 +71,28 @@ pub fn router(state: AppState) -> Router {
             "/account/passkeys/{credential_id}",
             patch(passkeys::rename).delete(passkeys::delete),
         )
-        .route("/account/profile", get(account::get_profile))
+        .route(
+            "/account/profile",
+            get(account::get_profile).patch(account::update_profile),
+        )
+        .route(
+            "/account/email-change",
+            post(account::request_email_change).delete(account::cancel_email_change),
+        )
+        .route(
+            "/account/email-change/confirm",
+            post(account::confirm_email_change),
+        )
+        .route("/account/password", post(account::change_password))
+        .route("/account/sessions", get(account::list_sessions))
+        .route(
+            "/account/sessions/revoke-others",
+            post(account::revoke_other_sessions),
+        )
+        .route(
+            "/account/sessions/{session_id}",
+            delete(account::revoke_session),
+        )
         .route("/account/totp/enroll", post(account::enroll_totp))
         .route("/account/totp/confirm", post(account::confirm_totp))
         .route("/account/mfa/step-up", post(account::step_up))
