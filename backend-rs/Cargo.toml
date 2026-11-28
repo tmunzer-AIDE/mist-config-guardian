@@ -44,6 +44,12 @@ tower-http = { version = "0.6", features = ["compression-gzip", "compression-br"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 
+# Password hashing takes seconds unoptimized; tests hash and verify many.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
+
 [profile.release]
 opt-level = 3
 lto = "thin"

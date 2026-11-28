@@ -1,0 +1,676 @@
+//! The API against request scenarios recorded from the Python backend by `tools/gen_api.py`.
+//!
+//! Each scenario runs on a fresh database: the same requests, inserts, clock shifts and tokens, then the responses
+//! and the stored documents are normalized as the generator normalizes Python's and must be equal. Needs
+//! `GUARDIAN_TEST_MONGODB_URL`; reads `api.json` from `GUARDIAN_GOLDEN_DIR` when set, else the committed copy.
+
+use axum::Router;
+use axum::body::Body;
+use axum::extract::ConnectInfo;
+use axum::http::{Method, Request};
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use bson::oid::ObjectId;
+use bson::{Bson, DateTime, Document, doc};
+use guardian_core::vault::Vault;
+use guardian_server::config::Settings;
+use guardian_server::http::{AppState, Services, router};
+use guardian_store::Store;
+use hmac::{Hmac, Mac};
+use regex::Regex;
+use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
+use std::collections::HashMap;
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use std::time::Duration;
+use tower::ServiceExt;
+
+const USER_AGENT: &str = "guardian-api-test/1";
+const RECORDED_HEADERS: &[&str] = &[
+    "content-type",
+    "www-authenticate",
+    "retry-after",
+    "access-control-allow-origin",
+    "access-control-allow-credentials",
+    "access-control-allow-methods",
+    "access-control-allow-headers",
+    "access-control-max-age",
+    "access-control-expose-headers",
+    "vary",
+    "allow",
+];
+const DUMPED: &[&str] = &[
+    "users",
+    "user_sessions",
+    "throttle_buckets",
+    "login_challenges",
+    "pending_totp_enrollments",
+    "webauthn_challenges",
+    "webauthn_credentials",
+];
+
+/// Labels by first appearance, exactly as `Normalizer` in `gen_api.py`.
+struct Normalizer {
+    start_ms: i64,
+    secret_key: String,
+    ids: HashMap<String, String>,
+    secrets: HashMap<String, String>,
+    secret_counts: HashMap<String, usize>,
+    digests: HashMap<String, String>,
+    oid: Regex,
+    hex64: Regex,
+    argon2: Regex,
+    iso: Regex,
+    window: Regex,
+}
+
+impl Normalizer {
+    fn new(start_ms: i64, secret_key: &str) -> Self {
+        Self {
+            start_ms,
+            secret_key: secret_key.to_string(),
+            ids: HashMap::new(),
+            secrets: HashMap::new(),
+            secret_counts: HashMap::new(),
+            digests: HashMap::new(),
+            oid: Regex::new(r"^[0-9a-f]{24}$").unwrap(),
+            hex64: Regex::new(r"^[0-9a-f]{64}$").unwrap(),
+            argon2: Regex::new(
+                r"^(\$argon2(?:id|i|d)\$v=\d+\$m=\d+,t=\d+,p=\d+\$)[A-Za-z0-9+/]+\$[A-Za-z0-9+/]+$",
+            )
+            .unwrap(),
+            iso: Regex::new(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{6})?(Z|\+00:00)$").unwrap(),
+            window: Regex::new(r"^Too many attempts; try again in (\d+) seconds$").unwrap(),
+        }
+    }
+
+    fn secret(&mut self, value: &str, kind: &str) -> String {
+        if let Some(label) = self.secrets.get(value) {
+            return label.clone();
+        }
+        let count = self.secret_counts.entry(kind.to_string()).or_insert(0);
+        *count += 1;
+        let label = format!("{kind}#{count}");
+        self.secrets.insert(value.to_string(), label.clone());
+        self.digests
+            .insert(hex::encode(Sha256::digest(value.as_bytes())), label.clone());
+        label
+    }
+
+    fn minutes(&self, millis: i64) -> i64 {
+        ((millis - self.start_ms) as f64 / 60_000.0).round() as i64
+    }
+
+    fn label_oid(&mut self, text: &str) -> String {
+        let next = format!("id{}", self.ids.len() + 1);
+        self.ids.entry(text.to_string()).or_insert(next).clone()
+    }
+
+    fn json(&mut self, value: &Value) -> Value {
+        match value {
+            Value::Object(map) => {
+                Value::Object(map.iter().map(|(k, v)| (k.clone(), self.json(v))).collect())
+            }
+            Value::Array(items) => Value::Array(items.iter().map(|v| self.json(v)).collect()),
+            Value::String(s) => self.string(s),
+            other => other.clone(),
+        }
+    }
+
+    fn bson(&mut self, value: &Bson) -> Value {
+        match value {
+            Bson::Document(d) => {
+                Value::Object(d.iter().map(|(k, v)| (k.clone(), self.bson(v))).collect())
+            }
+            Bson::Array(items) => Value::Array(items.iter().map(|v| self.bson(v)).collect()),
+            Bson::ObjectId(oid) => Value::String(self.label_oid(&oid.to_hex())),
+            Bson::DateTime(d) => json!(format!("<date {}m>", self.minutes(d.timestamp_millis()))),
+            Bson::String(s) => self.string(s),
+            Bson::Int32(n) => json!(n),
+            Bson::Int64(n) => json!(n),
+            Bson::Double(n) => json!(n),
+            Bson::Boolean(b) => json!(b),
+            Bson::Null => Value::Null,
+            other => json!(format!("<unexpected {other:?}>")),
+        }
+    }
+
+    fn string(&mut self, text: &str) -> Value {
+        if let Some(label) = self.secrets.get(text) {
+            return json!(label);
+        }
+        if self.oid.is_match(text) {
+            return json!(self.label_oid(text));
+        }
+        if self.hex64.is_match(text) {
+            return json!(match self.digests.get(text) {
+                Some(label) => format!("sha256({label})"),
+                None => "<sha256>".into(),
+            });
+        }
+        if let Some(m) = self.argon2.captures(text) {
+            return json!(format!("{}<salt>$<hash>", &m[1]));
+        }
+        if text.starts_with("v1:") {
+            return json!("<sealed>");
+        }
+        if let Some(m) = self.iso.captures(text) {
+            let moment = chrono::DateTime::parse_from_rfc3339(text).unwrap();
+            return json!(format!(
+                "<iso {}m {}>",
+                self.minutes(moment.timestamp_millis()),
+                &m[2]
+            ));
+        }
+        if let Some(m) = self.window.captures(text) {
+            let seconds: i64 = m[1].parse().unwrap();
+            if (800..=900).contains(&seconds) {
+                return json!("Too many attempts; try again in <window> seconds");
+            }
+        }
+        if text.matches('.').count() == 2 && text.starts_with("eyJ") {
+            return self.token(text);
+        }
+        json!(text)
+    }
+
+    fn token(&mut self, text: &str) -> Value {
+        let parts: Vec<&str> = text.split('.').collect();
+        let decode = |s: &str| -> Value {
+            serde_json::from_slice(&URL_SAFE_NO_PAD.decode(s.trim_end_matches('=')).unwrap())
+                .unwrap()
+        };
+        let header = decode(parts[0]);
+        let claims = decode(parts[1]);
+        let mut normalized = Map::new();
+        for (key, item) in claims.as_object().unwrap() {
+            let value = match key.as_str() {
+                "iat" | "exp" | "nbf" => {
+                    json!(format!(
+                        "<epoch {}m>",
+                        self.minutes(item.as_i64().unwrap() * 1000)
+                    ))
+                }
+                "jti" => json!(self.secret(item.as_str().unwrap(), "handle")),
+                _ => self.json(item),
+            };
+            normalized.insert(key.clone(), value);
+        }
+        let mut mac = Hmac::<Sha256>::new_from_slice(self.secret_key.as_bytes()).unwrap();
+        mac.update(format!("{}.{}", parts[0], parts[1]).as_bytes());
+        let valid = URL_SAFE_NO_PAD
+            .decode(parts[2])
+            .is_ok_and(|sig| mac.verify_slice(&sig).is_ok());
+        json!({ "jwt": header, "claims": normalized, "signed_with_secret_key": valid })
+    }
+
+    fn cookie(&mut self, header: &str) -> Value {
+        let mut parts = header.split(';').map(str::trim);
+        let first = parts.next().unwrap();
+        let (name, value) = first.split_once('=').unwrap_or((first, ""));
+        let mut attributes: Vec<(String, Value)> = Vec::new();
+        for attribute in parts {
+            let (key, item) = attribute.split_once('=').unwrap_or((attribute, ""));
+            let key = key.to_lowercase();
+            let item = if key == "expires" && item != "Thu, 01 Jan 1970 00:00:00 GMT" {
+                "<date>"
+            } else {
+                item
+            };
+            attributes.push((
+                key,
+                if item.is_empty() {
+                    json!(true)
+                } else {
+                    json!(item)
+                },
+            ));
+        }
+        attributes.sort_by(|a, b| a.0.cmp(&b.0));
+        let shown = if value.is_empty() || value == "\"\"" {
+            value.to_string()
+        } else {
+            self.secret(value, name)
+        };
+        json!({ "name": name, "value": shown, "attributes": Map::from_iter(attributes) })
+    }
+}
+
+fn resolve(value: &Value, variables: &HashMap<String, Value>) -> Value {
+    match value {
+        Value::Object(map) if map.len() == 1 && map.contains_key("$var") => {
+            variables[map["$var"].as_str().unwrap()].clone()
+        }
+        Value::Object(map) => Value::Object(
+            map.iter()
+                .map(|(k, v)| (k.clone(), resolve(v, variables)))
+                .collect(),
+        ),
+        Value::Array(items) => Value::Array(items.iter().map(|v| resolve(v, variables)).collect()),
+        Value::String(s) if s.contains('{') => {
+            let placeholder = Regex::new(r"\{(\w+)\}").unwrap();
+            json!(placeholder.replace_all(s, |c: &regex::Captures| {
+                match &variables[&c[1]] {
+                    Value::String(v) => v.clone(),
+                    other => other.to_string(),
+                }
+            }))
+        }
+        other => other.clone(),
+    }
+}
+
+/// Extended JSON of an insert or update step into BSON, `{"$now": minutes}` relative to now.
+fn materialize(value: &Value, now_ms: i64) -> Bson {
+    match value {
+        Value::Object(map) if map.len() == 1 && map.contains_key("$now") => Bson::DateTime(
+            DateTime::from_millis(now_ms + (map["$now"].as_f64().unwrap() * 60_000.0) as i64),
+        ),
+        Value::Object(map) if map.len() == 1 && map.contains_key("$oid") => {
+            Bson::ObjectId(ObjectId::parse_str(map["$oid"].as_str().unwrap()).unwrap())
+        }
+        Value::Object(map) => Bson::Document(
+            map.iter()
+                .map(|(k, v)| (k.clone(), materialize(v, now_ms)))
+                .collect(),
+        ),
+        Value::Array(items) => Bson::Array(items.iter().map(|v| materialize(v, now_ms)).collect()),
+        Value::String(s) => Bson::String(s.clone()),
+        Value::Bool(b) => Bson::Boolean(*b),
+        Value::Null => Bson::Null,
+        Value::Number(n) => match n.as_i64() {
+            Some(i) => match i32::try_from(i) {
+                Ok(small) => Bson::Int32(small),
+                Err(_) => Bson::Int64(i),
+            },
+            None => Bson::Double(n.as_f64().unwrap()),
+        },
+    }
+}
+
+fn document(value: &Value, now_ms: i64) -> Document {
+    match materialize(value, now_ms) {
+        Bson::Document(d) => d,
+        other => panic!("expected a document, got {other:?}"),
+    }
+}
+
+fn path_get<'a>(mut value: &'a Value, path: &str) -> &'a Value {
+    for part in path.split('.') {
+        value = match part.parse::<usize>() {
+            Ok(index) if value.is_array() => &value[index],
+            _ => &value[part],
+        };
+    }
+    value
+}
+
+fn sign(claims: &Map<String, Value>, key: &str) -> String {
+    let header = URL_SAFE_NO_PAD.encode(br#"{"alg":"HS256","typ":"JWT"}"#);
+    let payload = URL_SAFE_NO_PAD.encode(serde_json::to_vec(claims).unwrap());
+    let mut mac = Hmac::<Sha256>::new_from_slice(key.as_bytes()).unwrap();
+    mac.update(format!("{header}.{payload}").as_bytes());
+    format!(
+        "{header}.{payload}.{}",
+        URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes())
+    )
+}
+
+#[derive(Default)]
+struct Client {
+    cookies: Vec<(String, String)>,
+}
+
+impl Client {
+    fn absorb(&mut self, headers: &[String]) {
+        for header in headers {
+            let mut parts = header.split(';').map(str::trim);
+            let first = parts.next().unwrap();
+            let (name, value) = first.split_once('=').unwrap_or((first, ""));
+            let removed = parts.any(|a| a.eq_ignore_ascii_case("max-age=0"));
+            self.cookies.retain(|(n, _)| n != name);
+            if !removed {
+                self.cookies.push((name.to_string(), value.to_string()));
+            }
+        }
+    }
+
+    fn get(&self, name: &str) -> Option<&str> {
+        self.cookies
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, v)| v.as_str())
+    }
+}
+
+async fn run(
+    app: &Router,
+    store: &Store,
+    scenario: &Value,
+    secret_key: &str,
+) -> (Vec<Value>, Value) {
+    let start_ms = DateTime::now().timestamp_millis();
+    let mut norm = Normalizer::new(start_ms, secret_key);
+    let mut clients: HashMap<String, Client> = HashMap::new();
+    let mut variables: HashMap<String, Value> = HashMap::new();
+    let mut results = Vec::new();
+    for step in scenario["steps"].as_array().unwrap() {
+        let now_ms = DateTime::now().timestamp_millis();
+        let collection = step["collection"].as_str().map(|c| store.raw(c));
+        match step["op"].as_str().unwrap() {
+            "insert" => {
+                let documents: Vec<Document> = step["documents"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|d| document(d, now_ms))
+                    .collect();
+                collection.unwrap().insert_many(documents).await.unwrap();
+                results.push(Value::Null);
+            }
+            "shift" => {
+                let collection = collection.unwrap();
+                let filter = document(&resolve(&step["filter"], &variables), now_ms);
+                let delta = (step["minutes"].as_f64().unwrap() * 60_000.0).round() as i64;
+                let mut cursor = collection.find(filter).await.unwrap();
+                let mut found = Vec::new();
+                while cursor.advance().await.unwrap() {
+                    found.push(cursor.deserialize_current().unwrap());
+                }
+                for stored in found {
+                    let mut changes = Document::new();
+                    for field in step["fields"].as_array().unwrap() {
+                        let field = field.as_str().unwrap();
+                        if let Ok(moment) = stored.get_datetime(field) {
+                            changes.insert(
+                                field,
+                                DateTime::from_millis(moment.timestamp_millis() + delta),
+                            );
+                        }
+                    }
+                    if !changes.is_empty() {
+                        collection
+                            .update_one(
+                                doc! { "_id": stored.get("_id").unwrap() },
+                                doc! { "$set": changes },
+                            )
+                            .await
+                            .unwrap();
+                    }
+                }
+                results.push(Value::Null);
+            }
+            "update" => {
+                let filter = document(&resolve(&step["filter"], &variables), now_ms);
+                let update = document(&resolve(&step["update"], &variables), now_ms);
+                collection
+                    .unwrap()
+                    .update_many(filter, update)
+                    .await
+                    .unwrap();
+                results.push(Value::Null);
+            }
+            "token" => {
+                let mut claims = resolve(&step["claims"], &variables)
+                    .as_object()
+                    .unwrap()
+                    .clone();
+                for key in ["iat", "exp"] {
+                    if let Some(minutes) = claims.get(key).and_then(Value::as_i64) {
+                        claims.insert(key.into(), json!(now_ms / 1000 + minutes * 60));
+                    }
+                }
+                let key = step["key"].as_str().unwrap_or(secret_key);
+                variables.insert(
+                    step["name"].as_str().unwrap().to_string(),
+                    json!(sign(&claims, key)),
+                );
+                results.push(Value::Null);
+            }
+            "request" => {
+                let client = clients
+                    .entry(step["client"].as_str().unwrap_or("a").to_string())
+                    .or_default();
+                let mut path = resolve(&step["path"], &variables)
+                    .as_str()
+                    .unwrap()
+                    .to_string();
+                if let Some(query) = step.get("query") {
+                    let query = resolve(query, &variables);
+                    let encoded: String = form_urlencoded::Serializer::new(String::new())
+                        .extend_pairs(query.as_object().unwrap().iter().map(|(k, v)| {
+                            (
+                                k.clone(),
+                                v.as_str().map_or_else(|| v.to_string(), str::to_string),
+                            )
+                        }))
+                        .finish();
+                    path = format!("{path}?{encoded}");
+                }
+                let mut request = Request::builder()
+                    .method(
+                        Method::from_bytes(step["method"].as_str().unwrap().as_bytes()).unwrap(),
+                    )
+                    .uri(&path);
+                let mut headers: Vec<(String, String)> =
+                    vec![("user-agent".into(), USER_AGENT.into())];
+                if let Some(extra) = step.get("headers") {
+                    for (name, value) in resolve(extra, &variables).as_object().unwrap() {
+                        headers.retain(|(n, _)| n != name);
+                        headers.push((name.clone(), value.as_str().unwrap().to_string()));
+                    }
+                }
+                if !client.cookies.is_empty() {
+                    let jar: Vec<String> = client
+                        .cookies
+                        .iter()
+                        .map(|(k, v)| format!("{k}={v}"))
+                        .collect();
+                    headers.push(("cookie".into(), jar.join("; ")));
+                }
+                if step["csrf"].as_bool() == Some(true)
+                    && let Some(csrf) = client.get("cg_csrf")
+                {
+                    headers.push(("x-csrf-token".into(), csrf.to_string()));
+                }
+                if let Some(bearer) = step.get("bearer") {
+                    let token = resolve(bearer, &variables);
+                    headers.push((
+                        "authorization".into(),
+                        format!("Bearer {}", token.as_str().unwrap()),
+                    ));
+                }
+                let body = if let Some(json_body) = step.get("json") {
+                    headers.push(("content-type".into(), "application/json".into()));
+                    serde_json::to_vec(&resolve(json_body, &variables)).unwrap()
+                } else if let Some(form) = step.get("form") {
+                    headers.push((
+                        "content-type".into(),
+                        "application/x-www-form-urlencoded".into(),
+                    ));
+                    let form = resolve(form, &variables);
+                    form_urlencoded::Serializer::new(String::new())
+                        .extend_pairs(
+                            form.as_object()
+                                .unwrap()
+                                .iter()
+                                .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string())),
+                        )
+                        .finish()
+                        .into_bytes()
+                } else if let Some(raw) = step.get("body") {
+                    raw.as_str().unwrap().as_bytes().to_vec()
+                } else {
+                    Vec::new()
+                };
+                // httpx's own content type yields to one the step sets.
+                let mut seen = std::collections::HashSet::new();
+                let mut ordered = Vec::new();
+                for (name, value) in headers.into_iter().rev() {
+                    if seen.insert(name.to_lowercase()) {
+                        ordered.push((name, value));
+                    }
+                }
+                for (name, value) in ordered.into_iter().rev() {
+                    request = request.header(name, value);
+                }
+                let mut request = request.body(Body::from(body)).unwrap();
+                request
+                    .extensions_mut()
+                    .insert(ConnectInfo(SocketAddr::from(([127, 0, 0, 1], 123))));
+                let response = app.clone().oneshot(request).await.unwrap();
+                let status = response.status().as_u16();
+                let cookies: Vec<String> = response
+                    .headers()
+                    .get_all("set-cookie")
+                    .iter()
+                    .map(|v| v.to_str().unwrap().to_string())
+                    .collect();
+                client.absorb(&cookies);
+                let mut shown = Map::new();
+                for name in RECORDED_HEADERS {
+                    if let Some(value) = response.headers().get(*name) {
+                        let mut item = value.to_str().unwrap().to_string();
+                        if *name == "retry-after" {
+                            let seconds: i64 = item.parse().unwrap();
+                            if (800..=900).contains(&seconds) {
+                                item = "<window>".into();
+                            }
+                        }
+                        if *name == "vary" {
+                            // Compression is the Rust service's own addition.
+                            item = item
+                                .split(',')
+                                .map(str::trim)
+                                .filter(|t| !t.eq_ignore_ascii_case("accept-encoding"))
+                                .collect::<Vec<_>>()
+                                .join(", ");
+                            if item.is_empty() {
+                                continue;
+                            }
+                        }
+                        shown.insert((*name).into(), json!(item));
+                    }
+                }
+                let is_json = response
+                    .headers()
+                    .get("content-type")
+                    .is_some_and(|v| v.to_str().unwrap().starts_with("application/json"));
+                let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                    .await
+                    .unwrap();
+                let cookies: Vec<Value> = cookies.iter().map(|c| norm.cookie(c)).collect();
+                let body = if is_json {
+                    let data: Value = serde_json::from_slice(&bytes).unwrap();
+                    if let Some(save) = step.get("save") {
+                        for (name, path) in save.as_object().unwrap() {
+                            variables.insert(
+                                name.clone(),
+                                path_get(&data, path.as_str().unwrap()).clone(),
+                            );
+                        }
+                    }
+                    let data = if status == 422 {
+                        json!({ "detail": data["detail"].as_array().unwrap().iter()
+                            .map(|e| json!({ "type": e["type"], "loc": e["loc"] })).collect::<Vec<_>>() })
+                    } else {
+                        data
+                    };
+                    norm.json(&data)
+                } else {
+                    json!(String::from_utf8_lossy(&bytes))
+                };
+                results.push(
+                    json!({ "status": status, "headers": shown, "cookies": cookies, "body": body }),
+                );
+            }
+            other => panic!("unknown step {other}"),
+        }
+    }
+    let mut dump = Map::new();
+    for name in DUMPED {
+        let mut cursor = store.raw(name).find(doc! {}).await.unwrap();
+        let mut documents = Vec::new();
+        while cursor.advance().await.unwrap() {
+            let stored: Document = cursor.deserialize_current().unwrap();
+            documents.push(norm.bson(&Bson::Document(stored)));
+        }
+        if !documents.is_empty() {
+            dump.insert((*name).into(), Value::Array(documents));
+        }
+    }
+    (results, Value::Object(dump))
+}
+
+#[tokio::test]
+async fn every_recorded_request_is_answered_as_python_answered_it() {
+    let Ok(url) = std::env::var("GUARDIAN_TEST_MONGODB_URL") else {
+        eprintln!("GUARDIAN_TEST_MONGODB_URL is not set; skipping");
+        return;
+    };
+    let dir = std::env::var("GUARDIAN_GOLDEN_DIR")
+        .unwrap_or_else(|_| format!("{}/../guardian-core/tests/data", env!("CARGO_MANIFEST_DIR")));
+    let fixture: Value =
+        serde_json::from_str(&std::fs::read_to_string(format!("{dir}/api.json")).unwrap()).unwrap();
+    let environment: HashMap<String, String> = fixture["environment"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string()))
+        .collect();
+    let settings = Settings::from_lookup(|name| environment.get(name).cloned()).unwrap();
+    let secret_key = settings.secret_key.clone();
+    let name = format!("guardian_api_test_{}", std::process::id());
+    let store = Store::connect(&url, &name, Duration::from_secs(5))
+        .await
+        .unwrap();
+    // A stored expiry the TTL monitor removed mid-scenario would make the comparison depend on its timing.
+    let _ = store
+        .client()
+        .database("admin")
+        .run_command(doc! { "setParameter": 1, "ttlMonitorEnabled": false })
+        .await;
+    let queue = guardian_jobs::JobQueue::new(store.database(), "api-test", Duration::from_secs(30));
+    let app = router(AppState {
+        settings: Arc::new(settings.clone()),
+        ready: Arc::new(AtomicBool::new(true)),
+        services: Some(Arc::new(Services {
+            store: store.clone(),
+            vault: Vault::new(&settings.credential_encryption_key),
+            queue,
+        })),
+    });
+    let mut failures = Vec::new();
+    for scenario in fixture["scenarios"].as_array().unwrap() {
+        store.database().drop().await.unwrap();
+        store.ensure_indexes(&[]).await.unwrap();
+        let (results, dump) = run(&app, &store, scenario, &secret_key).await;
+        let name = scenario["name"].as_str().unwrap();
+        let expected = scenario["results"].as_array().unwrap();
+        for (index, (want, got)) in expected.iter().zip(&results).enumerate() {
+            if want != got {
+                let step = &scenario["steps"][index];
+                failures.push(format!(
+                    "{name}, step {index} ({} {}):\n  python: {want}\n  rust:   {got}",
+                    step["method"], step["path"]
+                ));
+                break;
+            }
+        }
+        if failures.last().is_none_or(|f| !f.starts_with(name)) && dump != scenario["dump"] {
+            failures.push(format!(
+                "{name}, stored documents:\n  python: {}\n  rust:   {dump}",
+                scenario["dump"]
+            ));
+        }
+    }
+    let _ = store
+        .client()
+        .database("admin")
+        .run_command(doc! { "setParameter": 1, "ttlMonitorEnabled": true })
+        .await;
+    store.database().drop().await.unwrap();
+    assert!(failures.is_empty(), "{}", failures.join("\n\n"));
+}

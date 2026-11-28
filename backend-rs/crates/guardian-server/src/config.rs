@@ -54,6 +54,30 @@ pub struct Settings {
     pub shutdown_grace: Duration,
     /// `WEBHOOK_MAX_BODY_BYTES`, default 1 MiB: larger webhook deliveries are refused.
     pub webhook_max_body_bytes: usize,
+    /// `CORS_ORIGINS`, comma separated.
+    pub cors_origins: Vec<String>,
+    /// `PUBLIC_BASE_URL`: the origin activation links are built from, when set.
+    pub public_base_url_override: String,
+    pub session_cookie_name: String,
+    pub csrf_cookie_name: String,
+    pub csrf_header_name: String,
+    pub session_absolute_lifetime_days: i32,
+    pub session_idle_timeout_minutes: i32,
+    pub session_cookie_secure: bool,
+    pub session_cookie_domain: Option<String>,
+    /// `lax`, `strict` or `none`.
+    pub session_cookie_same_site: String,
+    pub totp_issuer: String,
+    pub mfa_step_up_window_minutes: i32,
+    pub mfa_challenge_max_attempts: i64,
+    pub sign_in_throttle_window_minutes: i64,
+    pub sign_in_failures_per_account: i64,
+    pub sign_in_failures_per_address: i64,
+    pub invitation_sends_per_target_per_minute: i64,
+    pub invitation_sends_per_sender_per_hour: i64,
+    pub webauthn_rp_id: String,
+    pub webauthn_rp_name: String,
+    pub webauthn_origin: String,
 }
 
 impl std::fmt::Debug for Settings {
@@ -134,7 +158,58 @@ impl Settings {
             webhook_max_body_bytes: get("WEBHOOK_MAX_BODY_BYTES", "1048576")
                 .parse()
                 .context("WEBHOOK_MAX_BODY_BYTES")?,
+            cors_origins: get(
+                "CORS_ORIGINS",
+                "http://localhost:4200,http://localhost:8080",
+            )
+            .split(',')
+            .map(str::trim)
+            .filter(|o| !o.is_empty())
+            .map(str::to_string)
+            .collect(),
+            public_base_url_override: get("PUBLIC_BASE_URL", ""),
+            session_cookie_name: get("SESSION_COOKIE_NAME", "cg_session"),
+            csrf_cookie_name: get("CSRF_COOKIE_NAME", "cg_csrf"),
+            csrf_header_name: get("CSRF_HEADER_NAME", "X-CSRF-Token"),
+            session_absolute_lifetime_days: integer(&get, "SESSION_ABSOLUTE_LIFETIME_DAYS", "30")?,
+            session_idle_timeout_minutes: integer(&get, "SESSION_IDLE_TIMEOUT_MINUTES", "720")?,
+            session_cookie_secure: lookup("SESSION_COOKIE_SECURE")
+                .map(|v| parse_bool(&v))
+                .transpose()
+                .context("SESSION_COOKIE_SECURE")?
+                .unwrap_or(environment == Environment::Production),
+            session_cookie_domain: lookup("SESSION_COOKIE_DOMAIN").filter(|d| !d.is_empty()),
+            session_cookie_same_site: get("SESSION_COOKIE_SAME_SITE", "lax").to_lowercase(),
+            totp_issuer: get("TOTP_ISSUER", "Mist Config Guardian"),
+            mfa_step_up_window_minutes: integer(&get, "MFA_STEP_UP_WINDOW_MINUTES", "10")?,
+            mfa_challenge_max_attempts: integer(&get, "MFA_CHALLENGE_MAX_ATTEMPTS", "5")?,
+            sign_in_throttle_window_minutes: integer(
+                &get,
+                "SIGN_IN_THROTTLE_WINDOW_MINUTES",
+                "15",
+            )?,
+            sign_in_failures_per_account: integer(&get, "SIGN_IN_FAILURES_PER_ACCOUNT", "10")?,
+            sign_in_failures_per_address: integer(&get, "SIGN_IN_FAILURES_PER_ADDRESS", "100")?,
+            invitation_sends_per_target_per_minute: integer(
+                &get,
+                "INVITATION_SENDS_PER_TARGET_PER_MINUTE",
+                "1",
+            )?,
+            invitation_sends_per_sender_per_hour: integer(
+                &get,
+                "INVITATION_SENDS_PER_SENDER_PER_HOUR",
+                "20",
+            )?,
+            webauthn_rp_id: get("WEBAUTHN_RP_ID", "localhost"),
+            webauthn_rp_name: get("WEBAUTHN_RP_NAME", "Mist Config Guardian"),
+            webauthn_origin: get("WEBAUTHN_ORIGIN", "http://localhost:4200"),
         };
+        if environment == Environment::Production
+            && lookup("SESSION_COOKIE_SECURE").is_some()
+            && !settings.session_cookie_secure
+        {
+            bail!("SESSION_COOKIE_SECURE cannot be disabled in production");
+        }
         settings.validate()?;
         Ok(settings)
     }
@@ -155,11 +230,70 @@ impl Settings {
                 bail!("BOOTSTRAP_ADMIN_TOKEN must be replaced in production");
             }
         }
+        if !matches!(
+            self.session_cookie_same_site.as_str(),
+            "lax" | "strict" | "none"
+        ) {
+            bail!("SESSION_COOKIE_SAME_SITE must be lax, strict or none");
+        }
+        if self.session_cookie_same_site == "none" && !self.session_cookie_secure {
+            bail!("SESSION_COOKIE_SAME_SITE='none' requires SESSION_COOKIE_SECURE");
+        }
+        if !self.public_base_url_override.is_empty() {
+            let ok = reqwest::Url::parse(&self.public_base_url_override).is_ok_and(|url| {
+                matches!(url.scheme(), "http" | "https")
+                    && url.host_str().is_some_and(|h| !h.is_empty())
+                    && url.username().is_empty()
+                    && url.password().is_none()
+                    && url.query().is_none()
+                    && url.fragment().is_none()
+            });
+            if !ok {
+                bail!(
+                    "PUBLIC_BASE_URL must be an absolute http(s) URL with no credentials, query, or fragment"
+                );
+            }
+        }
+        if self.environment == Environment::Production
+            && let Some(base) = self.public_base_url()
+            && !base.starts_with("https://")
+        {
+            bail!("PUBLIC_BASE_URL must use https in production");
+        }
         if self.job_concurrency == 0 {
             bail!("GUARDIAN_JOB_CONCURRENCY must be at least 1");
         }
         Ok(())
     }
+}
+
+impl Settings {
+    /// The canonical origin links are built from: `PUBLIC_BASE_URL`, or the one CORS origin when there is only one.
+    pub fn public_base_url(&self) -> Option<String> {
+        if !self.public_base_url_override.is_empty() {
+            return Some(
+                self.public_base_url_override
+                    .trim_end_matches('/')
+                    .to_string(),
+            );
+        }
+        match self.cors_origins.as_slice() {
+            [only] => Some(only.trim_end_matches('/').to_string()),
+            _ => None,
+        }
+    }
+}
+
+/// An integer setting.
+fn integer<T: std::str::FromStr>(
+    get: &impl Fn(&str, &str) -> String,
+    name: &str,
+    default: &str,
+) -> Result<T> {
+    let raw = get(name, default);
+    raw.trim()
+        .parse()
+        .map_err(|_| anyhow::anyhow!("{name} must be an integer, not {raw:?}"))
 }
 
 /// Booleans as pydantic reads them from the environment.

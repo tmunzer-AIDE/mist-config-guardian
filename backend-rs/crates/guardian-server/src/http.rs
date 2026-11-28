@@ -37,6 +37,7 @@ pub fn router(state: AppState) -> Router {
         .api_v1_prefix
         .trim_end_matches('/')
         .to_string();
+    use crate::api::auth;
     let api = Router::new()
         .route("/health", get(health))
         .route("/ready", get(ready))
@@ -44,7 +45,15 @@ pub fn router(state: AppState) -> Router {
             "/webhooks/mist/{organization_id}",
             post(crate::webhooks::receive),
         )
+        .route(
+            "/auth/bootstrap",
+            get(auth::bootstrap_state).post(auth::bootstrap),
+        )
+        .route("/auth/login", post(auth::login))
+        .route("/auth/logout", post(auth::logout))
+        .route("/auth/me", get(auth::me))
         .fallback(not_found)
+        .method_not_allowed_fallback(method_not_allowed)
         .with_state(state.clone());
     let mut app = Router::new().nest(&prefix, api);
     if let Some(dir) = &state.settings.static_dir {
@@ -54,8 +63,50 @@ pub fn router(state: AppState) -> Router {
     } else {
         app = app.fallback(not_found);
     }
-    app.layer(CompressionLayer::new())
+    let origins: crate::api::cors::Origins = Arc::new(state.settings.cors_origins.clone());
+    let guarded: Arc<str> = Arc::from(state.settings.api_v1_prefix.as_str());
+    // Innermost first: the historical-write guard answers before routing, CORS wraps everything as Starlette's
+    // middleware does, and compression sees the final response.
+    // `Router::layer` wraps each route inside the point where axum adds `Allow`, so the rewrite wraps the router
+    // as a whole.
+    let app = tower::Layer::layer(&axum::middleware::map_response(first_allowed_method), app);
+    Router::new()
+        .fallback_service(app)
+        .layer(axum::middleware::from_fn_with_state(
+            guarded,
+            crate::api::historical_guard,
+        ))
+        .layer(axum::middleware::from_fn_with_state(
+            origins,
+            crate::api::cors::cors,
+        ))
+        .layer(CompressionLayer::new())
         .layer(TraceLayer::new_for_http())
+}
+
+/// Starlette answers a wrong method with the methods of the first route declared for the path, and FastAPI's routes
+/// do not add `HEAD`; routes here are declared in Python's order, so that is the first method axum lists.
+async fn first_allowed_method(mut response: Response) -> Response {
+    if response.status() == StatusCode::METHOD_NOT_ALLOWED
+        && let Some(first) = response
+            .headers()
+            .get(header::ALLOW)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.split(',').map(str::trim).find(|m| *m != "HEAD"))
+            .map(str::to_string)
+        && let Ok(value) = axum::http::HeaderValue::from_str(&first)
+    {
+        response.headers_mut().insert(header::ALLOW, value);
+    }
+    response
+}
+
+async fn method_not_allowed() -> Response {
+    (
+        StatusCode::METHOD_NOT_ALLOWED,
+        Json(json!({ "detail": "Method Not Allowed" })),
+    )
+        .into_response()
 }
 
 /// `GET /api/v1/health`: process liveness, no dependency calls.

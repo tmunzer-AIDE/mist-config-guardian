@@ -1,0 +1,404 @@
+//! Request bodies read and refused as FastAPI and Pydantic do: a 422 whose `detail` lists each error with its
+//! `type` and `loc` (`["body", field]`), in the order the model declares its fields, every error reported at once.
+//!
+//! The messages follow Pydantic's wording for the kinds that occur; clients act on `type` and `loc`.
+
+use super::ApiError;
+use axum::body::Bytes;
+use axum::http::HeaderMap;
+use serde_json::{Map, Value, json};
+
+/// Parse a JSON request body as FastAPI does before validation.
+pub fn json_body(headers: &HeaderMap, bytes: &Bytes) -> Result<Value, ApiError> {
+    if bytes.is_empty() {
+        return Err(ApiError::Validation(vec![error(
+            "missing",
+            json!(["body"]),
+            "Field required",
+            Value::Null,
+            None,
+        )]));
+    }
+    let is_json = match headers
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+    {
+        None => true,
+        Some(value) => {
+            let essence = value
+                .split(';')
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_ascii_lowercase();
+            essence == "application/json"
+                || (essence.starts_with("application/") && essence.ends_with("+json"))
+        }
+    };
+    if !is_json {
+        // FastAPI validates the raw bytes against the model, which is never an object.
+        return Err(ApiError::Validation(vec![error(
+            "model_attributes_type",
+            json!(["body"]),
+            "Input should be a valid dictionary or object to extract fields from",
+            Value::String(String::from_utf8_lossy(bytes).into_owned()),
+            None,
+        )]));
+    }
+    serde_json::from_slice(bytes).map_err(|e| {
+        // Python reports the character offset where decoding stopped.
+        let text = String::from_utf8_lossy(bytes);
+        let mut offset = 0usize;
+        for (index, line) in text.split('\n').enumerate() {
+            if index + 1 == e.line() {
+                offset += e.column().saturating_sub(1);
+                break;
+            }
+            offset += line.chars().count() + 1;
+        }
+        ApiError::Validation(vec![error(
+            "json_invalid",
+            json!(["body", offset]),
+            "JSON decode error",
+            json!({}),
+            Some(json!({ "error": e.to_string() })),
+        )])
+    })
+}
+
+/// One Pydantic error object.
+pub fn error(kind: &str, loc: Value, msg: &str, input: Value, ctx: Option<Value>) -> Value {
+    let mut item = Map::new();
+    item.insert("type".into(), json!(kind));
+    item.insert("loc".into(), loc);
+    item.insert("msg".into(), json!(msg));
+    item.insert("input".into(), input);
+    if let Some(ctx) = ctx {
+        item.insert("ctx".into(), ctx);
+    }
+    Value::Object(item)
+}
+
+/// Field-by-field validation of one model, collecting every error.
+pub struct Model<'a> {
+    location: &'static str,
+    fields: Option<&'a Map<String, Value>>,
+    input: &'a Value,
+    errors: Vec<Value>,
+}
+
+impl<'a> Model<'a> {
+    /// A JSON body validated as a model.
+    pub fn body(value: &'a Value) -> Self {
+        Self::at("body", value)
+    }
+
+    /// Fields read from `location` (`"body"` or `"query"`).
+    pub fn at(location: &'static str, value: &'a Value) -> Self {
+        let mut model = Self {
+            location,
+            fields: value.as_object(),
+            input: value,
+            errors: Vec::new(),
+        };
+        if model.fields.is_none() {
+            model.errors.push(error(
+                "model_attributes_type",
+                json!([location]),
+                "Input should be a valid dictionary or object to extract fields from",
+                value.clone(),
+                None,
+            ));
+        }
+        model
+    }
+
+    fn loc(&self, name: &str) -> Value {
+        json!([self.location, name])
+    }
+
+    fn push(&mut self, kind: &str, name: &str, msg: &str, input: Value, ctx: Option<Value>) {
+        let loc = self.loc(name);
+        self.errors.push(error(kind, loc, msg, input, ctx));
+    }
+
+    fn present(&mut self, name: &str, required: bool) -> Option<&'a Value> {
+        let fields = self.fields?;
+        match fields.get(name) {
+            Some(value) => Some(value),
+            None => {
+                if required {
+                    let input = self.input.clone();
+                    self.push("missing", name, "Field required", input, None);
+                }
+                None
+            }
+        }
+    }
+
+    fn text(&mut self, name: &str, value: &'a Value) -> Option<&'a str> {
+        match value.as_str() {
+            Some(s) => Some(s),
+            None => {
+                self.push(
+                    "string_type",
+                    name,
+                    "Input should be a valid string",
+                    value.clone(),
+                    None,
+                );
+                None
+            }
+        }
+    }
+
+    fn bounded(&mut self, name: &str, text: &str, min: usize, max: usize, secret: bool) -> bool {
+        let length = text.chars().count();
+        let (short, long) = if secret {
+            ("too_short", "too_long")
+        } else {
+            ("string_too_short", "string_too_long")
+        };
+        let input = if secret {
+            json!("**********")
+        } else {
+            json!(text)
+        };
+        if length < min {
+            let msg = if secret {
+                format!("Value should have at least {min} items after validation, not {length}")
+            } else {
+                format!(
+                    "String should have at least {min} character{}",
+                    if min == 1 { "" } else { "s" }
+                )
+            };
+            let ctx = if secret {
+                json!({ "field_type": "Value", "min_length": min, "actual_length": length })
+            } else {
+                json!({ "min_length": min })
+            };
+            self.push(short, name, &msg, input, Some(ctx));
+            return false;
+        }
+        if length > max {
+            let msg = if secret {
+                format!("Value should have at most {max} items after validation, not {length}")
+            } else {
+                format!("String should have at most {max} characters")
+            };
+            let ctx = if secret {
+                json!({ "field_type": "Value", "max_length": max, "actual_length": length })
+            } else {
+                json!({ "max_length": max })
+            };
+            self.push(long, name, &msg, input, Some(ctx));
+            return false;
+        }
+        true
+    }
+
+    /// A required `str` with length bounds.
+    pub fn string(&mut self, name: &str, min: usize, max: usize) -> Option<String> {
+        let value = self.present(name, true)?;
+        let text = self.text(name, value)?;
+        self.bounded(name, text, min, max, false)
+            .then(|| text.to_string())
+    }
+
+    /// An optional `str | None` with length bounds applied to a given string.
+    pub fn optional_string(
+        &mut self,
+        name: &str,
+        min: usize,
+        max: usize,
+    ) -> Option<Option<String>> {
+        match self.present(name, false) {
+            None | Some(Value::Null) => Some(None),
+            Some(value) => {
+                let text = self.text(name, value)?;
+                self.bounded(name, text, min, max, false)
+                    .then(|| Some(text.to_string()))
+            }
+        }
+    }
+
+    /// A required `SecretStr`, with length bounds when the model declares them.
+    pub fn secret(&mut self, name: &str, min: usize, max: usize) -> Option<String> {
+        let value = self.present(name, true)?;
+        let text = self.text(name, value)?;
+        self.bounded(name, text, min, max, true)
+            .then(|| text.to_string())
+    }
+
+    /// A required `EmailStr`, returned in Pydantic's normalized form.
+    pub fn email(&mut self, name: &str) -> Option<String> {
+        let value = self.present(name, true)?;
+        let text = self.text(name, value)?;
+        match normalize_email(text) {
+            Ok(email) => Some(email),
+            Err(reason) => {
+                self.push(
+                    "value_error",
+                    name,
+                    &format!("value is not a valid email address: {reason}"),
+                    json!(text),
+                    Some(json!({ "reason": reason })),
+                );
+                None
+            }
+        }
+    }
+
+    /// Any JSON object, as `dict[str, Any]`.
+    pub fn object(&mut self, name: &str) -> Option<Map<String, Value>> {
+        let value = self.present(name, true)?;
+        match value.as_object() {
+            Some(map) => Some(map.clone()),
+            None => {
+                self.push(
+                    "dict_type",
+                    name,
+                    "Input should be a valid dictionary",
+                    value.clone(),
+                    None,
+                );
+                None
+            }
+        }
+    }
+
+    /// The collected errors, or nothing when the model is valid.
+    pub fn finish(self) -> Result<(), ApiError> {
+        if self.errors.is_empty() {
+            Ok(())
+        } else {
+            Err(ApiError::Validation(self.errors))
+        }
+    }
+}
+
+/// The syntax `email_validator` accepts without a deliverability check, and the normalized address Pydantic keeps:
+/// the local part as written, the domain in lower case.
+pub fn normalize_email(text: &str) -> Result<String, String> {
+    let address = text.trim();
+    let Some((local, domain)) = address.rsplit_once('@') else {
+        return Err("An email address must have an @-sign.".into());
+    };
+    if local.is_empty() {
+        return Err("There must be something before the @-sign.".into());
+    }
+    if domain.is_empty() {
+        return Err("There must be something after the @-sign.".into());
+    }
+    if local.chars().count() > 64 {
+        return Err("The email address is too long before the @-sign.".into());
+    }
+    const ATEXT: &str = "!#$%&'*+-/=?^_`{|}~";
+    if local.starts_with('.') || local.ends_with('.') || local.contains("..") {
+        return Err("The email address contains a period in an invalid position.".into());
+    }
+    if let Some(bad) = local
+        .chars()
+        .find(|c| !(c.is_alphanumeric() || *c == '.' || ATEXT.contains(*c)))
+    {
+        return Err(format!(
+            "The email address contains invalid characters before the @-sign: '{bad}'."
+        ));
+    }
+    let domain = domain.to_lowercase();
+    if domain.len() > 253 {
+        return Err("The email address is too long after the @-sign.".into());
+    }
+    if !domain.contains('.') {
+        return Err("The part after the @-sign is not valid. It should have a period.".into());
+    }
+    for label in domain.split('.') {
+        if label.is_empty() {
+            return Err("An email address cannot have two periods in a row.".into());
+        }
+        if label.starts_with('-') || label.ends_with('-') {
+            return Err(
+                "An email address cannot have a hyphen immediately before or after a period."
+                    .into(),
+            );
+        }
+        if label.chars().count() > 63 {
+            return Err(
+                "After the @-sign, periods cannot be separated by so many characters.".into(),
+            );
+        }
+        if let Some(bad) = label.chars().find(|c| !(c.is_alphanumeric() || *c == '-')) {
+            return Err(format!(
+                "The part after the @-sign contains invalid characters: '{bad}'."
+            ));
+        }
+    }
+    let tld = domain.rsplit('.').next().unwrap_or("");
+    if tld.chars().all(|c| c.is_ascii_digit()) {
+        return Err("The part after the @-sign is not valid IDNA.".into());
+    }
+    const SPECIAL: &[&str] = &["arpa", "invalid", "local", "localhost", "onion", "test"];
+    if SPECIAL
+        .iter()
+        .any(|s| domain == *s || domain.ends_with(&format!(".{s}")))
+    {
+        return Err(
+            "The part after the @-sign is a special-use or reserved name that cannot be used with email."
+                .into(),
+        );
+    }
+    Ok(format!("{local}@{domain}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn email_addresses_normalize_as_pydantic_does() {
+        assert_eq!(
+            normalize_email("Root@Example.NET").unwrap(),
+            "Root@example.net"
+        );
+        for bad in [
+            "not-an-address",
+            "a@b",
+            "@example.net",
+            "a@",
+            "a..b@example.net",
+            "a@-x.net",
+            "a@x.test",
+            "a b@example.net",
+            "a@1.2.3.4",
+        ] {
+            assert!(normalize_email(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn errors_come_in_field_order_and_all_at_once() {
+        let body = json!({ "email": "nope", "display_name": "", "password": "short" });
+        let mut model = Model::body(&body);
+        model.email("email");
+        model.string("display_name", 1, 120);
+        model.secret("password", 12, 1024);
+        model.secret("bootstrap_token", 0, usize::MAX);
+        let Err(ApiError::Validation(errors)) = model.finish() else {
+            panic!("expected errors")
+        };
+        let kinds: Vec<_> = errors
+            .iter()
+            .map(|e| (e["type"].as_str().unwrap(), e["loc"][1].as_str().unwrap()))
+            .collect();
+        assert_eq!(
+            kinds,
+            [
+                ("value_error", "email"),
+                ("string_too_short", "display_name"),
+                ("too_short", "password"),
+                ("missing", "bootstrap_token")
+            ]
+        );
+    }
+}
