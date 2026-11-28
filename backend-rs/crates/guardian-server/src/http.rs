@@ -37,7 +37,7 @@ pub fn router(state: AppState) -> Router {
         .api_v1_prefix
         .trim_end_matches('/')
         .to_string();
-    use crate::api::{account, auth, passkeys};
+    use crate::api::{account, auth, passkeys, user_admin};
     let api = Router::new()
         .route("/health", get(health))
         .route("/ready", get(ready))
@@ -84,6 +84,24 @@ pub fn router(state: AppState) -> Router {
             post(account::confirm_email_change),
         )
         .route("/account/password", post(account::change_password))
+        .route(
+            "/users",
+            get(user_admin::list_users).post(user_admin::invite_user),
+        )
+        .route(
+            "/users/accept-invitation",
+            post(user_admin::accept_invitation),
+        )
+        .route("/users/{user_id}", patch(user_admin::update_user))
+        .route(
+            "/users/{user_id}/resend-invitation",
+            post(user_admin::resend_invitation),
+        )
+        .route(
+            "/users/{user_id}/deactivate",
+            post(user_admin::deactivate_user),
+        )
+        .route("/users/{user_id}/activate", post(user_admin::activate_user))
         .route("/account/sessions", get(account::list_sessions))
         .route(
             "/account/sessions/revoke-others",
