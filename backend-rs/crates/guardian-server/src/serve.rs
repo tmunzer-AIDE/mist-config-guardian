@@ -1,0 +1,112 @@
+//! `guardian serve`: one process for the API, the job runner and the scheduler.
+
+use crate::config::{Role, Settings};
+use crate::http::{AppState, router};
+use crate::schedules;
+use anyhow::{Context, Result};
+use bson::doc;
+use futures_util::FutureExt;
+use guardian_jobs::{Handler, HandlerError, JobQueue, Runner, RunnerConfig, Scheduler};
+use guardian_store::Store;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+use tokio_util::sync::CancellationToken;
+
+/// Start the service and run until SIGTERM or Ctrl-C.
+pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Result<()> {
+    let settings = Arc::new(settings);
+    let shutdown = CancellationToken::new();
+    tokio::spawn(stop_on_signal(shutdown.clone()));
+
+    let store = Store::connect(&settings.mongodb_url, &settings.mongodb_db_name, settings.mongodb_connect_timeout)
+        .await
+        .context("connecting to MongoDB")?;
+    store
+        .ensure_indexes(&[(guardian_jobs::queue::COLLECTION, JobQueue::indexes())])
+        .await
+        .context("creating indexes")?;
+    let ready = Arc::new(AtomicBool::new(true));
+    tracing::info!(database = %settings.mongodb_db_name, ?role, guardian_enabled = settings.guardian_enabled, "database ready");
+
+    let mut tasks = tokio::task::JoinSet::new();
+    if role.runs_jobs() {
+        let owner = format!("{}-{}-{:x}", hostname(), std::process::id(), rand_suffix());
+        let queue = JobQueue::new(store.database(), owner, settings.job_lease);
+        let mut runner = Runner::new(
+            queue.clone(),
+            RunnerConfig { concurrency: settings.job_concurrency, shutdown_grace: settings.shutdown_grace, ..Default::default() },
+        );
+        let mut registered = Vec::new();
+        if selftest_jobs {
+            runner.handle("selftest.sleep", selftest_sleep(store.clone()));
+            registered.push("selftest.sleep".to_string());
+        }
+        for task in schedules::PYTHON_BEAT.iter().filter(|t| !registered.iter().any(|k| k == t.kind)) {
+            tracing::debug!(kind = task.kind, phase = task.phase, "not ported yet; the Python worker still runs it");
+        }
+        let scheduler = Scheduler::new(store.database(), queue, schedules::enabled(&registered));
+        tasks.spawn(scheduler.run(shutdown.clone()));
+        tasks.spawn(runner.run(shutdown.clone()));
+    }
+    if role.serves_http() {
+        let app = router(AppState { settings: settings.clone(), ready: ready.clone() });
+        let listener = tokio::net::TcpListener::bind(settings.listen).await.with_context(|| format!("listening on {}", settings.listen))?;
+        tracing::info!(address = %settings.listen, "HTTP listening");
+        let stop = shutdown.clone();
+        tasks.spawn(async move {
+            if let Err(error) = axum::serve(listener, app).with_graceful_shutdown(async move { stop.cancelled().await }).await {
+                tracing::error!(%error, "HTTP server stopped");
+            }
+        });
+    }
+    while tasks.join_next().await.is_some() {}
+    ready.store(false, Ordering::Release);
+    tracing::info!("stopped");
+    Ok(())
+}
+
+async fn stop_on_signal(shutdown: CancellationToken) {
+    let ctrl_c = tokio::signal::ctrl_c();
+    #[cfg(unix)]
+    {
+        let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).expect("SIGTERM handler");
+        tokio::select! {
+            _ = ctrl_c => {}
+            _ = term.recv() => {}
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = ctrl_c.await;
+    tracing::info!("stop requested");
+    shutdown.cancel();
+}
+
+fn hostname() -> String {
+    std::env::var("HOSTNAME").ok().filter(|h| !h.is_empty()).unwrap_or_else(|| "guardian".to_string())
+}
+
+fn rand_suffix() -> u32 {
+    bson::oid::ObjectId::new().bytes()[8..12].iter().fold(0u32, |a, b| (a << 8) | *b as u32)
+}
+
+/// A test-only handler used by the kill test: sleep, then record that the job finished, with who finished it.
+fn selftest_sleep(store: Store) -> Handler {
+    Arc::new(move |job, cancel| {
+        let store = store.clone();
+        async move {
+            let seconds = job.payload.get_f64("seconds").or_else(|_| job.payload.get_i32("seconds").map(f64::from)).unwrap_or(1.0);
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs_f64(seconds)) => {}
+                _ = cancel.cancelled() => return Err(HandlerError::new("cancelled")),
+            }
+            store
+                .raw("selftest_markers")
+                .insert_one(doc! { "job_id": job.id, "attempt": job.attempts, "pid": std::process::id() as i64 })
+                .await
+                .map_err(|e| HandlerError::new(e.to_string()))?;
+            Ok(())
+        }
+        .boxed()
+    })
+}

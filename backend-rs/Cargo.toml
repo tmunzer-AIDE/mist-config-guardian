@@ -19,7 +19,7 @@ axum = "0.8"
 base64 = "0.22"
 bson = { version = "2.15", features = ["serde_with-3"] }
 clap = { version = "4", features = ["derive", "env"] }
-croner = "2"
+croner = "3"
 dotenvy = "0.15"
 futures-util = "0.3"
 hex = "0.4"
