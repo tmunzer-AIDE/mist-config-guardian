@@ -79,22 +79,43 @@ pub fn is_loopback_host(host: &str) -> bool {
     }
 }
 
-/// `smtp_credentials` as `get_mail_sender` uses it: the stored settings when email is on and safe to use, else
-/// `None`. A stored password that does not decrypt is a broken mail configuration, so it is `None` too.
+/// A stored SMTP password that does not decrypt: corrupted, or sealed under a key that has since rotated.
+#[derive(Debug)]
+pub struct Undecryptable;
+
+/// `get_mail_sender`: the stored settings when email is on and safe to use, else `None`. A stored password that
+/// does not decrypt is a broken mail configuration, so it is `None` too.
 pub async fn sender(
     store: &Store,
     settings: &Settings,
     vault: &Vault,
 ) -> ApiResult<Option<SmtpCredentials>> {
+    Ok(credentials(store, settings, vault)
+        .await?
+        .unwrap_or_else(|Undecryptable| {
+            tracing::error!(
+                "stored SMTP credential could not be decrypted; email disabled for this request"
+            );
+            None
+        }))
+}
+
+/// `smtp_credentials`: the stored settings when email is on and safe to use, re-checking the plaintext rules
+/// a stored document may have outlived, or `Undecryptable` when its password does not open.
+pub async fn credentials(
+    store: &Store,
+    settings: &Settings,
+    vault: &Vault,
+) -> ApiResult<Result<Option<SmtpCredentials>, Undecryptable>> {
     let Some(configuration) = store
         .collection::<ApplicationConfiguration>()
         .find_one(doc! { "key": "global" })
         .await?
     else {
-        return Ok(None);
+        return Ok(Ok(None));
     };
     if !configuration.smtp_enabled {
-        return Ok(None);
+        return Ok(Ok(None));
     }
     if configuration.smtp_security == SmtpSecurity::None {
         if !configuration.smtp_username.is_empty() {
@@ -102,7 +123,7 @@ pub async fn sender(
                 host = %configuration.smtp_host,
                 "refusing stored SMTP configuration: security=none may not be combined with a username"
             );
-            return Ok(None);
+            return Ok(Ok(None));
         }
         if settings.environment == Environment::Production
             && !is_loopback_host(&configuration.smtp_host)
@@ -112,20 +133,17 @@ pub async fn sender(
                 "refusing stored SMTP configuration: security=none is only allowed in production against a \
                  literal loopback address"
             );
-            return Ok(None);
+            return Ok(Ok(None));
         }
     }
     let password = match &configuration.encrypted_smtp_password {
         None => String::new(),
         Some(sealed) => match vault.decrypt_for_context(sealed, SMTP_PASSWORD_CONTEXT) {
             Ok(password) => password,
-            Err(error) => {
-                tracing::error!(%error, "stored SMTP credential could not be decrypted; email disabled for this request");
-                return Ok(None);
-            }
+            Err(_) => return Ok(Err(Undecryptable)),
         },
     };
-    Ok(Some(SmtpCredentials {
+    Ok(Ok(Some(SmtpCredentials {
         host: configuration.smtp_host,
         port: configuration.smtp_port,
         security: configuration.smtp_security,
@@ -133,7 +151,7 @@ pub async fn sender(
         password,
         from_address: configuration.smtp_from_address,
         from_name: configuration.smtp_from_name,
-    }))
+    })))
 }
 
 fn truncate(text: &str) -> String {
@@ -345,6 +363,22 @@ async fn connect(credentials: &SmtpCredentials) -> Result<AsyncSmtpConnection, S
 
 async fn close(mut connection: AsyncSmtpConnection) {
     let _ = connection.quit().await;
+}
+
+/// `_probe_smtp`: connect, upgrade and authenticate without sending anything, and say what happened.
+pub async fn probe(credentials: &SmtpCredentials) -> (bool, String) {
+    match connect(credentials).await {
+        Err(detail) => (false, detail),
+        Ok(connection) => {
+            close(connection).await;
+            let detail = if credentials.security == SmtpSecurity::None {
+                "Connected. This connection is unencrypted."
+            } else {
+                "Connected and authenticated over TLS."
+            };
+            (true, detail.into())
+        }
+    }
 }
 
 /// Send one message over a fresh connection and classify what happened by phase.

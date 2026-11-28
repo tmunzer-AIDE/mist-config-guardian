@@ -49,10 +49,17 @@ const DUMPED: &[&str] = &[
     "pending_totp_enrollments",
     "webauthn_challenges",
     "webauthn_credentials",
+    "application_configuration",
+    "notifications",
 ];
+/// A sealed value in these contexts is shown opened, as `SEALED_CONTEXTS` in `gen_api.py`.
+const SEALED_CONTEXTS: &[&str] = &["impact-ai-api-key", "smtp-password"];
 
 /// Labels by first appearance, exactly as `Normalizer` in `gen_api.py`.
 struct Normalizer {
+    vault: Vault,
+    /// The fake mail server's ports, which differ between runs.
+    ports: std::collections::HashSet<i64>,
     start_ms: i64,
     first_step: i64,
     secret_key: String,
@@ -69,8 +76,10 @@ struct Normalizer {
 }
 
 impl Normalizer {
-    fn new(start_ms: i64, secret_key: &str) -> Self {
+    fn new(start_ms: i64, secret_key: &str, vault: Vault) -> Self {
         Self {
+            vault,
+            ports: std::collections::HashSet::new(),
             start_ms,
             first_step: start_ms.div_euclid(30_000),
             secret_key: secret_key.to_string(),
@@ -160,6 +169,9 @@ impl Normalizer {
             }
             Value::Array(items) => Value::Array(items.iter().map(|v| self.json(v)).collect()),
             Value::String(s) => self.string(s),
+            Value::Number(n) if n.as_i64().is_some_and(|n| self.ports.contains(&n)) => {
+                json!("<smtp port>")
+            }
             other => other.clone(),
         }
     }
@@ -182,6 +194,8 @@ impl Normalizer {
             Bson::ObjectId(oid) => Value::String(self.label_oid(&oid.to_hex())),
             Bson::DateTime(d) => json!(format!("<date {}m>", self.minutes(d.timestamp_millis()))),
             Bson::String(s) => self.string(s),
+            Bson::Int32(n) if self.ports.contains(&i64::from(*n)) => json!("<smtp port>"),
+            Bson::Int64(n) if self.ports.contains(n) => json!("<smtp port>"),
             Bson::Int32(n) => json!(n),
             Bson::Int64(n) => json!(n),
             Bson::Double(n) => json!(n),
@@ -228,6 +242,12 @@ impl Normalizer {
             return json!(format!("{}<salt>$<hash>", &m[1]));
         }
         if text.starts_with("v1:") {
+            for context in SEALED_CONTEXTS {
+                if let Ok(plain) = self.vault.decrypt_for_context(text, context) {
+                    let shown = self.secrets.get(&plain).cloned().unwrap_or(plain);
+                    return json!(format!("<sealed {context}: {shown}>"));
+                }
+            }
             return json!("<sealed>");
         }
         if let Some(m) = self.iso.captures(text) {
@@ -870,9 +890,10 @@ async fn run(
     scenario: &Value,
     secret_key: &str,
     smtp: &FakeSmtp,
+    vault: Vault,
 ) -> (Vec<Value>, Value) {
     let start_ms = DateTime::now().timestamp_millis();
-    let mut norm = Normalizer::new(start_ms, secret_key);
+    let mut norm = Normalizer::new(start_ms, secret_key, vault);
     let mut clients: HashMap<String, Client> = HashMap::new();
     let mut variables: HashMap<String, Value> = HashMap::new();
     let mut results = Vec::new();
@@ -969,6 +990,7 @@ async fn run(
                 } else {
                     smtp.port
                 };
+                norm.ports.insert(i64::from(port));
                 let now = DateTime::from_millis(now_ms);
                 let mut stored = doc! {
                     "created_at": now, "updated_at": now, "key": "global",
@@ -1148,7 +1170,8 @@ async fn run(
                         }
                     }
                     mail = smtp.since(delivered).iter().map(|m| norm.mail(m)).collect();
-                    let data = if status == 422 {
+                    // A route's own 422 carries its message instead of a list, kept whole.
+                    let data = if status == 422 && data["detail"].is_array() {
                         json!({ "detail": data["detail"].as_array().unwrap().iter()
                             .map(|e| json!({ "type": e["type"], "loc": e["loc"] })).collect::<Vec<_>>() })
                     } else {
@@ -1244,7 +1267,15 @@ async fn every_recorded_request_is_answered_as_python_answered_it() {
             })),
         });
         smtp.mailbox.lock().unwrap().received.clear();
-        let (results, dump) = run(&app, &store, scenario, &secret_key, &smtp).await;
+        let (results, dump) = run(
+            &app,
+            &store,
+            scenario,
+            &secret_key,
+            &smtp,
+            Vault::new(&settings.credential_encryption_key),
+        )
+        .await;
         let name = scenario["name"].as_str().unwrap();
         let expected = scenario["results"].as_array().unwrap();
         for (index, (want, got)) in expected.iter().zip(&results).enumerate() {
