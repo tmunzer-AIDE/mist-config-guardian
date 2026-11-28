@@ -99,6 +99,13 @@ its time step on the account; recovery codes are stored as the SHA-256 of their 
 database as they are used. Secrets are sealed with the credential vault under Python's `totp-secret` context. The QR
 code is drawn as segno draws it, one path of runs; its modules can differ from segno's (another encoder may choose
 another mask), so the comparison checks it is an SVG and a unit test scans it back to the provisioning URI.
+
+Passkey ceremonies follow py_webauthn 3.0 check by check (`api/webauthn.rs`): the same options, the challenge held in
+`webauthn_challenges` and taken once, the client data, the authenticator data and its backup flags, the sign count,
+and EdDSA, ES256 and RS256 keys stored as py_webauthn stored them, so passkeys registered under Python keep working.
+The comparison registers and signs in with a software authenticator built the same way on both sides (`passkey`
+steps): each key type, `none`, self and certificate `packed` and `fido-u2f` attestations, and tampered, replayed,
+misdirected and unverified ones.
 - Configuration hashes are taken over plaintext, so protected values are revealed first. Restored versions hash
   Mist's read-back, masks included, so a mismatch there is expected and tolerated by the gate.
 - Webhook events are merged as `{**delivery, **event}`, keys keeping their first position, before they are hashed.
@@ -130,6 +137,9 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `POST /account/totp/enroll`, `POST /account/totp/confirm` | authenticator enrollment, after the password, and its recovery codes |
 | `POST /account/mfa/step-up` | renewing a session's step-up with a code |
 | `DELETE /account/totp`, `POST /account/totp/recovery-codes` | removing the authenticator or replacing its recovery codes, after a fresh step-up and the password |
+| `POST /auth/passkey/options`, `POST /auth/passkey/verify` | passwordless sign-in with a passkey |
+| `GET`/`POST /account/passkeys`, `POST /account/passkeys/options` | the account's passkeys, and registering one after the password and a fresh step-up |
+| `PATCH`/`DELETE /account/passkeys/{credential_id}` | renaming a passkey, or removing it after the password |
 
 Around every route, as in Python: Starlette's CORS behaviour with the configured origins, the refusal of writes to
 organization state under `X-Config-Guardian-As-Of`, FastAPI's 404, 405 and 422 bodies, and the signed-in user taken
@@ -144,6 +154,11 @@ Where Rust answers differently, on purpose:
   `ValueError`); Rust answers 401 like any other bad token.
 - `GET /health` reports the Rust service's own version.
 - Responses are compressed when the client accepts it, which adds `Vary: accept-encoding`.
+- Passkey registration refuses the device-specific attestation formats (`tpm`, `apple`, `android-key`,
+  `android-safetynet`) that py_webauthn would verify. Registration asks for attestation `"none"`, and browsers then
+  send `none` (or self attestation) whatever the device.
+- A registration whose COSE key lacks a required parameter is refused with 400; Python fails with 500 (a `KeyError`
+  it does not catch). P-384 and P-521 keys, which no offered algorithm uses, are refused too.
 
 ## Tests
 
@@ -164,7 +179,7 @@ sweep over 40 sets of receipt states.
 
 `tools/gen_api.py` sends the request scenarios of `tools/api_scenarios.py` to the Python API (through its ASGI app, on
 a fresh database per scenario): several browsers with their own cookies, documents inserted, stored clocks moved back,
-bearer tokens minted, authenticator codes computed. It records every response (status, the headers a browser acts on, cookies with their
+bearer tokens minted, authenticator codes computed, passkeys created and used. It records every response (status, the headers a browser acts on, cookies with their
 attributes, the JSON body) and the stored sessions, accounts, throttle counts and challenges, free of generated ids,
 random tokens and clocks but keeping which digest belongs to which token, every token's claims, and each timestamp's
 distance from the start in minutes. `tests/api.rs` sends the same requests to the Rust router and must record the same.

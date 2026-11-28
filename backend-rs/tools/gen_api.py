@@ -37,11 +37,14 @@ ENVIRONMENT = {
 }
 os.environ.update(ENVIRONMENT)
 
+import cbor2  # noqa: E402
 import httpx  # noqa: E402
 import jwt  # noqa: E402
 import pyotp  # noqa: E402
 from beanie import init_beanie  # noqa: E402
 from bson import ObjectId, json_util  # noqa: E402
+from cryptography.hazmat.primitives import hashes, serialization  # noqa: E402
+from cryptography.hazmat.primitives.asymmetric import ec, ed25519, padding  # noqa: E402
 from pymongo import AsyncMongoClient  # noqa: E402
 
 from mist_config_guardian_backend.main import create_app  # noqa: E402
@@ -99,11 +102,14 @@ class Normalizer:
 
     def secret(self, value: str, kind: str) -> str:
         if value not in self.secrets:
-            label = f"{kind}#{sum(1 for v in self.secrets.values() if v.startswith(kind + '#')) + 1}"
+            label = f"{kind}#{len({v for v in self.secrets.values() if v.startswith(kind + '#')}) + 1}"
             self.secrets[value] = label
             # A recovery code is stored as the digest of its normalized form.
             digested = normalize_recovery_code(value) if kind == "recovery" else value
             self.digests[hashlib.sha256(digested.encode()).hexdigest()] = label
+            # A WebAuthn challenge is stored in padded base64.
+            if kind == "challenge":
+                self.secrets[value + "=" * (-len(value) % 4)] = label
         return self.secrets[value]
 
     def step(self, value: object) -> object:
@@ -171,7 +177,7 @@ class Normalizer:
         for key, item in claims.items():
             if key in {"iat", "exp", "nbf"}:
                 normalized[key] = f"<epoch {self.minutes(dt.datetime.fromtimestamp(item, dt.UTC))}m>"
-            elif key == "jti":
+            elif key == "jti" or (key == "sub" and claims.get("aud") == "webauthn-challenge"):
                 normalized[key] = self.secret(item, "handle")
             else:
                 normalized[key] = self.value(item)
@@ -194,6 +200,83 @@ class Normalizer:
             parsed[key] = item if item else True
         shown = value if value in {"", '""'} else self.secret(value, name)
         return {"name": name, "value": shown, "attributes": dict(sorted(parsed.items()))}
+
+
+def b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+
+def passkey(step: dict, variables: dict[str, object]) -> dict:
+    """What a software authenticator answers to WebAuthn options: an attestation, or an assertion."""
+    options = resolve(step["options"], variables)
+    create = step["ceremony"] == "create"
+    key = step["key"]
+    if key["kind"] == "es256":
+        private = ec.derive_private_key(int(key["private"], 16), ec.SECP256R1())
+        numbers = private.public_key().public_numbers()
+        cose = {1: 2, 3: -7, -1: 1, -2: numbers.x.to_bytes(32, "big"), -3: numbers.y.to_bytes(32, "big")}
+        def sign(data: bytes) -> bytes:
+            return private.sign(data, ec.ECDSA(hashes.SHA256()))
+    elif key["kind"] == "ed25519":
+        private = ed25519.Ed25519PrivateKey.from_private_bytes(bytes.fromhex(key["private"]))
+        raw = private.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        cose = {1: 1, 3: -8, -1: 6, -2: raw}
+        sign = private.sign
+    else:
+        private = serialization.load_pem_private_key(key["private"].encode(), password=None)
+        numbers = private.public_key().public_numbers()
+        cose = {1: 3, 3: -257, -1: numbers.n.to_bytes(256, "big"), -2: numbers.e.to_bytes(3, "big")}
+        def sign(data: bytes) -> bytes:
+            return private.sign(data, padding.PKCS1v15(), hashes.SHA256())
+    client_data = json.dumps(
+        {
+            "type": step.get("type", "webauthn.create" if create else "webauthn.get"),
+            "challenge": step.get("challenge", options["challenge"]),
+            "origin": step.get("origin", "http://localhost:4200"),
+            "crossOrigin": False,
+        },
+        separators=(",", ":"),
+    ).encode()
+    rp_id = step.get("rp_id", options["rp"]["id"] if create else options["rpId"])
+    flags = 1 | (4 if step.get("uv", True) else 0) | (8 if step.get("be") else 0) | (16 if step.get("bs") else 0)
+    credential_id = base64.urlsafe_b64decode(step["credential_id"] + "==")
+    auth_data = hashlib.sha256(rp_id.encode()).digest()
+    auth_data += bytes([flags | (64 if create else 0)]) + step.get("sign_count", 0).to_bytes(4, "big")
+    if create:
+        auth_data += bytes(16) + len(credential_id).to_bytes(2, "big") + credential_id + cbor2.dumps(cose)
+    signed = auth_data + hashlib.sha256(client_data).digest()
+    signature = sign(signed + b"tampered" if step.get("tamper") else signed)
+    credential: dict[str, object] = {"id": step["credential_id"], "rawId": step["credential_id"], "type": "public-key"}
+    if create:
+        statement: dict[str, object] = {}
+        attesting = step.get("attestation_key")
+        if attesting:
+            certifier = ec.derive_private_key(int(attesting["private"], 16), ec.SECP256R1())
+            certificate = bytes.fromhex(attesting["certificate"])
+        if step.get("fmt") == "packed" and attesting:
+            statement = {"alg": -7, "sig": certifier.sign(signed, ec.ECDSA(hashes.SHA256())), "x5c": [certificate]}
+        elif step.get("fmt") == "packed":
+            statement = {"alg": cose[3], "sig": signature}
+        elif step.get("fmt") == "fido-u2f":
+            u2f = (b"\x00" + auth_data[:32] + hashlib.sha256(client_data).digest() + credential_id + b"\x04"
+                   + cose[-2] + cose.get(-3, b""))
+            statement = {"sig": certifier.sign(u2f + (b"tampered" if step.get("tamper") else b""),
+                                               ec.ECDSA(hashes.SHA256())), "x5c": [certificate]}
+        attestation = cbor2.dumps({"fmt": step.get("fmt", "none"), "attStmt": statement, "authData": auth_data})
+        credential["response"] = {
+            "clientDataJSON": b64url(client_data),
+            "attestationObject": b64url(attestation),
+            "transports": step.get("transports", ["internal", "hybrid"]),
+        }
+    else:
+        credential["response"] = {
+            "clientDataJSON": b64url(client_data),
+            "authenticatorData": b64url(auth_data),
+            "signature": b64url(signature),
+        }
+    if "attachment" in step:
+        credential["authenticatorAttachment"] = step["attachment"]
+    return credential
 
 
 def resolve(value: object, variables: dict[str, object]) -> object:
@@ -285,6 +368,9 @@ async def run_scenario(app: object, database: object, scenario: dict) -> dict:
                 totp = pyotp.TOTP(resolve(step["secret"], variables))
                 variables[step["name"]] = totp.generate_otp(totp.timecode(now) + step.get("offset", 0))
                 results.append(None)
+            elif op == "passkey":
+                variables[step["name"]] = passkey(step, variables)
+                results.append(None)
             elif op == "request":
                 client = clients.setdefault(step.get("client", "a"), Client())
                 headers = {"user-agent": USER_AGENT, **resolve(step.get("headers", {}), variables)}
@@ -319,7 +405,7 @@ async def run_scenario(app: object, database: object, scenario: dict) -> dict:
                 recorded["headers"] = shown
                 recorded["cookies"] = [norm.cookie(c) for c in cookies]
                 body: object
-                if response.headers.get("content-type", "").startswith("application/json"):
+                if response.headers.get("content-type", "").startswith("application/json") and response.content:
                     data = response.json()
                     for name, path in step.get("save", {}).items():
                         variables[name] = path_get(data, path)

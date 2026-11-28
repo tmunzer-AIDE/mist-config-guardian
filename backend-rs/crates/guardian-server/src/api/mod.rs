@@ -8,6 +8,7 @@ pub mod account;
 pub mod auth;
 pub mod cors;
 pub mod mfa;
+pub mod passkeys;
 pub mod passwords;
 pub mod sessions;
 pub mod throttle;
@@ -15,6 +16,7 @@ pub mod tokens;
 pub mod totp;
 pub mod users;
 pub mod validate;
+pub mod webauthn;
 
 use crate::http::{AppState, Services};
 use axum::Json;
