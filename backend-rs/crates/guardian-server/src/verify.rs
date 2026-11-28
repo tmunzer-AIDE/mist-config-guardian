@@ -14,7 +14,7 @@ use anyhow::Result;
 use bson::{Bson, Document, doc};
 use futures_util::TryStreamExt;
 use guardian_core::canonical::{HashKey, canonical_json_bson, is_legacy_hash};
-use guardian_core::registry::get_definition;
+use guardian_core::registry::{DEFAULT_IGNORED_FIELDS, get_definition};
 use guardian_core::secrets::{protected_paths, reveal_configuration};
 use guardian_core::vault::{self, Vault};
 use guardian_core::webhook::{payload_hash, serialize_event};
@@ -92,6 +92,9 @@ pub struct HashReport {
     pub checked: u64,
     pub matched_v2: u64,
     pub matched_legacy: u64,
+    /// Versions whose stored hash matches only the field policy from before type-specific ignored fields, by object
+    /// type. Python's current code does not reproduce these either; they are history, not an incompatibility.
+    pub matched_older_policy: BTreeMap<String, u64>,
     /// Mismatches by version event. Restored versions hash Mist's read-back with its masks, so a mismatch there can
     /// be by design; any other event is a failure.
     pub mismatched: BTreeMap<String, u64>,
@@ -210,6 +213,16 @@ impl Report {
             "\nConfiguration hashes: {} checked, {} match (v2), {} match (legacy), {} protected values decrypted",
             h.checked, h.matched_v2, h.matched_legacy, h.protected_values
         );
+        if !h.matched_older_policy.is_empty() {
+            let total: u64 = h.matched_older_policy.values().sum();
+            let _ = writeln!(
+                s,
+                "    {total} match the field policy from before type-specific ignored fields (Python's code reproduces them the same way):"
+            );
+            for (kind, n) in &h.matched_older_policy {
+                let _ = writeln!(s, "        {kind:<20} {n}");
+            }
+        }
         for (event, n) in &h.mismatched {
             let _ = writeln!(s, "    mismatch on {event} versions: {n}");
         }
@@ -571,18 +584,42 @@ fn check_version(
         } else {
             h.matched_v2 += 1
         }
+    } else if matches_older_policy(hash_key, stored, &plaintext, definition) {
+        let kind = format!("{}.{}", definition.scope.as_str(), definition.key);
+        *h.matched_older_policy.entry(kind).or_default() += 1;
     } else {
         let event = string_at(d, "event").unwrap_or("unknown").to_string();
         example(
             &mut h.examples,
             format!(
-                "{id} ({event}, {}.{}): stored {stored}",
+                "{id} ({event}, {}.{})",
                 definition.scope.as_str(),
                 definition.key
             ),
         );
         *h.mismatched.entry(event).or_default() += 1;
     }
+}
+
+/// Whether the stored hash was taken under the policy from before type-specific ignored fields.
+fn matches_older_policy(
+    hash_key: &HashKey,
+    stored: &str,
+    plaintext: &Document,
+    definition: &guardian_core::registry::ObjectDefinition,
+) -> bool {
+    let defaults: Vec<String> = DEFAULT_IGNORED_FIELDS
+        .iter()
+        .map(|f| f.to_string())
+        .collect();
+    if definition
+        .ignored_fields
+        .iter()
+        .all(|f| defaults.contains(f))
+    {
+        return false;
+    }
+    canonical_json_bson(plaintext, &defaults).is_ok_and(|c| hash_key.matches(stored, &c))
 }
 
 fn check_receipt(
