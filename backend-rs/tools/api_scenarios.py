@@ -1,6 +1,7 @@
 """The request scenarios `gen_api.py` runs against the Python API and the Rust API test replays.
 
-A scenario is plain data, so both sides run exactly the same thing. Steps:
+A scenario is plain data, so both sides run exactly the same thing. Its ``settings`` override environment variables
+of the service for that scenario. Steps:
 
 - ``request``: ``client`` (a browser with its own cookies), ``method``, ``path``, and optionally ``json``, ``form``,
   ``body`` (raw text), ``query``, ``headers``, ``csrf`` (echo the CSRF cookie in its header), ``bearer`` and ``save``
@@ -17,6 +18,10 @@ A scenario is plain data, so both sides run exactly the same thing. Steps:
   or rs256 and its ``private`` material) for ``credential_id``; optionally ``fmt`` (none, packed), ``uv``, ``be``,
   ``bs``, ``sign_count``, ``attachment``, ``transports``, and the wrong ``origin``, ``rp_id``, ``type`` or
   ``challenge``, or ``tamper`` to sign something else.
+- ``mailer``: store mail settings (``smtp``: fields of the configuration document) pointed at the fake mail server
+  the recorder runs, or with ``closed`` at a port nothing listens on, and script its ``replies``. Messages it
+  receives during a request are recorded with that request; a request's ``save_mail`` saves the activation token of
+  the last message under that name.
 - ``token``: sign a bearer token with ``claims`` (``iat`` and ``exp`` in minutes from now), under the service's secret
   key or another ``key``.
 """
@@ -775,5 +780,181 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
         ],
     }
 
+    administration = {
+        "name": "listing, editing, deactivating and activating users",
+        "steps": [
+            staff(hash_password),
+            get("z", "/users"),
+            login("o", "operator@example.net"),
+            get("o", "/users"),
+            send("o", "PATCH", f"/users/{VIEWER}", json={"role": "operator"}),
+            login("a", "admin@example.net"),
+            login("v", "viewer@example.net"),
+            get("a", "/users"),
+            get("a", "/users", query={"role": "operator"}),
+            get("a", "/users", query={"status": "deactivated"}),
+            get("a", "/users", query={"q": "OPER"}),
+            get("a", "/users", query={"q": "r@e"}),
+            get("a", "/users", query={"q": "a.m"}),
+            get("a", "/users", query={"q": "  "}),
+            get("a", "/users", query={"skip": "1", "limit": "2"}),
+            get("a", "/users", query={"skip": "9"}),
+            get("a", "/users", query={"role": "operator", "status": "active", "q": "example"}),
+            get("a", "/users", query={"limit": "0", "skip": "-1"}),
+            get("a", "/users", query={"limit": "201", "role": "boss", "status": "gone"}),
+            get("a", "/users", query={"limit": "ten", "skip": "1.5", "q": "x" * 121}),
+            send("a", "PATCH", f"/users/{VIEWER}", json={"role": "boss", "display_name": ""}),
+            send("a", "PATCH", "/users/not-an-id", json={"role": 3}),
+            send("a", "PATCH", "/users/65a1f00000000000000000ff", json={"role": "viewer"}),
+            send("a", "PATCH", f"/users/{VIEWER}", json={}),
+            send("a", "PATCH", f"/users/{VIEWER}", json={"display_name": "   "}),
+            send("a", "PATCH", f"/users/{VIEWER}", json={"display_name": "  Vera  ", "role": "operator"}),
+            send("a", "PATCH", f"/users/{VIEWER}", json={"role": None, "display_name": None}),
+            send("a", "PATCH", f"/users/{ADMIN}", json={"role": "operator"}),
+            send("a", "POST", f"/users/{ADMIN}/deactivate"),
+            # A second administrator can demote the first; the first then loses access.
+            send("a", "PATCH", f"/users/{OPERATOR}", json={"role": "administrator"}),
+            get("o", "/users", query={"limit": "1"}),
+            send("o", "PATCH", f"/users/{ADMIN}", json={"role": "viewer"}),
+            get("a", "/users"),
+            send("o", "PATCH", f"/users/{ADMIN}", json={"role": "administrator"}),
+            # Deactivation signs the account out everywhere and removes its passkeys.
+            {"op": "insert", "collection": "webauthn_credentials", "documents": [{
+                "_id": {"$oid": "65a1f00000000000000000c1"}, "created_at": {"$now": -60}, "updated_at": {"$now": -60},
+                "user_id": {"$oid": VIEWER}, "credential_id": "Y3JlZA", "public_key": "cGs", "sign_count": 0,
+                "transports": [], "name": "Laptop", "backed_up": False, "last_used_at": None}]},
+            send("a", "POST", f"/users/{VIEWER}/deactivate"),
+            get("v", "/auth/me"),
+            login("v", "viewer@example.net"),
+            send("a", "POST", f"/users/{VIEWER}/deactivate"),
+            send("a", "POST", "/users/not-an-id/deactivate"),
+            send("a", "POST", "/users/65a1f00000000000000000ff/deactivate"),
+            send("a", "POST", f"/users/{VIEWER}/activate"),
+            send("a", "POST", f"/users/{VIEWER}/activate"),
+            send("a", "POST", "/users/65a1f00000000000000000ff/activate"),
+            login("v", "viewer@example.net"),
+            send("a", "POST", f"/users/{OPERATOR}/deactivate"),
+            send("o", "POST", f"/users/{OPERATOR}/deactivate"),
+            get("a", "/users", query={"role": "administrator"}),
+        ],
+    }
+
+    invitations = {
+        "name": "inviting users and accepting invitations",
+        "steps": [
+            staff(hash_password),
+            send("z", "POST", "/users", json={"email": "x@example.net", "display_name": "X"}),
+            post("z", "/users/accept-invitation", json={}),
+            login("o", "operator@example.net"),
+            send("o", "POST", "/users", json={"email": "x@example.net", "display_name": "X"}),
+            login("a", "admin@example.net"),
+            send("a", "POST", "/users", json={}),
+            send("a", "POST", "/users", json={"email": "not-an-email", "display_name": "", "role": "boss"}),
+            send("a", "POST", "/users", json={"email": "Admin@EXAMPLE.net", "display_name": "Again"}),
+            # No mail settings and no public URL: the token comes back to the administrator.
+            send("a", "POST", "/users", json={"email": "New.Person@Example.NET", "display_name": "  New Person "},
+                 save={"first": "invitation_token", "newcomer": "user.id"},
+                 secrets={"invitation_token": "invitation_token"}),
+            send("a", "POST", "/users", json={"email": "new.person@example.net", "display_name": "Twice"}),
+            get("a", "/users", query={"status": "invited"}),
+            post("n", "/users/accept-invitation", json={"token": "", "password": "short", "display_name": ""}),
+            post("n", "/users/accept-invitation", json={"token": "not-the-token", "password": PASSWORD}),
+            post("n", "/users/accept-invitation", body='{"token": "x"}'),
+            post("n", "/users/accept-invitation", json={"token": {"$var": "first"}, "password": "a chosen passphrase",
+                                                        "display_name": "  Chosen Name  "}),
+            post("n", "/users/accept-invitation", json={"token": {"$var": "first"}, "password": "a chosen passphrase"}),
+            login("n", "new.person@example.net", password="a chosen passphrase"),
+            send("a", "POST", "/users/{newcomer}/resend-invitation"),
+            send("a", "POST", "/users/not-an-id/resend-invitation"),
+            send("a", "POST", "/users/65a1f00000000000000000ff/resend-invitation"),
+            # A resent invitation replaces the token; an expired one is refused.
+            send("a", "POST", "/users", json={"email": "second@example.net", "display_name": "Second", "role": "operator"},
+                 save={"second": "invitation_token", "second_id": "user.id"},
+                 secrets={"invitation_token": "invitation_token"}),
+            send("a", "POST", "/users/{second_id}/resend-invitation",
+                 save={"second_again": "invitation_token"}, secrets={"invitation_token": "invitation_token"}),
+            post("n", "/users/accept-invitation", json={"token": {"$var": "second"}, "password": PASSWORD}),
+            {"op": "shift", "collection": "users", "filter": {"email": "second@example.net"},
+             "fields": ["invitation_expires_at"], "minutes": -(7 * 24 * 60 + 1)},
+            post("n", "/users/accept-invitation", json={"token": {"$var": "second_again"}, "password": PASSWORD}),
+            # Deactivating a pending invitation revokes it; only a new invitation brings it back.
+            send("a", "POST", "/users", json={"email": "third@example.net", "display_name": "Third"},
+                 save={"third": "invitation_token", "third_id": "user.id"},
+                 secrets={"invitation_token": "invitation_token"}),
+            send("a", "POST", "/users/{third_id}/activate"),
+            send("a", "POST", "/users/{third_id}/deactivate"),
+            post("n", "/users/accept-invitation", json={"token": {"$var": "third"}, "password": PASSWORD}),
+            send("a", "POST", "/users/{third_id}/activate"),
+            send("a", "POST", "/users/{third_id}/resend-invitation",
+                 save={"third_again": "invitation_token"}, secrets={"invitation_token": "invitation_token"}),
+            post("n", "/users/accept-invitation", json={"token": {"$var": "third_again"}, "password": PASSWORD}),
+            get("a", "/users", query={"q": "third"}),
+            # Mail is configured, but no activation link can be built without a public URL.
+            {"op": "mailer", "smtp": {"smtp_enabled": True, "smtp_security": "none",
+                                      "smtp_from_address": "guardian@example.net"}},
+            send("a", "POST", "/users", json={"email": "fourth@example.net", "display_name": "Fourth"},
+                 secrets={"invitation_token": "invitation_token"}),
+        ],
+    }
+
+    def invite(email: str, name: str = "Invitee", **extra: object) -> dict:
+        return send("a", "POST", "/users", json={"email": email, "display_name": name},
+                    secrets={"invitation_token": "invitation_token"}, **extra)
+
+    mailer = {"smtp_enabled": True, "smtp_security": "none", "smtp_from_address": "guardian@example.net",
+              "smtp_from_name": "Config, Guardian"}
+    delivery = {
+        "name": "delivering invitations by mail",
+        "settings": {"PUBLIC_BASE_URL": "https://guardian.example.net/"},
+        "steps": [
+            staff(hash_password),
+            login("a", "admin@example.net"),
+            invite("nomail@example.net"),
+            {"op": "mailer", "smtp": mailer},
+            invite("one@example.net", "One", save_mail="one"),
+            post("n", "/users/accept-invitation", json={"token": {"$var": "one"}, "password": PASSWORD}),
+            send("a", "PATCH", f"/users/{ADMIN}", json={"display_name": "Zoë <Admin> & Co"}),
+            invite("two@example.net"),
+            {"op": "mailer", "smtp": mailer, "replies": {"rcpt": [550, "5.1.1 Mailbox unavailable"]}},
+            invite("three@example.net"),
+            {"op": "mailer", "smtp": mailer, "replies": {"mail": [553, "5.7.1 Sender not allowed"]}},
+            invite("four@example.net"),
+            {"op": "mailer", "smtp": mailer, "replies": {"data": [554, "5.3.0 No data accepted"]}},
+            invite("five@example.net"),
+            {"op": "mailer", "smtp": mailer, "replies": {"end": [552, "5.3.4 Message too big " + "x" * 220]}},
+            invite("six@example.net"),
+            {"op": "mailer", "smtp": mailer, "replies": {"end": "drop"}},
+            invite("seven@example.net"),
+            {"op": "mailer", "smtp": mailer, "closed": True},
+            invite("eight@example.net"),
+            {"op": "mailer", "smtp": {**mailer, "smtp_username": "relay"}},
+            invite("nine@example.net"),
+            {"op": "mailer", "smtp": {**mailer, "encrypted_smtp_password": "v1:not-a-sealed-value"}},
+            invite("ten@example.net"),
+            {"op": "mailer", "smtp": {**mailer, "encrypted_smtp_password": seal("hunter2", "smtp-password")}},
+            invite("eleven@example.net"),
+            {"op": "mailer", "smtp": {**mailer, "smtp_enabled": False}},
+            invite("twelve@example.net"),
+            {"op": "mailer", "smtp": mailer},
+            send("a", "POST", "/users/65a1f00000000000000000ff/resend-invitation"),
+            get("a", "/users", query={"q": "twelve"}, save={"twelve": "items.0.id"}),
+            send("a", "POST", "/users/{twelve}/resend-invitation", save_mail="twelve_token"),
+            post("n", "/users/accept-invitation", json={"token": {"$var": "twelve_token"}, "password": PASSWORD}),
+        ],
+    }
+
+    single_origin = {
+        "name": "an activation link built from the only allowed origin",
+        "settings": {"CORS_ORIGINS": "https://app.example.net/", "APP_NAME": "Gardien des configurations"},
+        "steps": [
+            staff(hash_password),
+            login("a", "admin@example.net", headers={"origin": "https://app.example.net"}),
+            invite("solo@example.net", headers={"origin": "https://app.example.net"}),
+            {"op": "mailer", "smtp": {**mailer, "smtp_from_name": ""}},
+            invite("mailed@example.net", headers={"origin": "https://app.example.net"}),
+        ],
+    }
+
     return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, passkeys,
-            passkey_sign_in, profile, email_change, password, sessions, guard, cors]
+            passkey_sign_in, profile, email_change, password, sessions, administration, invitations, delivery,
+            single_origin, guard, cors]

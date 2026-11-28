@@ -267,6 +267,84 @@ impl<'a> Model<'a> {
         }
     }
 
+    /// A `Literal[...]` or `StrEnum` field with a default: absent gives `None`, `null` is refused like any other
+    /// value that is not one of `choices`.
+    pub fn defaulted_choice(
+        &mut self,
+        name: &str,
+        choices: &[&str],
+        kind: Choice,
+    ) -> Option<Option<String>> {
+        match self.present(name, false) {
+            None => Some(None),
+            Some(value) => self.choice(name, value, choices, kind).map(Some),
+        }
+    }
+
+    fn choice(
+        &mut self,
+        name: &str,
+        value: &Value,
+        choices: &[&str],
+        kind: Choice,
+    ) -> Option<String> {
+        if let Some(text) = value.as_str().filter(|text| choices.contains(text)) {
+            return Some(text.to_string());
+        }
+        let expected = expected(choices);
+        let kind = match kind {
+            Choice::Literal => "literal_error",
+            Choice::Enum => "enum",
+        };
+        self.push(
+            kind,
+            name,
+            &format!("Input should be {expected}"),
+            value.clone(),
+            Some(json!({ "expected": expected })),
+        );
+        None
+    }
+
+    /// An `int` query parameter with a default and `ge`/`le` bounds, parsed from its text as Pydantic parses it.
+    pub fn query_int(&mut self, name: &str, default: i64, ge: i64, le: Option<i64>) -> Option<i64> {
+        let Some(value) = self.present(name, false) else {
+            return Some(default);
+        };
+        let text = value.as_str().unwrap_or_default();
+        let Some(number) = parse_int(text) else {
+            self.push(
+                "int_parsing",
+                name,
+                "Input should be a valid integer, unable to parse string as an integer",
+                value.clone(),
+                None,
+            );
+            return None;
+        };
+        if number < ge {
+            self.push(
+                "greater_than_equal",
+                name,
+                &format!("Input should be greater than or equal to {ge}"),
+                value.clone(),
+                Some(json!({ "ge": ge })),
+            );
+            return None;
+        }
+        if let Some(le) = le.filter(|le| number > *le) {
+            self.push(
+                "less_than_equal",
+                name,
+                &format!("Input should be less than or equal to {le}"),
+                value.clone(),
+                Some(json!({ "le": le })),
+            );
+            return None;
+        }
+        Some(number)
+    }
+
     /// An optional `Literal[...] | None` or `StrEnum | None`, one of `choices`.
     pub fn optional_choice(
         &mut self,
@@ -276,24 +354,7 @@ impl<'a> Model<'a> {
     ) -> Option<Option<String>> {
         match self.present(name, false) {
             None | Some(Value::Null) => Some(None),
-            Some(value) => match value.as_str().filter(|text| choices.contains(text)) {
-                Some(text) => Some(Some(text.to_string())),
-                None => {
-                    let expected = expected(choices);
-                    let kind = match kind {
-                        Choice::Literal => "literal_error",
-                        Choice::Enum => "enum",
-                    };
-                    self.push(
-                        kind,
-                        name,
-                        &format!("Input should be {expected}"),
-                        value.clone(),
-                        Some(json!({ "expected": expected })),
-                    );
-                    None
-                }
-            },
+            Some(value) => self.choice(name, value, choices, kind).map(Some),
         }
     }
 
@@ -334,6 +395,38 @@ impl<'a> Model<'a> {
             Err(ApiError::Validation(self.errors))
         }
     }
+}
+
+/// An integer as Pydantic reads one from text: surrounding whitespace, a sign, digits with single underscores
+/// between them, and a fraction only of zeros. Values beyond 64 bits are refused here, where Python takes them.
+pub fn parse_int(text: &str) -> Option<i64> {
+    let text = text.trim();
+    let (negative, rest) = match text.as_bytes().first() {
+        Some(b'-') => (true, &text[1..]),
+        Some(b'+') => (false, &text[1..]),
+        _ => (false, text),
+    };
+    let (whole, fraction) = match rest.split_once('.') {
+        Some((whole, fraction)) => (whole, Some(fraction)),
+        None => (rest, None),
+    };
+    if let Some(fraction) = fraction
+        && (fraction.is_empty() || !fraction.bytes().all(|b| b == b'0'))
+    {
+        return None;
+    }
+    let bytes = whole.as_bytes();
+    let well_formed = !bytes.is_empty()
+        && bytes.first().is_some_and(u8::is_ascii_digit)
+        && bytes.last().is_some_and(u8::is_ascii_digit)
+        && bytes.iter().all(|b| b.is_ascii_digit() || *b == b'_')
+        && !whole.contains("__");
+    if !well_formed {
+        return None;
+    }
+    let digits: String = whole.chars().filter(|c| *c != '_').collect();
+    let number: i64 = digits.parse().ok()?;
+    Some(if negative { -number } else { number })
 }
 
 /// How Pydantic names a field restricted to a set of strings.
@@ -444,6 +537,35 @@ pub fn normalize_email(text: &str) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn integers_parse_from_text_as_pydantic_parses_them() {
+        for (text, want) in [
+            ("1", Some(1)),
+            (" 2 ", Some(2)),
+            ("+3", Some(3)),
+            ("-0", Some(0)),
+            ("1.0", Some(1)),
+            ("1.00", Some(1)),
+            ("-1.0", Some(-1)),
+            ("1_000", Some(1000)),
+            ("1_0.0", Some(10)),
+            ("00012", Some(12)),
+            ("\t7\n", Some(7)),
+            ("1.5", None),
+            ("1.", None),
+            (".0", None),
+            ("1e3", None),
+            ("", None),
+            ("0x10", None),
+            ("1__0", None),
+            ("_1", None),
+            ("1_", None),
+            ("1.0_0", None),
+        ] {
+            assert_eq!(parse_int(text), want, "{text:?}");
+        }
+    }
 
     #[test]
     fn email_addresses_normalize_as_pydantic_does() {
