@@ -30,7 +30,7 @@ const SORTS: &[&str] = &[
 ];
 
 /// `organizations.get`: a 404 for an organization that does not exist.
-async fn organization_exists(store: &Store, id: ObjectId) -> ApiResult<()> {
+pub(super) async fn organization_exists(store: &Store, id: ObjectId) -> ApiResult<()> {
     let found = store
         .raw("organizations")
         .find_one(doc! { "_id": id })

@@ -8,6 +8,7 @@ pub mod account;
 pub mod auth;
 pub mod configuration;
 pub mod cors;
+pub mod diff;
 pub mod health;
 pub mod history;
 pub mod mail;
