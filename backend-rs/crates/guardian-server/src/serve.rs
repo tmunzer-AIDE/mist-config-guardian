@@ -6,6 +6,7 @@ use crate::http::{AppState, Services, router};
 use crate::mist::MistEndpoint;
 use crate::processing::{self, Processor};
 use crate::projection;
+use crate::reconciliation;
 use crate::schedules;
 use crate::snapshots;
 use crate::webhooks::PROCESS_JOB;
@@ -77,11 +78,16 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             hashes::BACKFILL_JOB,
             hashes::backfill_handler(processor.clone()),
         );
+        runner.handle(
+            reconciliation::SCHEDULE_JOB,
+            reconciliation::schedule_handler(processor.clone(), queue.clone()),
+        );
         registered.extend([
             PROCESS_JOB.to_string(),
             processing::RETRY_JOB.to_string(),
             projection::BACKFILL_JOB.to_string(),
             hashes::BACKFILL_JOB.to_string(),
+            reconciliation::SCHEDULE_JOB.to_string(),
         ]);
         if selftest_jobs {
             runner.handle("selftest.sleep", selftest_sleep(store.clone()));

@@ -54,6 +54,11 @@ Rust service is not yet a replacement for the Python worker. The `snapshots.coll
 `SnapshotService.run` does: every organization definition, then every site definition for each site Mist lists, with
 read failures kept on the manifest and a lost snapshot's manifest released after 6 hours. `guardian snapshot
 --organization <id>` runs one directly, to record the baseline of a fresh database such as the shadow run's. The
+`snapshots.schedule_reconciliations` job is the Rust backend's own (`src/reconciliation.rs`): the Python backend stores
+each organization's `reconciliation_cron` and judges whether it was kept, but never runs it. Every minute the job
+queues one reconciliation snapshot for each verified organization whose first snapshot is complete and whose schedule
+(read in UTC) has an occurrence with none queued since. An occurrence missed while the service was down is still run,
+once; while another snapshot of the organization is in progress it waits for it. The
 `webhooks.retry_pending` sweep is scheduled every minute, as in Celery beat; `src/schedules.rs` lists each beat entry with the phase that ports it.
 
 ## The compatibility gate
