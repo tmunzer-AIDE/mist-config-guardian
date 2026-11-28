@@ -53,12 +53,43 @@ impl From<mongodb::error::Error> for ApprovalError {
 
 type Result<T, E = ApprovalError> = std::result::Result<T, E>;
 
-/// `_digest`: SHA-256 over `json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True)`.
+/// `_digest`: SHA-256 over `json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+/// default=str)`.
 fn digest(value: &Bson) -> anyhow::Result<String> {
     let mut text = String::new();
-    write_bson(value, KeyOrder::Sorted, &|_| false, &mut text)
+    write_bson(&python_str(value), KeyOrder::Sorted, &|_| false, &mut text)
         .context("a restore payload holds a value JSON cannot carry")?;
     Ok(hex::encode(Sha256::digest(text.as_bytes())))
+}
+
+/// `default=str`: what `json.dumps` writes for the BSON values PyMongo decodes to types JSON has no form for, as
+/// the text `str()` gives them.
+fn python_str(value: &Bson) -> Bson {
+    match value {
+        Bson::Document(map) => Bson::Document(
+            map.iter()
+                .map(|(key, child)| (key.clone(), python_str(child)))
+                .collect(),
+        ),
+        Bson::Array(items) => Bson::Array(items.iter().map(python_str).collect()),
+        Bson::ObjectId(id) => Bson::String(id.to_hex()),
+        Bson::DateTime(moment) => Bson::String(python_datetime_str(*moment)),
+        other => other.clone(),
+    }
+}
+
+/// `str()` of the timezone-aware UTC `datetime` PyMongo decodes a BSON date to: microseconds only when nonzero.
+fn python_datetime_str(moment: bson::DateTime) -> String {
+    let Some(at) = chrono::DateTime::from_timestamp_millis(moment.timestamp_millis()) else {
+        return moment.to_string();
+    };
+    let micros = at.timestamp_subsec_micros();
+    let fraction = if micros == 0 {
+        String::new()
+    } else {
+        format!(".{micros:06}")
+    };
+    format!("{}{fraction}+00:00", at.format("%Y-%m-%d %H:%M:%S"))
 }
 
 /// `payload_digest`'s `stable`: a protected secret stands for its fingerprint, or its ciphertext when it has none.
