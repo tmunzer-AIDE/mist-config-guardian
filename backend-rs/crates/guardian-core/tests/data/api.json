@@ -400,7 +400,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mqCLT5DMwLiWI+UKbzE+9g$dSeJjMV6TBVQRTIrBX7LCk6+k19YN7fSGDTrLcmdvTk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$wf+exnxoXhhXp9Ltzo51MQ$ZSsrzsHPZeVXa0jhawyuAnON6SipVKcTr6bL7iCM9tk",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -431,7 +431,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ZSK7MIo568mQmG75kCgf4g$hjM/OG9V86ebh1OzaAJkW6ZRGL1A4ElaGH3pQbtCcCI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$nwYGgfmi962bJQ3BkyaJyw$folpJExssVgoDtuuP/EJxfluXbiNqJE5UxSh7CYBkLo",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -462,7 +462,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$orHw59kUhn1P+1QAotlubg$cDAj1E3B9iYRT/T+hbmeKiaif4vilx5ihaUKXibVCHU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$xdvmw/xniNemAm06NnZj2w$nUKofmDTFw5a0Bd+H49EmUju6h69E3L19kAn5sldLtw",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -493,7 +493,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3BxHRVObcHr45xrhetVeYg$o7/ActJCUJVlc3HtOBVBJR2CSNjryr0+QsKpM3hQANM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$r/CXeV6dV4kAEdJJnKnHNw$SjV91KTxgfc1b+kjGJK6BjeCP/wg6g4yJBzyNPRsBG0",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -1288,7 +1288,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1N+GEdmiKD/m8b78TJPe9Q$WdySK2tziIk6BLQrn+2Vc2Hyl84BpXzedzEs4qO/QAo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$aPnffYEguyl3XGt6WRpIzA$8COptl4Q2Wf/tw7KJ7h6i0OsxaEq/o+zMGkszkzY/Rk",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -1319,7 +1319,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$JTBE3DTwnLMSczeAYNXqbQ$hmbNqGlYatuokiGdpFrRzJhulxv86mtSMX0hyb4nwmE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jaV9oZpVxeHRNzC0kihc6Q$bBe58eSOCOQk0/3JvZhb20pMtXaoasq2QQ+eV2sqjZM",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -1350,7 +1350,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$WMJfS3HzURU4J7Uk3JeSTA$P3pMwTilMTqtUJ9wR0usaavh0IB+G/Gjmg+0Xechfuw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$FbBWgqpJ2YnoqAgWf1n8Zg$A5HuHvG+JB4rX/QzU2Rg3I9PPj4tFUEtGrxn7KoBbAw",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -1381,7 +1381,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5jQwUG4Ezr2y4+tUO+MjjQ$fM2OJ0SXZqI1/r4YKtcLfNCITNHZYjVvzO/BeWX03xo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$whWR650g2NIjXGMbWhH1hw$hoFNmXkoJDJazB1qC7GCfYtizkn2gJ7JAt5q8HjOkG4",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -2008,7 +2008,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$J6W+19Nf4oBmhTpQYxmlgg$UpR0bUjCDYbWO359tpT+9iqx1bGf9yobL4UJQS4jI7g",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$9D4yupEnBe96JK2N6VVtrA$t+E6nxYomx4ZNU5s/StYjcJs2nHghryrJTAdN7dt2Q4",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -2039,7 +2039,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$WnJYiYLACLTlM1c1tfJwrg$eZMfp0ZesXNhlJhIsHZI7GYCcYVDtczSLzgv0ljkueQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Ju2PZ0jB7Dp/47U3fBiwbw$4Z7ROPcPd6aItAJXoEv/ubLyE5HhE6a44Kq1ZS/TH6E",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -2070,7 +2070,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0lphY1uYyTMi1kpLMjQ1qQ$xKU2/wjZhyoG1Nm8IePSLoD7Q+SNDtKHY3B+Vi1zi64",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$4OgDoIOnDep61aUf9/Zt+Q$dYE/jO2JNNhQ/3SHiv6p2bewqmTo2Vz4WXT6tgmCiqg",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -2101,7 +2101,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bovogb+zpE6YpLkRPuf6OQ$kOO79sO2Obpst0zHGO/EMn7OpqFL0sxDW9NATF+XLDA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YZlmwGy2v9QxKOsYDww07A$hxs1ZlKBeKJda2yDPZRMLibeybEEST+2d25bP6o8q8g",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -2648,7 +2648,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$riy53nAICVZG4ddQ++gSrQ$mxDBljJfyg15pFGg4eHxtuiiLfiDzaB8ZFEs1mT7Y9c",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$LjY8qzDqS5H+5cm4uhdDCw$RBR+85FshCn+4m3jBSqKdAZslWEQguiD7NZRoNGmPGg",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -2679,7 +2679,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$K5ev6isaFPd1GFAYVZszLg$rWCqToyDvTU9llTofAVQFRTXo82g3HNHjxuLlmGyEMY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8kTAuvGuoTInCEPFcog0qA$GFs/05aes2QN58PI4TcmiBbcIxlg93k89R0h4I1+i+k",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -2710,7 +2710,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$yRZJXb5PFb0oU1+bEeYZnA$dUpwGjiP81VqI0AA/HzY0gP9QHsLC3RAfi7i2xdPYFs",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$f/mMuH/EQzjZRdli8H8OVw$gaaeysQ0mrGZGp6sHo5XfyDUpSwUfDRePVnkPko1vD4",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -2741,7 +2741,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$AKAB8HlQYST5up9sHaGLcw$xBUMnbRJcbdUiTDzEVx3xTR2dZqG0yLLZTSPQB0sY+o",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$JEumXGOVcvZTFUwrl4rhGg$rMNaUJJsQt8+gncihvdgpqL38mHJ2YdpCHqmzQnGlp4",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -3302,7 +3302,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$DLr0fidD6rjFDmrSsiBKgg$4mhNMqHFZkukXs2iGieZsBStd7BxWTReuQ37hmiQqYc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YbYJYN6ObOeOG1SgFOiM7A$Z9ykCTSj5/DrAspkEy+uNbOMxz1VO9WD5ZZxp+1f4sE",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -3333,7 +3333,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$EhaC2bZur/SZqDZ2bRPr5w$w9L51eJqej84CsnCObacz3W4EDt6/U3KGbnlcOP6t28",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$LnrxM2cDfPtcAPg+Q8uVqg$pfBxU2kTgrfKToWRRNDFiSCHFhEg6XXhmUzrOVAbetA",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -3364,7 +3364,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$FK5NtrkccQbkPdwUDSzzNw$iJtUl2cvjDJoiR7iMv3G8yTvuxXMTrsNu/BIlFJuj0w",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jddGOV1b9XLUuYa6vlT6zA$6ghmUYSP+Msj0w6O+7o7ZMGBk5tTfjNRgglRf7GOgCk",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -3395,7 +3395,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$HPCxTmgoYg5aA0TetlCimw$Ytu3H1/sMFglNsU4GuGVllnv/D+9nTpVC9Db4afkDcg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$FVP7ApwS1iUEo3n0ZuQlAg$AbU9GNWoIow1K1hGsDIWVKMLOEgZMzQkoJa7zvcLW7c",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -3650,7 +3650,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3TJ2CBIM0yUsUl6DKiBT2Q$VHxpu6EhVHQOvITW/QsGlw/slqpk1bsZXPV9jl81nlU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/XvkMO7cKb9vqezgANjF1w$xp1AfLyBflRnvWVRfPiF0yOv0dDOw3H/OeTw/uUVXcs",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -3681,7 +3681,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$gVBE3Y1zA2tE4Ghtod0E5g$q5WfCflJpM65WHubuTEsjTJP/jiBTNpbAYjZKV/Xe5A",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$WOKVFVmbmbGKcBblU+EOBw$Im2AKdDKJjkC5m7Terl9tbgvGOdxxeyhtDjyhnuXMZY",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -3712,7 +3712,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$BvDpAFtN1u7gmWEB6wJkfw$5w98O/Iw1KzHucM4nyz1iscarOJpTMEHfGmONRoyze0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$NMUrbmXvkNltzgmqHgS9fQ$7fp56iHdC3r+y6QM1KpiSKIZuNm8mMZivsGWVBiI2CI",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -3743,7 +3743,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$vzlN47DRo77DAL/NFaLAIA$jQzKp/bu1tyX3ZaNxI2QKDazLVRld713o3Hh9j1j6jk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ZpxzcbxA1j6bSy6cy6sxDw$EPCA/TgFUcjskODK/4kJeYYjZPI+/PmuTZkQKHfgq4w",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -5078,7 +5078,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mdk1rc+csM8Hf+EjUAcVZw$u90OfGjGop66htrt0+us8Of7YBcoOeFESVh4co26VQ0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7eUGtYrSmeTp1BP1285OHw$MzrVVXVBw49TrHmUqf2NSMjeP10V31V5QN5DvDxylnQ",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -5109,7 +5109,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$u+NTdcsKHYpkjzDOVNwCSQ$XFn4GIzSpY4Kcq3tpwpSiBOXPmr0G4Roq/iME5IMM1A",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/KapWGigqPiOuuHUfCZREQ$vxMxwT7UvdUCto+k7BNEf/Vs2WDdlicOw+npKUgJ1gY",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -5140,7 +5140,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$a5esvAuGD4egMmza1qA5VQ$di2tV+LkUp15afWKqBUoAYAKKlny5bj4zapN4mJ2bd0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$sBbeOw4+yyXfqygNVQ4Zsg$ahyznpBT/fg7bhLVPj8RUoXwIu5o9Sty4yOYyLM1KZ8",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -5171,7 +5171,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3Fi3a33MbIsF7MpHfHuMsw$Ux9I2dlZA37n7m9p9I2N3NcbbMhLaue0XnaOUvToRgY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zgznzHnrGYa+LrE9Jyseug$MO1xCA5gINIxICN5QhhZwAIoAkCo324i8Om+kq8IC6s",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -5203,7 +5203,7 @@
      "update": {
       "$set": {
        "totp": {
-        "encrypted_secret": "v1:NEMphGBZY3vMJQa0DmeIEHmWtNuo3C5u6-9eLPyz031ZpkX_2P6DZa29VQB2WplXRbNXzjezXSBOwF-6",
+        "encrypted_secret": "v1:J2_vXC3HjFgJ0M1XfDUZzodHZyip1ssttrUYrYgBIFKsMvhwwr8CTe6ElxO9TBIZsSvybE_9IMcwNZEF",
         "confirmed_at": {
          "$now": -60
         },
@@ -6399,7 +6399,7 @@
    }
   },
   {
-   "name": "writes to organizations are refused while browsing the past",
+   "name": "registering passkeys and managing them",
    "steps": [
     {
      "op": "insert",
@@ -6417,7 +6417,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+/mU5zto9zjxgGSvjUBjaw$k9xy2eC1JAdPo28M3E/uEYhXXKXDJ79fad1Z0WZt56g",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0kqNlXZomvMxGURqiCDqew$arhE2QzdYlvysDDdGmen+mGydu7sFB/tFeAxTAMskyY",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -6448,7 +6448,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$h9ZtGrCFTQOEJ6ep5SUSMQ$9xN9YliTjYvgfYKzVSPfYjBNqy+BWYLchDRdwchFxvA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$hGrGtJ7laQSQsUZIZulJFw$3YGPtKJKrwUBfjiLV3fOqAKrchiYRnCCNSJg6bJTv3I",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -6479,7 +6479,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6GWfGnc4hXkNsB/+OLh2iw$uuiOB6h2in56zkDTUXEqLPaFtXmWhODkVlcTzjKZk8M",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$buxUQhM2yyv8HYEqUWoJrA$5yVyqaVHon7SIQX5gSvDZarpHvXdJQ6Ex1L+P3f4cj4",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -6510,7 +6510,5104 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Wds9w7tygsiy/Or9siYJEA$oNrwlbV6q7uW/esE8Hl+NB1NKqm78+jfACOso64RcUM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$J+HoECmH5QmgMQyDZ0r1Jg$vPCd6f7wzpSMY+rhs4jm/ZucyYyiGb8cGywwCRvUni8",
+       "role": "operator",
+       "is_active": false,
+       "status": "deactivated",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      }
+     ]
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "admin@example.net",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/account/passkeys"
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "wrong"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "r1": "options",
+      "r1_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "laptop",
+     "ceremony": "create",
+     "options": {
+      "$var": "r1"
+     },
+     "key": {
+      "kind": "es256",
+      "private": "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721"
+     },
+     "credential_id": "AQIDBAUGBwgJCgsMDQ4PEA",
+     "attachment": "platform"
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r1_token"
+      },
+      "credential": {
+       "$var": "laptop"
+      },
+      "name": "  Laptop  "
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r1_token"
+      },
+      "credential": {
+       "$var": "laptop"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "r2": "options",
+      "r2_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "key_elsewhere",
+     "ceremony": "create",
+     "options": {
+      "$var": "r2"
+     },
+     "key": {
+      "kind": "ed25519",
+      "private": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"
+     },
+     "credential_id": "ESIzRFVmd4iZqrvM3e7_AA",
+     "fmt": "packed",
+     "attachment": "cross-platform",
+     "transports": [
+      "usb",
+      "nfc"
+     ],
+     "origin": "https://evil.example.com"
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r2_token"
+      },
+      "credential": {
+       "$var": "key_elsewhere"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "r3": "options",
+      "r3_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "key",
+     "ceremony": "create",
+     "options": {
+      "$var": "r3"
+     },
+     "key": {
+      "kind": "ed25519",
+      "private": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"
+     },
+     "credential_id": "ESIzRFVmd4iZqrvM3e7_AA",
+     "fmt": "packed",
+     "attachment": "cross-platform",
+     "transports": [
+      "usb",
+      "nfc",
+      7
+     ],
+     "be": true,
+     "bs": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r3_token"
+      },
+      "credential": {
+       "$var": "key"
+      },
+      "name": null
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "r4": "options",
+      "r4_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "hello_backed_up",
+     "ceremony": "create",
+     "options": {
+      "$var": "r4"
+     },
+     "key": {
+      "kind": "rs256",
+      "private": "-----BEGIN PRIVATE KEY-----\nMIIEuwIBADANBgkqhkiG9w0BAQEFAASCBKUwggShAgEAAoIBAQC7sz7Och5mK3lT\n1kcunmyBCMA3WYRbVfqmdBZvK0cmealBgeNbC32gnox79W6UxTAOMjFbTFjq49wM\nUtF9HKmixlGG1qRBOgiQknHHGAVld2cFJTfdQFE21rqNOYM7VoLFX/WMGAGp3jZZ\nk7WAOEzkEPrRglZm+UD//C+WQShz+0CkNsssuUtdVzUZ7Gu9iGmNxqOeAFPeF1mg\nc1WY1QbOdxT+7E63DRKeoKb/1WO1UUU0hgFC1US0unsxH4p3nyK3NY0r9Li9LwM4\nt9LLotkE1+1ZWIokfWRM8EKeFsQ6MxLABsc/lOUtjPJJl53W4zpU5GsJczbwXGfQ\ni3mvtFY1AgMBAAECgf8Vi6qp9frBtp6eAQO+82MDWtDijhwhE4Md4COBtcJnlkMx\nT0dMCDcJpLSxc/0MJC8cmnlyuZQu/3se6oa1tmMp0t1S+1lzpYsOR7gmEHNltIlv\npne6LNTC64BImsq48wPZ7A77uXTjN8KijqdY45tOONGoLX9RufWBvbRaXhvfWBZk\nFViQ5ci4EW+92uSLk60WcOV7Pug32aeQKWqemN0r+dRNs+aGcwVtUsVdBGqaIB84\n7YKNVZyMwcfgPW7u0GZgV0Iig4q3kXqAsBxpdgup6WremRog7cbGM15G8a8A4Hcd\nvl/f3RsqH/OYN5JHe9icMxiQrzm5qPFjvr7NBkUCgYEA5+HzmeoF31huqtNtgFO2\nEi36TIWcpZkkPnhX443WENiv1Kej1zUcMyP0uhhYOe01SbOnDUyYOlOt1brSiSaa\nqUoL+htxcgMLMdcFm5Q9160CI+SE9TO4s9HMMUplLe9GQ4COlvxOAxUtwE52IhOl\n2dZNifIPKJFtgb4O/3B9hV8CgYEAzzjnL0V4SBSQEaoM4TOZsqLKL7phNogE38VL\nTs8eXBSruztqwj7a/tFihUKXE7o36Qlg5xHhv22U2M2x7v+xfUUV1OtfHqjTtY8D\nhwshvteE10hec47WVAESUfDWwzmpwgMc8z7owK8LCoxiXjiYcd0aIJSkY8CGClIv\nftBGGOsCgYBpJeamxp3/F0SnpdQjutH3EG5NwNC1runmgf+oqiqF3RxuW85JykWN\nUyKoOF3Zdp0RXKvFthPZbxSGtH6/voeneHJR6ZvZzVOIOC7My733TPaJfBhmcBuz\nPtFPEKMs3zGHboY6JRLjBvmGGI4tCafNTgY/JUqGZNu5V4vJfSMOFQKBgENAL18b\nB5c0/TCOZJGtomLkDAQDU8tTx2kr6W3RMAQoPTeNZ+9UYNQz9epTmx4u4DhD7+vt\n1LrAgH7/+pAa8Wo7QoOQQ5V6qwKQQE/SYAhEf3sypFySbaJjmqN3Kuu+ygYJ5ppW\nv0jRRh8NQltbuLWzUOhj9RnegGHXHEzmoOkzAoGBAJgc+JLFAWcIpxfhpsI9kcvS\nejgVqsQYp+wpsLFXO8lbCMn+tyuHYe7sLvoSpZtcsn8PVa2xVgB5vTMJle4/+c3X\ne43eGo6+YV1vXcT/pdxoVbl6HSA4OGCmp+QJzMFiavGcFvRL5n6iJ+FcdqpRqVIj\n1kpF263fTiegLhitOZeu\n-----END PRIVATE KEY-----"
+     },
+     "credential_id": "_-7dzLuqmYh3ZlVEMyIRAA",
+     "bs": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r4_token"
+      },
+      "credential": {
+       "$var": "hello_backed_up"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "r5": "options",
+      "r5_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "hello_tampered",
+     "ceremony": "create",
+     "options": {
+      "$var": "r5"
+     },
+     "key": {
+      "kind": "rs256",
+      "private": "-----BEGIN PRIVATE KEY-----\nMIIEuwIBADANBgkqhkiG9w0BAQEFAASCBKUwggShAgEAAoIBAQC7sz7Och5mK3lT\n1kcunmyBCMA3WYRbVfqmdBZvK0cmealBgeNbC32gnox79W6UxTAOMjFbTFjq49wM\nUtF9HKmixlGG1qRBOgiQknHHGAVld2cFJTfdQFE21rqNOYM7VoLFX/WMGAGp3jZZ\nk7WAOEzkEPrRglZm+UD//C+WQShz+0CkNsssuUtdVzUZ7Gu9iGmNxqOeAFPeF1mg\nc1WY1QbOdxT+7E63DRKeoKb/1WO1UUU0hgFC1US0unsxH4p3nyK3NY0r9Li9LwM4\nt9LLotkE1+1ZWIokfWRM8EKeFsQ6MxLABsc/lOUtjPJJl53W4zpU5GsJczbwXGfQ\ni3mvtFY1AgMBAAECgf8Vi6qp9frBtp6eAQO+82MDWtDijhwhE4Md4COBtcJnlkMx\nT0dMCDcJpLSxc/0MJC8cmnlyuZQu/3se6oa1tmMp0t1S+1lzpYsOR7gmEHNltIlv\npne6LNTC64BImsq48wPZ7A77uXTjN8KijqdY45tOONGoLX9RufWBvbRaXhvfWBZk\nFViQ5ci4EW+92uSLk60WcOV7Pug32aeQKWqemN0r+dRNs+aGcwVtUsVdBGqaIB84\n7YKNVZyMwcfgPW7u0GZgV0Iig4q3kXqAsBxpdgup6WremRog7cbGM15G8a8A4Hcd\nvl/f3RsqH/OYN5JHe9icMxiQrzm5qPFjvr7NBkUCgYEA5+HzmeoF31huqtNtgFO2\nEi36TIWcpZkkPnhX443WENiv1Kej1zUcMyP0uhhYOe01SbOnDUyYOlOt1brSiSaa\nqUoL+htxcgMLMdcFm5Q9160CI+SE9TO4s9HMMUplLe9GQ4COlvxOAxUtwE52IhOl\n2dZNifIPKJFtgb4O/3B9hV8CgYEAzzjnL0V4SBSQEaoM4TOZsqLKL7phNogE38VL\nTs8eXBSruztqwj7a/tFihUKXE7o36Qlg5xHhv22U2M2x7v+xfUUV1OtfHqjTtY8D\nhwshvteE10hec47WVAESUfDWwzmpwgMc8z7owK8LCoxiXjiYcd0aIJSkY8CGClIv\nftBGGOsCgYBpJeamxp3/F0SnpdQjutH3EG5NwNC1runmgf+oqiqF3RxuW85JykWN\nUyKoOF3Zdp0RXKvFthPZbxSGtH6/voeneHJR6ZvZzVOIOC7My733TPaJfBhmcBuz\nPtFPEKMs3zGHboY6JRLjBvmGGI4tCafNTgY/JUqGZNu5V4vJfSMOFQKBgENAL18b\nB5c0/TCOZJGtomLkDAQDU8tTx2kr6W3RMAQoPTeNZ+9UYNQz9epTmx4u4DhD7+vt\n1LrAgH7/+pAa8Wo7QoOQQ5V6qwKQQE/SYAhEf3sypFySbaJjmqN3Kuu+ygYJ5ppW\nv0jRRh8NQltbuLWzUOhj9RnegGHXHEzmoOkzAoGBAJgc+JLFAWcIpxfhpsI9kcvS\nejgVqsQYp+wpsLFXO8lbCMn+tyuHYe7sLvoSpZtcsn8PVa2xVgB5vTMJle4/+c3X\ne43eGo6+YV1vXcT/pdxoVbl6HSA4OGCmp+QJzMFiavGcFvRL5n6iJ+FcdqpRqVIj\n1kpF263fTiegLhitOZeu\n-----END PRIVATE KEY-----"
+     },
+     "credential_id": "_-7dzLuqmYh3ZlVEMyIRAA",
+     "fmt": "packed",
+     "tamper": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r5_token"
+      },
+      "credential": {
+       "$var": "hello_tampered"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "r6": "options",
+      "r6_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "hello_wrong_type",
+     "ceremony": "create",
+     "options": {
+      "$var": "r6"
+     },
+     "key": {
+      "kind": "rs256",
+      "private": "-----BEGIN PRIVATE KEY-----\nMIIEuwIBADANBgkqhkiG9w0BAQEFAASCBKUwggShAgEAAoIBAQC7sz7Och5mK3lT\n1kcunmyBCMA3WYRbVfqmdBZvK0cmealBgeNbC32gnox79W6UxTAOMjFbTFjq49wM\nUtF9HKmixlGG1qRBOgiQknHHGAVld2cFJTfdQFE21rqNOYM7VoLFX/WMGAGp3jZZ\nk7WAOEzkEPrRglZm+UD//C+WQShz+0CkNsssuUtdVzUZ7Gu9iGmNxqOeAFPeF1mg\nc1WY1QbOdxT+7E63DRKeoKb/1WO1UUU0hgFC1US0unsxH4p3nyK3NY0r9Li9LwM4\nt9LLotkE1+1ZWIokfWRM8EKeFsQ6MxLABsc/lOUtjPJJl53W4zpU5GsJczbwXGfQ\ni3mvtFY1AgMBAAECgf8Vi6qp9frBtp6eAQO+82MDWtDijhwhE4Md4COBtcJnlkMx\nT0dMCDcJpLSxc/0MJC8cmnlyuZQu/3se6oa1tmMp0t1S+1lzpYsOR7gmEHNltIlv\npne6LNTC64BImsq48wPZ7A77uXTjN8KijqdY45tOONGoLX9RufWBvbRaXhvfWBZk\nFViQ5ci4EW+92uSLk60WcOV7Pug32aeQKWqemN0r+dRNs+aGcwVtUsVdBGqaIB84\n7YKNVZyMwcfgPW7u0GZgV0Iig4q3kXqAsBxpdgup6WremRog7cbGM15G8a8A4Hcd\nvl/f3RsqH/OYN5JHe9icMxiQrzm5qPFjvr7NBkUCgYEA5+HzmeoF31huqtNtgFO2\nEi36TIWcpZkkPnhX443WENiv1Kej1zUcMyP0uhhYOe01SbOnDUyYOlOt1brSiSaa\nqUoL+htxcgMLMdcFm5Q9160CI+SE9TO4s9HMMUplLe9GQ4COlvxOAxUtwE52IhOl\n2dZNifIPKJFtgb4O/3B9hV8CgYEAzzjnL0V4SBSQEaoM4TOZsqLKL7phNogE38VL\nTs8eXBSruztqwj7a/tFihUKXE7o36Qlg5xHhv22U2M2x7v+xfUUV1OtfHqjTtY8D\nhwshvteE10hec47WVAESUfDWwzmpwgMc8z7owK8LCoxiXjiYcd0aIJSkY8CGClIv\nftBGGOsCgYBpJeamxp3/F0SnpdQjutH3EG5NwNC1runmgf+oqiqF3RxuW85JykWN\nUyKoOF3Zdp0RXKvFthPZbxSGtH6/voeneHJR6ZvZzVOIOC7My733TPaJfBhmcBuz\nPtFPEKMs3zGHboY6JRLjBvmGGI4tCafNTgY/JUqGZNu5V4vJfSMOFQKBgENAL18b\nB5c0/TCOZJGtomLkDAQDU8tTx2kr6W3RMAQoPTeNZ+9UYNQz9epTmx4u4DhD7+vt\n1LrAgH7/+pAa8Wo7QoOQQ5V6qwKQQE/SYAhEf3sypFySbaJjmqN3Kuu+ygYJ5ppW\nv0jRRh8NQltbuLWzUOhj9RnegGHXHEzmoOkzAoGBAJgc+JLFAWcIpxfhpsI9kcvS\nejgVqsQYp+wpsLFXO8lbCMn+tyuHYe7sLvoSpZtcsn8PVa2xVgB5vTMJle4/+c3X\ne43eGo6+YV1vXcT/pdxoVbl6HSA4OGCmp+QJzMFiavGcFvRL5n6iJ+FcdqpRqVIj\n1kpF263fTiegLhitOZeu\n-----END PRIVATE KEY-----"
+     },
+     "credential_id": "_-7dzLuqmYh3ZlVEMyIRAA",
+     "type": "webauthn.get"
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r6_token"
+      },
+      "credential": {
+       "$var": "hello_wrong_type"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "r7": "options",
+      "r7_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "hello_attachment",
+     "ceremony": "create",
+     "options": {
+      "$var": "r7"
+     },
+     "key": {
+      "kind": "rs256",
+      "private": "-----BEGIN PRIVATE KEY-----\nMIIEuwIBADANBgkqhkiG9w0BAQEFAASCBKUwggShAgEAAoIBAQC7sz7Och5mK3lT\n1kcunmyBCMA3WYRbVfqmdBZvK0cmealBgeNbC32gnox79W6UxTAOMjFbTFjq49wM\nUtF9HKmixlGG1qRBOgiQknHHGAVld2cFJTfdQFE21rqNOYM7VoLFX/WMGAGp3jZZ\nk7WAOEzkEPrRglZm+UD//C+WQShz+0CkNsssuUtdVzUZ7Gu9iGmNxqOeAFPeF1mg\nc1WY1QbOdxT+7E63DRKeoKb/1WO1UUU0hgFC1US0unsxH4p3nyK3NY0r9Li9LwM4\nt9LLotkE1+1ZWIokfWRM8EKeFsQ6MxLABsc/lOUtjPJJl53W4zpU5GsJczbwXGfQ\ni3mvtFY1AgMBAAECgf8Vi6qp9frBtp6eAQO+82MDWtDijhwhE4Md4COBtcJnlkMx\nT0dMCDcJpLSxc/0MJC8cmnlyuZQu/3se6oa1tmMp0t1S+1lzpYsOR7gmEHNltIlv\npne6LNTC64BImsq48wPZ7A77uXTjN8KijqdY45tOONGoLX9RufWBvbRaXhvfWBZk\nFViQ5ci4EW+92uSLk60WcOV7Pug32aeQKWqemN0r+dRNs+aGcwVtUsVdBGqaIB84\n7YKNVZyMwcfgPW7u0GZgV0Iig4q3kXqAsBxpdgup6WremRog7cbGM15G8a8A4Hcd\nvl/f3RsqH/OYN5JHe9icMxiQrzm5qPFjvr7NBkUCgYEA5+HzmeoF31huqtNtgFO2\nEi36TIWcpZkkPnhX443WENiv1Kej1zUcMyP0uhhYOe01SbOnDUyYOlOt1brSiSaa\nqUoL+htxcgMLMdcFm5Q9160CI+SE9TO4s9HMMUplLe9GQ4COlvxOAxUtwE52IhOl\n2dZNifIPKJFtgb4O/3B9hV8CgYEAzzjnL0V4SBSQEaoM4TOZsqLKL7phNogE38VL\nTs8eXBSruztqwj7a/tFihUKXE7o36Qlg5xHhv22U2M2x7v+xfUUV1OtfHqjTtY8D\nhwshvteE10hec47WVAESUfDWwzmpwgMc8z7owK8LCoxiXjiYcd0aIJSkY8CGClIv\nftBGGOsCgYBpJeamxp3/F0SnpdQjutH3EG5NwNC1runmgf+oqiqF3RxuW85JykWN\nUyKoOF3Zdp0RXKvFthPZbxSGtH6/voeneHJR6ZvZzVOIOC7My733TPaJfBhmcBuz\nPtFPEKMs3zGHboY6JRLjBvmGGI4tCafNTgY/JUqGZNu5V4vJfSMOFQKBgENAL18b\nB5c0/TCOZJGtomLkDAQDU8tTx2kr6W3RMAQoPTeNZ+9UYNQz9epTmx4u4DhD7+vt\n1LrAgH7/+pAa8Wo7QoOQQ5V6qwKQQE/SYAhEf3sypFySbaJjmqN3Kuu+ygYJ5ppW\nv0jRRh8NQltbuLWzUOhj9RnegGHXHEzmoOkzAoGBAJgc+JLFAWcIpxfhpsI9kcvS\nejgVqsQYp+wpsLFXO8lbCMn+tyuHYe7sLvoSpZtcsn8PVa2xVgB5vTMJle4/+c3X\ne43eGo6+YV1vXcT/pdxoVbl6HSA4OGCmp+QJzMFiavGcFvRL5n6iJ+FcdqpRqVIj\n1kpF263fTiegLhitOZeu\n-----END PRIVATE KEY-----"
+     },
+     "credential_id": "_-7dzLuqmYh3ZlVEMyIRAA",
+     "fmt": "packed",
+     "attachment": "nonsense"
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r7_token"
+      },
+      "credential": {
+       "$var": "hello_attachment"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r7_token"
+      },
+      "credential": {
+       "$var": "hello_attachment"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "r8": "options",
+      "r8_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "hello",
+     "ceremony": "create",
+     "options": {
+      "$var": "r8"
+     },
+     "key": {
+      "kind": "rs256",
+      "private": "-----BEGIN PRIVATE KEY-----\nMIIEuwIBADANBgkqhkiG9w0BAQEFAASCBKUwggShAgEAAoIBAQC7sz7Och5mK3lT\n1kcunmyBCMA3WYRbVfqmdBZvK0cmealBgeNbC32gnox79W6UxTAOMjFbTFjq49wM\nUtF9HKmixlGG1qRBOgiQknHHGAVld2cFJTfdQFE21rqNOYM7VoLFX/WMGAGp3jZZ\nk7WAOEzkEPrRglZm+UD//C+WQShz+0CkNsssuUtdVzUZ7Gu9iGmNxqOeAFPeF1mg\nc1WY1QbOdxT+7E63DRKeoKb/1WO1UUU0hgFC1US0unsxH4p3nyK3NY0r9Li9LwM4\nt9LLotkE1+1ZWIokfWRM8EKeFsQ6MxLABsc/lOUtjPJJl53W4zpU5GsJczbwXGfQ\ni3mvtFY1AgMBAAECgf8Vi6qp9frBtp6eAQO+82MDWtDijhwhE4Md4COBtcJnlkMx\nT0dMCDcJpLSxc/0MJC8cmnlyuZQu/3se6oa1tmMp0t1S+1lzpYsOR7gmEHNltIlv\npne6LNTC64BImsq48wPZ7A77uXTjN8KijqdY45tOONGoLX9RufWBvbRaXhvfWBZk\nFViQ5ci4EW+92uSLk60WcOV7Pug32aeQKWqemN0r+dRNs+aGcwVtUsVdBGqaIB84\n7YKNVZyMwcfgPW7u0GZgV0Iig4q3kXqAsBxpdgup6WremRog7cbGM15G8a8A4Hcd\nvl/f3RsqH/OYN5JHe9icMxiQrzm5qPFjvr7NBkUCgYEA5+HzmeoF31huqtNtgFO2\nEi36TIWcpZkkPnhX443WENiv1Kej1zUcMyP0uhhYOe01SbOnDUyYOlOt1brSiSaa\nqUoL+htxcgMLMdcFm5Q9160CI+SE9TO4s9HMMUplLe9GQ4COlvxOAxUtwE52IhOl\n2dZNifIPKJFtgb4O/3B9hV8CgYEAzzjnL0V4SBSQEaoM4TOZsqLKL7phNogE38VL\nTs8eXBSruztqwj7a/tFihUKXE7o36Qlg5xHhv22U2M2x7v+xfUUV1OtfHqjTtY8D\nhwshvteE10hec47WVAESUfDWwzmpwgMc8z7owK8LCoxiXjiYcd0aIJSkY8CGClIv\nftBGGOsCgYBpJeamxp3/F0SnpdQjutH3EG5NwNC1runmgf+oqiqF3RxuW85JykWN\nUyKoOF3Zdp0RXKvFthPZbxSGtH6/voeneHJR6ZvZzVOIOC7My733TPaJfBhmcBuz\nPtFPEKMs3zGHboY6JRLjBvmGGI4tCafNTgY/JUqGZNu5V4vJfSMOFQKBgENAL18b\nB5c0/TCOZJGtomLkDAQDU8tTx2kr6W3RMAQoPTeNZ+9UYNQz9epTmx4u4DhD7+vt\n1LrAgH7/+pAa8Wo7QoOQQ5V6qwKQQE/SYAhEf3sypFySbaJjmqN3Kuu+ygYJ5ppW\nv0jRRh8NQltbuLWzUOhj9RnegGHXHEzmoOkzAoGBAJgc+JLFAWcIpxfhpsI9kcvS\nejgVqsQYp+wpsLFXO8lbCMn+tyuHYe7sLvoSpZtcsn8PVa2xVgB5vTMJle4/+c3X\ne43eGo6+YV1vXcT/pdxoVbl6HSA4OGCmp+QJzMFiavGcFvRL5n6iJ+FcdqpRqVIj\n1kpF263fTiegLhitOZeu\n-----END PRIVATE KEY-----"
+     },
+     "credential_id": "_-7dzLuqmYh3ZlVEMyIRAA",
+     "fmt": "packed"
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r8_token"
+      },
+      "credential": {
+       "$var": "hello"
+      },
+      "name": "Windows Hello"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "r10": "options",
+      "r10_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "u2f_tampered",
+     "ceremony": "create",
+     "options": {
+      "$var": "r10"
+     },
+     "key": {
+      "kind": "es256",
+      "private": "0f56db78ca460b055c500064824bed999a25aaf48ebb519ac201537b85479813"
+     },
+     "credential_id": "dTJmLWtleQ",
+     "fmt": "fido-u2f",
+     "attestation_key": {
+      "private": "1111111111111111111111111111111111111111111111111111111111111111",
+      "certificate": "308201353081dba003020102020101300a06082a8648ce3d04030230243122302006035504030c19477561726469616e2074657374206174746573746174696f6e301e170d3236303130313030303030305a170d3436303130313030303030305a30243122302006035504030c19477561726469616e2074657374206174746573746174696f6e3059301306072a8648ce3d020106082a8648ce3d030107034200040217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed194a7debcb97712d2dda3ca85aa8765a56f45fc758599652f2897c65306e5794300a06082a8648ce3d0403020349003046022100cffa55424644b4be7d949f403fb2fa89b6d4c274b99d675d8e831ade2938f8d6022100af2ef5d815d10a56521b3df40515bbd88dea2405366b3ee7ee02cc3090dbeebb"
+     },
+     "attachment": "cross-platform",
+     "tamper": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r10_token"
+      },
+      "credential": {
+       "$var": "u2f_tampered"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "r11": "options",
+      "r11_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "u2f_ed25519",
+     "ceremony": "create",
+     "options": {
+      "$var": "r11"
+     },
+     "key": {
+      "kind": "ed25519",
+      "private": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"
+     },
+     "credential_id": "dTJmLWtleQ",
+     "fmt": "fido-u2f",
+     "attestation_key": {
+      "private": "1111111111111111111111111111111111111111111111111111111111111111",
+      "certificate": "308201353081dba003020102020101300a06082a8648ce3d04030230243122302006035504030c19477561726469616e2074657374206174746573746174696f6e301e170d3236303130313030303030305a170d3436303130313030303030305a30243122302006035504030c19477561726469616e2074657374206174746573746174696f6e3059301306072a8648ce3d020106082a8648ce3d030107034200040217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed194a7debcb97712d2dda3ca85aa8765a56f45fc758599652f2897c65306e5794300a06082a8648ce3d0403020349003046022100cffa55424644b4be7d949f403fb2fa89b6d4c274b99d675d8e831ade2938f8d6022100af2ef5d815d10a56521b3df40515bbd88dea2405366b3ee7ee02cc3090dbeebb"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r11_token"
+      },
+      "credential": {
+       "$var": "u2f_ed25519"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "r12": "options",
+      "r12_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "u2f",
+     "ceremony": "create",
+     "options": {
+      "$var": "r12"
+     },
+     "key": {
+      "kind": "es256",
+      "private": "0f56db78ca460b055c500064824bed999a25aaf48ebb519ac201537b85479813"
+     },
+     "credential_id": "dTJmLWtleQ",
+     "fmt": "fido-u2f",
+     "attestation_key": {
+      "private": "1111111111111111111111111111111111111111111111111111111111111111",
+      "certificate": "308201353081dba003020102020101300a06082a8648ce3d04030230243122302006035504030c19477561726469616e2074657374206174746573746174696f6e301e170d3236303130313030303030305a170d3436303130313030303030305a30243122302006035504030c19477561726469616e2074657374206174746573746174696f6e3059301306072a8648ce3d020106082a8648ce3d030107034200040217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed194a7debcb97712d2dda3ca85aa8765a56f45fc758599652f2897c65306e5794300a06082a8648ce3d0403020349003046022100cffa55424644b4be7d949f403fb2fa89b6d4c274b99d675d8e831ade2938f8d6022100af2ef5d815d10a56521b3df40515bbd88dea2405366b3ee7ee02cc3090dbeebb"
+     },
+     "attachment": "cross-platform",
+     "transports": [
+      "usb"
+     ]
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r12_token"
+      },
+      "credential": {
+       "$var": "u2f"
+      },
+      "name": "Old key"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "r13": "options",
+      "r13_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "yubikey",
+     "ceremony": "create",
+     "options": {
+      "$var": "r13"
+     },
+     "key": {
+      "kind": "es256",
+      "private": "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721"
+     },
+     "credential_id": "eXViaWtleS01",
+     "fmt": "packed",
+     "attestation_key": {
+      "private": "1111111111111111111111111111111111111111111111111111111111111111",
+      "certificate": "308201353081dba003020102020101300a06082a8648ce3d04030230243122302006035504030c19477561726469616e2074657374206174746573746174696f6e301e170d3236303130313030303030305a170d3436303130313030303030305a30243122302006035504030c19477561726469616e2074657374206174746573746174696f6e3059301306072a8648ce3d020106082a8648ce3d030107034200040217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed194a7debcb97712d2dda3ca85aa8765a56f45fc758599652f2897c65306e5794300a06082a8648ce3d0403020349003046022100cffa55424644b4be7d949f403fb2fa89b6d4c274b99d675d8e831ade2938f8d6022100af2ef5d815d10a56521b3df40515bbd88dea2405366b3ee7ee02cc3090dbeebb"
+     },
+     "attachment": "cross-platform",
+     "transports": [
+      "usb",
+      "nfc"
+     ]
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r13_token"
+      },
+      "credential": {
+       "$var": "yubikey"
+      },
+      "name": "YubiKey"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "r14": "options",
+      "r14_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "unsupported",
+     "ceremony": "create",
+     "options": {
+      "$var": "r14"
+     },
+     "key": {
+      "kind": "es256",
+      "private": "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721"
+     },
+     "credential_id": "dHBt",
+     "fmt": "tpm"
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r14_token"
+      },
+      "credential": {
+       "$var": "unsupported"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": "nope",
+      "credential": {}
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r7_token"
+      },
+      "credential": []
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "r9": "options",
+      "r9_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/account/passkeys",
+     "save": {
+      "newest": "items.0.id",
+      "oldest": "items.4.id"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/auth/me"
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "PATCH",
+     "path": "/api/v1/account/passkeys/not-an-id",
+     "csrf": true,
+     "json": {
+      "name": ""
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "PATCH",
+     "path": "/api/v1/account/passkeys/65a1f00000000000000000ff",
+     "csrf": true,
+     "json": {
+      "name": "Desk"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "PATCH",
+     "path": "/api/v1/account/passkeys/{newest}",
+     "csrf": true,
+     "json": {
+      "name": "   "
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "PATCH",
+     "path": "/api/v1/account/passkeys/{oldest}",
+     "csrf": true,
+     "json": {
+      "name": " Work laptop "
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "DELETE",
+     "path": "/api/v1/account/passkeys/{newest}",
+     "csrf": true,
+     "json": {
+      "password": "wrong"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "DELETE",
+     "path": "/api/v1/account/passkeys/{newest}",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "DELETE",
+     "path": "/api/v1/account/passkeys/{newest}",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "DELETE",
+     "path": "/api/v1/account/passkeys/not-an-id",
+     "csrf": true
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "GET",
+     "path": "/api/v1/account/passkeys"
+    },
+    {
+     "op": "request",
+     "client": "b",
+     "method": "GET",
+     "path": "/api/v1/account/passkeys"
+    }
+   ],
+   "results": [
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#1",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#1",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id1",
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [],
+      "total": 0
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "missing",
+        "loc": [
+         "body"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "The password you entered is incorrect"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#1",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "rp": {
+        "name": "Mist Config Guardian",
+        "id": "localhost"
+       },
+       "user": {
+        "id": "NjVhMWYwMDAwMDAwMDAwMDAwMDAwMDAx",
+        "name": "admin@example.net",
+        "displayName": "Admin"
+       },
+       "challenge": "challenge#1",
+       "pubKeyCredParams": [
+        {
+         "type": "public-key",
+         "alg": -8
+        },
+        {
+         "type": "public-key",
+         "alg": -7
+        },
+        {
+         "type": "public-key",
+         "alg": -257
+        }
+       ],
+       "timeout": 60000,
+       "excludeCredentials": [],
+       "authenticatorSelection": {
+        "residentKey": "preferred",
+        "requireResidentKey": false,
+        "userVerification": "preferred"
+       },
+       "attestation": "none"
+      }
+     }
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id2",
+      "name": "Laptop",
+      "device_kind": "platform",
+      "transports": [
+       "internal",
+       "hybrid"
+      ],
+      "backed_up": false,
+      "created_at": "<iso 0m Z>",
+      "last_used_at": null
+     }
+    },
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "The security key challenge expired or was already used"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#2",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "rp": {
+        "name": "Mist Config Guardian",
+        "id": "localhost"
+       },
+       "user": {
+        "id": "NjVhMWYwMDAwMDAwMDAwMDAwMDAwMDAx",
+        "name": "admin@example.net",
+        "displayName": "Admin"
+       },
+       "challenge": "challenge#2",
+       "pubKeyCredParams": [
+        {
+         "type": "public-key",
+         "alg": -8
+        },
+        {
+         "type": "public-key",
+         "alg": -7
+        },
+        {
+         "type": "public-key",
+         "alg": -257
+        }
+       ],
+       "timeout": 60000,
+       "excludeCredentials": [
+        {
+         "id": "AQIDBAUGBwgJCgsMDQ4PEA",
+         "type": "public-key"
+        }
+       ],
+       "authenticatorSelection": {
+        "residentKey": "preferred",
+        "requireResidentKey": false,
+        "userVerification": "preferred"
+       },
+       "attestation": "none"
+      }
+     }
+    },
+    null,
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "The security key registration could not be verified"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#3",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "rp": {
+        "name": "Mist Config Guardian",
+        "id": "localhost"
+       },
+       "user": {
+        "id": "NjVhMWYwMDAwMDAwMDAwMDAwMDAwMDAx",
+        "name": "admin@example.net",
+        "displayName": "Admin"
+       },
+       "challenge": "challenge#3",
+       "pubKeyCredParams": [
+        {
+         "type": "public-key",
+         "alg": -8
+        },
+        {
+         "type": "public-key",
+         "alg": -7
+        },
+        {
+         "type": "public-key",
+         "alg": -257
+        }
+       ],
+       "timeout": 60000,
+       "excludeCredentials": [
+        {
+         "id": "AQIDBAUGBwgJCgsMDQ4PEA",
+         "type": "public-key"
+        }
+       ],
+       "authenticatorSelection": {
+        "residentKey": "preferred",
+        "requireResidentKey": false,
+        "userVerification": "preferred"
+       },
+       "attestation": "none"
+      }
+     }
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id3",
+      "name": "Passkey",
+      "device_kind": "security_key",
+      "transports": [
+       "usb",
+       "nfc"
+      ],
+      "backed_up": true,
+      "created_at": "<iso 0m Z>",
+      "last_used_at": null
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#4",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "rp": {
+        "name": "Mist Config Guardian",
+        "id": "localhost"
+       },
+       "user": {
+        "id": "NjVhMWYwMDAwMDAwMDAwMDAwMDAwMDAx",
+        "name": "admin@example.net",
+        "displayName": "Admin"
+       },
+       "challenge": "challenge#4",
+       "pubKeyCredParams": [
+        {
+         "type": "public-key",
+         "alg": -8
+        },
+        {
+         "type": "public-key",
+         "alg": -7
+        },
+        {
+         "type": "public-key",
+         "alg": -257
+        }
+       ],
+       "timeout": 60000,
+       "excludeCredentials": [
+        {
+         "id": "ESIzRFVmd4iZqrvM3e7_AA",
+         "type": "public-key"
+        },
+        {
+         "id": "AQIDBAUGBwgJCgsMDQ4PEA",
+         "type": "public-key"
+        }
+       ],
+       "authenticatorSelection": {
+        "residentKey": "preferred",
+        "requireResidentKey": false,
+        "userVerification": "preferred"
+       },
+       "attestation": "none"
+      }
+     }
+    },
+    null,
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "The security key registration could not be verified"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#5",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "rp": {
+        "name": "Mist Config Guardian",
+        "id": "localhost"
+       },
+       "user": {
+        "id": "NjVhMWYwMDAwMDAwMDAwMDAwMDAwMDAx",
+        "name": "admin@example.net",
+        "displayName": "Admin"
+       },
+       "challenge": "challenge#5",
+       "pubKeyCredParams": [
+        {
+         "type": "public-key",
+         "alg": -8
+        },
+        {
+         "type": "public-key",
+         "alg": -7
+        },
+        {
+         "type": "public-key",
+         "alg": -257
+        }
+       ],
+       "timeout": 60000,
+       "excludeCredentials": [
+        {
+         "id": "ESIzRFVmd4iZqrvM3e7_AA",
+         "type": "public-key"
+        },
+        {
+         "id": "AQIDBAUGBwgJCgsMDQ4PEA",
+         "type": "public-key"
+        }
+       ],
+       "authenticatorSelection": {
+        "residentKey": "preferred",
+        "requireResidentKey": false,
+        "userVerification": "preferred"
+       },
+       "attestation": "none"
+      }
+     }
+    },
+    null,
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "The security key registration could not be verified"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#6",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "rp": {
+        "name": "Mist Config Guardian",
+        "id": "localhost"
+       },
+       "user": {
+        "id": "NjVhMWYwMDAwMDAwMDAwMDAwMDAwMDAx",
+        "name": "admin@example.net",
+        "displayName": "Admin"
+       },
+       "challenge": "challenge#6",
+       "pubKeyCredParams": [
+        {
+         "type": "public-key",
+         "alg": -8
+        },
+        {
+         "type": "public-key",
+         "alg": -7
+        },
+        {
+         "type": "public-key",
+         "alg": -257
+        }
+       ],
+       "timeout": 60000,
+       "excludeCredentials": [
+        {
+         "id": "ESIzRFVmd4iZqrvM3e7_AA",
+         "type": "public-key"
+        },
+        {
+         "id": "AQIDBAUGBwgJCgsMDQ4PEA",
+         "type": "public-key"
+        }
+       ],
+       "authenticatorSelection": {
+        "residentKey": "preferred",
+        "requireResidentKey": false,
+        "userVerification": "preferred"
+       },
+       "attestation": "none"
+      }
+     }
+    },
+    null,
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "The security key registration could not be verified"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#7",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "rp": {
+        "name": "Mist Config Guardian",
+        "id": "localhost"
+       },
+       "user": {
+        "id": "NjVhMWYwMDAwMDAwMDAwMDAwMDAwMDAx",
+        "name": "admin@example.net",
+        "displayName": "Admin"
+       },
+       "challenge": "challenge#7",
+       "pubKeyCredParams": [
+        {
+         "type": "public-key",
+         "alg": -8
+        },
+        {
+         "type": "public-key",
+         "alg": -7
+        },
+        {
+         "type": "public-key",
+         "alg": -257
+        }
+       ],
+       "timeout": 60000,
+       "excludeCredentials": [
+        {
+         "id": "ESIzRFVmd4iZqrvM3e7_AA",
+         "type": "public-key"
+        },
+        {
+         "id": "AQIDBAUGBwgJCgsMDQ4PEA",
+         "type": "public-key"
+        }
+       ],
+       "authenticatorSelection": {
+        "residentKey": "preferred",
+        "requireResidentKey": false,
+        "userVerification": "preferred"
+       },
+       "attestation": "none"
+      }
+     }
+    },
+    null,
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "The security key registration could not be verified"
+     }
+    },
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "The security key challenge expired or was already used"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#8",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "rp": {
+        "name": "Mist Config Guardian",
+        "id": "localhost"
+       },
+       "user": {
+        "id": "NjVhMWYwMDAwMDAwMDAwMDAwMDAwMDAx",
+        "name": "admin@example.net",
+        "displayName": "Admin"
+       },
+       "challenge": "challenge#8",
+       "pubKeyCredParams": [
+        {
+         "type": "public-key",
+         "alg": -8
+        },
+        {
+         "type": "public-key",
+         "alg": -7
+        },
+        {
+         "type": "public-key",
+         "alg": -257
+        }
+       ],
+       "timeout": 60000,
+       "excludeCredentials": [
+        {
+         "id": "ESIzRFVmd4iZqrvM3e7_AA",
+         "type": "public-key"
+        },
+        {
+         "id": "AQIDBAUGBwgJCgsMDQ4PEA",
+         "type": "public-key"
+        }
+       ],
+       "authenticatorSelection": {
+        "residentKey": "preferred",
+        "requireResidentKey": false,
+        "userVerification": "preferred"
+       },
+       "attestation": "none"
+      }
+     }
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id4",
+      "name": "Windows Hello",
+      "device_kind": "platform",
+      "transports": [
+       "internal",
+       "hybrid"
+      ],
+      "backed_up": false,
+      "created_at": "<iso 0m Z>",
+      "last_used_at": null
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#9",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "rp": {
+        "name": "Mist Config Guardian",
+        "id": "localhost"
+       },
+       "user": {
+        "id": "NjVhMWYwMDAwMDAwMDAwMDAwMDAwMDAx",
+        "name": "admin@example.net",
+        "displayName": "Admin"
+       },
+       "challenge": "challenge#9",
+       "pubKeyCredParams": [
+        {
+         "type": "public-key",
+         "alg": -8
+        },
+        {
+         "type": "public-key",
+         "alg": -7
+        },
+        {
+         "type": "public-key",
+         "alg": -257
+        }
+       ],
+       "timeout": 60000,
+       "excludeCredentials": [
+        {
+         "id": "_-7dzLuqmYh3ZlVEMyIRAA",
+         "type": "public-key"
+        },
+        {
+         "id": "ESIzRFVmd4iZqrvM3e7_AA",
+         "type": "public-key"
+        },
+        {
+         "id": "AQIDBAUGBwgJCgsMDQ4PEA",
+         "type": "public-key"
+        }
+       ],
+       "authenticatorSelection": {
+        "residentKey": "preferred",
+        "requireResidentKey": false,
+        "userVerification": "preferred"
+       },
+       "attestation": "none"
+      }
+     }
+    },
+    null,
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "The security key registration could not be verified"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#10",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "rp": {
+        "name": "Mist Config Guardian",
+        "id": "localhost"
+       },
+       "user": {
+        "id": "NjVhMWYwMDAwMDAwMDAwMDAwMDAwMDAx",
+        "name": "admin@example.net",
+        "displayName": "Admin"
+       },
+       "challenge": "challenge#10",
+       "pubKeyCredParams": [
+        {
+         "type": "public-key",
+         "alg": -8
+        },
+        {
+         "type": "public-key",
+         "alg": -7
+        },
+        {
+         "type": "public-key",
+         "alg": -257
+        }
+       ],
+       "timeout": 60000,
+       "excludeCredentials": [
+        {
+         "id": "_-7dzLuqmYh3ZlVEMyIRAA",
+         "type": "public-key"
+        },
+        {
+         "id": "ESIzRFVmd4iZqrvM3e7_AA",
+         "type": "public-key"
+        },
+        {
+         "id": "AQIDBAUGBwgJCgsMDQ4PEA",
+         "type": "public-key"
+        }
+       ],
+       "authenticatorSelection": {
+        "residentKey": "preferred",
+        "requireResidentKey": false,
+        "userVerification": "preferred"
+       },
+       "attestation": "none"
+      }
+     }
+    },
+    null,
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "The security key registration could not be verified"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#11",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "rp": {
+        "name": "Mist Config Guardian",
+        "id": "localhost"
+       },
+       "user": {
+        "id": "NjVhMWYwMDAwMDAwMDAwMDAwMDAwMDAx",
+        "name": "admin@example.net",
+        "displayName": "Admin"
+       },
+       "challenge": "challenge#11",
+       "pubKeyCredParams": [
+        {
+         "type": "public-key",
+         "alg": -8
+        },
+        {
+         "type": "public-key",
+         "alg": -7
+        },
+        {
+         "type": "public-key",
+         "alg": -257
+        }
+       ],
+       "timeout": 60000,
+       "excludeCredentials": [
+        {
+         "id": "_-7dzLuqmYh3ZlVEMyIRAA",
+         "type": "public-key"
+        },
+        {
+         "id": "ESIzRFVmd4iZqrvM3e7_AA",
+         "type": "public-key"
+        },
+        {
+         "id": "AQIDBAUGBwgJCgsMDQ4PEA",
+         "type": "public-key"
+        }
+       ],
+       "authenticatorSelection": {
+        "residentKey": "preferred",
+        "requireResidentKey": false,
+        "userVerification": "preferred"
+       },
+       "attestation": "none"
+      }
+     }
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id5",
+      "name": "Old key",
+      "device_kind": "security_key",
+      "transports": [
+       "usb"
+      ],
+      "backed_up": false,
+      "created_at": "<iso 0m Z>",
+      "last_used_at": null
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#12",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "rp": {
+        "name": "Mist Config Guardian",
+        "id": "localhost"
+       },
+       "user": {
+        "id": "NjVhMWYwMDAwMDAwMDAwMDAwMDAwMDAx",
+        "name": "admin@example.net",
+        "displayName": "Admin"
+       },
+       "challenge": "challenge#12",
+       "pubKeyCredParams": [
+        {
+         "type": "public-key",
+         "alg": -8
+        },
+        {
+         "type": "public-key",
+         "alg": -7
+        },
+        {
+         "type": "public-key",
+         "alg": -257
+        }
+       ],
+       "timeout": 60000,
+       "excludeCredentials": [
+        {
+         "id": "dTJmLWtleQ",
+         "type": "public-key"
+        },
+        {
+         "id": "_-7dzLuqmYh3ZlVEMyIRAA",
+         "type": "public-key"
+        },
+        {
+         "id": "ESIzRFVmd4iZqrvM3e7_AA",
+         "type": "public-key"
+        },
+        {
+         "id": "AQIDBAUGBwgJCgsMDQ4PEA",
+         "type": "public-key"
+        }
+       ],
+       "authenticatorSelection": {
+        "residentKey": "preferred",
+        "requireResidentKey": false,
+        "userVerification": "preferred"
+       },
+       "attestation": "none"
+      }
+     }
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id6",
+      "name": "YubiKey",
+      "device_kind": "security_key",
+      "transports": [
+       "usb",
+       "nfc"
+      ],
+      "backed_up": false,
+      "created_at": "<iso 0m Z>",
+      "last_used_at": null
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#13",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "rp": {
+        "name": "Mist Config Guardian",
+        "id": "localhost"
+       },
+       "user": {
+        "id": "NjVhMWYwMDAwMDAwMDAwMDAwMDAwMDAx",
+        "name": "admin@example.net",
+        "displayName": "Admin"
+       },
+       "challenge": "challenge#13",
+       "pubKeyCredParams": [
+        {
+         "type": "public-key",
+         "alg": -8
+        },
+        {
+         "type": "public-key",
+         "alg": -7
+        },
+        {
+         "type": "public-key",
+         "alg": -257
+        }
+       ],
+       "timeout": 60000,
+       "excludeCredentials": [
+        {
+         "id": "eXViaWtleS01",
+         "type": "public-key"
+        },
+        {
+         "id": "dTJmLWtleQ",
+         "type": "public-key"
+        },
+        {
+         "id": "_-7dzLuqmYh3ZlVEMyIRAA",
+         "type": "public-key"
+        },
+        {
+         "id": "ESIzRFVmd4iZqrvM3e7_AA",
+         "type": "public-key"
+        },
+        {
+         "id": "AQIDBAUGBwgJCgsMDQ4PEA",
+         "type": "public-key"
+        }
+       ],
+       "authenticatorSelection": {
+        "residentKey": "preferred",
+        "requireResidentKey": false,
+        "userVerification": "preferred"
+       },
+       "attestation": "none"
+      }
+     }
+    },
+    null,
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "The security key registration could not be verified"
+     }
+    },
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "This challenge is invalid or has expired"
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "dict_type",
+        "loc": [
+         "body",
+         "credential"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#14",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "rp": {
+        "name": "Mist Config Guardian",
+        "id": "localhost"
+       },
+       "user": {
+        "id": "NjVhMWYwMDAwMDAwMDAwMDAwMDAwMDAx",
+        "name": "admin@example.net",
+        "displayName": "Admin"
+       },
+       "challenge": "challenge#14",
+       "pubKeyCredParams": [
+        {
+         "type": "public-key",
+         "alg": -8
+        },
+        {
+         "type": "public-key",
+         "alg": -7
+        },
+        {
+         "type": "public-key",
+         "alg": -257
+        }
+       ],
+       "timeout": 60000,
+       "excludeCredentials": [
+        {
+         "id": "eXViaWtleS01",
+         "type": "public-key"
+        },
+        {
+         "id": "dTJmLWtleQ",
+         "type": "public-key"
+        },
+        {
+         "id": "_-7dzLuqmYh3ZlVEMyIRAA",
+         "type": "public-key"
+        },
+        {
+         "id": "ESIzRFVmd4iZqrvM3e7_AA",
+         "type": "public-key"
+        },
+        {
+         "id": "AQIDBAUGBwgJCgsMDQ4PEA",
+         "type": "public-key"
+        }
+       ],
+       "authenticatorSelection": {
+        "residentKey": "preferred",
+        "requireResidentKey": false,
+        "userVerification": "preferred"
+       },
+       "attestation": "none"
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id6",
+        "name": "YubiKey",
+        "device_kind": "security_key",
+        "transports": [
+         "usb",
+         "nfc"
+        ],
+        "backed_up": false,
+        "created_at": "<iso 0m Z>",
+        "last_used_at": null
+       },
+       {
+        "id": "id5",
+        "name": "Old key",
+        "device_kind": "security_key",
+        "transports": [
+         "usb"
+        ],
+        "backed_up": false,
+        "created_at": "<iso 0m Z>",
+        "last_used_at": null
+       },
+       {
+        "id": "id4",
+        "name": "Windows Hello",
+        "device_kind": "platform",
+        "transports": [
+         "internal",
+         "hybrid"
+        ],
+        "backed_up": false,
+        "created_at": "<iso 0m Z>",
+        "last_used_at": null
+       },
+       {
+        "id": "id3",
+        "name": "Passkey",
+        "device_kind": "security_key",
+        "transports": [
+         "usb",
+         "nfc"
+        ],
+        "backed_up": true,
+        "created_at": "<iso 0m Z>",
+        "last_used_at": null
+       },
+       {
+        "id": "id2",
+        "name": "Laptop",
+        "device_kind": "platform",
+        "transports": [
+         "internal",
+         "hybrid"
+        ],
+        "backed_up": false,
+        "created_at": "<iso 0m Z>",
+        "last_used_at": null
+       }
+      ],
+      "total": 5
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id1",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "role": "administrator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "mfa_enabled": false,
+      "passkey_count": 5,
+      "last_login_at": "<iso 0m Z>"
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "credential_id"
+        ]
+       },
+       {
+        "type": "string_too_short",
+        "loc": [
+         "body",
+         "name"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Passkey not found"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id6",
+      "name": "Passkey",
+      "device_kind": "security_key",
+      "transports": [
+       "usb",
+       "nfc"
+      ],
+      "backed_up": false,
+      "created_at": "<iso 0m Z>",
+      "last_used_at": null
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id2",
+      "name": "Work laptop",
+      "device_kind": "platform",
+      "transports": [
+       "internal",
+       "hybrid"
+      ],
+      "backed_up": false,
+      "created_at": "<iso 0m Z>",
+      "last_used_at": null
+     }
+    },
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "The password you entered is incorrect"
+     }
+    },
+    {
+     "status": 204,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": ""
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Passkey not found"
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "credential_id"
+        ]
+       },
+       {
+        "type": "missing",
+        "loc": [
+         "body"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id5",
+        "name": "Old key",
+        "device_kind": "security_key",
+        "transports": [
+         "usb"
+        ],
+        "backed_up": false,
+        "created_at": "<iso 0m Z>",
+        "last_used_at": null
+       },
+       {
+        "id": "id4",
+        "name": "Windows Hello",
+        "device_kind": "platform",
+        "transports": [
+         "internal",
+         "hybrid"
+        ],
+        "backed_up": false,
+        "created_at": "<iso 0m Z>",
+        "last_used_at": null
+       },
+       {
+        "id": "id3",
+        "name": "Passkey",
+        "device_kind": "security_key",
+        "transports": [
+         "usb",
+         "nfc"
+        ],
+        "backed_up": true,
+        "created_at": "<iso 0m Z>",
+        "last_used_at": null
+       },
+       {
+        "id": "id2",
+        "name": "Work laptop",
+        "device_kind": "platform",
+        "transports": [
+         "internal",
+         "hybrid"
+        ],
+        "backed_up": false,
+        "created_at": "<iso 0m Z>",
+        "last_used_at": null
+       }
+      ],
+      "total": 4
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Invalid or expired credentials"
+     }
+    }
+   ],
+   "dump": {
+    "users": [
+     {
+      "_id": "id1",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "administrator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id7",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id8",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "viewer@example.net",
+      "display_name": "Viewer",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "Europe/Paris",
+       "clock": "12h",
+       "landing_page": "changes"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id9",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "gone@example.net",
+      "display_name": "Gone",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": false,
+      "status": "deactivated",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     }
+    ],
+    "user_sessions": [
+     {
+      "_id": "id10",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "token_hash": "sha256(cg_session#1)",
+      "csrf_hash": "sha256(cg_csrf#1)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": null
+     }
+    ],
+    "throttle_buckets": [
+     {
+      "_id": "id11",
+      "key": "address:127.0.0.1",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 15m>",
+      "failures": 0,
+      "updated_at": "<date 0m>"
+     }
+    ],
+    "webauthn_challenges": [
+     {
+      "_id": "id12",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "handle": "handle#14",
+      "challenge": "challenge#14",
+      "purpose": "registration",
+      "user_id": "id1",
+      "expires_at": "<date 5m>"
+     }
+    ],
+    "webauthn_credentials": [
+     {
+      "_id": "id2",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "credential_id": "AQIDBAUGBwgJCgsMDQ4PEA",
+      "public_key": "pQECAyYgASFYIGD-1LolWp0xyWHrdMY1bWjASbiSO2H6bOZpYi5g8p-2IlggeQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk",
+      "sign_count": 0,
+      "name": "Work laptop",
+      "transports": [
+       "internal",
+       "hybrid"
+      ],
+      "device_kind": "platform",
+      "backed_up": false,
+      "last_used_at": null
+     },
+     {
+      "_id": "id3",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "credential_id": "ESIzRFVmd4iZqrvM3e7_AA",
+      "public_key": "pAEBAycgBiFYINdamAGCsQq31Uv-08lkBzoO4XLz2qYjJa8CGmj3B1Ea",
+      "sign_count": 0,
+      "name": "Passkey",
+      "transports": [
+       "usb",
+       "nfc"
+      ],
+      "device_kind": "security_key",
+      "backed_up": true,
+      "last_used_at": null
+     },
+     {
+      "_id": "id4",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "credential_id": "_-7dzLuqmYh3ZlVEMyIRAA",
+      "public_key": "pAEDAzkBACBZAQC7sz7Och5mK3lT1kcunmyBCMA3WYRbVfqmdBZvK0cmealBgeNbC32gnox79W6UxTAOMjFbTFjq49wMUtF9HKmixlGG1qRBOgiQknHHGAVld2cFJTfdQFE21rqNOYM7VoLFX_WMGAGp3jZZk7WAOEzkEPrRglZm-UD__C-WQShz-0CkNsssuUtdVzUZ7Gu9iGmNxqOeAFPeF1mgc1WY1QbOdxT-7E63DRKeoKb_1WO1UUU0hgFC1US0unsxH4p3nyK3NY0r9Li9LwM4t9LLotkE1-1ZWIokfWRM8EKeFsQ6MxLABsc_lOUtjPJJl53W4zpU5GsJczbwXGfQi3mvtFY1IUMBAAE",
+      "sign_count": 0,
+      "name": "Windows Hello",
+      "transports": [
+       "internal",
+       "hybrid"
+      ],
+      "device_kind": "platform",
+      "backed_up": false,
+      "last_used_at": null
+     },
+     {
+      "_id": "id5",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "credential_id": "dTJmLWtleQ",
+      "public_key": "pQECAyYgASFYIOJm3f3BJmjbMNTKPo93SUMsQWBE8tK4wQvz1AEq7_qKIlggv6hkBKLp_-Z9R8WH73qXp_RWuGO00Cz8aSiXOrWxyzk",
+      "sign_count": 0,
+      "name": "Old key",
+      "transports": [
+       "usb"
+      ],
+      "device_kind": "security_key",
+      "backed_up": false,
+      "last_used_at": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "signing in with a passkey",
+   "steps": [
+    {
+     "op": "insert",
+     "collection": "users",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000001"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$kM/jcP5ZNLbB0lTOS529sg$RIcjc4VrcJPhBp2sv8EdBW7KGFdRGv6TVDbQDEEopp8",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000002"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$dmxKdRe17n9Eyy+Mf7vq/g$aE8c5ER/iDRxawr+rVYAi+KVd4b/+q8Aw6/O0i7Rs3E",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000003"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$b3vAmLoi8L/FFtM2LquisA$qPFEkIWqpYak778uireU2lF284Y8dZJ0D7GZnLC3oxg",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000004"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "gone@example.net",
+       "display_name": "Gone",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$yhnep3yJeLqr2Ey5/2ujig$jDjtARBTWHNZZ5oJoZoM77Rr/Ub+WLqup0UKROw/UtY",
+       "role": "operator",
+       "is_active": false,
+       "status": "deactivated",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      }
+     ]
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "admin@example.net",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "r1": "options",
+      "r1_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "laptop",
+     "ceremony": "create",
+     "options": {
+      "$var": "r1"
+     },
+     "key": {
+      "kind": "es256",
+      "private": "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721"
+     },
+     "credential_id": "AQIDBAUGBwgJCgsMDQ4PEA"
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r1_token"
+      },
+      "credential": {
+       "$var": "laptop"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "r2": "options",
+      "r2_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "key",
+     "ceremony": "create",
+     "options": {
+      "$var": "r2"
+     },
+     "key": {
+      "kind": "ed25519",
+      "private": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"
+     },
+     "credential_id": "ESIzRFVmd4iZqrvM3e7_AA",
+     "attachment": "cross-platform"
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r2_token"
+      },
+      "credential": {
+       "$var": "key"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "spare": "options",
+      "spare_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "request",
+     "client": "a",
+     "method": "POST",
+     "path": "/api/v1/auth/logout",
+     "csrf": true
+    },
+    {
+     "op": "update",
+     "collection": "users",
+     "filter": {
+      "_id": {
+       "$oid": "65a1f0000000000000000002"
+      }
+     },
+     "update": {
+      "$set": {
+       "totp": {
+        "encrypted_secret": "v1:68isntMHQyO_YsuhLyGnFXMU9zRYggGfzlK2vY0I4viADMHJylxU3qCLOZGys4Py9ahhETePmxAETuO1",
+        "confirmed_at": {
+         "$now": -60
+        },
+        "recovery_code_hashes": [],
+        "recovery_codes_viewed_at": {
+         "$now": -60
+        }
+       }
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "o",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "operator@example.net",
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "challenge": "challenge_token"
+     }
+    },
+    {
+     "op": "totp",
+     "name": "code",
+     "secret": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+     "offset": 0
+    },
+    {
+     "op": "request",
+     "client": "o",
+     "method": "POST",
+     "path": "/api/v1/auth/login/mfa",
+     "json": {
+      "challenge_token": {
+       "$var": "challenge"
+      },
+      "code": {
+       "$var": "code"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "o",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     },
+     "save": {
+      "r3": "options",
+      "r3_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "phone",
+     "ceremony": "create",
+     "options": {
+      "$var": "r3"
+     },
+     "key": {
+      "kind": "es256",
+      "private": "0f56db78ca460b055c500064824bed999a25aaf48ebb519ac201537b85479813"
+     },
+     "credential_id": "cGhvbmUtY3JlZGVudGlhbA",
+     "be": true,
+     "bs": true
+    },
+    {
+     "op": "request",
+     "client": "o",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys",
+     "csrf": true,
+     "json": {
+      "challenge_token": {
+       "$var": "r3_token"
+      },
+      "credential": {
+       "$var": "phone"
+      },
+      "name": "Phone"
+     }
+    },
+    {
+     "op": "shift",
+     "collection": "user_sessions",
+     "filter": {},
+     "fields": [
+      "mfa_verified_at"
+     ],
+     "minutes": -11
+    },
+    {
+     "op": "request",
+     "client": "o",
+     "method": "POST",
+     "path": "/api/v1/account/passkeys/options",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "b",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/verify",
+     "json": {
+      "challenge_token": "x"
+     }
+    },
+    {
+     "op": "request",
+     "client": "b",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/options",
+     "save": {
+      "s1": "options",
+      "s1_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "laptop_1",
+     "ceremony": "get",
+     "options": {
+      "$var": "s1"
+     },
+     "key": {
+      "kind": "es256",
+      "private": "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721"
+     },
+     "credential_id": "AQIDBAUGBwgJCgsMDQ4PEA",
+     "sign_count": 1
+    },
+    {
+     "op": "request",
+     "client": "b",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/verify",
+     "json": {
+      "challenge_token": {
+       "$var": "s1_token"
+      },
+      "credential": {
+       "$var": "laptop_1"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "b",
+     "method": "GET",
+     "path": "/api/v1/auth/me"
+    },
+    {
+     "op": "request",
+     "client": "b",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/verify",
+     "json": {
+      "challenge_token": {
+       "$var": "s1_token"
+      },
+      "credential": {
+       "$var": "laptop_1"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "c",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/options",
+     "save": {
+      "s2": "options",
+      "s2_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "laptop_again",
+     "ceremony": "get",
+     "options": {
+      "$var": "s2"
+     },
+     "key": {
+      "kind": "es256",
+      "private": "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721"
+     },
+     "credential_id": "AQIDBAUGBwgJCgsMDQ4PEA",
+     "sign_count": 1
+    },
+    {
+     "op": "request",
+     "client": "c",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/verify",
+     "json": {
+      "challenge_token": {
+       "$var": "s2_token"
+      },
+      "credential": {
+       "$var": "laptop_again"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "c",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/options",
+     "save": {
+      "s3": "options",
+      "s3_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "key_unverified",
+     "ceremony": "get",
+     "options": {
+      "$var": "s3"
+     },
+     "key": {
+      "kind": "ed25519",
+      "private": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"
+     },
+     "credential_id": "ESIzRFVmd4iZqrvM3e7_AA",
+     "uv": false
+    },
+    {
+     "op": "request",
+     "client": "c",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/verify",
+     "json": {
+      "challenge_token": {
+       "$var": "s3_token"
+      },
+      "credential": {
+       "$var": "key_unverified"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "d",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/options",
+     "save": {
+      "s4": "options",
+      "s4_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "key_tampered",
+     "ceremony": "get",
+     "options": {
+      "$var": "s4"
+     },
+     "key": {
+      "kind": "ed25519",
+      "private": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"
+     },
+     "credential_id": "ESIzRFVmd4iZqrvM3e7_AA",
+     "tamper": true
+    },
+    {
+     "op": "request",
+     "client": "d",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/verify",
+     "json": {
+      "challenge_token": {
+       "$var": "s4_token"
+      },
+      "credential": {
+       "$var": "key_tampered"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "d",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/options",
+     "save": {
+      "s5": "options",
+      "s5_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "unknown",
+     "ceremony": "get",
+     "options": {
+      "$var": "s5"
+     },
+     "key": {
+      "kind": "ed25519",
+      "private": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"
+     },
+     "credential_id": "dW5rbm93bg"
+    },
+    {
+     "op": "request",
+     "client": "d",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/verify",
+     "json": {
+      "challenge_token": {
+       "$var": "s5_token"
+      },
+      "credential": {
+       "$var": "unknown"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "d",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/options",
+     "save": {
+      "s6": "options",
+      "s6_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "elsewhere",
+     "ceremony": "get",
+     "options": {
+      "$var": "s6"
+     },
+     "key": {
+      "kind": "es256",
+      "private": "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721"
+     },
+     "credential_id": "AQIDBAUGBwgJCgsMDQ4PEA",
+     "sign_count": 5,
+     "rp_id": "evil.example.com"
+    },
+    {
+     "op": "request",
+     "client": "d",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/verify",
+     "json": {
+      "challenge_token": {
+       "$var": "s6_token"
+      },
+      "credential": {
+       "$var": "elsewhere"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "d",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/options",
+     "save": {
+      "s7": "options",
+      "s7_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "old_challenge",
+     "ceremony": "get",
+     "options": {
+      "$var": "s7"
+     },
+     "key": {
+      "kind": "es256",
+      "private": "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721"
+     },
+     "credential_id": "AQIDBAUGBwgJCgsMDQ4PEA",
+     "sign_count": 5,
+     "challenge": "AAAA"
+    },
+    {
+     "op": "request",
+     "client": "d",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/verify",
+     "json": {
+      "challenge_token": {
+       "$var": "s7_token"
+      },
+      "credential": {
+       "$var": "old_challenge"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "d",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/options",
+     "save": {
+      "s8": "options",
+      "s8_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "registration_options",
+     "ceremony": "get",
+     "options": {
+      "$var": "s8"
+     },
+     "key": {
+      "kind": "es256",
+      "private": "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721"
+     },
+     "credential_id": "AQIDBAUGBwgJCgsMDQ4PEA",
+     "sign_count": 5
+    },
+    {
+     "op": "request",
+     "client": "d",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/verify",
+     "json": {
+      "challenge_token": {
+       "$var": "spare_token"
+      },
+      "credential": {
+       "$var": "registration_options"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "e",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/options",
+     "save": {
+      "s9": "options",
+      "s9_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "phone_unverified",
+     "ceremony": "get",
+     "options": {
+      "$var": "s9"
+     },
+     "key": {
+      "kind": "es256",
+      "private": "0f56db78ca460b055c500064824bed999a25aaf48ebb519ac201537b85479813"
+     },
+     "credential_id": "cGhvbmUtY3JlZGVudGlhbA",
+     "uv": false,
+     "be": true,
+     "bs": true,
+     "sign_count": 3
+    },
+    {
+     "op": "request",
+     "client": "e",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/verify",
+     "json": {
+      "challenge_token": {
+       "$var": "s9_token"
+      },
+      "credential": {
+       "$var": "phone_unverified"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "e",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/options",
+     "save": {
+      "s10": "options",
+      "s10_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "phone",
+     "ceremony": "get",
+     "options": {
+      "$var": "s10"
+     },
+     "key": {
+      "kind": "es256",
+      "private": "0f56db78ca460b055c500064824bed999a25aaf48ebb519ac201537b85479813"
+     },
+     "credential_id": "cGhvbmUtY3JlZGVudGlhbA",
+     "be": true,
+     "bs": true,
+     "sign_count": 4
+    },
+    {
+     "op": "request",
+     "client": "e",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/verify",
+     "json": {
+      "challenge_token": {
+       "$var": "s10_token"
+      },
+      "credential": {
+       "$var": "phone"
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "e",
+     "method": "GET",
+     "path": "/api/v1/auth/me"
+    },
+    {
+     "op": "request",
+     "client": "e",
+     "method": "DELETE",
+     "path": "/api/v1/account/totp",
+     "csrf": true,
+     "json": {
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "update",
+     "collection": "users",
+     "filter": {
+      "_id": {
+       "$oid": "65a1f0000000000000000002"
+      }
+     },
+     "update": {
+      "$set": {
+       "is_active": false
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "f",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/options",
+     "save": {
+      "s11": "options",
+      "s11_token": "challenge_token"
+     },
+     "secrets": {
+      "options.challenge": "challenge"
+     }
+    },
+    {
+     "op": "passkey",
+     "name": "phone_inactive",
+     "ceremony": "get",
+     "options": {
+      "$var": "s11"
+     },
+     "key": {
+      "kind": "es256",
+      "private": "0f56db78ca460b055c500064824bed999a25aaf48ebb519ac201537b85479813"
+     },
+     "credential_id": "cGhvbmUtY3JlZGVudGlhbA",
+     "be": true,
+     "bs": true,
+     "sign_count": 9
+    },
+    {
+     "op": "request",
+     "client": "f",
+     "method": "POST",
+     "path": "/api/v1/auth/passkey/verify",
+     "json": {
+      "challenge_token": {
+       "$var": "s11_token"
+      },
+      "credential": {
+       "$var": "phone_inactive"
+      }
+     }
+    }
+   ],
+   "results": [
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#1",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#1",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id1",
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#1",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "rp": {
+        "name": "Mist Config Guardian",
+        "id": "localhost"
+       },
+       "user": {
+        "id": "NjVhMWYwMDAwMDAwMDAwMDAwMDAwMDAx",
+        "name": "admin@example.net",
+        "displayName": "Admin"
+       },
+       "challenge": "challenge#1",
+       "pubKeyCredParams": [
+        {
+         "type": "public-key",
+         "alg": -8
+        },
+        {
+         "type": "public-key",
+         "alg": -7
+        },
+        {
+         "type": "public-key",
+         "alg": -257
+        }
+       ],
+       "timeout": 60000,
+       "excludeCredentials": [],
+       "authenticatorSelection": {
+        "residentKey": "preferred",
+        "requireResidentKey": false,
+        "userVerification": "preferred"
+       },
+       "attestation": "none"
+      }
+     }
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id2",
+      "name": "Passkey",
+      "device_kind": "platform",
+      "transports": [
+       "internal",
+       "hybrid"
+      ],
+      "backed_up": false,
+      "created_at": "<iso 0m Z>",
+      "last_used_at": null
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#2",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "rp": {
+        "name": "Mist Config Guardian",
+        "id": "localhost"
+       },
+       "user": {
+        "id": "NjVhMWYwMDAwMDAwMDAwMDAwMDAwMDAx",
+        "name": "admin@example.net",
+        "displayName": "Admin"
+       },
+       "challenge": "challenge#2",
+       "pubKeyCredParams": [
+        {
+         "type": "public-key",
+         "alg": -8
+        },
+        {
+         "type": "public-key",
+         "alg": -7
+        },
+        {
+         "type": "public-key",
+         "alg": -257
+        }
+       ],
+       "timeout": 60000,
+       "excludeCredentials": [
+        {
+         "id": "AQIDBAUGBwgJCgsMDQ4PEA",
+         "type": "public-key"
+        }
+       ],
+       "authenticatorSelection": {
+        "residentKey": "preferred",
+        "requireResidentKey": false,
+        "userVerification": "preferred"
+       },
+       "attestation": "none"
+      }
+     }
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id3",
+      "name": "Passkey",
+      "device_kind": "security_key",
+      "transports": [
+       "internal",
+       "hybrid"
+      ],
+      "backed_up": false,
+      "created_at": "<iso 0m Z>",
+      "last_used_at": null
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#3",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "rp": {
+        "name": "Mist Config Guardian",
+        "id": "localhost"
+       },
+       "user": {
+        "id": "NjVhMWYwMDAwMDAwMDAwMDAwMDAwMDAx",
+        "name": "admin@example.net",
+        "displayName": "Admin"
+       },
+       "challenge": "challenge#3",
+       "pubKeyCredParams": [
+        {
+         "type": "public-key",
+         "alg": -8
+        },
+        {
+         "type": "public-key",
+         "alg": -7
+        },
+        {
+         "type": "public-key",
+         "alg": -257
+        }
+       ],
+       "timeout": 60000,
+       "excludeCredentials": [
+        {
+         "id": "ESIzRFVmd4iZqrvM3e7_AA",
+         "type": "public-key"
+        },
+        {
+         "id": "AQIDBAUGBwgJCgsMDQ4PEA",
+         "type": "public-key"
+        }
+       ],
+       "authenticatorSelection": {
+        "residentKey": "preferred",
+        "requireResidentKey": false,
+        "userVerification": "preferred"
+       },
+       "attestation": "none"
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "\"\"",
+       "attributes": {
+        "expires": "<date>",
+        "max-age": "0",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "\"\"",
+       "attributes": {
+        "expires": "<date>",
+        "max-age": "0",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "signed_out": true
+     }
+    },
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "mfa_required": true,
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "id4",
+        "iss": "mist-config-guardian",
+        "aud": "mfa-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>",
+        "jti": "handle#4"
+       },
+       "signed_with_secret_key": true
+      },
+      "methods": [
+       "totp",
+       "recovery_code"
+      ]
+     }
+    },
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#2",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#2",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id4",
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "mfa_enabled": true,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#5",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "rp": {
+        "name": "Mist Config Guardian",
+        "id": "localhost"
+       },
+       "user": {
+        "id": "NjVhMWYwMDAwMDAwMDAwMDAwMDAwMDAy",
+        "name": "operator@example.net",
+        "displayName": "Operator"
+       },
+       "challenge": "challenge#4",
+       "pubKeyCredParams": [
+        {
+         "type": "public-key",
+         "alg": -8
+        },
+        {
+         "type": "public-key",
+         "alg": -7
+        },
+        {
+         "type": "public-key",
+         "alg": -257
+        }
+       ],
+       "timeout": 60000,
+       "excludeCredentials": [],
+       "authenticatorSelection": {
+        "residentKey": "preferred",
+        "requireResidentKey": false,
+        "userVerification": "preferred"
+       },
+       "attestation": "none"
+      }
+     }
+    },
+    null,
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id5",
+      "name": "Phone",
+      "device_kind": "platform",
+      "transports": [
+       "internal",
+       "hybrid"
+      ],
+      "backed_up": true,
+      "created_at": "<iso 0m Z>",
+      "last_used_at": null
+     }
+    },
+    null,
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Confirm your authenticator code again before continuing"
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "missing",
+        "loc": [
+         "body",
+         "credential"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#6",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "challenge": "challenge#5",
+       "timeout": 60000,
+       "rpId": "localhost",
+       "allowCredentials": [],
+       "userVerification": "preferred"
+      }
+     }
+    },
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#3",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#3",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id1",
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 2,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id1",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "role": "administrator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "mfa_enabled": false,
+      "passkey_count": 2,
+      "last_login_at": "<iso 0m Z>"
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That passkey could not be verified"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#7",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "challenge": "challenge#6",
+       "timeout": 60000,
+       "rpId": "localhost",
+       "allowCredentials": [],
+       "userVerification": "preferred"
+      }
+     }
+    },
+    null,
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That passkey could not be verified"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#8",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "challenge": "challenge#7",
+       "timeout": 60000,
+       "rpId": "localhost",
+       "allowCredentials": [],
+       "userVerification": "preferred"
+      }
+     }
+    },
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#4",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#4",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id1",
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 2,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#9",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "challenge": "challenge#8",
+       "timeout": 60000,
+       "rpId": "localhost",
+       "allowCredentials": [],
+       "userVerification": "preferred"
+      }
+     }
+    },
+    null,
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That passkey could not be verified"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#10",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "challenge": "challenge#9",
+       "timeout": 60000,
+       "rpId": "localhost",
+       "allowCredentials": [],
+       "userVerification": "preferred"
+      }
+     }
+    },
+    null,
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That passkey could not be verified"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#11",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "challenge": "challenge#10",
+       "timeout": 60000,
+       "rpId": "localhost",
+       "allowCredentials": [],
+       "userVerification": "preferred"
+      }
+     }
+    },
+    null,
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That passkey could not be verified"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#12",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "challenge": "challenge#11",
+       "timeout": 60000,
+       "rpId": "localhost",
+       "allowCredentials": [],
+       "userVerification": "preferred"
+      }
+     }
+    },
+    null,
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That passkey could not be verified"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#13",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "challenge": "challenge#12",
+       "timeout": 60000,
+       "rpId": "localhost",
+       "allowCredentials": [],
+       "userVerification": "preferred"
+      }
+     }
+    },
+    null,
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That passkey could not be verified"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#14",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "challenge": "challenge#13",
+       "timeout": 60000,
+       "rpId": "localhost",
+       "allowCredentials": [],
+       "userVerification": "preferred"
+      }
+     }
+    },
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "mfa_required": true,
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "id4",
+        "iss": "mist-config-guardian",
+        "aud": "mfa-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>",
+        "jti": "handle#15"
+       },
+       "signed_with_secret_key": true
+      },
+      "methods": [
+       "totp",
+       "recovery_code"
+      ]
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#16",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "challenge": "challenge#14",
+       "timeout": 60000,
+       "rpId": "localhost",
+       "allowCredentials": [],
+       "userVerification": "preferred"
+      }
+     }
+    },
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#5",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#5",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id4",
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "mfa_enabled": true,
+       "passkey_count": 1,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id4",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "role": "operator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "mfa_enabled": true,
+      "passkey_count": 1,
+      "last_login_at": "<iso 0m Z>"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id4",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "pending_email": null,
+      "pending_email_expires_at": null,
+      "password_changed_at": null
+     }
+    },
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "challenge_token": {
+       "jwt": {
+        "alg": "HS256",
+        "typ": "JWT"
+       },
+       "claims": {
+        "sub": "handle#17",
+        "iss": "mist-config-guardian",
+        "aud": "webauthn-challenge",
+        "iat": "<epoch 0m>",
+        "exp": "<epoch 5m>"
+       },
+       "signed_with_secret_key": true
+      },
+      "options": {
+       "challenge": "challenge#15",
+       "timeout": 60000,
+       "rpId": "localhost",
+       "allowCredentials": [],
+       "userVerification": "preferred"
+      }
+     }
+    },
+    null,
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "That passkey could not be verified"
+     }
+    }
+   ],
+   "dump": {
+    "users": [
+     {
+      "_id": "id1",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "administrator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id4",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": false,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": "<step>",
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id6",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "viewer@example.net",
+      "display_name": "Viewer",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "Europe/Paris",
+       "clock": "12h",
+       "landing_page": "changes"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id7",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "gone@example.net",
+      "display_name": "Gone",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": false,
+      "status": "deactivated",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     }
+    ],
+    "user_sessions": [
+     {
+      "_id": "id8",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "token_hash": "sha256(cg_session#1)",
+      "csrf_hash": "sha256(cg_csrf#1)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": "<date 0m>",
+      "mfa_verified_at": null
+     },
+     {
+      "_id": "id9",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id4",
+      "token_hash": "sha256(cg_session#2)",
+      "csrf_hash": "sha256(cg_csrf#2)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": "<date -11m>"
+     },
+     {
+      "_id": "id10",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "token_hash": "sha256(cg_session#3)",
+      "csrf_hash": "sha256(cg_csrf#3)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": "<date 0m>"
+     },
+     {
+      "_id": "id11",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "token_hash": "sha256(cg_session#4)",
+      "csrf_hash": "sha256(cg_csrf#4)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": null
+     },
+     {
+      "_id": "id12",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id4",
+      "token_hash": "sha256(cg_session#5)",
+      "csrf_hash": "sha256(cg_csrf#5)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": "<date 0m>"
+     }
+    ],
+    "throttle_buckets": [
+     {
+      "_id": "id13",
+      "key": "address:127.0.0.1",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 15m>",
+      "failures": 8,
+      "updated_at": "<date 0m>"
+     },
+     {
+      "_id": "id14",
+      "key": "ceremony:127.0.0.1",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 5m>",
+      "failures": 11,
+      "updated_at": "<date 0m>"
+     }
+    ],
+    "login_challenges": [
+     {
+      "_id": "id15",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "handle": "handle#15",
+      "user_id": "id4",
+      "attempts": 0,
+      "expires_at": "<date 5m>"
+     }
+    ],
+    "webauthn_challenges": [
+     {
+      "_id": "id16",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "handle": "handle#13",
+      "challenge": "challenge#12",
+      "purpose": "authentication",
+      "user_id": null,
+      "expires_at": "<date 5m>"
+     }
+    ],
+    "webauthn_credentials": [
+     {
+      "_id": "id2",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "credential_id": "AQIDBAUGBwgJCgsMDQ4PEA",
+      "public_key": "pQECAyYgASFYIGD-1LolWp0xyWHrdMY1bWjASbiSO2H6bOZpYi5g8p-2IlggeQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk",
+      "sign_count": 1,
+      "name": "Passkey",
+      "transports": [
+       "internal",
+       "hybrid"
+      ],
+      "device_kind": "platform",
+      "backed_up": false,
+      "last_used_at": "<date 0m>"
+     },
+     {
+      "_id": "id3",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "credential_id": "ESIzRFVmd4iZqrvM3e7_AA",
+      "public_key": "pAEBAycgBiFYINdamAGCsQq31Uv-08lkBzoO4XLz2qYjJa8CGmj3B1Ea",
+      "sign_count": 0,
+      "name": "Passkey",
+      "transports": [
+       "internal",
+       "hybrid"
+      ],
+      "device_kind": "security_key",
+      "backed_up": false,
+      "last_used_at": "<date 0m>"
+     },
+     {
+      "_id": "id5",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id4",
+      "credential_id": "cGhvbmUtY3JlZGVudGlhbA",
+      "public_key": "pQECAyYgASFYIOJm3f3BJmjbMNTKPo93SUMsQWBE8tK4wQvz1AEq7_qKIlggv6hkBKLp_-Z9R8WH73qXp_RWuGO00Cz8aSiXOrWxyzk",
+      "sign_count": 4,
+      "name": "Phone",
+      "transports": [
+       "internal",
+       "hybrid"
+      ],
+      "device_kind": "platform",
+      "backed_up": true,
+      "last_used_at": "<date 0m>"
+     }
+    ]
+   }
+  },
+  {
+   "name": "writes to organizations are refused while browsing the past",
+   "steps": [
+    {
+     "op": "insert",
+     "collection": "users",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000001"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$RDtIqa7KbnxCT/OuqUFjEw$W+D4wIgxnpuq/fAJ+GPTpvGFc+myKxrA+TnRy0MzouY",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000002"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Q5pzDsaeEkX/O+9o9wU9Qg$uwgWtTY0K4+q1hIH8YzTGUlaEF8xe1YUKYbY6RQPCJI",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000003"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Eoll7BuGF2VFP8GbUXokHA$H+cAK7bwSNJREuA4/n891McD9MQohJpyfr9ud9bFugo",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000004"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "gone@example.net",
+       "display_name": "Gone",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$c3HrOLyhUuXdKcHOC8VsfQ$oPlKZGTCUryrizPvjuYGvDmPqf3+GRwofbUcx2R9bMY",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",

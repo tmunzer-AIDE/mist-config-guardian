@@ -110,6 +110,12 @@ impl Normalizer {
             hex::encode(Sha256::digest(digested.as_bytes())),
             label.clone(),
         );
+        // A WebAuthn challenge is stored in padded base64.
+        if kind == "challenge" {
+            let padding = "=".repeat((4 - value.len() % 4) % 4);
+            self.secrets
+                .insert(format!("{value}{padding}"), label.clone());
+        }
         label
     }
 
@@ -252,6 +258,9 @@ impl Normalizer {
                     ))
                 }
                 "jti" => json!(self.secret(item.as_str().unwrap(), "handle")),
+                "sub" if claims["aud"] == "webauthn-challenge" => {
+                    json!(self.secret(item.as_str().unwrap(), "handle"))
+                }
                 _ => self.json(item),
             };
             normalized.insert(key.clone(), value);
@@ -294,6 +303,218 @@ impl Normalizer {
         };
         json!({ "name": name, "value": shown, "attributes": Map::from_iter(attributes) })
     }
+}
+
+fn b64url(bytes: &[u8]) -> String {
+    URL_SAFE_NO_PAD.encode(bytes)
+}
+
+type Signer = Box<dyn Fn(&[u8]) -> Vec<u8>>;
+
+/// A software authenticator's key: its COSE public key and how it signs.
+fn authenticator_key(
+    key: &Value,
+) -> (
+    Vec<(ciborium::value::Value, ciborium::value::Value)>,
+    Signer,
+) {
+    use ciborium::value::Value as Cbor;
+    let private = key["private"].as_str().unwrap();
+    let int = |n: i64| Cbor::Integer(n.into());
+    match key["kind"].as_str().unwrap() {
+        "es256" => {
+            let signing =
+                p256::ecdsa::SigningKey::from_slice(&hex::decode(private).unwrap()).unwrap();
+            let point = signing.verifying_key().to_encoded_point(false);
+            let cose = vec![
+                (int(1), int(2)),
+                (int(3), int(-7)),
+                (int(-1), int(1)),
+                (int(-2), Cbor::Bytes(point.x().unwrap().to_vec())),
+                (int(-3), Cbor::Bytes(point.y().unwrap().to_vec())),
+            ];
+            let sign = move |data: &[u8]| {
+                use p256::ecdsa::signature::Signer;
+                let signature: p256::ecdsa::Signature = signing.sign(data);
+                signature.to_der().as_bytes().to_vec()
+            };
+            (cose, Box::new(sign))
+        }
+        "ed25519" => {
+            let seed: [u8; 32] = hex::decode(private).unwrap().try_into().unwrap();
+            let signing = ed25519_dalek::SigningKey::from_bytes(&seed);
+            let cose = vec![
+                (int(1), int(1)),
+                (int(3), int(-8)),
+                (int(-1), int(6)),
+                (
+                    int(-2),
+                    Cbor::Bytes(signing.verifying_key().to_bytes().to_vec()),
+                ),
+            ];
+            let sign = move |data: &[u8]| {
+                use ed25519_dalek::Signer;
+                signing.sign(data).to_bytes().to_vec()
+            };
+            (cose, Box::new(sign))
+        }
+        _ => {
+            use rsa::pkcs8::DecodePrivateKey;
+            use rsa::traits::PublicKeyParts;
+            let signing = rsa::RsaPrivateKey::from_pkcs8_pem(private).unwrap();
+            let padded = |bytes: Vec<u8>, length: usize| {
+                let mut out = vec![0u8; length.saturating_sub(bytes.len())];
+                out.extend(bytes);
+                out
+            };
+            let cose = vec![
+                (int(1), int(3)),
+                (int(3), int(-257)),
+                (int(-1), Cbor::Bytes(padded(signing.n().to_bytes_be(), 256))),
+                (int(-2), Cbor::Bytes(padded(signing.e().to_bytes_be(), 3))),
+            ];
+            let sign = move |data: &[u8]| {
+                signing
+                    .sign(rsa::Pkcs1v15Sign::new::<Sha256>(), &Sha256::digest(data))
+                    .unwrap()
+            };
+            (cose, Box::new(sign))
+        }
+    }
+}
+
+/// What a software authenticator answers to WebAuthn options, as `passkey` in `gen_api.py` builds it.
+fn passkey(step: &Value, variables: &HashMap<String, Value>) -> Value {
+    use ciborium::value::Value as Cbor;
+    let options = resolve(&step["options"], variables);
+    let create = step["ceremony"] == "create";
+    let (cose, sign) = authenticator_key(&step["key"]);
+    let cbor = |value: &Cbor| {
+        let mut out = Vec::new();
+        ciborium::ser::into_writer(value, &mut out).unwrap();
+        out
+    };
+    let default_type = if create {
+        "webauthn.create"
+    } else {
+        "webauthn.get"
+    };
+    let client_data = serde_json::to_vec(&json!({
+        "type": step["type"].as_str().unwrap_or(default_type),
+        "challenge": step["challenge"].as_str().unwrap_or_else(|| options["challenge"].as_str().unwrap()),
+        "origin": step["origin"].as_str().unwrap_or("http://localhost:4200"),
+        "crossOrigin": false,
+    }))
+    .unwrap();
+    let rp_id = step["rp_id"].as_str().unwrap_or_else(|| {
+        if create {
+            options["rp"]["id"].as_str().unwrap()
+        } else {
+            options["rpId"].as_str().unwrap()
+        }
+    });
+    let flag = |name: &str, default: bool, bit: u8| {
+        if step[name].as_bool().unwrap_or(default) {
+            bit
+        } else {
+            0
+        }
+    };
+    let flags = 1 | flag("uv", true, 4) | flag("be", false, 8) | flag("bs", false, 16);
+    let credential_id = URL_SAFE_NO_PAD
+        .decode(step["credential_id"].as_str().unwrap())
+        .unwrap();
+    let mut auth_data = Sha256::digest(rp_id.as_bytes()).to_vec();
+    auth_data.push(flags | if create { 64 } else { 0 });
+    let count = step["sign_count"].as_u64().unwrap_or(0) as u32;
+    auth_data.extend_from_slice(&count.to_be_bytes());
+    if create {
+        auth_data.extend_from_slice(&[0u8; 16]);
+        auth_data.extend_from_slice(&(credential_id.len() as u16).to_be_bytes());
+        auth_data.extend_from_slice(&credential_id);
+        auth_data.extend(cbor(&Cbor::Map(cose.clone())));
+    }
+    let mut signed = auth_data.clone();
+    signed.extend_from_slice(&Sha256::digest(&client_data));
+    if step["tamper"].as_bool() == Some(true) {
+        signed.extend_from_slice(b"tampered");
+    }
+    let signature = sign(&signed);
+    let id = step["credential_id"].clone();
+    let mut credential = json!({ "id": id, "rawId": id, "type": "public-key" });
+    if create {
+        let attesting = step.get("attestation_key");
+        let certify = |data: &[u8]| {
+            let attesting = attesting.unwrap();
+            let (_, sign) =
+                authenticator_key(&json!({ "kind": "es256", "private": attesting["private"] }));
+            (
+                sign(data),
+                Cbor::Array(vec![Cbor::Bytes(
+                    hex::decode(attesting["certificate"].as_str().unwrap()).unwrap(),
+                )]),
+            )
+        };
+        let text = |t: &str| Cbor::Text(t.into());
+        let statement = match (step["fmt"].as_str(), attesting.is_some()) {
+            (Some("packed"), true) => {
+                let (sig, x5c) = certify(&signed);
+                vec![
+                    (text("alg"), Cbor::Integer((-7).into())),
+                    (text("sig"), Cbor::Bytes(sig)),
+                    (text("x5c"), x5c),
+                ]
+            }
+            (Some("packed"), false) => vec![
+                (text("alg"), cose[1].1.clone()),
+                (text("sig"), Cbor::Bytes(signature)),
+            ],
+            (Some("fido-u2f"), _) => {
+                let mut u2f = vec![0u8];
+                u2f.extend_from_slice(&auth_data[..32]);
+                u2f.extend_from_slice(&Sha256::digest(&client_data));
+                u2f.extend_from_slice(&credential_id);
+                u2f.push(4);
+                for (label, value) in &cose {
+                    if (*label == Cbor::Integer((-2).into())
+                        || *label == Cbor::Integer((-3).into()))
+                        && let Cbor::Bytes(b) = value
+                    {
+                        u2f.extend_from_slice(b);
+                    }
+                }
+                if step["tamper"].as_bool() == Some(true) {
+                    u2f.extend_from_slice(b"tampered");
+                }
+                let (sig, x5c) = certify(&u2f);
+                vec![(text("sig"), Cbor::Bytes(sig)), (text("x5c"), x5c)]
+            }
+            _ => Vec::new(),
+        };
+        let attestation = cbor(&Cbor::Map(vec![
+            (
+                Cbor::Text("fmt".into()),
+                Cbor::Text(step["fmt"].as_str().unwrap_or("none").into()),
+            ),
+            (Cbor::Text("attStmt".into()), Cbor::Map(statement)),
+            (Cbor::Text("authData".into()), Cbor::Bytes(auth_data)),
+        ]));
+        credential["response"] = json!({
+            "clientDataJSON": b64url(&client_data),
+            "attestationObject": b64url(&attestation),
+            "transports": step.get("transports").cloned().unwrap_or(json!(["internal", "hybrid"])),
+        });
+    } else {
+        credential["response"] = json!({
+            "clientDataJSON": b64url(&client_data),
+            "authenticatorData": b64url(&auth_data),
+            "signature": b64url(&signature),
+        });
+    }
+    if let Some(attachment) = step.get("attachment") {
+        credential["authenticatorAttachment"] = attachment.clone();
+    }
+    credential
 }
 
 fn resolve(value: &Value, variables: &HashMap<String, Value>) -> Value {
@@ -498,6 +719,11 @@ async fn run(
                 variables.insert(step["name"].as_str().unwrap().to_string(), json!(code));
                 results.push(Value::Null);
             }
+            "passkey" => {
+                let credential = passkey(step, &variables);
+                variables.insert(step["name"].as_str().unwrap().to_string(), credential);
+                results.push(Value::Null);
+            }
             "request" => {
                 let client = clients
                     .entry(step["client"].as_str().unwrap_or("a").to_string())
@@ -631,7 +857,7 @@ async fn run(
                     .await
                     .unwrap();
                 let cookies: Vec<Value> = cookies.iter().map(|c| norm.cookie(c)).collect();
-                let body = if is_json {
+                let body = if is_json && !bytes.is_empty() {
                     let data: Value = serde_json::from_slice(&bytes).unwrap();
                     if let Some(save) = step.get("save") {
                         for (name, path) in save.as_object().unwrap() {
