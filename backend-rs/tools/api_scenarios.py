@@ -12,6 +12,11 @@ A scenario is plain data, so both sides run exactly the same thing. Steps:
 - ``update``: an update_many, for a state no request produces on its own.
 - ``totp``: save as ``name`` the authenticator code of ``secret`` (a value or ``{"$var": name}``), ``offset`` time
   steps from now.
+- ``passkey``: save as ``name`` what a software authenticator answers to the WebAuthn ``options`` of an earlier
+  response: an attestation (``ceremony`` ``create``) or an assertion (``get``) with ``key`` (``kind`` es256, ed25519
+  or rs256 and its ``private`` material) for ``credential_id``; optionally ``fmt`` (none, packed), ``uv``, ``be``,
+  ``bs``, ``sign_count``, ``attachment``, ``transports``, and the wrong ``origin``, ``rp_id``, ``type`` or
+  ``challenge``, or ``tamper`` to sign something else.
 - ``token``: sign a bearer token with ``claims`` (``iat`` and ``exp`` in minutes from now), under the service's secret
   key or another ``key``.
 """
@@ -99,6 +104,88 @@ def totp(name: str, secret: object, offset: int = 0) -> dict:
 # A seeded authenticator, for an account enrolled before the scenario starts.
 KNOWN_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
 KNOWN_RECOVERY_CODES = ["AAAAA-BBBBB", "CCCCC-DDDDD"]
+
+
+# Software authenticator keys: published test vectors (RFC 6979 A.2.5, RFC 8032 7.1) and a throwaway RSA key.
+ES256 = {"kind": "es256", "private": "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721"}
+ES256_OTHER = {"kind": "es256", "private": "0f56db78ca460b055c500064824bed999a25aaf48ebb519ac201537b85479813"}
+ED25519 = {"kind": "ed25519", "private": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"}
+RS256 = {"kind": "rs256", "private": """-----BEGIN PRIVATE KEY-----
+MIIEuwIBADANBgkqhkiG9w0BAQEFAASCBKUwggShAgEAAoIBAQC7sz7Och5mK3lT
+1kcunmyBCMA3WYRbVfqmdBZvK0cmealBgeNbC32gnox79W6UxTAOMjFbTFjq49wM
+UtF9HKmixlGG1qRBOgiQknHHGAVld2cFJTfdQFE21rqNOYM7VoLFX/WMGAGp3jZZ
+k7WAOEzkEPrRglZm+UD//C+WQShz+0CkNsssuUtdVzUZ7Gu9iGmNxqOeAFPeF1mg
+c1WY1QbOdxT+7E63DRKeoKb/1WO1UUU0hgFC1US0unsxH4p3nyK3NY0r9Li9LwM4
+t9LLotkE1+1ZWIokfWRM8EKeFsQ6MxLABsc/lOUtjPJJl53W4zpU5GsJczbwXGfQ
+i3mvtFY1AgMBAAECgf8Vi6qp9frBtp6eAQO+82MDWtDijhwhE4Md4COBtcJnlkMx
+T0dMCDcJpLSxc/0MJC8cmnlyuZQu/3se6oa1tmMp0t1S+1lzpYsOR7gmEHNltIlv
+pne6LNTC64BImsq48wPZ7A77uXTjN8KijqdY45tOONGoLX9RufWBvbRaXhvfWBZk
+FViQ5ci4EW+92uSLk60WcOV7Pug32aeQKWqemN0r+dRNs+aGcwVtUsVdBGqaIB84
+7YKNVZyMwcfgPW7u0GZgV0Iig4q3kXqAsBxpdgup6WremRog7cbGM15G8a8A4Hcd
+vl/f3RsqH/OYN5JHe9icMxiQrzm5qPFjvr7NBkUCgYEA5+HzmeoF31huqtNtgFO2
+Ei36TIWcpZkkPnhX443WENiv1Kej1zUcMyP0uhhYOe01SbOnDUyYOlOt1brSiSaa
+qUoL+htxcgMLMdcFm5Q9160CI+SE9TO4s9HMMUplLe9GQ4COlvxOAxUtwE52IhOl
+2dZNifIPKJFtgb4O/3B9hV8CgYEAzzjnL0V4SBSQEaoM4TOZsqLKL7phNogE38VL
+Ts8eXBSruztqwj7a/tFihUKXE7o36Qlg5xHhv22U2M2x7v+xfUUV1OtfHqjTtY8D
+hwshvteE10hec47WVAESUfDWwzmpwgMc8z7owK8LCoxiXjiYcd0aIJSkY8CGClIv
+ftBGGOsCgYBpJeamxp3/F0SnpdQjutH3EG5NwNC1runmgf+oqiqF3RxuW85JykWN
+UyKoOF3Zdp0RXKvFthPZbxSGtH6/voeneHJR6ZvZzVOIOC7My733TPaJfBhmcBuz
+PtFPEKMs3zGHboY6JRLjBvmGGI4tCafNTgY/JUqGZNu5V4vJfSMOFQKBgENAL18b
+B5c0/TCOZJGtomLkDAQDU8tTx2kr6W3RMAQoPTeNZ+9UYNQz9epTmx4u4DhD7+vt
+1LrAgH7/+pAa8Wo7QoOQQ5V6qwKQQE/SYAhEf3sypFySbaJjmqN3Kuu+ygYJ5ppW
+v0jRRh8NQltbuLWzUOhj9RnegGHXHEzmoOkzAoGBAJgc+JLFAWcIpxfhpsI9kcvS
+ejgVqsQYp+wpsLFXO8lbCMn+tyuHYe7sLvoSpZtcsn8PVa2xVgB5vTMJle4/+c3X
+e43eGo6+YV1vXcT/pdxoVbl6HSA4OGCmp+QJzMFiavGcFvRL5n6iJ+FcdqpRqVIj
+1kpF263fTiegLhitOZeu
+-----END PRIVATE KEY-----"""}
+# A security key's attestation: its certificate (self-signed, for tests) and the key that signs with it.
+ATTESTATION = {"private": "1" * 64, "certificate": (
+    "308201353081dba003020102020101300a06082a8648ce3d04030230243122302006035504030c19477561726469616e2074"
+    "657374206174746573746174696f6e301e170d3236303130313030303030305a170d3436303130313030303030305a302431"
+    "22302006035504030c19477561726469616e2074657374206174746573746174696f6e3059301306072a8648ce3d02010608"
+    "2a8648ce3d030107034200040217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed194a7debcb97"
+    "712d2dda3ca85aa8765a56f45fc758599652f2897c65306e5794300a06082a8648ce3d0403020349003046022100cffa5542"
+    "4644b4be7d949f403fb2fa89b6d4c274b99d675d8e831ade2938f8d6022100af2ef5d815d10a56521b3df40515bbd88dea24"
+    "05366b3ee7ee02cc3090dbeebb"
+)}
+LAPTOP = "AQIDBAUGBwgJCgsMDQ4PEA"
+U2F_KEY = "dTJmLWtleQ"
+YUBIKEY = "eXViaWtleS01"
+TOKEN = "ESIzRFVmd4iZqrvM3e7_AA"
+HELLO = "_-7dzLuqmYh3ZlVEMyIRAA"
+PHONE = "cGhvbmUtY3JlZGVudGlhbA"
+
+
+def create(name: str, options: str, key: dict, credential_id: str, **extra: object) -> dict:
+    return {"op": "passkey", "name": name, "ceremony": "create", "options": {"$var": options}, "key": key,
+            "credential_id": credential_id, **extra}
+
+
+def assertion(name: str, options: str, key: dict, credential_id: str, **extra: object) -> dict:
+    return {"op": "passkey", "name": name, "ceremony": "get", "options": {"$var": options}, "key": key,
+            "credential_id": credential_id, **extra}
+
+
+def registration(client: str, name: str, **extra: object) -> dict:
+    """Ask for registration options, saving them and their token under ``name``."""
+    return send(client, "POST", "/account/passkeys/options", json={"password": PASSWORD},
+                save={name: "options", f"{name}_token": "challenge_token"},
+                secrets={"options.challenge": "challenge"}, **extra)
+
+
+def register(client: str, options: str, credential: str, **fields: object) -> dict:
+    return send(client, "POST", "/account/passkeys",
+                json={"challenge_token": {"$var": f"{options}_token"}, "credential": {"$var": credential}, **fields})
+
+
+def sign_in_options(client: str, name: str) -> dict:
+    return post(client, "/auth/passkey/options", save={name: "options", f"{name}_token": "challenge_token"},
+                secrets={"options.challenge": "challenge"})
+
+
+def verify(client: str, name: str, credential: str) -> dict:
+    return post(client, "/auth/passkey/verify",
+                json={"challenge_token": {"$var": f"{name}_token"}, "credential": {"$var": credential}})
 
 
 def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a constant by gen_api.py
@@ -399,4 +486,150 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
         ],
     }
 
-    return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, guard, cors]
+    passkeys = {
+        "name": "registering passkeys and managing them",
+        "steps": [
+            staff(hash_password),
+            login("a", "admin@example.net"),
+            get("a", "/account/passkeys"),
+            send("a", "POST", "/account/passkeys/options"),
+            send("a", "POST", "/account/passkeys/options", json={"password": "wrong"}),
+            registration("a", "r1"),
+            create("laptop", "r1", ES256, LAPTOP, attachment="platform"),
+            register("a", "r1", "laptop", name="  Laptop  "),
+            register("a", "r1", "laptop"),
+            registration("a", "r2"),
+            create("key_elsewhere", "r2", ED25519, TOKEN, fmt="packed", attachment="cross-platform",
+                   transports=["usb", "nfc"], origin="https://evil.example.com"),
+            register("a", "r2", "key_elsewhere"),
+            registration("a", "r3"),
+            create("key", "r3", ED25519, TOKEN, fmt="packed", attachment="cross-platform",
+                   transports=["usb", "nfc", 7], be=True, bs=True),
+            register("a", "r3", "key", name=None),
+            registration("a", "r4"),
+            create("hello_backed_up", "r4", RS256, HELLO, bs=True),
+            register("a", "r4", "hello_backed_up"),
+            registration("a", "r5"),
+            create("hello_tampered", "r5", RS256, HELLO, fmt="packed", tamper=True),
+            register("a", "r5", "hello_tampered"),
+            registration("a", "r6"),
+            create("hello_wrong_type", "r6", RS256, HELLO, type="webauthn.get"),
+            register("a", "r6", "hello_wrong_type"),
+            registration("a", "r7"),
+            create("hello_attachment", "r7", RS256, HELLO, fmt="packed", attachment="nonsense"),
+            register("a", "r7", "hello_attachment"),
+            register("a", "r7", "hello_attachment"),
+            registration("a", "r8"),
+            create("hello", "r8", RS256, HELLO, fmt="packed"),
+            register("a", "r8", "hello", name="Windows Hello"),
+            # Security keys that attest with a certificate.
+            registration("a", "r10"),
+            create("u2f_tampered", "r10", ES256_OTHER, U2F_KEY, fmt="fido-u2f", attestation_key=ATTESTATION,
+                   attachment="cross-platform", tamper=True),
+            register("a", "r10", "u2f_tampered"),
+            registration("a", "r11"),
+            create("u2f_ed25519", "r11", ED25519, U2F_KEY, fmt="fido-u2f", attestation_key=ATTESTATION),
+            register("a", "r11", "u2f_ed25519"),
+            registration("a", "r12"),
+            create("u2f", "r12", ES256_OTHER, U2F_KEY, fmt="fido-u2f", attestation_key=ATTESTATION,
+                   attachment="cross-platform", transports=["usb"]),
+            register("a", "r12", "u2f", name="Old key"),
+            registration("a", "r13"),
+            create("yubikey", "r13", ES256, YUBIKEY, fmt="packed", attestation_key=ATTESTATION,
+                   attachment="cross-platform", transports=["usb", "nfc"]),
+            register("a", "r13", "yubikey", name="YubiKey"),
+            registration("a", "r14"),
+            create("unsupported", "r14", ES256, "dHBt", fmt="tpm"),
+            register("a", "r14", "unsupported"),
+            send("a", "POST", "/account/passkeys", json={"challenge_token": "nope", "credential": {}}),
+            send("a", "POST", "/account/passkeys", json={"challenge_token": {"$var": "r7_token"}, "credential": []}),
+            registration("a", "r9"),
+            get("a", "/account/passkeys", save={"newest": "items.0.id", "oldest": "items.4.id"}),
+            get("a", "/auth/me"),
+            send("a", "PATCH", "/account/passkeys/not-an-id", json={"name": ""}),
+            send("a", "PATCH", "/account/passkeys/65a1f00000000000000000ff", json={"name": "Desk"}),
+            send("a", "PATCH", "/account/passkeys/{newest}", json={"name": "   "}),
+            send("a", "PATCH", "/account/passkeys/{oldest}", json={"name": " Work laptop "}),
+            send("a", "DELETE", "/account/passkeys/{newest}", json={"password": "wrong"}),
+            send("a", "DELETE", "/account/passkeys/{newest}", json={"password": PASSWORD}),
+            send("a", "DELETE", "/account/passkeys/{newest}", json={"password": PASSWORD}),
+            send("a", "DELETE", "/account/passkeys/not-an-id"),
+            get("a", "/account/passkeys"),
+            get("b", "/account/passkeys"),
+        ],
+    }
+
+    passkey_sign_in = {
+        "name": "signing in with a passkey",
+        "steps": [
+            staff(hash_password),
+            login("a", "admin@example.net"),
+            registration("a", "r1"),
+            create("laptop", "r1", ES256, LAPTOP),
+            register("a", "r1", "laptop"),
+            registration("a", "r2"),
+            create("key", "r2", ED25519, TOKEN, attachment="cross-platform"),
+            register("a", "r2", "key"),
+            registration("a", "spare"),
+            send("a", "POST", "/auth/logout"),
+            # The operator has an authenticator: adding a passkey takes a fresh step-up.
+            {"op": "update", "collection": "users", "filter": {"_id": {"$oid": OPERATOR}}, "update": {"$set": {
+                "totp": {"encrypted_secret": seal(KNOWN_SECRET), "confirmed_at": {"$now": -60},
+                         "recovery_code_hashes": [], "recovery_codes_viewed_at": {"$now": -60}}}}},
+            login("o", "operator@example.net", save={"challenge": "challenge_token"}),
+            totp("code", KNOWN_SECRET),
+            post("o", "/auth/login/mfa", json={"challenge_token": {"$var": "challenge"}, "code": {"$var": "code"}}),
+            registration("o", "r3"),
+            create("phone", "r3", ES256_OTHER, PHONE, be=True, bs=True),
+            register("o", "r3", "phone", name="Phone"),
+            {"op": "shift", "collection": "user_sessions", "filter": {}, "fields": ["mfa_verified_at"],
+             "minutes": -11},
+            send("o", "POST", "/account/passkeys/options", json={"password": PASSWORD}),
+            # Passwordless sign-in.
+            post("b", "/auth/passkey/verify", json={"challenge_token": "x"}),
+            sign_in_options("b", "s1"),
+            assertion("laptop_1", "s1", ES256, LAPTOP, sign_count=1),
+            verify("b", "s1", "laptop_1"),
+            get("b", "/auth/me"),
+            verify("b", "s1", "laptop_1"),
+            sign_in_options("c", "s2"),
+            assertion("laptop_again", "s2", ES256, LAPTOP, sign_count=1),
+            verify("c", "s2", "laptop_again"),
+            sign_in_options("c", "s3"),
+            assertion("key_unverified", "s3", ED25519, TOKEN, uv=False),
+            verify("c", "s3", "key_unverified"),
+            sign_in_options("d", "s4"),
+            assertion("key_tampered", "s4", ED25519, TOKEN, tamper=True),
+            verify("d", "s4", "key_tampered"),
+            sign_in_options("d", "s5"),
+            assertion("unknown", "s5", ED25519, "dW5rbm93bg"),
+            verify("d", "s5", "unknown"),
+            sign_in_options("d", "s6"),
+            assertion("elsewhere", "s6", ES256, LAPTOP, sign_count=5, rp_id="evil.example.com"),
+            verify("d", "s6", "elsewhere"),
+            sign_in_options("d", "s7"),
+            assertion("old_challenge", "s7", ES256, LAPTOP, sign_count=5, challenge="AAAA"),
+            verify("d", "s7", "old_challenge"),
+            sign_in_options("d", "s8"),
+            assertion("registration_options", "s8", ES256, LAPTOP, sign_count=5),
+            {**verify("d", "s8", "registration_options"),
+             "json": {"challenge_token": {"$var": "spare_token"}, "credential": {"$var": "registration_options"}}},
+            # Without user verification, an account with an authenticator is asked for its code.
+            sign_in_options("e", "s9"),
+            assertion("phone_unverified", "s9", ES256_OTHER, PHONE, uv=False, be=True, bs=True, sign_count=3),
+            verify("e", "s9", "phone_unverified"),
+            sign_in_options("e", "s10"),
+            assertion("phone", "s10", ES256_OTHER, PHONE, be=True, bs=True, sign_count=4),
+            verify("e", "s10", "phone"),
+            get("e", "/auth/me"),
+            send("e", "DELETE", "/account/totp", json={"password": PASSWORD}),
+            {"op": "update", "collection": "users", "filter": {"_id": {"$oid": OPERATOR}},
+             "update": {"$set": {"is_active": False}}},
+            sign_in_options("f", "s11"),
+            assertion("phone_inactive", "s11", ES256_OTHER, PHONE, be=True, bs=True, sign_count=9),
+            verify("f", "s11", "phone_inactive"),
+        ],
+    }
+
+    return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, passkeys,
+            passkey_sign_in, guard, cors]

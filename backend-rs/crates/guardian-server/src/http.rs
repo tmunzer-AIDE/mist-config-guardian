@@ -4,7 +4,7 @@ use crate::config::Settings;
 use axum::extract::State;
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{delete, get, post};
+use axum::routing::{delete, get, patch, post};
 use axum::{Json, Router};
 use serde_json::json;
 use std::sync::Arc;
@@ -37,7 +37,7 @@ pub fn router(state: AppState) -> Router {
         .api_v1_prefix
         .trim_end_matches('/')
         .to_string();
-    use crate::api::{account, auth};
+    use crate::api::{account, auth, passkeys};
     let api = Router::new()
         .route("/health", get(health))
         .route("/ready", get(ready))
@@ -51,6 +51,26 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/auth/login", post(auth::login))
         .route("/auth/login/mfa", post(auth::login_mfa))
+        .route(
+            "/auth/passkey/options",
+            post(passkeys::authentication_options),
+        )
+        .route(
+            "/auth/passkey/verify",
+            post(passkeys::verify_authentication),
+        )
+        .route(
+            "/account/passkeys",
+            get(passkeys::list).post(passkeys::register),
+        )
+        .route(
+            "/account/passkeys/options",
+            post(passkeys::registration_options),
+        )
+        .route(
+            "/account/passkeys/{credential_id}",
+            patch(passkeys::rename).delete(passkeys::delete),
+        )
         .route("/account/profile", get(account::get_profile))
         .route("/account/totp/enroll", post(account::enroll_totp))
         .route("/account/totp/confirm", post(account::confirm_totp))

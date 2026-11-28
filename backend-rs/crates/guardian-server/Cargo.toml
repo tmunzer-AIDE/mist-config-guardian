@@ -34,6 +34,11 @@ hmac.workspace = true
 sha1.workspace = true
 sha2.workspace = true
 qrcode = { version = "0.14", default-features = false }
+ciborium = "0.2"
+p256 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
+ed25519-dalek = { version = "2", features = ["pkcs8"] }
+rsa = { version = "0.9", features = ["sha2"] }
+x509-cert = "0.2"
 guardian-core.workspace = true
 guardian-jobs.workspace = true
 guardian-store.workspace = true
