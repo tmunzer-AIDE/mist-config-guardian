@@ -42,9 +42,13 @@ Under the API prefix it serves `/health`, `/ready` and the Mist webhook receiver
 `POST /webhooks/mist/{organization_id}`, which stores receipts exactly as Python does and queues a `webhooks.process`
 job for each. That job processes the receipt as `WebhookProcessingService.process` does: it adds the receipt to its
 audit's change group, reads what the audit changed from the Mist API (`src/mist.rs`, the same requests, paging and
-retries as the Python client) and appends a version when the configuration changed, or records the deletion. The
-change-group projection, deployment monitoring and Guardian, which Python runs after that, come in later steps, so
-the Rust service is not yet a replacement for the Python worker. The `snapshots.collect` job takes a snapshot as
+retries as the Python client) and appends a version when the configuration changed, or records the deletion. It then
+rebuilds the change-group projection as `ChangeGroupProjector.rebuild` does (`src/projection.rs`): changed objects,
+affected sites, the network-impact exclusions, and the summary, assessment and evidence templates, written only if no
+other rebuild saved one meanwhile. The `change_groups.backfill_projections` job, every 15 minutes, rebuilds missing and
+older-policy projections in batches of 200. Deployment monitoring and Guardian, which Python also runs here, come in
+phases 5 and 7: until then a group that has monitoring sessions is refused rather than projected without them, so the
+Rust service is not yet a replacement for the Python worker. The `snapshots.collect` job takes a snapshot as
 `SnapshotService.run` does: every organization definition, then every site definition for each site Mist lists, with
 read failures kept on the manifest and a lost snapshot's manifest released after 6 hours. `guardian snapshot
 --organization <id>` runs one directly, to record the baseline of a fresh database such as the shadow run's. The
@@ -100,9 +104,10 @@ GUARDIAN_TEST_MONGODB_URL=mongodb://localhost:27017 scripts/check.sh --mongo   #
 With MongoDB, `tools/gen_capture.py` also runs Python's ingestion and processing services over 60 generated
 scenarios (signed deliveries, snapshots, a fake Mist API answering with pages, retries, failures and broken replies,
 objects changing, disappearing and coming back, digests rewritten as older releases wrote them, snapshots lost or still
-running) and dumps what they recorded;
-`tests/capture.rs` replays the scenarios in Rust and must record the same receipts, objects, versions, digests,
-changed fields, references, change-group memberships and snapshot manifests, after the same Mist requests. It does the same for the retry
+running, change groups stripped back to what older releases stored, projection backfills) and dumps what they
+recorded; `tests/capture.rs` replays the scenarios in Rust and must record the same receipts, objects, versions,
+digests, changed fields, references, snapshot manifests and change groups (every stored field, projection included),
+after the same Mist requests. It does the same for the retry
 sweep over 40 sets of receipt states.
 
 The Python comparison re-exports the registry from the Python code and requires it to match
