@@ -236,3 +236,53 @@ fn deployment_signals_match_python() {
         );
     }
 }
+
+/// A configuration written as JSON text, in its own key order.
+fn configuration(value: &Value) -> bson::Document {
+    let parsed: Value = serde_json::from_str(value.as_str().unwrap()).unwrap();
+    guardian_core::capture::json_to_bson(parsed.as_object().unwrap()).unwrap()
+}
+
+#[test]
+fn configuration_diffs_match_python() {
+    use guardian_core::capture::bson_to_json;
+    use guardian_core::diffing::{
+        build_json_patch, count_document_lines, diff_configurations, redact_document,
+    };
+    let rows = rows("diff.jsonl");
+    assert!(rows.len() > 1000);
+    for (i, row) in rows.iter().enumerate() {
+        let before = configuration(&row["before"]);
+        let after = configuration(&row["after"]);
+        let sections = row["sections"]
+            .as_array()
+            .map(|_| strings(&row["sections"]));
+        let diff = diff_configurations(
+            &before,
+            &after,
+            row["include_entries"].as_bool().unwrap(),
+            sections.as_deref(),
+            usize::try_from(row["max_entries"].as_u64().unwrap()).unwrap(),
+        );
+        assert_eq!(
+            serde_json::to_value(&diff).unwrap(),
+            row["diff"],
+            "row {i}: diff"
+        );
+        assert_eq!(
+            Value::Array(build_json_patch(&before, &after)),
+            row["patch"],
+            "row {i}: patch"
+        );
+        assert_eq!(
+            count_document_lines(&[&before, &after]) as u64,
+            row["lines"].as_u64().unwrap(),
+            "row {i}: lines"
+        );
+        assert_eq!(
+            Value::Object(bson_to_json(&redact_document(&after))),
+            row["redacted"],
+            "row {i}: redacted"
+        );
+    }
+}

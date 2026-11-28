@@ -1606,8 +1606,97 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
         ],
     }
 
+    # Comparing two versions: the structured diff, the raw documents side by side, and the downloads.
+    first, second, wide, deleted_version, foreign = (
+        "65a1f00000000000000000f1", "65a1f00000000000000000f2", "65a1f00000000000000000f3",
+        "65a1f00000000000000000f4", "65a1f00000000000000000f5")
+    guest = {"ssid": "Guest", "enabled": True, "vlan_id": 10, "modified_time": 1700000000, "band_24": {"power": 10},
+             "auth": {"type": "psk", "psk": {"$encrypted": seal("guest-pass", "snapshot:auth.psk"),
+                                             "$fingerprint": "a" * 64}},
+             "radius": [{"host": "10.0.0.1", "secret": {"$encrypted": seal("r1", "snapshot:radius.0.secret")}}],
+             "port_usages": [{"name": "uplink", "mode": "trunk"}, {"name": "ap", "mode": "access"}],
+             "tags": ["a", "b", "c"], "notes": "x" * 130, "image1_url": "https://example.net/1.png"}
+    changed = {"ssid": "Guest 2", "enabled": False, "modified_time": 1700000999, "band_24": {"power": 12},
+               "auth": {"type": "psk", "psk": {"$encrypted": seal("other-pass", "snapshot:auth.psk"),
+                                               "$fingerprint": "b" * 64}},
+               "radius": [{"host": "10.0.0.1", "secret": {"$encrypted": seal("r2", "snapshot:radius.0.secret")}}],
+               "port_usages": [{"name": "ap", "mode": "access"}, {"name": "uplink", "mode": "trunk"},
+                               {"name": "camera", "mode": "access", "poe": True}],
+               "tags": ["c", "b", "a"], "notes": "short", "dns": ["1.1.1.1"], "a/b~c": {}, "image1_url": "changed"}
+    small = "65a1f00000000000000000f6"
+    small_change = {**guest, "ssid": "Guest!", "tags": ["a", "c", "b"], "vlan_id": 10.0,
+                    "auth": {"type": "psk", "psk": {"$encrypted": "v1:unreadable"}},
+                    "radius": [{"host": "10.0.0.1", "secret": {"$encrypted": seal("r1", "snapshot:radius.0.secret")}}],
+                    "port_usages": [{"name": "uplink", "mode": "trunk"}]}
+    many = {f"field_{i:02d}": i for i in range(20)} | {"acl_policies": [{"id": i} for i in range(9)]}
+    diff = f"/organizations/{org}/diff"
+    pair = {"from_version_id": first, "to_version_id": second}
+    diffs = {
+        "name": "comparing two versions: the structured diff, the raw view and the downloads",
+        "steps": [
+            staff(hash_password),
+            {"op": "insert", "collection": "organizations",
+             "documents": [organization(org, "mist-one"), organization(other_org, "mist-two")]},
+            {"op": "insert", "collection": "object_versions", "documents": [
+                version(first, wlan, 1, "initial", guest, -300),
+                version(second, wlan, 2, "updated", changed, -200, actor="admin@example.net"),
+                version(wide, wlan, 3, "updated", many, -100),
+                version(deleted_version, wlan, 4, "deleted", {}, -50, is_deleted=True),
+                version(foreign, wlan, 1, "initial", guest, -300, organization_id=other_org),
+                version(small, wlan, 5, "restored", small_change, -10),
+            ]},
+            login("v", "viewer@example.net"),
+            get("n", diff, query=pair),
+            get("v", diff, query=pair),
+            get("v", diff, query={"from_version_id": second, "to_version_id": first}),
+            get("v", diff, query={**pair, "include_entries": "false"}),
+            get("v", diff, query={**pair, "sections": " auth , ,radius,nothing"}),
+            get("v", diff, query={**pair, "sections": ""}),
+            get("v", diff, query={"from_version_id": first, "to_version_id": first}),
+            get("v", diff, query={"from_version_id": first, "to_version_id": small}),
+            get("v", diff, query={"from_version_id": first, "to_version_id": small, "sections": "tags"}),
+            get("v", diff, query={"from_version_id": first, "to_version_id": small, "include_entries": "no"}),
+            get("v", f"{diff}/raw", query={"from_version_id": small, "to_version_id": first}),
+            get("v", f"{diff}/export", query={"from_version_id": first, "to_version_id": small}),
+            get("v", f"{diff}/export", query={"from_version_id": first, "to_version_id": small, "format": "patch"}),
+            get("v", diff, query={"from_version_id": first, "to_version_id": wide}),
+            get("v", diff, query={"from_version_id": first, "to_version_id": wide, "sections": "acl_policies"}),
+            get("v", diff, query={"from_version_id": wide, "to_version_id": deleted_version, "include_entries": "0"}),
+            get("v", diff, query={"from_version_id": first, "to_version_id": foreign}),
+            get("v", f"/organizations/{other_org}/diff", query={"from_version_id": foreign, "to_version_id": foreign}),
+            get("v", diff, query={"from_version_id": first, "to_version_id": "65a1f00000000000000000ff"}),
+            get("v", diff),
+            get("v", diff, query={"from_version_id": "nope", "to_version_id": second, "include_entries": "maybe",
+                                  "sections": "s" * 1025}),
+            get("v", diff, query={**pair, "sections": "s" * 1024}),
+            get("v", "/organizations/nope/diff"),
+            get("v", "/organizations/nope/diff", query=pair),
+            get("v", f"/organizations/{missing_org}/diff", query=pair),
+            get("v", f"/organizations/{missing_org}/diff", query={"from_version_id": "x"}),
+            get("n", f"{diff}/raw", query=pair),
+            get("v", f"{diff}/raw", query=pair),
+            get("v", f"{diff}/raw", query={"from_version_id": wide, "to_version_id": deleted_version}),
+            get("v", f"{diff}/raw", query={"from_version_id": first, "to_version_id": foreign}),
+            get("v", f"{diff}/raw", query={"to_version_id": "x"}),
+            get("v", "/organizations/nope/raw", query=pair),
+            get("v", "/organizations/nope/diff/raw", query={"from_version_id": first}),
+            get("v", f"/organizations/{missing_org}/diff/raw", query=pair),
+            get("n", f"{diff}/export", query=pair),
+            get("v", f"{diff}/export", query=pair),
+            get("v", f"{diff}/export", query={**pair, "format": "json"}),
+            get("v", f"{diff}/export", query={**pair, "format": "patch"}),
+            get("v", f"{diff}/export", query={"from_version_id": second, "to_version_id": first, "format": "patch"}),
+            get("v", f"{diff}/export", query={"from_version_id": first, "to_version_id": wide, "format": "patch"}),
+            get("v", f"{diff}/export", query={**pair, "format": "yaml"}),
+            get("v", f"{diff}/export", query={**pair, "export_format": "patch"}),
+            get("v", f"{diff}/export", query={"from_version_id": first, "to_version_id": foreign, "format": "patch"}),
+            get("v", "/organizations/nope/diff/export", query={"format": "csv"}),
+            get("v", f"/organizations/{missing_org}/diff/export", query=pair),
+        ],
+    }
+
     return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, passkeys,
             passkey_sign_in, profile, email_change, password, sessions, administration, invitations, delivery,
             single_origin, ai_settings, smtp_settings, production_mail, refused_mail, notifications, onboarding, managing, mist_sign_in,
-            history,
+            history, diffs,
             behind_proxy, trusted_network, trusting_all, guard, cors]

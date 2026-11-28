@@ -177,6 +177,8 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `POST /organizations/{organization_id}/notifications/read-all`, `/{notification_id}/read` | read receipts, kept per member |
 | `GET /organizations/{organization_id}/objects`, `/facets` | the configuration catalogue: filtered by scope, type, site and deleted state, searched for literally in names, types and Mist ids, sorted with the id as tie-breaker, and every type and site in it counted |
 | `GET /organizations/{organization_id}/objects/{logical_object_id}`, `/versions` | one object's identity, and its versions newest first with every protected secret redacted and no digest |
+| `GET /organizations/{organization_id}/diff` | the structured diff between two versions of the organization: entries with display values only, secrets compared by fingerprint and never shown, lists matched by identity or position, reorders, sections, notable changes, counts, optionally without entries or limited to some sections |
+| `GET /organizations/{organization_id}/diff/raw`, `/diff/export` | both redacted documents side by side with their line count, and the diff or an RFC 6902 JSON Patch as a download |
 | `GET /system/health` | the service health tab (its rows are Rust's own, below) |
 
 Around every route, as in Python: the client address a trusted proxy forwards, read as uvicorn reads it
@@ -233,7 +235,7 @@ sweep over 40 sets of receipt states.
 `tools/gen_api.py` sends the request scenarios of `tools/api_scenarios.py` to the Python API (through its ASGI app, on
 a fresh database per scenario): several browsers with their own cookies, documents inserted, stored clocks moved back,
 bearer tokens minted, authenticator codes computed, passkeys created and used, mail settings stored and invitations
-mailed to a scripted mail server, connection tests against it, configuration catalogues and their versions read,
+mailed to a scripted mail server, connection tests against it, configuration catalogues and their versions read and compared,
 organizations onboarded and Mist sign-ins answered by a
 scripted Mist API (each answer in turn: a status, JSON or a raw body, cookies, or a dropped connection; every region
 points at it, so the host each region names is compared separately), each scenario under its own settings where it
@@ -246,7 +248,8 @@ distance from the start in minutes. `tests/api.rs` sends the same requests to th
 
 The Python comparison re-exports the registry and the time zone list from the Python code and requires them to match
 `crates/guardian-core/data/registry.json` and `crates/guardian-server/data/timezones.txt`, and generates fresh golden values with the Python code
-(`tools/gen_golden.py`) that the Rust tests must pass. `tools/seed_python_fixtures.py` writes every collection through
+(`tools/gen_golden.py`) that the Rust tests must pass, among them a thousand structured diffs, raw views and JSON Patches
+between related configurations. `tools/seed_python_fixtures.py` writes every collection through
 the Python models for the gate. `.github/workflows/backend-rs.yml` runs all of it on every pull request that touches
 either backend.
 

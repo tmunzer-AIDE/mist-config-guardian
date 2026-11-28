@@ -40,6 +40,7 @@ const RECORDED_HEADERS: &[&str] = &[
     "access-control-expose-headers",
     "vary",
     "allow",
+    "content-disposition",
 ];
 const DUMPED: &[&str] = &[
     "users",

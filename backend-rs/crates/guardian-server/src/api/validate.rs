@@ -539,6 +539,25 @@ impl<'a> Model<'a> {
         ));
     }
 
+    /// A required `PydanticObjectId` field.
+    pub fn object_id(&mut self, name: &str) -> Option<bson::oid::ObjectId> {
+        let value = self.present(name, true)?;
+        let text = self.text(name, value)?;
+        match bson::oid::ObjectId::parse_str(text) {
+            Ok(id) => Some(id),
+            Err(_) => {
+                self.push(
+                    "value_error",
+                    name,
+                    "Value error, Id must be of type PydanticObjectId",
+                    json!(text),
+                    Some(json!({ "error": {} })),
+                );
+                None
+            }
+        }
+    }
+
     /// The collected errors, or nothing when the model is valid.
     pub fn finish(self) -> Result<(), ApiError> {
         if self.errors.is_empty() {
