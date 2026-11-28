@@ -5,7 +5,7 @@ use super::passwords;
 use super::sessions::{SessionService, user_agent};
 use super::throttle::Throttle;
 use super::tokens::{self, token_urlsafe};
-use super::validate::{Model, error, json_body};
+use super::validate::{Model, error, parse_body};
 use super::{ApiError, ApiResult, Authenticated, client_host, client_ip, services, users};
 use crate::http::AppState;
 use axum::Json;
@@ -37,8 +37,8 @@ pub async fn bootstrap(
     parts: Parts,
     body: Bytes,
 ) -> ApiResult<Response> {
-    let value = json_body(&parts.headers, &body)?;
-    let mut model = Model::body(&value);
+    let body = parse_body(&parts.headers, &body)?;
+    let mut model = Model::body(&body);
     let email = model.email("email");
     let display_name = model.string("display_name", 1, 120);
     let password = model.secret("password", 12, 1024);
@@ -312,4 +312,54 @@ pub async fn me(State(state): State<AppState>, current: Authenticated) -> ApiRes
     let services = services(&state)?;
     let count = users::passkey_count(&services.store, current.user.id).await?;
     Ok(Json(users::response(&current.user, count)))
+}
+
+/// `POST /auth/login/mfa`: complete a sign-in with an authenticator code or a single-use recovery code.
+///
+/// The challenge is spent by the sign-in it completes and dies after a few wrong codes.
+pub async fn login_mfa(
+    State(state): State<AppState>,
+    parts: Parts,
+    body: Bytes,
+) -> ApiResult<Response> {
+    let body = parse_body(&parts.headers, &body)?;
+    let mut model = Model::body(&body);
+    let challenge_token = model.string("challenge_token", 1, 4096);
+    let code = model.string("code", 1, 64);
+    model.finish()?;
+    let (Some(challenge_token), Some(code)) = (challenge_token, code) else {
+        unreachable!("a valid model has every field")
+    };
+    let services = services(&state)?;
+    let store = &services.store;
+    let rejected = || ApiError::unauthorized(super::mfa::INVALID_CODE);
+    let mfa = super::mfa::MfaService::new(store, &state.settings, &services.vault);
+    let challenge = mfa
+        .resolve_login_challenge(&challenge_token)
+        .ok_or_else(rejected)?;
+    let throttle = Throttle::new(store, &state.settings);
+    let address = throttle.address(&client_host(&parts.extensions));
+    let second_factor = throttle.second_factor(challenge.user_id);
+    throttle
+        .reserve(&[address.clone(), second_factor.clone()])
+        .await?;
+    if !mfa.record_login_attempt(&challenge.handle).await? {
+        return Err(rejected());
+    }
+    let Some(mut user) = users::get(store, challenge.user_id)
+        .await?
+        .filter(|u| u.is_active)
+    else {
+        return Err(rejected());
+    };
+    if !mfa.verify_second_factor(&mut user, &code).await? {
+        return Err(rejected());
+    }
+    // Retired before the session exists, and by one request only.
+    if !mfa.consume_login_challenge(&challenge.handle).await? {
+        return Err(rejected());
+    }
+    throttle.succeeded(&[second_factor]).await?;
+    throttle.release(&[address]).await?;
+    complete_sign_in(&state, &parts, user, true).await
 }

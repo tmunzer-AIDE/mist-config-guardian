@@ -4,14 +4,19 @@ A scenario is plain data, so both sides run exactly the same thing. Steps:
 
 - ``request``: ``client`` (a browser with its own cookies), ``method``, ``path``, and optionally ``json``, ``form``,
   ``body`` (raw text), ``query``, ``headers``, ``csrf`` (echo the CSRF cookie in its header), ``bearer`` and ``save``
-  (``{name: "path.in.json"}`` for later steps). ``{"$var": name}`` and ``"{name}"`` in a value use what was saved.
+  (``{name: "path.in.json"}`` for later steps) and ``secrets`` (``{"path": kind}``: random secrets in the response,
+  each element of a list, to label). ``{"$var": name}`` and ``"{name}"`` in a value use what was saved.
 - ``insert``: documents into a collection, in extended JSON, with ``{"$now": minutes}`` for a time relative to the
   run.
 - ``shift``: move the named date fields of the matching documents by a number of minutes.
 - ``update``: an update_many, for a state no request produces on its own.
+- ``totp``: save as ``name`` the authenticator code of ``secret`` (a value or ``{"$var": name}``), ``offset`` time
+  steps from now.
 - ``token``: sign a bearer token with ``claims`` (``iat`` and ``exp`` in minutes from now), under the service's secret
   key or another ``key``.
 """
+
+import hashlib
 
 API = "/api/v1"
 PASSWORD = "correct horse battery staple"
@@ -83,7 +88,20 @@ def staff(hash_password) -> dict:
     }
 
 
-def SCENARIOS(hash_password) -> list[dict]:  # noqa: N802 - read as a constant by gen_api.py
+def send(client: str, method: str, path: str, **extra: object) -> dict:
+    return {"op": "request", "client": client, "method": method, "path": f"{API}{path}", "csrf": True, **extra}
+
+
+def totp(name: str, secret: object, offset: int = 0) -> dict:
+    return {"op": "totp", "name": name, "secret": secret, "offset": offset}
+
+
+# A seeded authenticator, for an account enrolled before the scenario starts.
+KNOWN_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
+KNOWN_RECOVERY_CODES = ["AAAAA-BBBBB", "CCCCC-DDDDD"]
+
+
+def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a constant by gen_api.py
     bootstrap = {
         "name": "bootstrap the first administrator",
         "steps": [
@@ -257,4 +275,128 @@ def SCENARIOS(hash_password) -> list[dict]:  # noqa: N802 - read as a constant b
         ],
     }
 
-    return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, guard, cors]
+    enrollment = {
+        "name": "authenticator enrollment, recovery codes, step-up and removal",
+        "steps": [
+            staff(hash_password),
+            # Malformed JSON is refused before anything else, a missing body only after authentication.
+            send("b", "POST", "/account/totp/enroll", body="{", headers={"content-type": "application/json"}),
+            send("b", "POST", "/account/totp/enroll"),
+            login("a", "admin@example.net"),
+            send("a", "POST", "/account/totp/enroll"),
+            send("a", "POST", "/account/totp/enroll", body='{"password": "x"}'),
+            send("a", "POST", "/account/totp/enroll", json={"password": ""}),
+            post("a", "/account/totp/enroll", json={"password": PASSWORD}),
+            send("a", "POST", "/account/totp/enroll", json={"password": "wrong"}),
+            send("a", "POST", "/account/totp/enroll", json={"password": PASSWORD},
+                 save={"first": "secret"}, secrets={"secret": "totp_secret"}),
+            # An enrollment left too long has to be started again.
+            {"op": "shift", "collection": "pending_totp_enrollments", "filter": {}, "fields": ["expires_at"],
+             "minutes": -16},
+            totp("expired_code", {"$var": "first"}),
+            send("a", "POST", "/account/totp/confirm", json={"code": {"$var": "expired_code"}}),
+            send("a", "POST", "/account/totp/enroll", json={"password": PASSWORD}, secrets={"secret": "totp_secret"}),
+            send("a", "POST", "/account/totp/enroll", json={"password": PASSWORD},
+                 save={"secret": "secret"}, secrets={"secret": "totp_secret"}),
+            send("a", "POST", "/account/totp/confirm", json={"code": "12345678901234567"}),
+            send("a", "POST", "/account/totp/confirm", json={"code": "000000"}),
+            totp("code", {"$var": "secret"}),
+            send("a", "POST", "/account/totp/confirm", json={"code": {"$var": "code"}},
+                 save={"rc1": "recovery_codes.0", "rc2": "recovery_codes.1"},
+                 secrets={"recovery_codes": "recovery"}),
+            send("a", "POST", "/account/totp/confirm", json={"code": {"$var": "code"}}),
+            send("a", "POST", "/account/totp/enroll", json={"password": PASSWORD}),
+            get("a", "/auth/me"),
+            # Signing in again now takes the second factor.
+            send("a", "POST", "/auth/logout"),
+            login("a", "admin@example.net", save={"challenge": "challenge_token"}),
+            post("a", "/auth/login/mfa", json={"challenge_token": {"$var": "challenge"}, "code": "999999"}),
+            post("a", "/auth/login/mfa", json={"challenge_token": {"$var": "challenge"}, "code": {"$var": "rc1"}}),
+            get("a", "/account/profile"),
+            send("a", "POST", "/account/mfa/step-up", json={"code": {"$var": "rc1"}}),
+            send("a", "POST", "/account/mfa/step-up", json={"code": ""}),
+            send("a", "POST", "/account/mfa/step-up", json={"code": {"$var": "code"}}),
+            send("a", "POST", "/account/mfa/step-up", json={"code": {"$var": "code"}}),
+            send("a", "POST", "/account/totp/recovery-codes", json={"password": "wrong"}),
+            send("a", "POST", "/account/totp/recovery-codes", json={"password": PASSWORD},
+                 save={"rc3": "recovery_codes.0"}, secrets={"recovery_codes": "recovery"}),
+            send("a", "POST", "/account/mfa/step-up", json={"code": {"$var": "rc2"}}),
+            # A step-up older than its window no longer covers removing the factor.
+            {"op": "shift", "collection": "user_sessions", "filter": {}, "fields": ["mfa_verified_at"],
+             "minutes": -11},
+            send("a", "DELETE", "/account/totp", json={"password": PASSWORD}),
+            send("a", "DELETE", "/account/totp"),
+            totp("next", {"$var": "secret"}, 1),
+            send("a", "POST", "/account/mfa/step-up", json={"code": {"$var": "next"}}),
+            totp("previous", {"$var": "secret"}, -1),
+            send("a", "POST", "/account/mfa/step-up", json={"code": {"$var": "previous"}}),
+            send("a", "DELETE", "/account/totp", json={"password": "wrong"}),
+            send("a", "DELETE", "/account/totp", json={"password": PASSWORD}),
+            send("a", "DELETE", "/account/totp", json={"password": PASSWORD}),
+            send("a", "POST", "/account/totp/recovery-codes", json={"password": PASSWORD}),
+            send("a", "POST", "/account/mfa/step-up", json={"code": "123456"}),
+            get("a", "/auth/me"),
+        ],
+    }
+
+    second_factor = {
+        "name": "completing a sign-in with an authenticator or recovery code",
+        "steps": [
+            staff(hash_password),
+            {"op": "update", "collection": "users", "filter": {"_id": {"$oid": OPERATOR}}, "update": {"$set": {
+                "totp": {"encrypted_secret": seal(KNOWN_SECRET), "confirmed_at": {"$now": -60},
+                         "recovery_code_hashes": [
+                             hashlib.sha256(c.replace("-", "").encode()).hexdigest() for c in KNOWN_RECOVERY_CODES],
+                         "recovery_codes_viewed_at": {"$now": -60}}}}},
+            login("a", "operator@example.net", save={"first": "challenge_token"}),
+            post("a", "/auth/login/mfa", json={"challenge_token": {"$var": "first"}}),
+            post("a", "/auth/login/mfa", json={"challenge_token": "", "code": "x" * 65}),
+            post("a", "/auth/login/mfa", json={"challenge_token": "not-a-token", "code": "123456"}),
+            {"op": "token", "name": "wrong_audience", "claims": {
+                "sub": OPERATOR, "iss": "mist-config-guardian", "aud": "mist-config-guardian", "jti": "h",
+                "iat": 0, "exp": 5}},
+            post("a", "/auth/login/mfa", json={"challenge_token": {"$var": "wrong_audience"}, "code": "123456"}),
+            {"op": "token", "name": "no_record", "claims": {
+                "sub": OPERATOR, "iss": "mist-config-guardian", "aud": "mfa-challenge", "jti": "unknown",
+                "iat": 0, "exp": 5}},
+            post("a", "/auth/login/mfa", json={"challenge_token": {"$var": "no_record"}, "code": "123456"}),
+            {"op": "token", "name": "no_handle", "claims": {
+                "sub": OPERATOR, "iss": "mist-config-guardian", "aud": "mfa-challenge", "iat": 0, "exp": 5}},
+            post("a", "/auth/login/mfa", json={"challenge_token": {"$var": "no_handle"}, "code": "123456"}),
+            # Five wrong codes exhaust a challenge: a right one no longer completes it. Codes two steps away are
+            # outside the window.
+            totp("too_old", KNOWN_SECRET, -2),
+            totp("too_new", KNOWN_SECRET, 2),
+            *[post("a", "/auth/login/mfa", json={"challenge_token": {"$var": "first"}, "code": code})
+              for code in [{"$var": "too_old"}, {"$var": "too_new"}, "000000", "000001", "000002"]],
+            totp("code", KNOWN_SECRET, -1),
+            post("a", "/auth/login/mfa", json={"challenge_token": {"$var": "first"}, "code": {"$var": "code"}}),
+            login("a", "operator@example.net", save={"second": "challenge_token"}),
+            # The step before this one is still accepted.
+            post("a", "/auth/login/mfa", json={"challenge_token": {"$var": "second"}, "code": {"$var": "code"}}),
+            get("a", "/auth/me"),
+            post("a", "/auth/login/mfa", json={"challenge_token": {"$var": "second"}, "code": {"$var": "code"}}),
+            # A code is good once, and so is a recovery code, however it is typed.
+            login("b", "operator@example.net", save={"third": "challenge_token"}),
+            post("b", "/auth/login/mfa", json={"challenge_token": {"$var": "third"}, "code": {"$var": "code"}}),
+            post("b", "/auth/login/mfa", json={"challenge_token": {"$var": "third"}, "code": "aaaaa bbbbb"}),
+            login("c", "operator@example.net", save={"fourth": "challenge_token"}),
+            post("c", "/auth/login/mfa", json={"challenge_token": {"$var": "fourth"}, "code": "AAAAA-BBBBB"}),
+            {"op": "update", "collection": "users", "filter": {"_id": {"$oid": OPERATOR}},
+             "update": {"$set": {"is_active": False}}},
+            post("c", "/auth/login/mfa", json={"challenge_token": {"$var": "fourth"}, "code": "CCCCC-DDDDD"}),
+            {"op": "update", "collection": "users", "filter": {"_id": {"$oid": OPERATOR}},
+             "update": {"$set": {"is_active": True}}},
+            # Step-up needs a browser session and an enrolled authenticator.
+            {"op": "token", "name": "access", "claims": {
+                "sub": OPERATOR, "iss": "mist-config-guardian", "aud": "mist-config-guardian", "iat": 0, "exp": 30}},
+            post("d", "/account/mfa/step-up", json={"code": "123456"}, bearer={"$var": "access"}),
+            {**post("d", "/account/totp", json={"password": PASSWORD}, bearer={"$var": "access"}), "method": "DELETE"},
+            login("e", "viewer@example.net"),
+            send("e", "POST", "/account/mfa/step-up", json={"code": "123456"}),
+            send("e", "DELETE", "/account/totp", json={"password": PASSWORD}),
+            get("e", "/account/profile"),
+        ],
+    }
+
+    return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, guard, cors]
