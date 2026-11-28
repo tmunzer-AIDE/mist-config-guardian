@@ -128,7 +128,7 @@ pub fn exclusion_reason(objects: &[ChangedObjectRef], message: Option<&str>) -> 
 }
 
 /// `excluded_expression`: the same rule as an aggregation expression over a stored group.
-fn excluded_expression() -> Document {
+pub fn excluded_expression() -> Document {
     let mut types: Vec<&str> = EXCLUDED_OBJECTS.iter().map(|(kind, _)| *kind).collect();
     types.sort_unstable();
     let mut alternatives = vec![Bson::Document(doc! { "$in": ["$$ref.object_type", types] })];
@@ -158,7 +158,7 @@ fn revision_predicate(expected: i64) -> Document {
     }
 }
 
-fn event_verb(event: &str) -> Option<&'static str> {
+pub fn event_verb(event: &str) -> Option<&'static str> {
     Some(match event {
         "initial" => "captured",
         "created" => "created",

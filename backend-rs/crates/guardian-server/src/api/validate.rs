@@ -558,6 +558,30 @@ impl<'a> Model<'a> {
         }
     }
 
+    /// An optional `datetime | None`, read as Pydantic reads one in lax mode. Naive values are taken as UTC, as
+    /// `as_utc` takes them; MongoDB keeps milliseconds, so finer precision is dropped as PyMongo drops it.
+    pub fn optional_datetime(&mut self, name: &str) -> Option<Option<bson::DateTime>> {
+        match self.present(name, false) {
+            None | Some(Value::Null) => Some(None),
+            Some(value) => {
+                let text = self.text(name, value)?;
+                match py_datetime(text) {
+                    Ok(moment) => Some(Some(moment)),
+                    Err(error) => {
+                        self.push(
+                            error.kind,
+                            name,
+                            &error.message(),
+                            json!(text),
+                            Some(json!({ "error": error.detail })),
+                        );
+                        None
+                    }
+                }
+            }
+        }
+    }
+
     /// The collected errors, or nothing when the model is valid.
     pub fn finish(self) -> Result<(), ApiError> {
         if self.errors.is_empty() {
@@ -566,6 +590,60 @@ impl<'a> Model<'a> {
             Err(ApiError::Validation(self.errors))
         }
     }
+}
+
+/// Why Pydantic refused a `datetime`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DatetimeError {
+    pub kind: &'static str,
+    pub detail: String,
+}
+
+impl DatetimeError {
+    pub fn message(&self) -> String {
+        let expected = if self.kind == "datetime_parsing" {
+            "datetime"
+        } else {
+            "datetime or date"
+        };
+        format!("Input should be a valid {expected}, {}", self.detail)
+    }
+}
+
+/// Pydantic's lax `datetime` from text (pydantic-core, through the same `speedate` parser): an RFC 3339 datetime
+/// or a Unix timestamp, else a date at midnight. A parse failure is the date parser's, as pydantic-core reports it;
+/// a value Python's `datetime` cannot hold (year 0) is refused after parsing.
+pub fn py_datetime(text: &str) -> Result<bson::DateTime, DatetimeError> {
+    let config = speedate::DateTimeConfig {
+        timestamp_unit: speedate::TimestampUnit::Infer,
+        time_config: speedate::TimeConfig {
+            microseconds_precision_overflow_behavior:
+                speedate::MicrosecondsPrecisionOverflowBehavior::Truncate,
+            unix_timestamp_offset: Some(0),
+        },
+    };
+    let bytes = text.as_bytes();
+    let (year, millis) = match speedate::DateTime::parse_bytes_with_config(bytes, &config) {
+        Ok(moment) => (moment.date.year, moment.timestamp_tz_ms()),
+        Err(_) => match speedate::Date::parse_bytes(bytes) {
+            Ok(date) => (date.year, date.timestamp_ms()),
+            Err(error) => {
+                return Err(DatetimeError {
+                    kind: "datetime_from_date_parsing",
+                    detail: strum::EnumMessage::get_documentation(&error)
+                        .unwrap_or_default()
+                        .to_string(),
+                });
+            }
+        },
+    };
+    if year == 0 {
+        return Err(DatetimeError {
+            kind: "datetime_parsing",
+            detail: "year 0 is out of range".into(),
+        });
+    }
+    Ok(bson::DateTime::from_millis(millis))
 }
 
 /// An integer as Pydantic reads one from text: surrounding whitespace, a sign, digits with single underscores

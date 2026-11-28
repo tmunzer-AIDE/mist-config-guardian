@@ -59,6 +59,10 @@ if [[ "${1:-}" == "--mongo" ]]; then
   MONGODB_URL="$GUARDIAN_TEST_MONGODB_URL" "${PY[@]}" tools/gen_api.py "$golden"
   GUARDIAN_GOLDEN_DIR="$golden" cargo test --locked -p guardian-server --test api
 
+  step "the change-group read model and query instants against values freshly computed by Python"
+  MONGODB_URL="$GUARDIAN_TEST_MONGODB_URL" "${PY[@]}" tools/gen_read_model.py "$golden"
+  GUARDIAN_GOLDEN_DIR="$golden" cargo test --locked -p guardian-server --test read_model
+
   step "gate: a Python-written fixture database reads, decrypts and hashes identically"
   db="guardian_fixtures_ci_$$"
   MONGODB_URL="$GUARDIAN_TEST_MONGODB_URL" CREDENTIAL_ENCRYPTION_KEY=fixture-key-not-a-secret \

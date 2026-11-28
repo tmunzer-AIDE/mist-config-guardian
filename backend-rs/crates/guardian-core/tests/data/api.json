@@ -416,7 +416,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6jqgiKQzwCX207yNyY8zbA$Kkb7rVCJRMhBIqx/wq0Vm/yQSj8T5FiCRQ3wew5qYXw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$moLxZ0wus6wzwiBFekkduw$pGrpWi/47h9tPGzn9+RhOV6jDyvo46wrSM1hZFjH3II",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -447,7 +447,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5JeKcRfR/Siynj3BztpOqw$KRn3OGecgne3z8qveUT9ox/F4GodubYMtWX60uBzJgo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$y316QcQqEFVpgwtS1udimA$2F+KCPyIOzh/OW8R5zpNOdzjJrODbJ1uDkaI2mAUm/M",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -478,7 +478,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SdJXzeYDJwylsOwGKdD66Q$KTjTBB8wqhPu2M9RHOwmEFirqePBljTnr/w8jiSNKRw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Zr16H38QfMRreWDujv3Wpw$CUvBM1gz6V1A9CrcKkPVfie2KEJWcHAZEvZQ8qw8nPw",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -509,7 +509,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0INtcYguXb24iRdpbYhqRA$jgpT1tDdvIkawUuBviJm2LD2+vzo1JFutCKIY3vMW7g",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$D09GPy/qdPqbJhuoqy1vSA$OL7LV0WBFtMb3SVuCVt9a5Uxx5iZsInVOX2QesqWbgc",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -1305,7 +1305,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$URt1t2AzvEuBOZiXOSwEYg$inQyM59e+lelP16p/ohRwc/BIyvs04k61Xjw/15a4P8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zJNniUdfTYOEWS1RZaP1jw$RRhz5ApcjAOsUPxO5aUco6EuA0LQ8HDp10VybHHK7fc",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -1336,7 +1336,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$M7zXx/Ye76lzFLK5NbpYjw$h8Ej3nPyhtww75YHrQNnZrtT1ihtG2SSq6uWPPqy0EQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$vPj3qhycaLScCPLPkB0kIA$B4hODVZUzYMVBuspxCjTQBUYA0VA2yiYHX/CodUYnWc",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -1367,7 +1367,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$XpXM9PfBGxiMWUgCCegFhw$1XZq1el3b/Ljq89gGc/z2pZAD2lscmcBzDxeGNL6NVc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$RLp/L+oOJkIzgN5Dypad6w$4KVm0L/V8UpPKps8EBqrCF354BBL64p7eIGyWVdS4wo",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -1398,7 +1398,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$o/N6YUSaXJitLXpqICgAdw$YjkW2B4oH55UEIAdOV0ZzV2mylH72eWCBdjltoADT0w",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/NPgvtQW3T7x98DTisxKjQ$+kdhMB5nzD6JYg3ATf/IqeBQmO4cHt8Smm5muiXcvH4",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -2026,7 +2026,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3QNixoy7Mkc27nk7kf+ezA$whbZTSPQ16wQ8aEEiFsZsn4KFbPBs00MKSh/WGv2p8M",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$AtshScg+Aof28a7F7zU8gw$c7Wj7w5sXbyMzzUFVe8WrYj12Cx865YhmgHYR0rZUIo",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -2057,7 +2057,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$LqqsWnpXTLpbfEzr5GIu8A$0ckv6DIwxG1pnvO8m234NTnoIrCtmcaJMXBchZN6FxI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$quRUjfQprzZWaBG/c9/kAQ$XBe1AbdOZCqhpbhz9ZKk953YYjodLE0knzIGHWZ5l+c",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -2088,7 +2088,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zXDt/ZuRM+HYC8g+dfFu8Q$FXX83jOAP/Hvv1PbOk+WlKXBXBp0IRgEpopQsswyZMg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+h3W86EPBeTKRmuL5J55mQ$omTmLu+jslK4y7ABCv1Bc7HcyuEUXhR8ADf/5IO/NYk",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -2119,7 +2119,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$WXBEGcK1joAWiO8VV/Ae0A$tsy5FICbGV4ZxeSN9e/nPX23NO3rAiDahgn1//sfadE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mcLztLmoMwWhQuab3p8jiA$z2TXvDYOzCLAmsJE9KqLv8U4IJkuEksOMjKoHBX2P2w",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -2667,7 +2667,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3qkmSlc4H59zao6wn/+Eyw$2mZ7kf126FzZ9q8Ymgx5To/PIlftOHJ8SRVfA4pq4SY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$atFJA3g6oOax/JSaEEDqUg$fJnrSqYA/Ky29axdXbbzXkobFlBLaWonZeyHNShomZI",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -2698,7 +2698,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$28hR5HeVOwU3vWH1fX9qWw$oktIRyrWnzvViR30H0isZ4YdRni3ydAyxMzpK57CY/o",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$wB2V4wVWPRhCfk6HTSluvw$PSfgEW5i8D6LuL670H0MeNQUhJk78P9dEPppHm/aZj4",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -2729,7 +2729,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$q2BHFE2mF5TX1SjA7tOjdw$1uoAQRVdCB2MAtixTqUklSJWpHx/Nrc910JYKhnZegA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$G27r4jBWzD0iQnEgeHZ08g$36aLaGjvEgy3gH1riJwpp9rZUngAMvJIBJxwRc5cd3I",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -2760,7 +2760,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$kP+WgiCoe2T1zUIAhWiCfQ$8ve+P9Y4lKb+NcoiMwoYzhC2ZVorg7RCgRda/4sNCag",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$itAjMTn0yibRD0IRljCobg$HTB4h+fvJ73+/emltEem34GzQgy5P30BP3ncms1LCXs",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -3322,7 +3322,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$AbkD8JWvXrBL9eowmcy1vQ$jNxkmqlmoWCSyB3Zst0kcTN4kPXy3k2S3PxfPv5Qq5o",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ASbiwtFqxbSy/55oRJXsUg$ehTSZgiZmeM9rXtVaIfzc+IB1CE7TcpucztNvXb0GmU",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -3353,7 +3353,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$GkNES4TTvMYlJkCMN1VHWg$gM+FO+iUyNp+tMkpPPCRzNb0CPP47GmZ9ONjOamutLg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$FxFCgfLaY0nwnaFYQBL40g$PStgHrRf3MoG4tpazv4fcB13rm/ng2pf2qdLDZtMDNo",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -3384,7 +3384,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$civQ1noS9SFDrbw1Jkns8A$PXa4NaMfLAENMJ1aq7CZ3aQPsg/Lzy4ezncUwwiQW90",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ZkpJabMFR0iyMEQE1pubSw$l+K6UlAq2LA3moDUuBrSBOSh+DksANmI6fesRPupKic",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -3415,7 +3415,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$dRBtBdh0lxpt5wPkMQM1bA$dPiR484HDaa9PSh8dvc5YHOHl0oHABt8tvGGNMOnss0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$JKVubASswiRDISi4kOYLBg$1V8ZSvllUh3PW3tSAt16nzpvulr5GabKWY5fYurVgM8",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -3671,7 +3671,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$uYISUPdFG7We2zsVa7a1IQ$E6ryQzNsysepAxPKaVZayAX07FfLVuJtMXOuga7FoXY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$4iJTgC+VOvAFNC861REgJA$/7JaqUoAr85nG8uuTkpZc2zG8/Fat+OJdi0Yiv3V3vA",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -3702,7 +3702,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$U3wj0JV8ieqT1zj+VFG/4A$U8IqvXrTPT0EfSPOQo8vEXVOj5/y0jyj8FwQKH1E3DI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$EZNKrc8iZUmZ3OchW0Z0Pg$8TOAdFkgVeRYZMQF13lgnJtqwpe6wB5MaBsoZqwA/PA",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -3733,7 +3733,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$peYjGu36tK/o215V2gp11w$jf26Xd250sCyYq274QXzEvItUGdVji9R8eeeh+n7Vjg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$rXR+YR8+iY3MdbLXhscnpA$HCTEMqKvFAIb1djLH3EradlsVc9wZmRaZtwOm5imawE",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -3764,7 +3764,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$tM0N0fxwMcKKbt1YMDKRzA$0RaLxDKWES7aCSp5PYuEHGDTv8kmgwKOz4pQOkfpa8E",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$du/4hFEMvG6EIZBP2fipyg$p4Am1IoJ4uGf4LDC0MqQU3Oxu+8GG5NdwMQ/rVxvP0U",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -5100,7 +5100,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$qLDV7EwPqlet4Q/rlAc6qg$BMkMuAoHr/n2US80pA/SHS9GOXEU5qRkelNiRFSkskg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$oD3pJoPWKUbcnepm/rmExg$N+3sFotzmVqdbzkCWpjPWaWLfS9U+z6wDVJfZ+T27KU",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -5131,7 +5131,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$VKTznEGx64sRQhdeR+163w$TEfHUH1goRFpv6PWf6HCfs4rDtsMEmNEsukjZST6ugY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zQxe80AkYKZiiTJBAHP7WA$7/D1yCjiMf7xsSwFTBNDOBE6EYbdZlUtbHxyjHUTQ4c",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -5162,7 +5162,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$TYwEg9eK7AmM8gPP9mkMpg$m+BmJck+QXuJ9rMKGwT0yY01u5gvzp4un+AFgHkP/WM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ogmztzhnlN/Ov8KZyKKs6w$NJVBzyFJBi0WYdGEueQiKbLuNZrYopc2MjbRvuSfT9M",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -5193,7 +5193,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$sWbLDmLR34BBI6r8x7zF2g$It47T9Y9Am4mfwWETO4iM0O5s29u7TheBbzgi/PibF4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$VyvehYu5z/TmP29WfHUvwQ$S5aEjUWxkko/4/c5oMl5SCWz1n3QPIxGqjMqii/cdDY",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -5225,7 +5225,7 @@
      "update": {
       "$set": {
        "totp": {
-        "encrypted_secret": "v1:ZsIokZmgLpclSk1hzHz3bBgMG8ALrEwtTGXn4vQklYYkft7j2Kar_WSGkWl_NbzrSSRRDwV3gijPXV4L",
+        "encrypted_secret": "v1:p_d-DWFt3CrR5fyDtapM0a3zs7v5xXBzU3JNSDyBEpkcWFWuwYBtkZQEN-NFlJ3TlSCrsc0-gbpVpwBq",
         "confirmed_at": {
          "$now": -60
         },
@@ -6440,7 +6440,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6yp3kJJOKeIoQtRotzq/kg$dyJpqPsvcGXT3gHIpoGPLCktSCofaIbA20SOd72s/hI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$EFUT+ybLJMvOQtMPfuGusw$pdk2nrVBQCN1Reh7eaF5X/r7AmUNjMu6Kz6SZiASj8c",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -6471,7 +6471,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$XRUuqltWXdoxS/b0kAYYjw$D0IRf2ahbvDChEun28LvFDd5eLkM1Ib4+tcIov/NQ8U",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$E94Ug938OuJKAsnBEoaE8g$1KnYYJ5K/KskfQ6f4wNads3aEIwCqFx/BEGyuKtQiS0",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -6502,7 +6502,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7JsE8diJ2/bzNFi1BTaa+w$RIRxnUcvyE3B30I/NCwpRGlVXkPUrUDB/mV1F6zddTg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$iyYpO8D718fDv7TuBuywNA$wmBqkaAKqMCe6TgPoIYPnQZc5rFpk7zwIewpyCCo7lY",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -6533,7 +6533,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1JhdrX99ifMZpDuEVJlauA$8QBYiw8rwSSriqq4fckZVdK82ob4LvzFpK9cgQXKmPE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$IwAknMTvdObJwM07J/IA3A$vZx9hwGsSMc2+rM2xopVNjnNg9pNwcxgAQEl4e9shOQ",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -9206,7 +9206,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3d8pKUXbwwAMmYsUS6mYxQ$2U3eBY0YN7dM/WDn7/SZ6IYfa5+ZRqVzbNGMtACOisc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$TJC7Dfnh21OzDSfg6aaBwA$4p3WC3UUk5w9/5BJD3zip9RsuU/mf62g6EMLD0uYy9s",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -9237,7 +9237,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Vr+Yjk8xbLXLW6DwzT4Mug$l5jwCA61PgObGd24M1wjRnF/craub1vxjGGl1Wtn3DY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$wZuqYCMZxKi5zJlbXlvwSQ$RSt9GKXFG1uFRVGNiTeNN2sfWhIL5M/MlInFmyoGk8Q",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -9268,7 +9268,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$uRjrC/dVC3nZ3luzvIMzeA$/npqsE59P3m4LgnFlkuWeIw2YJ0gL7BZdWkBQ2pSaCA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$i6V/gaxxBCS1wHwfwbM7Ag$s7ZSc/T9IJcvqZdPZGFZtTZptfPA068PY2uqyoUxjgI",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -9299,7 +9299,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$uX+0HN8AHJoCTsd/CQdlow$HPnHN/6nBzdGzL9B9KdFeFnvNXwb+eFTvRa/WTiNXEE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$PNQ7dliAL1l5g4AqSI5QYw$fN5YZRVnhSPRSgOMRkaeqwXeNrWM4p07Wvb/vZkPW38",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -9456,7 +9456,7 @@
      "update": {
       "$set": {
        "totp": {
-        "encrypted_secret": "v1:PLhPh6Vq4_hrBKqKarkCW8Q8-PFmb1ZmXBQjDN0SAc57yeKnT7IYVimvMsTousUW-mkn_9JxPltMUNx6",
+        "encrypted_secret": "v1:dmu7pBFkONIU89GYlNRY3cs_7hNaxeovotQhSG6624UfEdNe7pG1DDk49LeuvdKEa8I2wzQmMXVwX8uG",
         "confirmed_at": {
          "$now": -60
         },
@@ -11539,7 +11539,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bpJZuqjkKOfQuSJBk39n/g$deof12knj5785Ir3QtYcuWEprsEjukQ/IISKqk0s1nQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$yzZomV9O6prkzafTFPPWrg$nQ+jb/4u5O00Q3nQ2q3cqVbMNHbeGYpxAOY/IKbl0mo",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -11570,7 +11570,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$olEJIyQVyYXr5nypx++p9Q$PvHInyRbnwG8h7TNoKnqb+pgQp+gs7MZzdB7rXCEax8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zdw6W6TmMZf7bBFbRCZbAw$S65pud2enOPqYQnJCvjGL9fSFUwm7cIiBBRklASU2yU",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -11601,7 +11601,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$HFfg4qDHSaRDxkTUQNkGlg$oblM72D7La+qxwPlx687a+4XtL32i7dtRY++oJjqM6U",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$j6H3tGiWS0OO4RKvejjHYA$7uLsdGW2PNh7cWA6vvmi2DtZm7q4DRgwmTRsirVQMPI",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -11632,7 +11632,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$I+MmXV0ZGSGdfg6ol4uZkQ$lN4CFdTfvxgYBdS9sEwJW6pFFdq8oH+wSXxYFAhj+0k",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mz4m3G45n0g7HXpxnOelgQ$Lil0wu3yWHhp7vqWuAF+bJW4utBEogJ5p65FhmuTvN0",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -12512,7 +12512,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$JIx0LMmwBjHo0Rn8lVLUWA$VHSggtyQUUrb5JjSj2akRWzE0IAcTACq9UQ8UI1ZcuE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$riVLl0sEb1RIhmyG1NSFMg$oqHJr1admnFYfn1bq+2jMkAYgJrYhqabH9qgs0hmxIE",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -12543,7 +12543,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mzZMNX9a2PxOsg1IqY8FQQ$S1D475wicklH9liv7Ju9xNAwO1m1qJR4o44PKk0ccaI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$OrC4fhS3hmzPFnYt7ARmyg$qSWxEaIbv1fjWO6SqqqXIZzOay5C795ccYV27w2mtaY",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -12574,7 +12574,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$UHY5hCgzlAz71uZk3fL60A$dc7yeuV6JcYajw6ylHwhR1IYmS1Q6NigHpX9gUlUdBQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$OzkRmyl7qFLC9RGm1mrWAA$T7RiZRFogMsqkvQSutP1613oGVB+lgmmu1XC7VQduc4",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -12605,7 +12605,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$quxYlvz4XIBaS8bdeloWnQ$1iLI9kQhkgekQIUbh6ZDRacjynmpO1VKrGj61HI5NDI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$oImBIo5t/nabffIuEkFfGQ$j0Vzqc+zv/sJ9NCQ35XZD2poXpkLegDZpiFjTW24hUc",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -13575,7 +13575,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0WG2YYO5HDh7bJfT6wOuTw$7C/IhT9WxAaiYT/3524neHkJwWGuq2QS3B+1ryhFpg4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$K7PqdRLLZ+keNtXQFu9wTA$iFyASqK59byulo7tWX+XcdDp7U1t+lxUQmqThCQMRRM",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -13606,7 +13606,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$2ep+Ja6uUTIfvg8YQOwu7A$vdh37E6wcWTlqVi4UALqj1hj7xmtofKtI4wn5jhbEeU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ZIkcQcp3ZzqyZuem5EPcuQ$ByeMv1oKcOzloy4/pWtncv2L6vkkRIoM6DSJ5xeUkHA",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -13637,7 +13637,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$dF4wAOIrcR9qvYl3Nd3tDA$uNzRKfR+kF2rf2JfmFTVF3fg1JFgFfsX7x5LpVvSNTI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$wnTX74QFazFuENftIlbl+Q$+mx+0fH0xiprMFNcx7ZAfqp3+Dpz+Rq1Eh8c7qU6EqE",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -13668,7 +13668,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$EbMjzwfGP5xIlC3nwNDi+A$nJcwQehnoqe8oNi2BCR5nNEndxRsqzu4XIBP8Tjy0Tg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$C8yOtrAMYdx+it1ddwxRqA$K3502b2z4Z9hpDTmWSg7/6iTpwgf4JRAyMr2/w9432A",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -14554,7 +14554,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5EkgS+POKtl8mX1bJxtCPg$3IR/ApyXsRTFUKf208Wl+hzEXj7IM6117osyfxfQut4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mQbb0hb1IBmyKjZrh54frA$q6VRrvyFmGnQXFq1/voYJRc7WJMwuDGnHDjcNtuHFds",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -14585,7 +14585,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$4dn0dhXr18VLJpt0WubbAQ$DueBJsJE8k+nOEtQCHO49siqd5GZzyqPcpjn+ti0Ogw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zgQyej6mLt4Ontw/uQS3TA$8ObTF5bxuuz0HvwrpsyWoPKR7ND9YYHt/U6J+sGDlFE",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -14616,7 +14616,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$u6oxvVsDBGnhlE2d+Uv4fA$jGfW08LDkdNvDWzy3fKUoA8Lk36G6yrETh0SA1rFtKo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$uv0PLedCFpByk8XSEIkWiw$a2DuEgA1lUG7y7bPu4WZQZ916N3dJwAK9drVqlOEcto",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -14647,7 +14647,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$T74jbMr5JJCLH/Xv5wQ7hw$2MXRADTWUimM8Q1HQ7vgxGBlf2CZ/hyQO6Ju2sL272Y",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$yllxvd/VW+BOrXF3pT56ow$R9bOHBvBEXieeWMCFGMpiHoxkuukJmuwkwpNppGiEL0",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -15519,7 +15519,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$guZa1xsgYVJya8YAYRq2Ww$eUA1upRfVu7mlH9wIDHDPm1K55+MVzeJKUDjDhnZZvI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$z6IgUrqOeoDnaiZ0b5JErA$wY0UCyKl3PnQkW62tvxPG1unuJ+xqbMfAuaBUYhvqsI",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -15550,7 +15550,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$4GD7GZ2QFkf7zwEjjHqjBA$DjB7C/SybS8GF/Qx70MLhYoip7LW0pH05/A5XOJ1b48",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$k9MIBebUM/SnGLiuUuj4/g$wJj2gNFxPrETVKbPuTdl8E7Le9qmWSjJpxoZadcl5gg",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -15581,7 +15581,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$RG5g0mvVWbu1yFPoyjZr+g$PaH54/BLLPw+DHVZHXsAPG8wpMKFn3+55iXUfHCyi2g",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$tqtOad4rq7RsjoH+u17Ghg$I60p0xXaarw/unAn4vd6ykU465upqHXRl2B5+vaLkHc",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -15612,7 +15612,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$fluZvbieFfmeVfKjeLclEg$DKLT9Ga4PFrIPQUDweGndtjXnHH0N+4Lcal0YQ6A9yk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$UwJZUuXctbdN/bKZ1ReIRQ$WwG297htpICu+9JzopbMShQMqWw3q3ZfWV2uqpdyPBc",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -17378,7 +17378,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$AvYOLLIA9iSb6J/ABhfs9w$aoMFteEcgM0tju3v08fXnXXjukjt6bnil/nuK2Zb+D0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$DZ+WseQOKoWj2YTK/Xqlvg$iBvstBi9dVoeJj7kHfDb8cCJ2/l7GpbiAYuX8dqD7do",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -17409,7 +17409,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$OqPFMYAsOK5WrCMDKgAJpA$PoZBjjEjz3U9zYysT8LFhwIXKAgAPfj4WUaSO0xwpyU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ir8IOTLgRBwUWXay1OBS8g$o/X58hwXyBx+5eNjzOgYykQ2ztOPNXtTuU9fdllnlqM",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -17440,7 +17440,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$oJ2e3FOiuA5VjiPcr3AKqg$hoRXdfwqSJRXh+7RpYvSx1qBXRTE6zIkqv3OWhcEe0Y",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Bn3AV9hTjD5Kl6Td14AizA$09VXW5Y9QtCa40mINX/3NG62Rc5aeHvQMFLDrnYiH+g",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -17471,7 +17471,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$vx88rTpAsu4QY/8TweIVEg$Pu/kGeFudutH7Xm0dJVrpH7/SqUA2i0oEGcA31/JoZo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$hU4WVnu8zSrLD0CIRHZWfA$4Wxrj9rQocv3OVEO6yoGzXdSIgmcBz4uxoSIQrAHomc",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -18910,7 +18910,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$UoPPYwpl/AtBot0Z85byzQ$2S4MBj4Ry++qseU1jVly81bD0JYK76Fg0qOmj7p8X/w",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$H7tDd/1ioplvl0/cGxt2MQ$wEkST/ta+xHuAFbqXIO7Cj12mOrKKGnB5NzVif/GM20",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -18941,7 +18941,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$GDdr2DbaKqC+u4R5jH2Zgw$AcKt5UQ2HEsR6INhusLimc+kfTKIjUtcu/bviKCjvRA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$wkPvvI51rx9Y3e82R1nUew$PiQTaktdbJMmR3A7KjT6f3ufTBNjvfAN6dUfwwuUYkU",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -18972,7 +18972,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$eXzv79/wJEXfjzh98Bxvrg$QMlXI9LXsB1t3jzYQzftJNqom1xW8tLBO7l5u/VrXHg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$TZ7rPyhbeD6jvaf3iLpRzQ$rfuRSjbVjSTGl/ZjK4XKWj5GT0nTtxXTQU8EbxYy96Y",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -19003,7 +19003,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bbaQKqMJK0uS8oZkW6//1A$0Dt/XE/7jUtYEg0osfVJRN34zmFkXsg9vZbTmD8/0eo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0r6EUANJfj+7cyrwMgw6Jg$nVRr9Wn29s/6JBsxLHIlarX1JF9Ks/d4EiJYMER3aOs",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -19329,7 +19329,7 @@
       "smtp_security": "none",
       "smtp_from_address": "guardian@example.net",
       "smtp_from_name": "Config, Guardian",
-      "encrypted_smtp_password": "v1:UH67TEPI_hQN69VJAUHkNx0ulwZIsqhiRnjlZW0xrcopRd4="
+      "encrypted_smtp_password": "v1:WgvxTuAtTb3-GZw6CRJ9pw8SjFauImx7IpE0p0ZouYEHO_0="
      }
     },
     {
@@ -20585,7 +20585,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Fz9YQ3068UFo9+Vbgq5dVA$7Siy6J2HAarlZwosDWU9wdj2JBLhvGm8DLJMCoMib6E",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$wQphLINiA2WpQC1bNwtmkg$Kb12NWmcp2OvJ24TAkwsHXuovW2A6ZpEpFX4gnWLj/0",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -20616,7 +20616,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5G/ZVcGoiiVVxPpLkX81Qw$F44rxjzEckZjt2WzlO/RFUkT2P/1DPpzm4RFVXFtJ8w",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$oABeLaRcbR87wDG6UulAuw$wWLoKETJxnajUM5jILg6Q0lCMKHIhpPr8LtACs6U3dk",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -20647,7 +20647,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$N8Loc6xPYNWFM4tMMDPaRQ$zRNkj825sAihmZ8GEpIw9sHWtcLON+AshXUX+PN1yA8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$PmeOrvsTVb6PEnODUcL/Iw$cPKZEuNGoCP5kaLZFonTCIYPVk11r+hVYdiEEDRPTCo",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -20678,7 +20678,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$cC37FrtBJhtIa83MG0GybA$e3mfBgFmsc8kr3z58T36JZJ5gXqZgnzNzX2AqpWhLaU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$kqRl4ajAMkSuhG/vlM1+tQ$BoLR6778VHhtxOFCbG1MbYnDvCeg58RMWx1OIYQ9b/o",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -21106,7 +21106,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$U+qCiTrZ8K+QgcSGDAYnRA$sBByO2VS7/dkSh33EK/rJP/txb0qZzNeeajbAVCKGog",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$9ay4VzmJn7q+GUHAvTNb3g$JYo0f41Z5z1F9mlmC2YnBJ/hAA/xp7izKabBgX5hkoE",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -21137,7 +21137,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$uWeeQXPia3YsGZqmAwZF5Q$wWzPNidtcvlJFX0itWYQEGjoTp/aECz3GSspA2SZ/Cw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YN+6vQrBrrx1RidjQE5UZw$dB10dShYADLCcCU+nq1XcNMiwlNviSdkSfGk38t2+CU",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -21168,7 +21168,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$eBwD6tTSpYM7jafLMk+vAw$KcxCf8DolSl4lEqwwLSrLWI+L0d8n1btAD8hbtzAKL0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$GanE+kNbuPrSrKw4Fdqegg$Jmm7856I2nlncN/efittv3Iowj9ZkBz9mhXi4/qsD6Q",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -21199,7 +21199,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$QYh20DcMrOQ0AHLKtYIm3w$qPweMMYFZ4PsfPzgS5HFDHJR7x50Y5ezvZOTk95knxU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$lhpyIQpGZ38GO/KtZxJmCA$PKrNKb+dV8rfuDCiEhcorE1S7KDDWv0PWXe8ObFj9S8",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -22206,7 +22206,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$AfM/myR0MVl47hcq3xyIGw$q0p74mdQaeotlmCzgtuDY8JIrrOspWBtnUjZ8rQBHFI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$T8P9GpbC5MsyNVRL4Lf/kQ$znmZPC7spKZ9UBH/alann0dV80XlcQ2AKUB2FGwknzQ",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -22237,7 +22237,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$h1UuYAhimh2RY5tbeJ33fw$aqZZGCNPKk5OilVjfbq7ZFQrYiI5VJjjIvAywP9xG0E",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$OU7FDiKRTUSNwkL1VqUG7A$xJszIw9LUYNrGY2a3XpdGMC1VqYcgAhOWRYOcz2aZRQ",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -22268,7 +22268,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$xgq50DJrlEFXj7PBhnnOrA$7wP0LipqGVWfjBTTjSFKT5yXKH+lBKnUVMwC6ryAfVk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Z5i6J+A/Yq3LwFlh3ScJCw$ThkahdyZe4dQVNXH+dwgmQjGkitA4txNM0F4aZ/cPiI",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -22299,7 +22299,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$xazVY73zKj4sItRqALJD4w$+Mg7v+Wl791bvNtjgD+wgFpPsR2qPT3xEtEQf7s13+8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$N/D9haOGEbvgixVmWkoB+A$ni2Td+ci8iVkxQXZAXRZHR3PTz9M4MlNu/Gf0TvBStY",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -22671,7 +22671,7 @@
       "smtp_enabled": true,
       "smtp_security": "none",
       "smtp_from_address": "guardian@example.net",
-      "encrypted_smtp_password": "v1:J3OalJEv9MQskyIYW7T2krm89lHSSEwPvlIVTahBUTvHL-0="
+      "encrypted_smtp_password": "v1:GYGtDLZFOyEwsVCvtF362SBIyyN1-k8zq8AhiZ9wIW1MyS0="
      }
     },
     {
@@ -23537,7 +23537,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$oKQiyFN/NciTSwoEmQQ+dw$YH6K33aKJ+6Uv6K7SxYaFxdJB6keIpZrGmD+NzjRaJg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$EmwE6R6+Ik4jRh5OJiihtQ$oRsEmoejve6HrBXO2Hd8JYwL1Z58vjL00INRgH1MUvw",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -23568,7 +23568,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mSMvO/OiRLCTCv9bl9xbxQ$t5QpoZxcqVhpEoGAMDIZUrdiwjM/glTJpBj/198pFVo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$PpuhCJgfyyB5GWvPkgt53Q$YA/wHU3fxfJ9WxCZSOCola40Nm/Sqb9aLKwolkN/UvI",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -23599,7 +23599,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$M+QQWwWsRcMLPaWXF0kkIA$ycKM84r5y5NIfdw2qpoVIm5sUfskrZBDyUsuVmwwrmE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$TK9RNVQNQQqo2eVt1/sb8g$2ndQ0ilUI7zZ++vE16rRx0IMiWXKU9VcoucYsiXRUhk",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -23630,7 +23630,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$HGuqtC4EpjwAa8+w5HkGqw$9zQvyHqSehPe5QpHev4FQigJtCXpLsDBOkWFyJSk0jg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$uFdj1DHdvDlW/bA8/5TqaQ$tcicX6RCByuOuSGrxvPGg8fYx3MmLsVByOHl1NhmuXg",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -24109,7 +24109,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0QUAedk7HqukG/bzC0wMKw$wA9dpL9tX5xeis5vkteunFUupr31Vb+7qrBVoBkMYqA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$qblDUWdq8ltnXWf2o98a/g$MvSbDmvBBTKhOXLAAuqLFF1gtXD1QBw4WmLRLK7xWAM",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -24140,7 +24140,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$fLEnLBunpev2MkEteHx6Aw$hJnuhuooUKkjcxiVL/Od8AOKzu1KfdzFYAkgdzHlBQ0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5r8yaEBXFE4r6aDZUfyfjQ$/MjDWbr/z1z6zGbjp1cUox1V+CoI7NGaFthH5yAPSxo",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -24171,7 +24171,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3aqIPCPWPWYXOcmn/w0OMQ$y1DvSiSz0EcXI/SVu8i3okljo7wv2oh38X0P26+5RNQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Ma0CgCOtgN6Qnu3nIa9I2A$ZwWt0gADzp6wgVHbPfg6CkYw3/u76bM5O6n2M4OTLps",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -24202,7 +24202,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jEv4vnztPCOLoOZ1Ed9A2w$Ji5U12AkKGoZSgZreducQ1oLBT13skjOSb2CeLFVGLw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bXO/8CZ+863zQDfOfgqslA$tRWIJo3vkJFMkgDfDJ91eywdnimxfHZ1dD913XJ+MAY",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -24458,7 +24458,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$9hydEOXli7IWE8Fq0lpECg$YtFQwZ6Az08LVyCsf9BqCwKSbjrwNXFvJ13yb4p+03o",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$lPI9OFAysoGaVLeNjLOKeA$FZSypDrtChl6n4EpRpkGGYdQpWvI0Tevcrn5saFxHuQ",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -24489,7 +24489,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$n1zj4TGJM8oV3K2pedfvHw$hZabmnVTzFxe/NBgruPLNtjTatVmj/1Uw4g/5uHHPgI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$S7RmaKm191m9KrwnQUyMIg$7YKMu5AoLyyoWstG0ohb0wkEw05QAOoSsscLT4huZHY",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -24520,7 +24520,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jscqikMURoBEVYfFTJeUdw$7Q+XSaQjxf6I2ursXfW8w26WtA0Sdzw/xQ55sR8cSNM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$uncypXhPcDq6ZrEpWyl1VA$WRieGXyPR1LJrvslrKVsfRKL8kUuaBWt/UmjhV1XNVY",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -24551,7 +24551,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7opHJ8P1fCmbOlR3iVXRqg$KqYH0FvKbjpyYBYcOnjOxOlr202dQkjNeulYYIVwIHw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bwJGnAZhNXqgunjcu/ypZA$Bc/EdhuHXWsJhuLMNO11rgn1shAOXmt7V2SL+t+cZ8g",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -24590,7 +24590,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:4_dyGMC7m4O4ZZ9YU2R8KeyeCbGxQrOmVzllMKbkydPf6IBS3aFPuVe6RvBIgg==",
+       "encrypted_service_token": "v1:4Sa4rdH56UdJx9l8yEKARWTVjrseYbhIbdOlEW3v7sEUb298xUzfnY3_FRZfRg==",
        "service_token_last_four": "1234"
       },
       {
@@ -24607,7 +24607,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:r2KnA87Pv9rmTES4dcav3mEuEVQEzTsekqrw2e7RyHjZ4y14fhlL67JZlUTrPA==",
+       "encrypted_service_token": "v1:z-pqiU17-mZtm4z64MQimwJb9_FMpQY_EPNbbEE717iStUGXAX6Oc-j0pQE-ag==",
        "service_token_last_four": "1234"
       }
      ]
@@ -26073,7 +26073,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$nIpy4B6hVxr2/Gw0D7enrg$TnXkQVEUEVSw737naCdq+REBiVDgKqcie9Evg3DACTQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$sIeNzF1+dj7lrCedUPIQVg$mWS4RBe1CcAd3o+oN4tcbaod29s4qTTRRCzk4sRxczY",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -26104,7 +26104,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$HEDlRr3eQZ37bZw6xgvRiA$3O0Xqj1R+hGA6wwsEMMdzaJS/z01mQxMv+H/9x6+qDA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$RZiKv3sqP3vz8C7FCAHqdg$tnvHBXPxs5usPBFFB/cLPLexNKCGbjOWHqZezSqnUzo",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -26135,7 +26135,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/aTRJ7J8o5aSklTyaYm0AA$suGaBZk4zXNFLxmXqRyHh8rToETIvuGLmtWS6cxveYk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$h7yXUGK3nJ0xImoKuqUQyg$5TowhfpKZWMnFO+TGrGCm4FNLqBwz8wkt8N0Nx1I7HA",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -26166,7 +26166,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$gwy0ILLTFca2q4qepy8Q0A$EMD35ryfVI8ZK+AkUuMOiszL7cKjOM8vzzZhSmbjOTU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5ZIR8dBAINDPktQzQ29qTw$R4zRzkMFoVmfU31ckRfRzZnYHvs/kvtj7Fq0sZUiF3k",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -27900,7 +27900,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$oBgWa023zdV++rfwYnJSVA$CptK3NFRKOoS4CnxK9FvBZf1m1tIT+6K/sCAtICslRQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bLWhyWZkDrf4hAKVOta2rA$s2Ed0VAESi0RRqNlEjukMzy4fmVJR/ZfA/fpwONPIMM",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -27931,7 +27931,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ptlo8fxsNYV6l/5ymVQhYg$TQYWPojGDxExDknrL5XaUUJrwsOAa+D8ML+aua0U4Nk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Xw2dQhNNATR7Oh6MZYc/fg$de4Y2kVCFLsYgila3DvS++aO8My92xpTK+AcMuj8vxw",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -27962,7 +27962,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$9RGwfoF6kLs7nqeK5O+6og$W3eqT/ZUC58PmUfGAErnF7SBhuoVhuYjIrFO78/MThE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$9wOohGmht22TNrib0S6enA$+0J6ZenwaU5KACSAPKPB5ORYVg5nKQQVJCjqND8crP8",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -27993,7 +27993,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$fBG+BTLtIC1CmBZTiVcI0Q$f8+PAJTNMj/CwS9hzWdaOK5PT5/iEjD/AYfr+zoS0f4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$CF6wuLAmA2/priBGZsBIew$rbklR9je5nyzotACtVBc8d6qHoBEVPeP2uvO4fXF9PU",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -28032,7 +28032,7 @@
        "name": "Acme Corp",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:GqnH1Y0DIDZmRwN-otXlJqX4Ai-eevZdITODCRqyRTWhloaRB-0oRl8=",
+       "encrypted_service_token": "v1:-DCLI9deteJ7YKX2PPIKBccgKqS3NuCvYmUc2bPcBZcT29zhqAVc1zA=",
        "service_token_last_four": "1234",
        "credential_key_version": 1,
        "credential_verified_at": {
@@ -28070,7 +28070,7 @@
        "name": "Beta Ltd",
        "cloud_region": "europe",
        "status": "verified",
-       "encrypted_service_token": "v1:_02aGuZFLTurNDWDfatFihh7uZE9IMq0aTPDy7rtxMcHUN92df4OAa4=",
+       "encrypted_service_token": "v1:nsJ4LGAAp6E77yoXgMSt2lFpBY4OsENNL3TZaCewD1eZnfk-9hblvRc=",
        "service_token_last_four": "5678",
        "credential_key_version": 1,
        "credential_verified_at": {
@@ -28108,7 +28108,7 @@
        "name": "Gamma",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:YJa42xKQOYH3R5fbpicsw4qUCwGAHyxQOYA5qpk3RKzoSBzNS3xBV6jf",
+       "encrypted_service_token": "v1:SWhLfFgj6k7ccc4G9p4izW5aufXrfWopqjqC3YRiVpYei3I6KWqIC4ZM",
        "service_token_last_four": "9012",
        "credential_key_version": 1,
        "credential_verified_at": {
@@ -28146,7 +28146,7 @@
        "name": "Delta",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:OCvyCh1jiPW4oWpB2CIv6uGm5nD3YhEM6rrUay_G4pDJ2JN0FRRsGFVd",
+       "encrypted_service_token": "v1:76rhBDDwUNmfOwWOjZziMrdXxeylpmu0WmSN0nSZPNaFm-ysXBIp-0XY",
        "service_token_last_four": "3456",
        "credential_key_version": 1,
        "credential_verified_at": {
@@ -29992,7 +29992,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$xbkTodHSGMNZ0rS9NJhYVw$GkLCgXYJlGUFggNV43WL7hQqb6JAtKTdwlwJyv0RKis",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zl3ljELhD24xoM2EZ4ATXQ$eWfs0TUxli8qxDCkbu2pYfUbgWqelECWUhvDPhp96gw",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -30023,7 +30023,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SS+BdaG0JV3mWFYNquLcNA$X9E6c4+4Y3oFKldsM+H/NF9EKOk7Dq32Vq5S4Wm2deE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$tLlaGemQsVyMTs4c41SBfA$kfbp/YgEt/n0J09rOoMG8jbiiIQ6b6bkEtTjBhmdFRI",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -30054,7 +30054,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$EGUbn38gVJSvylYOXb71LQ$2yu2kW7pmH1537BqHR0Rp+fQMG1jaoxJ/+orJk5Qx48",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$sh0jmea/wpGrc67qBtfHGg$6dt3SoqThBLzdTlBFSERNTRJORBrunDuGxp7izJP7AE",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -30085,7 +30085,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+aBb6On8A5cZjGj5Dy26eQ$5IfyCs/uVeGwnUzpo6PNwSsAmwSqVTaLSsQwiZ4yDSE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$OVK0/H2atkWqzlGXDOWYLg$tsDJYLf+GFJAxqheleV153DyxXp/tb6ueGKgCBTMysQ",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -30117,7 +30117,7 @@
      "update": {
       "$set": {
        "totp": {
-        "encrypted_secret": "v1:kbuSbUYAnWTKDUZCEvOQk1meX8RFiuUvXxyS6osbkfxNInrZMgYPx-lp2iX-xRWs82rMoagD2_S7v_ad",
+        "encrypted_secret": "v1:iFb9_KST6qGrpexcFCHgm1_snfnNfFZz7vDzQ0Tje1w5iY8RgYazYEbZBYdDGg7MOeDnqJ7WBYlUhc6L",
         "confirmed_at": {
          "$now": -60
         },
@@ -31782,7 +31782,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0qNvBJARGxO52cYs71enQA$q/Bxy/Zy4VfFRZFF3hFGubjo7dEcoDj8LZf/2zetPQk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$izYgDfoYAVYLl94WIoknfA$AiBatnZWkgXZjiJYJdYEe7LSasRROflVHVJYXW9XQlE",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -31813,7 +31813,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$O9eRNW58bsMPVhkzUSXoJw$gXvqGtYTillcPr3aGalm218aqmageo0PlSIk3GICCkU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Zmi3O+dE+wUOg1+/bi9e1Q$PL9Mv92quQtQAliFKbKU8H+ScZw+c9cG7QImpJ1y1BE",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -31844,7 +31844,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Mt1bUJ50yejmVydKJdbuaA$9DQ/VicL9YurARJYWY2EEKobubpk6QoND0ppKIX4pRQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$iT/bEn1rT2ksco04H8MWcA$wKC5xrl+gN8bavpZZfWzk3QiUKUsq4nJJd1JzSVOEOI",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -31875,7 +31875,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SGwMj3/IUQWCY9gAXyyL8Q$xCxdCdxh7XpbY7FPNiQy77n9Vs25SR+mbaqbZfs1l/Y",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$XwaPh8hgiS5IyW9DVLiDVw$uFuVpadLSwLmVBkrkYixUMNkCGDpOrqYENs9xX4yATo",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -31914,7 +31914,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:LGp84Arzmt51Fpq42XUsmeQ9HDx8f1OigNzseHkhCqc9pp1XhONGOPvLmT-DHg==",
+       "encrypted_service_token": "v1:Z-tjLxuEDGKAQmnndkry3LWVbpNtLNgbB606szUedDrVNTM7pYyUxorqaz7xMw==",
        "service_token_last_four": "1234"
       },
       {
@@ -31931,7 +31931,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:EHJ5boyQ_s2BbwEPorrlYlSn8YCJp4TznlttqjWGRzUlaQ_AAjFNj8t1ATEUaw==",
+       "encrypted_service_token": "v1:rAgi7hERwbYV3cuox1F-qKCCsvwe4w9udiryNv4eEVosvMC4gV9Raq3UZP1SjA==",
        "service_token_last_four": "1234"
       }
      ]
@@ -32262,7 +32262,7 @@
         "auth": {
          "type": "psk",
          "psk": {
-          "$encrypted": "v1:3SwIykR25F6IDwitrU5I9IZTIWtUK3o3X5xTtUGG9sk1p6wLsUE=",
+          "$encrypted": "v1:7Hq9wwawq5-lEbl-virpYody4_hZsywcUD3JNdQ6_KurezqpGhI=",
           "$fingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
          }
         },
@@ -32270,7 +32270,7 @@
          {
           "host": "10.0.0.1",
           "secret": {
-           "$encrypted": "v1:CmRwS2izTf1ER7FZFZjiPuB3BG6a-_gc27UvH6M="
+           "$encrypted": "v1:KRLZIlzhFAZ8itht0BLQwbjvjKmbvhUFVMWHQU8="
           }
          },
          {
@@ -32293,7 +32293,7 @@
          }
         }
        },
-       "configuration_hash": "945971bc1e8cd71f2295be5c61c422cd344e297b4374d04a170fa01b54664f7a",
+       "configuration_hash": "e75a0b1f6a8720e6b27063aa100cd94f376e4a04f272a98389ffeb76a5439f4a",
        "changed_fields": [
         "enabled",
         "auth"
@@ -34963,7 +34963,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7Plw1MVZtPZHV7ucGKPl4Q$IpJFDWyzT7uACVfqeEZsdxVcDb0f0kqPnyO2ct7rl3w",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$scHiKiZQ1r9Gq8X2t5qwnw$+u1vcmAF/Wk8HfRqkmwAst/iBO9oEy7FaKL0ju4kmlU",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -34994,7 +34994,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ipeegojK19cZCzCd+qUKhw$Mj26/njVUxiljz3ycHCGIM53wuQIJhC6MlyyIypfMdc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$QDpMGTDHEyHvARC6y8AxJg$b4fmNLIoi03Lvp3UdcC0rXFLU6tgwO4AqYqxnvSO8U8",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -35025,7 +35025,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1KmzmztwxHogzTlgI21phQ$03hsn7eQand2/++5REDm01g4x9nJY2ce0UMtiYXZdlU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$XDO+rhE0lxsCSQqBndVlrg$uAXoj2UxCE+eeGKsg+o6jdLfhFVIauZeR0aGc6b3IjU",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -35056,7 +35056,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$2YYAgN06AQGoLsRb2JTrOA$6eSnKJmsPDwSHK1pWyhNotU8PyVZmLYlcfC9rLRykAw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YUAdkcbPcAkyDW6u7HL+KQ$YIEy3oYGboiHvGdR9Q22QRtr8FPRGzfxN2CDZmrlqPg",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -35095,7 +35095,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:ZmTNfwsn52W8ptV1Ni89aHgth5kp5VAoRPNBCS71tqGoyhi_SfwMDmEBVCgGGQ==",
+       "encrypted_service_token": "v1:mMESqPxdHUkusJjPnfZB21OzaxyGc9rjsEiWEcgp_ZY_BZxDHEjxUFERnZ7ufQ==",
        "service_token_last_four": "1234"
       },
       {
@@ -35112,7 +35112,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:0wgiA31Y3_cGI0AVMKCMOBpDlKCVu8U2d-7-orexk_sqKL3vHduch78fweUD0Q==",
+       "encrypted_service_token": "v1:2_m8RWNJZ4m7_3RuW5dku_l2q0LLuRnSvVRRsjX9mFqsPFFlpp7NmOElOzdBlA==",
        "service_token_last_four": "1234"
       }
      ]
@@ -35148,7 +35148,7 @@
         "auth": {
          "type": "psk",
          "psk": {
-          "$encrypted": "v1:P399ilo8xm8japcETJBPUBWQiRqHU-TP4fFHhHhc95mmYKAMybw=",
+          "$encrypted": "v1:d1MVd9s-lx4YlnA_TDNGKtc8QNNmfXDZ_ws-58yw7EF0oPxAlVI=",
           "$fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
          }
         },
@@ -35156,7 +35156,7 @@
          {
           "host": "10.0.0.1",
           "secret": {
-           "$encrypted": "v1:ad9YAfrXM7p40LsOUMFi_wlrPxwr6_TNJC8PLJ-6"
+           "$encrypted": "v1:MVNd86R2qMW6zjJqSHPMNZ6ksWtF4c1VFs09cSSw"
           }
          }
         ],
@@ -35178,7 +35178,7 @@
         "notes": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
         "image1_url": "https://example.net/1.png"
        },
-       "configuration_hash": "9b6dd8a428212d27128a008bb04ddefde815a971d391f200586cf67235d86131",
+       "configuration_hash": "58b679082ab713e124d6e28c7c2224e3bba5bca7e331bb0132bfcc31601705b8",
        "changed_fields": [],
        "references": [],
        "is_deleted": false,
@@ -35214,7 +35214,7 @@
         "auth": {
          "type": "psk",
          "psk": {
-          "$encrypted": "v1:GrigsKzG7pISSlup-fSlDB6l2sF1wowqp2Tlo2pMgnzKlpaeN1c=",
+          "$encrypted": "v1:D4ne3uYPIgq3ybyE0xP_7LAfBqUo-IxCR36LXJfr_YYL6MvvSE4=",
           "$fingerprint": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
          }
         },
@@ -35222,7 +35222,7 @@
          {
           "host": "10.0.0.1",
           "secret": {
-           "$encrypted": "v1:pzb5OjLE2_DwKBpf2MpTaKQQRUpE3ylUGWxRaxrd"
+           "$encrypted": "v1:q4Gfb7umooZ7oEaNf1nfPoapC0yNDCirb4w_qVwc"
           }
          }
         ],
@@ -35253,7 +35253,7 @@
         "a/b~c": {},
         "image1_url": "changed"
        },
-       "configuration_hash": "b634518ea191b9c84b856c591fe53e1b5b0bf35960bcacbc9362fb9750fdf7e9",
+       "configuration_hash": "e5643a5f627273791de6189b15638536c077a0f10b269b3b0264334c826bb9db",
        "changed_fields": [],
        "references": [],
        "is_deleted": false,
@@ -35394,7 +35394,7 @@
         "auth": {
          "type": "psk",
          "psk": {
-          "$encrypted": "v1:P399ilo8xm8japcETJBPUBWQiRqHU-TP4fFHhHhc95mmYKAMybw=",
+          "$encrypted": "v1:d1MVd9s-lx4YlnA_TDNGKtc8QNNmfXDZ_ws-58yw7EF0oPxAlVI=",
           "$fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
          }
         },
@@ -35402,7 +35402,7 @@
          {
           "host": "10.0.0.1",
           "secret": {
-           "$encrypted": "v1:ad9YAfrXM7p40LsOUMFi_wlrPxwr6_TNJC8PLJ-6"
+           "$encrypted": "v1:MVNd86R2qMW6zjJqSHPMNZ6ksWtF4c1VFs09cSSw"
           }
          }
         ],
@@ -35424,7 +35424,7 @@
         "notes": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
         "image1_url": "https://example.net/1.png"
        },
-       "configuration_hash": "9b6dd8a428212d27128a008bb04ddefde815a971d391f200586cf67235d86131",
+       "configuration_hash": "58b679082ab713e124d6e28c7c2224e3bba5bca7e331bb0132bfcc31601705b8",
        "changed_fields": [],
        "references": [],
        "is_deleted": false,
@@ -35468,7 +35468,7 @@
          {
           "host": "10.0.0.1",
           "secret": {
-           "$encrypted": "v1:typ-B7_IDUT-Q90gEOIiCjjvYoLyYxVsDcy1q4v0"
+           "$encrypted": "v1:kGNQC2Ns2PHNQM8ukcFN_ASgGBxI5saVWFm6egM7"
           }
          }
         ],
@@ -35486,7 +35486,7 @@
         "notes": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
         "image1_url": "https://example.net/1.png"
        },
-       "configuration_hash": "1c37994a70610a559a27f8a7577128e0bf01e854abc3c846f7c069c857b3e4d1",
+       "configuration_hash": "99acef423c1606264b5b6e51c2b09535d89936cc6b17179e1b07245c6021c3bb",
        "changed_fields": [],
        "references": [],
        "is_deleted": false,
@@ -43705,7 +43705,7 @@
    }
   },
   {
-   "name": "the client address a trusted proxy forwards",
+   "name": "the change list: windows, filters, pages and summaries corrected on read",
    "settings": {},
    "steps": [
     {
@@ -43724,7 +43724,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ao1QBsDwsmgkOmmk/BeKeQ$k7IbFsxgQuuzYNcy/OF1f+24uhk1x61eEuBG7LY73gM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$MwDNl+C2z4G+Dy5L0Sj2hA$JFtyvPu/JSdUdt0WzOrYSlO0PjkbOSX08kYDwbbgR/8",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -43755,7 +43755,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$2qy/lGKlZm8hohO1zoAPAA$kwIVguV9N16y54op+2eMGIwIt/GWkj0J7vIdk6t1vkE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SsIxQGHyvMHRwxgH24CWLg$TUwcoGbAGKwwbnQISaMh6Ab0xLVwo9O0bleNntyD52s",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -43786,7 +43786,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+ejWenCbzgTDjLgKPkTfjA$7HX7mAH4YNKIzJogbnAQddouQMS+++FBHvzpIkSzxgo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$RjzIsPnEeVI9LtDeAOguzQ$mUWhhah+U+eTZz+hixHuyeE4Pg+7IDTEzi86m2CiIm8",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -43817,7 +43817,4223 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$DnXp+26QPyseiLvJKz1Gow$lAQ4AKZsjjs/BACpKGsDhl2hOq8d0o1os+jI1SIuyuk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$uOkxdNwgwEfCBjKOquPsvg$XB5SnJACSYHSlCCSoUS2kzqzPabznGGXD1PM4FYLOAQ",
+       "role": "operator",
+       "is_active": false,
+       "status": "deactivated",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "organizations",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "created_at": {
+        "$now": -900
+       },
+       "updated_at": {
+        "$now": -900
+       },
+       "mist_org_id": "mist-one",
+       "name": "Org mist-one",
+       "cloud_region": "global_01",
+       "status": "verified",
+       "encrypted_service_token": "v1:tiwRkzs_Ftht504sSHwvbY5-wBYdy9jtOtHo4M8N6-Vugz3Q4fMSrpCZv1ylAw==",
+       "service_token_last_four": "1234"
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000a2"
+       },
+       "created_at": {
+        "$now": -900
+       },
+       "updated_at": {
+        "$now": -900
+       },
+       "mist_org_id": "mist-two",
+       "name": "Org mist-two",
+       "cloud_region": "global_01",
+       "status": "verified",
+       "encrypted_service_token": "v1:LF9-3W3m4lkT0rOkrZvROMieIITwQNCt2BFc_Ks9Y9-erZtSASDqBT_f4Dh_-w==",
+       "service_token_last_four": "1234"
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "logical_objects",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000d8"
+       },
+       "created_at": {
+        "$now": -660
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "sites",
+       "source_key": "sites:65a1f00000000000000000d8",
+       "current_mist_id": "site-paris",
+       "site_mist_id": null,
+       "name": "Paris",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000d9"
+       },
+       "created_at": {
+        "$now": -660
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "sites",
+       "source_key": "sites:65a1f00000000000000000d9",
+       "current_mist_id": "site-lyon",
+       "site_mist_id": null,
+       "name": "",
+       "is_deleted": false,
+       "current_version": 1
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "monitoring_sessions",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000c1"
+       },
+       "created_at": {
+        "$now": -120
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "site_id": "site-paris",
+       "device_mac": "aabbccddee01",
+       "device_name": "aabbccddee01",
+       "device_type": "ap",
+       "status": "completed",
+       "active": false,
+       "baseline": {
+        "captured_at": {
+         "$now": -100
+        },
+        "scope": "site",
+        "scope_id": "site-paris",
+        "values": {
+         "coverage": 98.0,
+         "roaming": 97.5
+        },
+        "sample_counts": {
+         "coverage": 120,
+         "roaming": 40
+        }
+       },
+       "observations": [
+        {
+         "captured_at": {
+          "$now": -70
+         },
+         "scope": "site",
+         "scope_id": "site-paris",
+         "values": {
+          "coverage": 60.5,
+          "roaming": 0.0
+         },
+         "sample_counts": {
+          "coverage": 90
+         }
+        }
+       ],
+       "impact_severity": "critical",
+       "peak_impact_severity": "critical",
+       "degraded_metrics": [
+        "coverage",
+        "roaming"
+       ],
+       "device_comparisons": [
+        {
+         "triggered_at": {
+          "$now": -95
+         },
+         "due_at": {
+          "$now": -90
+         },
+         "baseline": {
+          "captured_at": {
+           "$now": -95
+          },
+          "device": {
+           "x": "y"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000c2"
+       },
+       "created_at": {
+        "$now": -120
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "site_id": "site-paris",
+       "device_mac": "aabbccddee02",
+       "device_name": "aabbccddee02",
+       "device_type": "switch",
+       "status": "monitoring",
+       "active": false,
+       "baseline": {
+        "captured_at": {
+         "$now": -100
+        },
+        "scope": "site",
+        "scope_id": "site-paris",
+        "values": {
+         "coverage": 90.0
+        },
+        "sample_counts": {
+         "coverage": 10
+        }
+       },
+       "observations": [
+        {
+         "captured_at": {
+          "$now": -70
+         },
+         "scope": "site",
+         "scope_id": "site-paris",
+         "values": {
+          "coverage": 89.0
+         },
+         "sample_counts": {
+          "coverage": 10
+         },
+         "trend": {
+          "coverage": [
+           1.0
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000c3"
+       },
+       "created_at": {
+        "$now": -120
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "site_id": "site-lyon",
+       "device_mac": "aabbccddee03",
+       "device_name": "aabbccddee03",
+       "device_type": "ap",
+       "status": "completed",
+       "active": false,
+       "timeline": [
+        {
+         "key": "f",
+         "event_type": "AP_CONFIG_FAILED",
+         "occurred_at": {
+          "$now": -90
+         },
+         "received_at": {
+          "$now": -89
+         }
+        },
+        {
+         "key": "c",
+         "event_type": "AP_CONFIGURED",
+         "occurred_at": {
+          "$now": -80
+         },
+         "received_at": {
+          "$now": -79
+         }
+        }
+       ],
+       "incidents": [
+        {
+         "event_type": "AP_CONFIG_FAILED",
+         "occurred_at": {
+          "$now": -89
+         },
+         "severity": "warning",
+         "resolved": false,
+         "resolved_at": null
+        }
+       ],
+       "impact_severity": "warning",
+       "peak_impact_severity": "warning"
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000c4"
+       },
+       "created_at": {
+        "$now": -120
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "site_id": "site-paris",
+       "device_mac": "aabbccddee04",
+       "device_name": "aabbccddee04",
+       "device_type": "ap",
+       "status": "completed",
+       "active": false,
+       "impact_severity": "warning",
+       "peak_impact_severity": "critical",
+       "baseline": {
+        "captured_at": {
+         "$now": -100
+        },
+        "scope": "site",
+        "scope_id": "site-paris",
+        "values": {
+         "coverage": 95.0
+        },
+        "sample_counts": {
+         "coverage": 50
+        }
+       },
+       "observations": [
+        {
+         "captured_at": {
+          "$now": -70
+         },
+         "scope": "site",
+         "scope_id": "site-paris",
+         "values": {
+          "coverage": 94.0
+         },
+         "sample_counts": {
+          "coverage": 50
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "audit_change_groups",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000b1"
+       },
+       "created_at": {
+        "$now": -61
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0001",
+       "actor": "Viewer",
+       "method": null,
+       "message": "Update WLAN",
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -60
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [
+        "site-paris"
+       ],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        },
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "site_wlans",
+         "object_name": "Lobby",
+         "scope": "site",
+         "site_mist_id": "site-paris",
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": []
+        }
+       ],
+       "affected_devices": [
+        {
+         "device_mac": "aa:bb:cc:dd:ee:01",
+         "device_name": "ap-1",
+         "device_type": "ap",
+         "site_mist_id": "site-paris"
+        },
+        {
+         "device_mac": "aabbccddee02",
+         "device_name": "sw-1",
+         "device_type": "switch",
+         "site_mist_id": "site-paris"
+        }
+       ],
+       "monitoring_session_ids": [
+        {
+         "$oid": "65a1f00000000000000000c1"
+        },
+        {
+         "$oid": "65a1f00000000000000000c2"
+        },
+        {
+         "$oid": "65a1f00000000000000000cf"
+        }
+       ],
+       "impact_severity": "critical",
+       "recovery_state": "unrecovered",
+       "baseline_confidence": "low",
+       "deterministic_assessment": null,
+       "evidence": [
+        {
+         "label": "stored",
+         "severity": "critical"
+        }
+       ],
+       "degraded_metrics": [
+        "coverage",
+        "roaming"
+       ],
+       "summary": "Coverage collapsed at Paris",
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000b2"
+       },
+       "created_at": {
+        "$now": -51
+       },
+       "updated_at": {
+        "$now": -50
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0002",
+       "actor": "admin@example.net",
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -50
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [
+        "site-lyon",
+        "site-unknown"
+       ],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "rftemplates",
+         "object_name": "Campus RF",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "band_5.power"
+         ]
+        }
+       ],
+       "affected_devices": [
+        {
+         "device_mac": "aabbccddee03",
+         "device_type": "ap",
+         "site_mist_id": "site-lyon"
+        }
+       ],
+       "monitoring_session_ids": [
+        {
+         "$oid": "65a1f00000000000000000c3"
+        }
+       ],
+       "impact_severity": "warning",
+       "recovery_state": "unrecovered",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": "A failure is waiting",
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000b3"
+       },
+       "created_at": {
+        "$now": -41
+       },
+       "updated_at": {
+        "$now": -40
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0003",
+       "actor": "admin",
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -40
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "assets",
+         "object_name": "Badge",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "created",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": []
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "critical",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": "Should be excluded",
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000b4"
+       },
+       "created_at": {
+        "$now": -31
+       },
+       "updated_at": {
+        "$now": -30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0004",
+       "actor": "admin2",
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -30
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "devices",
+         "object_name": "AP-12",
+         "scope": "org",
+         "site_mist_id": "site-paris",
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "name",
+          "notes"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "warning",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": "Only a rename",
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000b5"
+       },
+       "created_at": {
+        "$now": -21
+       },
+       "updated_at": {
+        "$now": -20
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0005",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -20
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "networktemplates",
+         "object_name": "Branch",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "deleted",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": []
+        },
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Corp",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": []
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "info",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": "Roaming recovered (a.b",
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000b6"
+       },
+       "created_at": {
+        "$now": -11
+       },
+       "updated_at": {
+        "$now": -10
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0006",
+       "actor": "sysadmin",
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -10
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": "No captured difference",
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000b7"
+       },
+       "created_at": {
+        "$now": -2001
+       },
+       "updated_at": {
+        "$now": -2000
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0007",
+       "actor": "Viewer",
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -2000
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [
+        "site-paris"
+       ],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "sites",
+         "object_name": "Paris",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "timezone"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [
+        {
+         "$oid": "65a1f00000000000000000c4"
+        }
+       ],
+       "impact_severity": "warning",
+       "recovery_state": "recovered",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": "Last week",
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000b8"
+       },
+       "created_at": {
+        "$now": -20001
+       },
+       "updated_at": {
+        "$now": -20000
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0008",
+       "actor": "Viewer",
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -20000
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "completed",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": "Last month",
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000b9"
+       },
+       "created_at": {
+        "$now": -6
+       },
+       "updated_at": {
+        "$now": -5
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a2"
+       },
+       "audit_id": "audit-0009",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -5
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "critical",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": "Another organization",
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000ba"
+       },
+       "created_at": {
+        "$now": 29
+       },
+       "updated_at": {
+        "$now": 30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0010",
+       "actor": "Viewer",
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": 30
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": "In the future",
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000bb"
+       },
+       "created_at": {
+        "$now": -9001
+       },
+       "updated_at": {
+        "$now": -9000
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0011",
+       "actor": "Viewer",
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -9000
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "warning",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": "Six days ago",
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      }
+     ]
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "viewer@example.net",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "range": "7d"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "range": "30d",
+      "limit": "3"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "range": "30d",
+      "skip": "2",
+      "limit": "2"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "range": "30d",
+      "skip": "50"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "severity": "critical"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "severity": "warning",
+      "range": "7d"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "severity": "none",
+      "range": "30d"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "severity": "any"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "actor": "VIEWER",
+      "range": "30d"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "actor": "admin"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "actor": ""
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "q": "guest"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "q": "AUDIT-0002"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "q": "roaming recovered (a."
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "q": "collapsed"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "q": ""
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "q": "lobby",
+      "actor": "viewer",
+      "severity": "critical"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "as_of": {
+       "$now": -1500
+      },
+      "range": "24h"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "as_of": {
+       "$now": -45
+      },
+      "range": "30d"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "as_of": {
+       "$now": -45
+      },
+      "q": "collapsed"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "as_of": {
+       "$now": -45
+      },
+      "q": "lobby"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "as_of": {
+       "$now": -45
+      },
+      "severity": "critical"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "as_of": {
+       "$now": -45
+      },
+      "severity": "any"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "as_of": {
+       "$now": 60
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "as_of": "nope"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "as_of": "2026-13-01",
+      "severity": "critical"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "range": "1y",
+      "severity": "bad",
+      "skip": "-1",
+      "limit": "0"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "limit": "501"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "limit": "500",
+      "skip": "x"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/nope/change-groups",
+     "query": {
+      "range": "1y"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/nope/change-groups"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a9/change-groups",
+     "query": {
+      "range": "1y"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a2/change-groups"
+    }
+   ],
+   "results": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#1",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#1",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id1",
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Invalid or expired credentials"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "audit_id": "audit-0005",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -20m Z>",
+        "title": "Network template deleted on Branch · 2 objects",
+        "summary": "Roaming recovered (a.b",
+        "object_count": 2,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "info",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO DATA",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id3",
+        "audit_id": "audit-0004",
+        "actor": "admin2",
+        "source": "webhook",
+        "occurred_at": "<iso -30m Z>",
+        "title": "Device updated · AP-12",
+        "summary": "Only descriptive metadata changed; network settings are unchanged.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Only descriptive metadata changed; network settings are unchanged.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id4",
+        "audit_id": "audit-0003",
+        "actor": "admin",
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Asset created · Badge",
+        "summary": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id5",
+        "audit_id": "audit-0002",
+        "actor": "admin@example.net",
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "RF template updated · Campus RF",
+        "summary": "admin@example.net updated 1 object across 2 sites. 1 devices entered monitoring. Monitoring completed with no metric moving beyond noise.",
+        "object_count": 1,
+        "device_count": 1,
+        "affected_site_ids": [
+         "site-lyon",
+         "site-unknown"
+        ],
+        "devices_label": "1 AP · site-lyon",
+        "impact_severity": "info",
+        "recovery_state": "recovered",
+        "impact_label": "RECOVERED",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [
+         "id6"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id7",
+        "audit_id": "audit-0001",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -60m Z>",
+        "title": "Guest PSK rotated · 2 objects",
+        "summary": "Viewer updated 2 objects at Paris. 2 devices entered monitoring. Coverage SLE moved 98% → 60% and is still settling.",
+        "object_count": 2,
+        "device_count": 2,
+        "affected_site_ids": [
+         "site-paris"
+        ],
+        "devices_label": "2 devices · Paris",
+        "impact_severity": "critical",
+        "recovery_state": "monitoring",
+        "impact_label": "CRITICAL −38",
+        "degraded_metrics": [
+         "coverage"
+        ],
+        "metrics": [
+         {
+          "label": "COVERAGE",
+          "value": "60%",
+          "from": "from 98% · worst site site-paris; 1/1 affected",
+          "severity": "critical"
+         },
+         {
+          "label": "SAMPLES",
+          "value": "2",
+          "from": "",
+          "severity": "none"
+         },
+         {
+          "label": "INCIDENTS",
+          "value": "None",
+          "from": "",
+          "severity": "none"
+         }
+        ],
+        "monitoring_session_ids": [
+         "id8",
+         "id9",
+         "id10"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       }
+      ],
+      "total": 5
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "audit_id": "audit-0005",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -20m Z>",
+        "title": "Network template deleted on Branch · 2 objects",
+        "summary": "Roaming recovered (a.b",
+        "object_count": 2,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "info",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO DATA",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id3",
+        "audit_id": "audit-0004",
+        "actor": "admin2",
+        "source": "webhook",
+        "occurred_at": "<iso -30m Z>",
+        "title": "Device updated · AP-12",
+        "summary": "Only descriptive metadata changed; network settings are unchanged.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Only descriptive metadata changed; network settings are unchanged.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id4",
+        "audit_id": "audit-0003",
+        "actor": "admin",
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Asset created · Badge",
+        "summary": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id5",
+        "audit_id": "audit-0002",
+        "actor": "admin@example.net",
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "RF template updated · Campus RF",
+        "summary": "admin@example.net updated 1 object across 2 sites. 1 devices entered monitoring. Monitoring completed with no metric moving beyond noise.",
+        "object_count": 1,
+        "device_count": 1,
+        "affected_site_ids": [
+         "site-lyon",
+         "site-unknown"
+        ],
+        "devices_label": "1 AP · site-lyon",
+        "impact_severity": "info",
+        "recovery_state": "recovered",
+        "impact_label": "RECOVERED",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [
+         "id6"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id7",
+        "audit_id": "audit-0001",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -60m Z>",
+        "title": "Guest PSK rotated · 2 objects",
+        "summary": "Viewer updated 2 objects at Paris. 2 devices entered monitoring. Coverage SLE moved 98% → 60% and is still settling.",
+        "object_count": 2,
+        "device_count": 2,
+        "affected_site_ids": [
+         "site-paris"
+        ],
+        "devices_label": "2 devices · Paris",
+        "impact_severity": "critical",
+        "recovery_state": "monitoring",
+        "impact_label": "CRITICAL −38",
+        "degraded_metrics": [
+         "coverage"
+        ],
+        "metrics": [
+         {
+          "label": "COVERAGE",
+          "value": "60%",
+          "from": "from 98% · worst site site-paris; 1/1 affected",
+          "severity": "critical"
+         },
+         {
+          "label": "SAMPLES",
+          "value": "2",
+          "from": "",
+          "severity": "none"
+         },
+         {
+          "label": "INCIDENTS",
+          "value": "None",
+          "from": "",
+          "severity": "none"
+         }
+        ],
+        "monitoring_session_ids": [
+         "id8",
+         "id9",
+         "id10"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       },
+       {
+        "id": "id11",
+        "audit_id": "audit-0007",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -2000m Z>",
+        "title": "Site updated · Paris",
+        "summary": "Last week",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [
+         "site-paris"
+        ],
+        "devices_label": "org-wide",
+        "impact_severity": "warning",
+        "recovery_state": "recovered",
+        "impact_label": "RECOVERED",
+        "degraded_metrics": [],
+        "metrics": [
+         {
+          "label": "COVERAGE",
+          "value": "94%",
+          "from": "back to baseline",
+          "severity": "none"
+         },
+         {
+          "label": "SAMPLES",
+          "value": "1",
+          "from": "",
+          "severity": "none"
+         },
+         {
+          "label": "INCIDENTS",
+          "value": "None",
+          "from": "",
+          "severity": "none"
+         }
+        ],
+        "monitoring_session_ids": [
+         "id12"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       },
+       {
+        "id": "id13",
+        "audit_id": "audit-0011",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -9000m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "Six days ago",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "warning",
+        "recovery_state": "not_applicable",
+        "impact_label": "WARNING",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       }
+      ],
+      "total": 7
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "audit_id": "audit-0005",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -20m Z>",
+        "title": "Network template deleted on Branch · 2 objects",
+        "summary": "Roaming recovered (a.b",
+        "object_count": 2,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "info",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO DATA",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id3",
+        "audit_id": "audit-0004",
+        "actor": "admin2",
+        "source": "webhook",
+        "occurred_at": "<iso -30m Z>",
+        "title": "Device updated · AP-12",
+        "summary": "Only descriptive metadata changed; network settings are unchanged.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Only descriptive metadata changed; network settings are unchanged.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id4",
+        "audit_id": "audit-0003",
+        "actor": "admin",
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Asset created · Badge",
+        "summary": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       }
+      ],
+      "total": 8
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id4",
+        "audit_id": "audit-0003",
+        "actor": "admin",
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Asset created · Badge",
+        "summary": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id5",
+        "audit_id": "audit-0002",
+        "actor": "admin@example.net",
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "RF template updated · Campus RF",
+        "summary": "admin@example.net updated 1 object across 2 sites. 1 devices entered monitoring. Monitoring completed with no metric moving beyond noise.",
+        "object_count": 1,
+        "device_count": 1,
+        "affected_site_ids": [
+         "site-lyon",
+         "site-unknown"
+        ],
+        "devices_label": "1 AP · site-lyon",
+        "impact_severity": "info",
+        "recovery_state": "recovered",
+        "impact_label": "RECOVERED",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [
+         "id6"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       }
+      ],
+      "total": 8
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [],
+      "total": 8
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id7",
+        "audit_id": "audit-0001",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -60m Z>",
+        "title": "Guest PSK rotated · 2 objects",
+        "summary": "Viewer updated 2 objects at Paris. 2 devices entered monitoring. Coverage SLE moved 98% → 60% and is still settling.",
+        "object_count": 2,
+        "device_count": 2,
+        "affected_site_ids": [
+         "site-paris"
+        ],
+        "devices_label": "2 devices · Paris",
+        "impact_severity": "critical",
+        "recovery_state": "monitoring",
+        "impact_label": "CRITICAL −38",
+        "degraded_metrics": [
+         "coverage"
+        ],
+        "metrics": [
+         {
+          "label": "COVERAGE",
+          "value": "60%",
+          "from": "from 98% · worst site site-paris; 1/1 affected",
+          "severity": "critical"
+         },
+         {
+          "label": "SAMPLES",
+          "value": "2",
+          "from": "",
+          "severity": "none"
+         },
+         {
+          "label": "INCIDENTS",
+          "value": "None",
+          "from": "",
+          "severity": "none"
+         }
+        ],
+        "monitoring_session_ids": [
+         "id8",
+         "id9",
+         "id10"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id5",
+        "audit_id": "audit-0002",
+        "actor": "admin@example.net",
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "RF template updated · Campus RF",
+        "summary": "admin@example.net updated 1 object across 2 sites. 1 devices entered monitoring. Monitoring completed with no metric moving beyond noise.",
+        "object_count": 1,
+        "device_count": 1,
+        "affected_site_ids": [
+         "site-lyon",
+         "site-unknown"
+        ],
+        "devices_label": "1 AP · site-lyon",
+        "impact_severity": "info",
+        "recovery_state": "recovered",
+        "impact_label": "RECOVERED",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [
+         "id6"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id11",
+        "audit_id": "audit-0007",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -2000m Z>",
+        "title": "Site updated · Paris",
+        "summary": "Last week",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [
+         "site-paris"
+        ],
+        "devices_label": "org-wide",
+        "impact_severity": "warning",
+        "recovery_state": "recovered",
+        "impact_label": "RECOVERED",
+        "degraded_metrics": [],
+        "metrics": [
+         {
+          "label": "COVERAGE",
+          "value": "94%",
+          "from": "back to baseline",
+          "severity": "none"
+         },
+         {
+          "label": "SAMPLES",
+          "value": "1",
+          "from": "",
+          "severity": "none"
+         },
+         {
+          "label": "INCIDENTS",
+          "value": "None",
+          "from": "",
+          "severity": "none"
+         }
+        ],
+        "monitoring_session_ids": [
+         "id12"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       },
+       {
+        "id": "id13",
+        "audit_id": "audit-0011",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -9000m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "Six days ago",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "warning",
+        "recovery_state": "not_applicable",
+        "impact_label": "WARNING",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       }
+      ],
+      "total": 3
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "audit_id": "audit-0005",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -20m Z>",
+        "title": "Network template deleted on Branch · 2 objects",
+        "summary": "Roaming recovered (a.b",
+        "object_count": 2,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "info",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO DATA",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id3",
+        "audit_id": "audit-0004",
+        "actor": "admin2",
+        "source": "webhook",
+        "occurred_at": "<iso -30m Z>",
+        "title": "Device updated · AP-12",
+        "summary": "Only descriptive metadata changed; network settings are unchanged.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Only descriptive metadata changed; network settings are unchanged.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id4",
+        "audit_id": "audit-0003",
+        "actor": "admin",
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Asset created · Badge",
+        "summary": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id14",
+        "audit_id": "audit-0008",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -20000m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "Last month",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "completed",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       }
+      ],
+      "total": 4
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "audit_id": "audit-0005",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -20m Z>",
+        "title": "Network template deleted on Branch · 2 objects",
+        "summary": "Roaming recovered (a.b",
+        "object_count": 2,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "info",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO DATA",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id3",
+        "audit_id": "audit-0004",
+        "actor": "admin2",
+        "source": "webhook",
+        "occurred_at": "<iso -30m Z>",
+        "title": "Device updated · AP-12",
+        "summary": "Only descriptive metadata changed; network settings are unchanged.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Only descriptive metadata changed; network settings are unchanged.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id4",
+        "audit_id": "audit-0003",
+        "actor": "admin",
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Asset created · Badge",
+        "summary": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id5",
+        "audit_id": "audit-0002",
+        "actor": "admin@example.net",
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "RF template updated · Campus RF",
+        "summary": "admin@example.net updated 1 object across 2 sites. 1 devices entered monitoring. Monitoring completed with no metric moving beyond noise.",
+        "object_count": 1,
+        "device_count": 1,
+        "affected_site_ids": [
+         "site-lyon",
+         "site-unknown"
+        ],
+        "devices_label": "1 AP · site-lyon",
+        "impact_severity": "info",
+        "recovery_state": "recovered",
+        "impact_label": "RECOVERED",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [
+         "id6"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id7",
+        "audit_id": "audit-0001",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -60m Z>",
+        "title": "Guest PSK rotated · 2 objects",
+        "summary": "Viewer updated 2 objects at Paris. 2 devices entered monitoring. Coverage SLE moved 98% → 60% and is still settling.",
+        "object_count": 2,
+        "device_count": 2,
+        "affected_site_ids": [
+         "site-paris"
+        ],
+        "devices_label": "2 devices · Paris",
+        "impact_severity": "critical",
+        "recovery_state": "monitoring",
+        "impact_label": "CRITICAL −38",
+        "degraded_metrics": [
+         "coverage"
+        ],
+        "metrics": [
+         {
+          "label": "COVERAGE",
+          "value": "60%",
+          "from": "from 98% · worst site site-paris; 1/1 affected",
+          "severity": "critical"
+         },
+         {
+          "label": "SAMPLES",
+          "value": "2",
+          "from": "",
+          "severity": "none"
+         },
+         {
+          "label": "INCIDENTS",
+          "value": "None",
+          "from": "",
+          "severity": "none"
+         }
+        ],
+        "monitoring_session_ids": [
+         "id8",
+         "id9",
+         "id10"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       }
+      ],
+      "total": 5
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id7",
+        "audit_id": "audit-0001",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -60m Z>",
+        "title": "Guest PSK rotated · 2 objects",
+        "summary": "Viewer updated 2 objects at Paris. 2 devices entered monitoring. Coverage SLE moved 98% → 60% and is still settling.",
+        "object_count": 2,
+        "device_count": 2,
+        "affected_site_ids": [
+         "site-paris"
+        ],
+        "devices_label": "2 devices · Paris",
+        "impact_severity": "critical",
+        "recovery_state": "monitoring",
+        "impact_label": "CRITICAL −38",
+        "degraded_metrics": [
+         "coverage"
+        ],
+        "metrics": [
+         {
+          "label": "COVERAGE",
+          "value": "60%",
+          "from": "from 98% · worst site site-paris; 1/1 affected",
+          "severity": "critical"
+         },
+         {
+          "label": "SAMPLES",
+          "value": "2",
+          "from": "",
+          "severity": "none"
+         },
+         {
+          "label": "INCIDENTS",
+          "value": "None",
+          "from": "",
+          "severity": "none"
+         }
+        ],
+        "monitoring_session_ids": [
+         "id8",
+         "id9",
+         "id10"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       },
+       {
+        "id": "id11",
+        "audit_id": "audit-0007",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -2000m Z>",
+        "title": "Site updated · Paris",
+        "summary": "Last week",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [
+         "site-paris"
+        ],
+        "devices_label": "org-wide",
+        "impact_severity": "warning",
+        "recovery_state": "recovered",
+        "impact_label": "RECOVERED",
+        "degraded_metrics": [],
+        "metrics": [
+         {
+          "label": "COVERAGE",
+          "value": "94%",
+          "from": "back to baseline",
+          "severity": "none"
+         },
+         {
+          "label": "SAMPLES",
+          "value": "1",
+          "from": "",
+          "severity": "none"
+         },
+         {
+          "label": "INCIDENTS",
+          "value": "None",
+          "from": "",
+          "severity": "none"
+         }
+        ],
+        "monitoring_session_ids": [
+         "id12"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       },
+       {
+        "id": "id13",
+        "audit_id": "audit-0011",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -9000m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "Six days ago",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "warning",
+        "recovery_state": "not_applicable",
+        "impact_label": "WARNING",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       },
+       {
+        "id": "id14",
+        "audit_id": "audit-0008",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -20000m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "Last month",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "completed",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       }
+      ],
+      "total": 4
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id4",
+        "audit_id": "audit-0003",
+        "actor": "admin",
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Asset created · Badge",
+        "summary": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "audit_id": "audit-0005",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -20m Z>",
+        "title": "Network template deleted on Branch · 2 objects",
+        "summary": "Roaming recovered (a.b",
+        "object_count": 2,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "info",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO DATA",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id3",
+        "audit_id": "audit-0004",
+        "actor": "admin2",
+        "source": "webhook",
+        "occurred_at": "<iso -30m Z>",
+        "title": "Device updated · AP-12",
+        "summary": "Only descriptive metadata changed; network settings are unchanged.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Only descriptive metadata changed; network settings are unchanged.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id4",
+        "audit_id": "audit-0003",
+        "actor": "admin",
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Asset created · Badge",
+        "summary": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id5",
+        "audit_id": "audit-0002",
+        "actor": "admin@example.net",
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "RF template updated · Campus RF",
+        "summary": "admin@example.net updated 1 object across 2 sites. 1 devices entered monitoring. Monitoring completed with no metric moving beyond noise.",
+        "object_count": 1,
+        "device_count": 1,
+        "affected_site_ids": [
+         "site-lyon",
+         "site-unknown"
+        ],
+        "devices_label": "1 AP · site-lyon",
+        "impact_severity": "info",
+        "recovery_state": "recovered",
+        "impact_label": "RECOVERED",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [
+         "id6"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id7",
+        "audit_id": "audit-0001",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -60m Z>",
+        "title": "Guest PSK rotated · 2 objects",
+        "summary": "Viewer updated 2 objects at Paris. 2 devices entered monitoring. Coverage SLE moved 98% → 60% and is still settling.",
+        "object_count": 2,
+        "device_count": 2,
+        "affected_site_ids": [
+         "site-paris"
+        ],
+        "devices_label": "2 devices · Paris",
+        "impact_severity": "critical",
+        "recovery_state": "monitoring",
+        "impact_label": "CRITICAL −38",
+        "degraded_metrics": [
+         "coverage"
+        ],
+        "metrics": [
+         {
+          "label": "COVERAGE",
+          "value": "60%",
+          "from": "from 98% · worst site site-paris; 1/1 affected",
+          "severity": "critical"
+         },
+         {
+          "label": "SAMPLES",
+          "value": "2",
+          "from": "",
+          "severity": "none"
+         },
+         {
+          "label": "INCIDENTS",
+          "value": "None",
+          "from": "",
+          "severity": "none"
+         }
+        ],
+        "monitoring_session_ids": [
+         "id8",
+         "id9",
+         "id10"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       }
+      ],
+      "total": 5
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id7",
+        "audit_id": "audit-0001",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -60m Z>",
+        "title": "Guest PSK rotated · 2 objects",
+        "summary": "Viewer updated 2 objects at Paris. 2 devices entered monitoring. Coverage SLE moved 98% → 60% and is still settling.",
+        "object_count": 2,
+        "device_count": 2,
+        "affected_site_ids": [
+         "site-paris"
+        ],
+        "devices_label": "2 devices · Paris",
+        "impact_severity": "critical",
+        "recovery_state": "monitoring",
+        "impact_label": "CRITICAL −38",
+        "degraded_metrics": [
+         "coverage"
+        ],
+        "metrics": [
+         {
+          "label": "COVERAGE",
+          "value": "60%",
+          "from": "from 98% · worst site site-paris; 1/1 affected",
+          "severity": "critical"
+         },
+         {
+          "label": "SAMPLES",
+          "value": "2",
+          "from": "",
+          "severity": "none"
+         },
+         {
+          "label": "INCIDENTS",
+          "value": "None",
+          "from": "",
+          "severity": "none"
+         }
+        ],
+        "monitoring_session_ids": [
+         "id8",
+         "id9",
+         "id10"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id5",
+        "audit_id": "audit-0002",
+        "actor": "admin@example.net",
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "RF template updated · Campus RF",
+        "summary": "admin@example.net updated 1 object across 2 sites. 1 devices entered monitoring. Monitoring completed with no metric moving beyond noise.",
+        "object_count": 1,
+        "device_count": 1,
+        "affected_site_ids": [
+         "site-lyon",
+         "site-unknown"
+        ],
+        "devices_label": "1 AP · site-lyon",
+        "impact_severity": "info",
+        "recovery_state": "recovered",
+        "impact_label": "RECOVERED",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [
+         "id6"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "audit_id": "audit-0005",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -20m Z>",
+        "title": "Network template deleted on Branch · 2 objects",
+        "summary": "Roaming recovered (a.b",
+        "object_count": 2,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "info",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO DATA",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id7",
+        "audit_id": "audit-0001",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -60m Z>",
+        "title": "Guest PSK rotated · 2 objects",
+        "summary": "Viewer updated 2 objects at Paris. 2 devices entered monitoring. Coverage SLE moved 98% → 60% and is still settling.",
+        "object_count": 2,
+        "device_count": 2,
+        "affected_site_ids": [
+         "site-paris"
+        ],
+        "devices_label": "2 devices · Paris",
+        "impact_severity": "critical",
+        "recovery_state": "monitoring",
+        "impact_label": "CRITICAL −38",
+        "degraded_metrics": [
+         "coverage"
+        ],
+        "metrics": [
+         {
+          "label": "COVERAGE",
+          "value": "60%",
+          "from": "from 98% · worst site site-paris; 1/1 affected",
+          "severity": "critical"
+         },
+         {
+          "label": "SAMPLES",
+          "value": "2",
+          "from": "",
+          "severity": "none"
+         },
+         {
+          "label": "INCIDENTS",
+          "value": "None",
+          "from": "",
+          "severity": "none"
+         }
+        ],
+        "monitoring_session_ids": [
+         "id8",
+         "id9",
+         "id10"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "audit_id": "audit-0005",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -20m Z>",
+        "title": "Network template deleted on Branch · 2 objects",
+        "summary": "Roaming recovered (a.b",
+        "object_count": 2,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "info",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO DATA",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id3",
+        "audit_id": "audit-0004",
+        "actor": "admin2",
+        "source": "webhook",
+        "occurred_at": "<iso -30m Z>",
+        "title": "Device updated · AP-12",
+        "summary": "Only descriptive metadata changed; network settings are unchanged.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Only descriptive metadata changed; network settings are unchanged.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id4",
+        "audit_id": "audit-0003",
+        "actor": "admin",
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Asset created · Badge",
+        "summary": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id5",
+        "audit_id": "audit-0002",
+        "actor": "admin@example.net",
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "RF template updated · Campus RF",
+        "summary": "admin@example.net updated 1 object across 2 sites. 1 devices entered monitoring. Monitoring completed with no metric moving beyond noise.",
+        "object_count": 1,
+        "device_count": 1,
+        "affected_site_ids": [
+         "site-lyon",
+         "site-unknown"
+        ],
+        "devices_label": "1 AP · site-lyon",
+        "impact_severity": "info",
+        "recovery_state": "recovered",
+        "impact_label": "RECOVERED",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [
+         "id6"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id7",
+        "audit_id": "audit-0001",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -60m Z>",
+        "title": "Guest PSK rotated · 2 objects",
+        "summary": "Viewer updated 2 objects at Paris. 2 devices entered monitoring. Coverage SLE moved 98% → 60% and is still settling.",
+        "object_count": 2,
+        "device_count": 2,
+        "affected_site_ids": [
+         "site-paris"
+        ],
+        "devices_label": "2 devices · Paris",
+        "impact_severity": "critical",
+        "recovery_state": "monitoring",
+        "impact_label": "CRITICAL −38",
+        "degraded_metrics": [
+         "coverage"
+        ],
+        "metrics": [
+         {
+          "label": "COVERAGE",
+          "value": "60%",
+          "from": "from 98% · worst site site-paris; 1/1 affected",
+          "severity": "critical"
+         },
+         {
+          "label": "SAMPLES",
+          "value": "2",
+          "from": "",
+          "severity": "none"
+         },
+         {
+          "label": "INCIDENTS",
+          "value": "None",
+          "from": "",
+          "severity": "none"
+         }
+        ],
+        "monitoring_session_ids": [
+         "id8",
+         "id9",
+         "id10"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       }
+      ],
+      "total": 5
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id7",
+        "audit_id": "audit-0001",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -60m Z>",
+        "title": "Guest PSK rotated · 2 objects",
+        "summary": "Viewer updated 2 objects at Paris. 2 devices entered monitoring. Coverage SLE moved 98% → 60% and is still settling.",
+        "object_count": 2,
+        "device_count": 2,
+        "affected_site_ids": [
+         "site-paris"
+        ],
+        "devices_label": "2 devices · Paris",
+        "impact_severity": "critical",
+        "recovery_state": "monitoring",
+        "impact_label": "CRITICAL −38",
+        "degraded_metrics": [
+         "coverage"
+        ],
+        "metrics": [
+         {
+          "label": "COVERAGE",
+          "value": "60%",
+          "from": "from 98% · worst site site-paris; 1/1 affected",
+          "severity": "critical"
+         },
+         {
+          "label": "SAMPLES",
+          "value": "2",
+          "from": "",
+          "severity": "none"
+         },
+         {
+          "label": "INCIDENTS",
+          "value": "None",
+          "from": "",
+          "severity": "none"
+         }
+        ],
+        "monitoring_session_ids": [
+         "id8",
+         "id9",
+         "id10"
+        ],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id11",
+        "audit_id": "audit-0007",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -2000m Z>",
+        "title": "Site updated · Paris",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id5",
+        "audit_id": "audit-0002",
+        "actor": "admin@example.net",
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "RF template updated · Campus RF",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id7",
+        "audit_id": "audit-0001",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -60m Z>",
+        "title": "Guest PSK rotated · 2 objects",
+        "summary": "",
+        "object_count": 2,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       },
+       {
+        "id": "id11",
+        "audit_id": "audit-0007",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -2000m Z>",
+        "title": "Site updated · Paris",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       },
+       {
+        "id": "id13",
+        "audit_id": "audit-0011",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -9000m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       },
+       {
+        "id": "id14",
+        "audit_id": "audit-0008",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -20000m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       }
+      ],
+      "total": 5
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [],
+      "total": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id7",
+        "audit_id": "audit-0001",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -60m Z>",
+        "title": "Guest PSK rotated · 2 objects",
+        "summary": "",
+        "object_count": 2,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Impact severity cannot be filtered at a past point in time"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id5",
+        "audit_id": "audit-0002",
+        "actor": "admin@example.net",
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "RF template updated · Campus RF",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id7",
+        "audit_id": "audit-0001",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -60m Z>",
+        "title": "Guest PSK rotated · 2 objects",
+        "summary": "",
+        "object_count": 2,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id15",
+        "audit_id": "audit-0010",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso 30m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       },
+       {
+        "id": "id2",
+        "audit_id": "audit-0005",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -20m Z>",
+        "title": "Network template deleted on Branch · 2 objects",
+        "summary": "",
+        "object_count": 2,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id3",
+        "audit_id": "audit-0004",
+        "actor": "admin2",
+        "source": "webhook",
+        "occurred_at": "<iso -30m Z>",
+        "title": "Device updated · AP-12",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Only descriptive metadata changed; network settings are unchanged.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id4",
+        "audit_id": "audit-0003",
+        "actor": "admin",
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Asset created · Badge",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id5",
+        "audit_id": "audit-0002",
+        "actor": "admin@example.net",
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "RF template updated · Campus RF",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id7",
+        "audit_id": "audit-0001",
+        "actor": "Viewer",
+        "source": "webhook",
+        "occurred_at": "<iso -60m Z>",
+        "title": "Guest PSK rotated · 2 objects",
+        "summary": "",
+        "object_count": 2,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": true
+       }
+      ],
+      "total": 6
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "datetime_from_date_parsing",
+        "loc": [
+         "query",
+         "as_of"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "datetime_from_date_parsing",
+        "loc": [
+         "query",
+         "as_of"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "literal_error",
+        "loc": [
+         "query",
+         "range"
+        ]
+       },
+       {
+        "type": "literal_error",
+        "loc": [
+         "query",
+         "severity"
+        ]
+       },
+       {
+        "type": "greater_than_equal",
+        "loc": [
+         "query",
+         "skip"
+        ]
+       },
+       {
+        "type": "greater_than_equal",
+        "loc": [
+         "query",
+         "limit"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "less_than_equal",
+        "loc": [
+         "query",
+         "limit"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "int_parsing",
+        "loc": [
+         "query",
+         "skip"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "organization_id"
+        ]
+       },
+       {
+        "type": "literal_error",
+        "loc": [
+         "query",
+         "range"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "organization_id"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Organization not found"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id16",
+        "audit_id": "audit-0009",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -5m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "Another organization",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "critical",
+        "recovery_state": "not_applicable",
+        "impact_label": "CRITICAL",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       }
+      ],
+      "total": 1
+     }
+    }
+   ],
+   "dump": {
+    "users": [
+     {
+      "_id": "id17",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "administrator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id18",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id1",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "viewer@example.net",
+      "display_name": "Viewer",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "Europe/Paris",
+       "clock": "12h",
+       "landing_page": "changes"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id19",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "gone@example.net",
+      "display_name": "Gone",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": false,
+      "status": "deactivated",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     }
+    ],
+    "user_sessions": [
+     {
+      "_id": "id20",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "token_hash": "sha256(cg_session#1)",
+      "csrf_hash": "sha256(cg_csrf#1)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": null
+     }
+    ],
+    "throttle_buckets": [
+     {
+      "_id": "id21",
+      "key": "address:127.0.0.1",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 15m>",
+      "failures": 0,
+      "updated_at": "<date 0m>"
+     }
+    ],
+    "organizations": [
+     {
+      "_id": "id22",
+      "created_at": "<date -900m>",
+      "updated_at": "<date -900m>",
+      "mist_org_id": "mist-one",
+      "name": "Org mist-one",
+      "cloud_region": "global_01",
+      "status": "verified",
+      "encrypted_service_token": "<sealed mist-api-credential: service-token-1234>",
+      "service_token_last_four": "1234"
+     },
+     {
+      "_id": "id23",
+      "created_at": "<date -900m>",
+      "updated_at": "<date -900m>",
+      "mist_org_id": "mist-two",
+      "name": "Org mist-two",
+      "cloud_region": "global_01",
+      "status": "verified",
+      "encrypted_service_token": "<sealed mist-api-credential: service-token-1234>",
+      "service_token_last_four": "1234"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the client address a trusted proxy forwards",
+   "settings": {},
+   "steps": [
+    {
+     "op": "insert",
+     "collection": "users",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000001"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$v36Glned9Xidrx6cHRT2lA$JJ+SZlfjjY+UXMkGFkNjzDXHHEsQtnPaXrWPAocQZtI",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000002"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$T2h1rJDvx5yu+GnrAK2InQ$pt2SyKLUiMqocIrhw69UBih06k+p7rE02Ewi05gQpKw",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000003"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$fGS8ObgE9yGIDETubQqbpw$dk1twkOwHULtqWkn6S6QxZp8EkhMHylVcc5IIPbA+90",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000004"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "gone@example.net",
+       "display_name": "Gone",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ljyBebHfFjo76ga9Bksc1g$ZMg6RZS2v337UXlMvzYH0wdXMqsV+zfYUZhQl47BcXc",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -44587,7 +48803,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ao1QBsDwsmgkOmmk/BeKeQ$k7IbFsxgQuuzYNcy/OF1f+24uhk1x61eEuBG7LY73gM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$v36Glned9Xidrx6cHRT2lA$JJ+SZlfjjY+UXMkGFkNjzDXHHEsQtnPaXrWPAocQZtI",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -44618,7 +48834,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$2qy/lGKlZm8hohO1zoAPAA$kwIVguV9N16y54op+2eMGIwIt/GWkj0J7vIdk6t1vkE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$T2h1rJDvx5yu+GnrAK2InQ$pt2SyKLUiMqocIrhw69UBih06k+p7rE02Ewi05gQpKw",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -44649,7 +48865,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+ejWenCbzgTDjLgKPkTfjA$7HX7mAH4YNKIzJogbnAQddouQMS+++FBHvzpIkSzxgo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$fGS8ObgE9yGIDETubQqbpw$dk1twkOwHULtqWkn6S6QxZp8EkhMHylVcc5IIPbA+90",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -44680,7 +48896,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$DnXp+26QPyseiLvJKz1Gow$lAQ4AKZsjjs/BACpKGsDhl2hOq8d0o1os+jI1SIuyuk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ljyBebHfFjo76ga9Bksc1g$ZMg6RZS2v337UXlMvzYH0wdXMqsV+zfYUZhQl47BcXc",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -45410,7 +49626,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ao1QBsDwsmgkOmmk/BeKeQ$k7IbFsxgQuuzYNcy/OF1f+24uhk1x61eEuBG7LY73gM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$v36Glned9Xidrx6cHRT2lA$JJ+SZlfjjY+UXMkGFkNjzDXHHEsQtnPaXrWPAocQZtI",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -45441,7 +49657,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$2qy/lGKlZm8hohO1zoAPAA$kwIVguV9N16y54op+2eMGIwIt/GWkj0J7vIdk6t1vkE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$T2h1rJDvx5yu+GnrAK2InQ$pt2SyKLUiMqocIrhw69UBih06k+p7rE02Ewi05gQpKw",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -45472,7 +49688,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+ejWenCbzgTDjLgKPkTfjA$7HX7mAH4YNKIzJogbnAQddouQMS+++FBHvzpIkSzxgo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$fGS8ObgE9yGIDETubQqbpw$dk1twkOwHULtqWkn6S6QxZp8EkhMHylVcc5IIPbA+90",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -45503,7 +49719,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$DnXp+26QPyseiLvJKz1Gow$lAQ4AKZsjjs/BACpKGsDhl2hOq8d0o1os+jI1SIuyuk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ljyBebHfFjo76ga9Bksc1g$ZMg6RZS2v337UXlMvzYH0wdXMqsV+zfYUZhQl47BcXc",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -46263,7 +50479,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$HTLbJjwM1lmEzON8/pgkTw$l8nskI9rcG8fYCrNQcbR+h+/M9Qo+g7jcrNROdnj1I4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Ege/VAiJP5aFF2NoeJTW0g$d2yCP3RKUnvMN1XUO4REqysHwalx9bjzS0R45GiUm2I",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -46294,7 +50510,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jgC0/YlqivrXrKBcDxHiOw$lABaDxpKaB7RRIN1jazS5xBRtUz4iFJkx9KRScD3zP0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8PFI/myNX8Q/+4RWooT85w$5mUeMZu/TjPpnV5SpvWYvbAOMJGBXNfqiP4+bvLHkXs",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -46325,7 +50541,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$xXt0Qf1MsOLT5HmwSqyUlg$QudMgaxgIxXn61spifWjgfpnjjZoW4oHQGCrdnV5+9M",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$i6CMex2Bsuvrlx2JTzeCOg$cvIndfu1eAemSHbjnOLtbXK5v8QdPvrCALoSci9fRe4",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -46356,7 +50572,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$f/8z2mIrAyFyF8JUmbIY6g$Ge4sL2NS6DqtQMI+UU2OpablLCsOJbzZM9SkeNdb5DE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$F8tXwoyZH9lybbiFhTcZlQ$16qA5G5XYSDXW2Yh4FZ2JIjwEqXC53PeYWUWZSnyvt4",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",

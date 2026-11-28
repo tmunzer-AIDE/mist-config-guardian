@@ -6,6 +6,7 @@
 
 pub mod account;
 pub mod auth;
+pub mod change_groups;
 pub mod configuration;
 pub mod cors;
 pub mod diff;

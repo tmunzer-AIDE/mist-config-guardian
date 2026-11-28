@@ -1182,10 +1182,15 @@ async fn run(
                     let query = resolve(query, &variables);
                     let encoded: String = form_urlencoded::Serializer::new(String::new())
                         .extend_pairs(query.as_object().unwrap().iter().map(|(k, v)| {
-                            (
-                                k.clone(),
-                                v.as_str().map_or_else(|| v.to_string(), str::to_string),
-                            )
+                            // {"$now": minutes} is an instant relative to the run, as text a client would send.
+                            let text = match v.get("$now").and_then(Value::as_f64) {
+                                Some(minutes) => (chrono::Utc::now()
+                                    + chrono::Duration::milliseconds((minutes * 60_000.0) as i64))
+                                .format("%Y-%m-%dT%H:%M:%SZ")
+                                .to_string(),
+                                None => v.as_str().map_or_else(|| v.to_string(), str::to_string),
+                            };
+                            (k.clone(), text)
                         }))
                         .finish();
                     path = format!("{path}?{encoded}");
