@@ -22,6 +22,7 @@ pub mod overview;
 pub mod passkeys;
 pub mod passwords;
 pub mod point_in_time;
+pub mod restores;
 pub mod search;
 pub mod sessions;
 pub mod snapshots;

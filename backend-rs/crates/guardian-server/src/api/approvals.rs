@@ -28,7 +28,7 @@ const RESTORE_NOT_FOUND: &str = "Restore not found";
 const MAX_REASON: usize = 1000;
 
 /// `ApprovalResponse`.
-fn response(approval: &RestoreApproval) -> Value {
+pub(super) fn response(approval: &RestoreApproval) -> Value {
     json!({
         "id": approval.id.to_hex(),
         "restore_operation_id": approval.restore_operation_id.to_hex(),
@@ -52,7 +52,10 @@ fn response(approval: &RestoreApproval) -> Value {
 
 /// `require_organization` after its `require_viewer`: the organization when its id is valid, 404 when it is
 /// missing, and the path error (reported by the dependency and the endpoint both) when it is not an id.
-async fn organization(store: &Store, text: &str) -> ApiResult<Result<Organization, Value>> {
+pub(super) async fn organization(
+    store: &Store,
+    text: &str,
+) -> ApiResult<Result<Organization, Value>> {
     match object_id("organization_id", text) {
         Ok(id) => match store
             .collection::<Organization>()
@@ -67,7 +70,10 @@ async fn organization(store: &Store, text: &str) -> ApiResult<Result<Organizatio
 }
 
 /// The organization path error twice, then the endpoint's other errors, or the organization when there are none.
-fn settle(organization: Result<Organization, Value>, rest: Vec<Value>) -> ApiResult<Organization> {
+pub(super) fn settle(
+    organization: Result<Organization, Value>,
+    rest: Vec<Value>,
+) -> ApiResult<Organization> {
     match organization {
         Ok(organization) if rest.is_empty() => Ok(organization),
         Ok(_) => Err(ApiError::Validation(rest)),
@@ -79,14 +85,14 @@ fn settle(organization: Result<Organization, Value>, rest: Vec<Value>) -> ApiRes
     }
 }
 
-fn errors_of(model: Model<'_>) -> Vec<Value> {
+pub(super) fn errors_of(model: Model<'_>) -> Vec<Value> {
     match model.finish() {
         Err(ApiError::Validation(errors)) => errors,
         _ => Vec::new(),
     }
 }
 
-fn refused(error: ApprovalError) -> ApiError {
+pub(super) fn refused(error: ApprovalError) -> ApiError {
     match error {
         ApprovalError::SelfApproval => ApiError::conflict(error.to_string()),
         ApprovalError::Refused(detail) if detail == APPROVAL_NOT_FOUND => {
