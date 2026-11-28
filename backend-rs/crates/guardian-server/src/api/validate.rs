@@ -345,6 +345,17 @@ impl<'a> Model<'a> {
         Some(number)
     }
 
+    /// A required `Literal[...]` or `StrEnum` field.
+    pub fn required_choice(
+        &mut self,
+        name: &str,
+        choices: &[&str],
+        kind: Choice,
+    ) -> Option<String> {
+        let value = self.present(name, true)?;
+        self.choice(name, value, choices, kind)
+    }
+
     /// An optional `Literal[...] | None` or `StrEnum | None`, one of `choices`.
     pub fn optional_choice(
         &mut self,
@@ -470,13 +481,27 @@ impl<'a> Model<'a> {
         Some(number as i64)
     }
 
-    /// A `str` with a default and a maximum length: absent gives the default, `null` is refused.
-    pub fn defaulted_string(&mut self, name: &str, default: &str, max: usize) -> Option<String> {
+    /// An `int | None` with `ge`/`le` bounds: absent or `null` gives `None`.
+    pub fn optional_integer(&mut self, name: &str, ge: i64, le: i64) -> Option<Option<i64>> {
+        match self.present(name, false) {
+            None | Some(Value::Null) => Some(None),
+            Some(_) => self.integer(name, 0, ge, le).map(Some),
+        }
+    }
+
+    /// A `str` with a default and length bounds: absent gives the default, `null` is refused.
+    pub fn defaulted_string(
+        &mut self,
+        name: &str,
+        default: &str,
+        min: usize,
+        max: usize,
+    ) -> Option<String> {
         let Some(value) = self.present(name, false) else {
             return Some(default.to_string());
         };
         let text = self.text(name, value)?;
-        self.bounded(name, text, 0, max, false)
+        self.bounded(name, text, min, max, false)
             .then(|| text.to_string())
     }
 

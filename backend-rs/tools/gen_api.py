@@ -26,6 +26,7 @@ import os
 import re
 import socket
 import sys
+import types
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -53,6 +54,7 @@ from cryptography.hazmat.primitives import hashes, serialization  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519, padding  # noqa: E402
 from pymongo import AsyncMongoClient  # noqa: E402
 
+import mist_config_guardian_backend.integrations.mist as mist_integration  # noqa: E402
 from mist_config_guardian_backend.main import create_app  # noqa: E402
 from mist_config_guardian_backend.config import get_settings  # noqa: E402
 from mist_config_guardian_backend.models import document_models  # noqa: E402
@@ -73,9 +75,18 @@ DUMPED = [
     "webauthn_credentials",
     "application_configuration",
     "notifications",
+    "organizations",
 ]
 # A sealed value in these contexts is shown opened, so a secret stored under the wrong context or a stale one shows.
-SEALED_CONTEXTS = ["impact-ai-api-key", "smtp-password"]
+# The Mist organization the scenarios' tokens belong to, whose webhook secret is shown opened.
+MIST_ORG = "a1b2c3d4-0000-4000-8000-00000000c0de"
+SEALED_CONTEXTS = [
+    "impact-ai-api-key",
+    "smtp-password",
+    "mist-api-credential",
+    "service-token",
+    f"webhook-signature:{MIST_ORG}",
+]
 USER_AGENT = "guardian-api-test/1"
 RECORDED_HEADERS = [
     "content-type",
@@ -125,6 +136,9 @@ class Normalizer:
             # A WebAuthn challenge is stored in padded base64.
             if kind == "challenge":
                 self.secrets[value + "=" * (-len(value) % 4)] = label
+            # A webhook secret is shown by its last four characters.
+            if kind == "webhook_secret":
+                self.secrets[value[-4:]] = f"last4({label})"
         return self.secrets[value]
 
     def step(self, value: object) -> object:
@@ -349,6 +363,50 @@ def closed_port() -> int:
         return probe.getsockname()[1]
 
 
+class FakeMist:
+    """The Mist API as a ``mist`` step scripts it, answering through httpx's mock transport.
+
+    ``routes`` maps ``"METHOD /path"`` to the answers given in turn, the last one repeated: ``status``, ``json`` or
+    ``body``, ``cookies`` (``Set-Cookie`` values), or ``drop`` to fail the connection. Every request is logged with
+    the headers that carry a credential and its JSON body.
+    """
+
+    ORIGIN = "<mist>"
+
+    def __init__(self) -> None:
+        self.routes: dict[str, list[dict]] = {}
+        self.served: dict[str, int] = {}
+        self.log: list[dict] = []
+
+    def script(self, routes: dict[str, list[dict]]) -> None:
+        self.routes, self.served = routes, {}
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        key = f"{request.method} {request.url.path}"
+        origin = f"{request.url.scheme}://{request.url.netloc.decode()}"
+        entry: dict[str, object] = {"request": key}
+        for name in ("authorization", "cookie", "x-csrftoken", "referer"):
+            if name in request.headers:
+                entry[name] = request.headers[name].replace(origin, self.ORIGIN)
+        if request.content:
+            entry["json"] = json.loads(request.content)
+        self.log.append(entry)
+        answers = self.routes.get(key)
+        if not answers:
+            return httpx.Response(404, json={})
+        answer = answers[min(self.served.get(key, 0), len(answers) - 1)]
+        self.served[key] = self.served.get(key, 0) + 1
+        if answer.get("drop"):
+            raise httpx.ConnectError("connection dropped", request=request)
+        headers = [("set-cookie", cookie) for cookie in answer.get("cookies", [])]
+        if "json" in answer:
+            return httpx.Response(answer.get("status", 200), headers=headers, json=answer["json"])
+        return httpx.Response(answer.get("status", 200), headers=headers, content=answer.get("body", "").encode())
+
+
+MIST = FakeMist()
+
+
 def b64url(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).decode().rstrip("=")
 
@@ -515,6 +573,9 @@ async def run_scenario(app: object, database: object, scenario: dict, smtp: Fake
                 totp = pyotp.TOTP(resolve(step["secret"], variables))
                 variables[step["name"]] = totp.generate_otp(totp.timecode(now) + step.get("offset", 0))
                 results.append(None)
+            elif op == "mist":
+                MIST.script(step.get("routes", {}))
+                results.append(None)
             elif op == "mailer":
                 # The stored mail settings, all of them, pointed at the fake server (or at a port nothing listens on).
                 smtp.replies = step.get("replies", {})
@@ -547,6 +608,7 @@ async def run_scenario(app: object, database: object, scenario: dict, smtp: Fake
                 if "query" in step:
                     kwargs["params"] = resolve(step["query"], variables)
                 delivered = len(smtp.received)
+                asked = len(MIST.log)
                 response = await http.request(step["method"], resolve(step["path"], variables), **kwargs)
                 # Each scripted client keeps its own cookies; httpx's shared jar would hand them to every other.
                 http.cookies.clear()
@@ -581,6 +643,8 @@ async def run_scenario(app: object, database: object, scenario: dict, smtp: Fake
                 recorded["body"] = body
                 if mail:
                     recorded["mail"] = mail
+                if len(MIST.log) > asked:
+                    recorded["mist"] = norm.value(MIST.log[asked:])
                 if "save_mail" in step:
                     variables[step["save_mail"]] = (
                         unquote(TOKEN_IN_LINK.findall(mail[-1]["text"] and smtp.received[-1]["text"])[0])
@@ -612,6 +676,14 @@ async def main(out_dir: Path) -> None:
     database = client[name]
     smtp = FakeSmtp()
     await smtp.start()
+    # Every request to Mist goes to the scripted API instead; which host each region names is compared on its own.
+    mock = httpx.MockTransport(MIST.handle)
+
+    class MistClient(httpx.AsyncClient):
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            super().__init__(*args, transport=mock, **kwargs)
+
+    mist_integration.httpx = types.SimpleNamespace(**{**vars(httpx), "AsyncClient": MistClient})
     out = []
     # A stored expiry the TTL monitor removed mid-scenario would make the recording depend on its timing.
     await client.admin.command({"setParameter": 1, "ttlMonitorEnabled": False})
@@ -621,7 +693,9 @@ async def main(out_dir: Path) -> None:
         def seal(secret: str, context: str = "totp-secret") -> str:
             return vault.encrypt_for_context(secret, context=context)
 
-        for scenario in SCENARIOS(hash_password, seal):
+        # GUARDIAN_ONLY limits a run to the scenarios whose name contains it, while one is being written.
+        only = os.environ.get("GUARDIAN_ONLY", "")
+        for scenario in [s for s in SCENARIOS(hash_password, seal) if only in s["name"]]:
             await client.drop_database(name)
             await init_beanie(database=database, document_models=document_models())
             # A scenario may run under other settings: the app is built again from them.
@@ -630,6 +704,7 @@ async def main(out_dir: Path) -> None:
             os.environ.update(ENVIRONMENT | scenario.get("settings", {}))
             get_settings.cache_clear()
             smtp.received.clear()
+            MIST.script({})
             out.append(await run_scenario(create_app(), database, scenario, smtp, vault))
             print(f"{scenario['name']}: {len(scenario['steps'])} steps", file=sys.stderr)
     finally:
@@ -637,7 +712,8 @@ async def main(out_dir: Path) -> None:
         await client.drop_database(name)
         await smtp.stop()
         await client.close()
-    text = json_util.dumps({"environment": ENVIRONMENT, "scenarios": out}, indent=1, ensure_ascii=False)
+    text = json_util.dumps({"environment": ENVIRONMENT, "region_hosts": {
+        region.value: host for region, host in mist_integration.REGION_HOSTS.items()}, "scenarios": out}, indent=1, ensure_ascii=False)
     (out_dir / "api.json").write_text(text + "\n")
 
 

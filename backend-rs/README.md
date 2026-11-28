@@ -147,6 +147,7 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `POST /auth/login` | password sign-in: a session, or a second-factor challenge for an account with an authenticator |
 | `POST /auth/logout`, `GET /auth/me` | sign-out and the signed-in account |
 | `POST /auth/login/mfa` | completing a challenged sign-in with an authenticator or recovery code |
+| `POST /auth/login/mist` | signing in with a Mist account: Mist's own login, multi-factor code included, then the application account with the same email (and its authenticator, if it has one); the Mist session is always signed out |
 | `GET`/`PATCH /account/profile` | the signed-in account's editable profile: display name, time zone, clock, landing page |
 | `POST`/`DELETE /account/email-change`, `POST /account/email-change/confirm` | changing the email address, after the password, with a confirmation token returned outside production |
 | `POST /account/password` | a new password, after the current one and a fresh step-up, signing every other session out |
@@ -162,6 +163,9 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `PATCH`/`DELETE /account/passkeys/{credential_id}` | renaming a passkey, or removing it after the password |
 | `GET`/`PUT /settings/impact-ai` | the AI impact provider: address, model, and its API key replaced or cleared, sealed for its own context |
 | `GET`/`PUT /settings/smtp`, `POST /settings/smtp/test` | the mail server, refused when it cannot deliver safely, and a connection test that sends nothing |
+| `GET`/`POST /organizations`, `GET`/`PATCH /organizations/{organization_id}` | managed organizations: onboarding with a read-only token Mist vouches for (exactly one organization, a read-only role), listing, and renaming, schedule and retention |
+| `PUT /organizations/{organization_id}/service-token`, `POST .../verify` | replacing the token after Mist verifies it for the same organization, and re-verifying the stored one, recording the verdict unless the token changed meanwhile (a legacy-sealed token is resealed when read) |
+| `POST /organizations/{organization_id}/webhook-secret/rotate` | a new webhook signing secret, sealed for that organization and shown once |
 | `GET /organizations/{organization_id}/notifications`, `/unread-count` | the notification feed as one member sees it, newest first, and the unread badge |
 | `POST /organizations/{organization_id}/notifications/read-all`, `/{notification_id}/read` | read receipts, kept per member |
 | `GET /system/health` | the service health tab (its rows are Rust's own, below) |
@@ -192,6 +196,9 @@ Where Rust answers differently, on purpose:
   degraded when a due job has waited over a minute or no runner has taken a scheduled slot for three minutes (every
   process that runs jobs takes one a minute). A failed check reads `Unavailable (database error)` rather than
   naming a Python exception. The API, MongoDB, storage and Mist rows check and word what Python does.
+- Mist answering a sign-in with a body that is not JSON: Python reports the JSON decoder's message
+  (`Expecting value: line 1 column 1 (char 0)`), Rust says `Mist returned an invalid login response` or
+  `Mist returned an invalid identity response`.
 - A time zone that exists only in the host's own zoneinfo (`localtime`, on a host that has one) is refused: Python
   also accepts the names under its `TZPATH`, which depend on the machine, and the Python image has none beyond
   `tzdata`'s.
@@ -216,9 +223,13 @@ sweep over 40 sets of receipt states.
 `tools/gen_api.py` sends the request scenarios of `tools/api_scenarios.py` to the Python API (through its ASGI app, on
 a fresh database per scenario): several browsers with their own cookies, documents inserted, stored clocks moved back,
 bearer tokens minted, authenticator codes computed, passkeys created and used, mail settings stored and invitations
-mailed to a scripted mail server, connection tests against it, each scenario under its own settings where it needs them. It records every response (status, the headers a browser acts on, cookies with their
-attributes, the JSON body, the messages the mail server received) and the stored sessions, accounts, throttle counts, challenges, settings and
-notifications, with each sealed setting opened to show its context, free of generated ids,
+mailed to a scripted mail server, connection tests against it, organizations onboarded and Mist sign-ins answered by a
+scripted Mist API (each answer in turn: a status, JSON or a raw body, cookies, or a dropped connection; every region
+points at it, so the host each region names is compared separately), each scenario under its own settings where it
+needs them. It records every response (status, the headers a browser acts on, cookies with their
+attributes, the JSON body, the messages the mail server received, the requests Mist received with the headers that
+carry a credential and their JSON body) and the stored sessions, accounts, throttle counts, challenges, settings,
+notifications and organizations, with each sealed setting opened to show its context, free of generated ids,
 random tokens and clocks but keeping which digest belongs to which token, every token's claims, and each timestamp's
 distance from the start in minutes. `tests/api.rs` sends the same requests to the Rust router and must record the same.
 

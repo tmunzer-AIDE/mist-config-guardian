@@ -1180,6 +1180,291 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
         ],
     }
 
+    # The Mist organization a token belongs to, as MIST_ORG in gen_api.py, and another.
+    mist_org = "a1b2c3d4-0000-4000-8000-00000000c0de"
+    beta_org = "b2c3d4e5-0000-4000-8000-00000000beta"
+
+    def privilege(org_id: object = mist_org, role: object = "read", scope: object = "org", **fields: object) -> dict:
+        return {"scope": scope, "org_id": org_id, "role": role, **fields}
+
+    def identity(*privileges: dict, **fields: object) -> dict:
+        return {"json": {"email": "token@example.net", "privileges": list(privileges), **fields}}
+
+    def mist_self(*answers: dict) -> dict:
+        """Mist's ``GET /self`` answering each request in turn, the last answer repeated."""
+        return {"op": "mist", "routes": {"GET /api/v1/self": list(answers)}}
+
+    def onboard(token: str, **fields: object) -> dict:
+        return send("a", "POST", "/organizations", json={"service_token": token, **fields})
+
+    acme = "65a1f00000000000000000c1"
+    stale = "65a1f00000000000000000c2"
+    legacy = "65a1f00000000000000000c3"
+    sealed_elsewhere = "65a1f00000000000000000c4"
+    absent = "65a1f00000000000000000c9"
+
+    def stored(oid: str, mist_id: str, name: str, token: str, context: str = "mist-api-credential",
+               **fields: object) -> dict:
+        document = {"_id": {"$oid": oid}, "created_at": {"$now": -900}, "updated_at": {"$now": -900},
+                    "mist_org_id": mist_id, "name": name, "cloud_region": "global_01", "status": "verified",
+                    "encrypted_service_token": seal(token, context), "service_token_last_four": token[-4:],
+                    "credential_key_version": 1, "credential_verified_at": {"$now": -900},
+                    "credential_error": None, "discovered_privileges": ["read", "org"],
+                    "encrypted_webhook_secret": None, "webhook_secret_last_four": None,
+                    "webhook_secret_rotated_at": None, "webhook_last_received_at": None,
+                    "webhook_last_signature_valid": None, "initial_snapshot_completed_at": None,
+                    "reconciliation_cron": "0 2 * * *", "configuration_retention_days": 365,
+                    "monitoring_retention_days": 90, "approval_policy": {"enabled": False}}
+        document.update(fields)
+        return document
+
+    onboarding = {
+        "name": "onboarding an organization with a read-only token Mist verifies",
+        "steps": [
+            staff(hash_password),
+            login("a", "admin@example.net"),
+            login("o", "operator@example.net"),
+            post("n", "/organizations", json={"service_token": "tok-1234"}),
+            send("o", "POST", "/organizations", json={"service_token": "tok-1234"}),
+            send("a", "POST", "/organizations", body="{", headers={"content-type": "application/json"}),
+            send("a", "POST", "/organizations", json=[]),
+            send("a", "POST", "/organizations", json={}),
+            onboard("", cloud_region="mars", reconciliation_cron="", configuration_retention_days=0,
+                    monitoring_retention_days=3651),
+            onboard("t" * 2049, cloud_region=None, configuration_retention_days="12", monitoring_retention_days=1.5),
+            onboard("tok\u200b1234"),
+            onboard("tok\n1234", reconciliation_cron="x" * 121, configuration_retention_days=True),
+            # Every way Mist can turn the token down.
+            onboard("tok-unscripted"),
+            mist_self({"drop": True}),
+            onboard("tok-dropped"),
+            mist_self({"body": "<html>maintenance</html>"}),
+            onboard("tok-not-json"),
+            mist_self({"json": ["not", "an", "object"]}),
+            onboard("tok-a-list"),
+            mist_self({"status": 401, "json": {"detail": "Invalid token"}}),
+            onboard("tok-refused"),
+            mist_self(
+                {"json": {"email": "token@example.net"}},
+                identity(),
+                identity(privilege(), privilege(beta_org)),
+                identity(privilege(org_id=7), privilege(scope="site", org_id=beta_org)),
+                identity(privilege(role="admin")),
+                identity(privilege(role="helpdesk")),
+                identity(privilege(role=None)),
+                {"json": {"email": "token@example.net", "privileges": "all"}},
+            ),
+            onboard("tok-no-privileges"),
+            onboard("tok-no-org"),
+            onboard("tok-two-orgs"),
+            onboard("tok-site-only"),
+            onboard("tok-admin"),
+            onboard("tok-helpdesk"),
+            onboard("tok-no-role"),
+            onboard("tok-privileges-not-a-list"),
+            # Accepted: the organization is named by Mist, and site privileges beside it do not count.
+            mist_self(
+                identity(privilege(scope="site", org_id=beta_org, role="admin"),
+                         privilege(role="Read", org_name="Acme Corp", name="ignored"),
+                         privilege(role="viewer")),
+                identity(privilege(role="Read", org_name="Acme Corp")),
+                identity(privilege(org_id=beta_org, role="read_only", name="Beta Ltd", scope="org")),
+                identity(privilege(org_id="c3d4e5f6-0000-4000-8000-0000000000c3", role="readonly")),
+            ),
+            onboard("tok-acme-abcd", cloud_region="emea_02", reconciliation_cron="  15 3 * * *  ",
+                    configuration_retention_days=30, monitoring_retention_days=3650, unknown="ignored"),
+            onboard("tok-acme-again"),
+            onboard("ab"),
+            onboard("tok-unnamed", configuration_retention_days="7"),
+            get("a", "/organizations"),
+            get("n", "/organizations"),
+            get("o", "/organizations", query={"skip": "1", "limit": "1"}),
+            get("o", "/organizations", query={"skip": "3"}),
+            get("o", "/organizations", query={"skip": "-1", "limit": "201"}),
+            get("o", "/organizations", query={"skip": "x", "limit": "0"}),
+            get("o", "/organizations", query={"limit": "1.0"}),
+        ],
+    }
+
+    managing = {
+        "name": "reading, renaming and re-verifying a managed organization",
+        "steps": [
+            staff(hash_password),
+            {"op": "insert", "collection": "organizations", "documents": [
+                stored(acme, mist_org, "Acme Corp", "tok-acme-1234"),
+                stored(stale, beta_org, "Beta Ltd", "tok-beta-5678", cloud_region="europe"),
+                stored(legacy, "c3d4e5f6-0000-4000-8000-0000000000c3", "Gamma", "tok-gamma-9012",
+                       context="service-token"),
+                stored(sealed_elsewhere, "d4e5f6a7-0000-4000-8000-0000000000d4", "Delta", "tok-delta-3456",
+                       context="smtp-password"),
+            ]},
+            login("a", "admin@example.net"),
+            login("o", "operator@example.net"),
+            get("n", f"/organizations/{acme}"),
+            get("o", f"/organizations/{acme}"),
+            get("o", f"/organizations/{stale}"),
+            get("o", "/organizations/not-an-id"),
+            get("o", f"/organizations/{absent}"),
+            # Settings.
+            {"op": "request", "client": "o", "method": "PATCH", "path": f"{API}/organizations/{acme}", "csrf": True,
+             "json": {"name": "Mine"}},
+            {"op": "request", "client": "a", "method": "PATCH", "path": f"{API}/organizations/{absent}",
+             "csrf": True, "json": {"name": "Ghost"}},
+            {"op": "request", "client": "a", "method": "PATCH", "path": f"{API}/organizations/nope", "csrf": True,
+             "json": {"name": ""}},
+            {"op": "request", "client": "a", "method": "PATCH", "path": f"{API}/organizations/{acme}", "csrf": True,
+             "json": {"name": "", "reconciliation_cron": "x" * 121, "configuration_retention_days": 0,
+                      "monitoring_retention_days": "many"}},
+            {"op": "request", "client": "a", "method": "PATCH", "path": f"{API}/organizations/{acme}", "csrf": True,
+             "json": {"name": "n" * 161, "monitoring_retention_days": 3651, "configuration_retention_days": 2.5}},
+            {"op": "request", "client": "a", "method": "PATCH", "path": f"{API}/organizations/{acme}", "csrf": True,
+             "json": ["name"]},
+            {"op": "request", "client": "a", "method": "PATCH", "path": f"{API}/organizations/{acme}", "csrf": True,
+             "json": {}},
+            {"op": "request", "client": "a", "method": "PATCH", "path": f"{API}/organizations/{acme}", "csrf": True,
+             "json": {"name": "  Acme Europe  ", "reconciliation_cron": None, "configuration_retention_days": "60",
+                      "monitoring_retention_days": 30.0, "status": "disabled"}},
+            {"op": "request", "client": "a", "method": "PATCH", "path": f"{API}/organizations/{stale}", "csrf": True,
+             "json": {"name": "   ", "reconciliation_cron": " */5 * * * * "}},
+            # Re-verifying the stored token.
+            send("o", "POST", f"/organizations/{acme}/verify"),
+            send("a", "POST", f"/organizations/{absent}/verify"),
+            send("a", "POST", "/organizations/nope/verify"),
+            mist_self({"drop": True}, identity(privilege(org_id=beta_org)),
+                      identity(privilege(role="read", org_name="Acme")), identity(privilege(role="admin"))),
+            send("a", "POST", f"/organizations/{acme}/verify"),
+            send("a", "POST", f"/organizations/{acme}/verify"),
+            send("a", "POST", f"/organizations/{acme}/verify"),
+            get("o", f"/organizations/{acme}"),
+            send("a", "POST", f"/organizations/{sealed_elsewhere}/verify"),
+            # A token sealed under the old context is moved to the current one when it is read, whatever Mist says.
+            mist_self({"status": 500, "json": {}}),
+            send("a", "POST", f"/organizations/{legacy}/verify"),
+            # A region stored under its old name is sent to that region.
+            mist_self(identity(privilege(org_id=beta_org, role="viewer"))),
+            send("a", "POST", f"/organizations/{stale}/verify"),
+            # Replacing the token.
+            {"op": "request", "client": "o", "method": "PUT", "path": f"{API}/organizations/{acme}/service-token",
+             "csrf": True, "json": {"service_token": "tok-new"}},
+            {"op": "request", "client": "a", "method": "PUT",
+             "path": f"{API}/organizations/{absent}/service-token", "csrf": True,
+             "json": {"service_token": "tok-new"}},
+            {"op": "request", "client": "a", "method": "PUT", "path": f"{API}/organizations/{acme}/service-token",
+             "csrf": True, "json": {"service_token": ""}},
+            {"op": "request", "client": "a", "method": "PUT", "path": f"{API}/organizations/{acme}/service-token",
+             "csrf": True, "json": {"service_token": "caf\u00e9"}},
+            {"op": "request", "client": "a", "method": "PUT", "path": f"{API}/organizations/{acme}/service-token",
+             "csrf": True, "json": {}},
+            {"op": "request", "client": "a", "method": "PUT", "path": f"{API}/organizations/nope/service-token",
+             "csrf": True, "json": {"service_token": 12}},
+            mist_self(identity(privilege(org_id=beta_org)), identity(privilege(role="write")),
+                      identity(privilege(role="viewer", org_name="Renamed upstream"))),
+            {"op": "request", "client": "a", "method": "PUT", "path": f"{API}/organizations/{acme}/service-token",
+             "csrf": True, "json": {"service_token": "tok-beta-token"}},
+            {"op": "request", "client": "a", "method": "PUT", "path": f"{API}/organizations/{acme}/service-token",
+             "csrf": True, "json": {"service_token": "tok-write-token"}},
+            {"op": "request", "client": "a", "method": "PUT", "path": f"{API}/organizations/{sealed_elsewhere}/service-token",
+             "csrf": True, "json": {"service_token": "tok-delta-fresh"}},
+            {"op": "request", "client": "a", "method": "PUT", "path": f"{API}/organizations/{acme}/service-token",
+             "csrf": True, "json": {"service_token": "xyz"}},
+            # The webhook secret is shown once, when it is made.
+            send("o", "POST", f"/organizations/{acme}/webhook-secret/rotate"),
+            send("a", "POST", f"/organizations/{absent}/webhook-secret/rotate"),
+            send("a", "POST", "/organizations/nope/webhook-secret/rotate"),
+            send("a", "POST", f"/organizations/{acme}/webhook-secret/rotate", secrets={"secret": "webhook_secret"}),
+            send("a", "POST", f"/organizations/{acme}/webhook-secret/rotate", secrets={"secret": "webhook_secret"}),
+            get("o", f"/organizations/{acme}"),
+            get("o", "/organizations"),
+        ],
+    }
+
+    mist_cookies = ["csrftoken=csrf-one; Path=/; Secure", "sessionid=session-one; Path=/; HttpOnly; Secure"]
+
+    def mist_login(client: str = "m", email: str = "admin@example.net", region: object = "global_01",
+                   save: dict | None = None, **fields: object) -> dict:
+        return post(client, "/auth/login/mist", save=save or {},
+                    json={"email": email, "password": "mist password", "region": region, **fields})
+
+    def mist_routes(login: list[dict], self_: list[dict] | None = None, logout: list[dict] | None = None) -> dict:
+        routes = {"POST /api/v1/login": login}
+        if self_ is not None:
+            routes["GET /api/v1/self"] = self_
+        if logout is not None:
+            routes["POST /api/v1/logout"] = logout
+        return {"op": "mist", "routes": routes}
+
+    mist_sign_in = {
+        "name": "signing in with a Mist account",
+        "steps": [
+            staff(hash_password),
+            {"op": "update", "collection": "users", "filter": {"_id": {"$oid": OPERATOR}}, "update": {"$set": {
+                "totp": {"encrypted_secret": seal(KNOWN_SECRET), "confirmed_at": {"$now": -60},
+                         "recovery_code_hashes": [], "recovery_codes_viewed_at": {"$now": -60}}}}},
+            post("m", "/auth/login/mist", json={}),
+            post("m", "/auth/login/mist", json=[]),
+            post("m", "/auth/login/mist", body="{", headers={"content-type": "application/json"}),
+            post("m", "/auth/login/mist", json={"email": "not an address", "password": "", "region": "mars",
+                                                "two_factor": ""}),
+            post("m", "/auth/login/mist", json={"email": "admin@example.net", "password": "p" * 1025,
+                                                "region": None, "two_factor": "1" * 65}),
+            post("m", "/auth/login/mist", json={"email": "admin@example.net", "password": 12, "region": "global_01",
+                                                "two_factor": 123456}),
+            # Mist turns the sign-in down.
+            mist_login(email="try1@example.net"),
+            mist_routes([{"drop": True}]),
+            mist_login(email="try2@example.net"),
+            mist_routes([{"status": 400, "json": {"detail": "bad"}, "cookies": mist_cookies}]),
+            mist_login(email="try3@example.net", two_factor="123456"),
+            mist_routes([{"json": {"two_factor_required": True, "two_factor_passed": False},
+                          "cookies": mist_cookies}]),
+            mist_login(email="try4@example.net"),
+            mist_routes([{"json": {"two_factor_required": True}}]),
+            mist_login(email="try5@example.net"),
+            mist_routes([{"cookies": ["csrftoken=csrf-only; Path=/"]}]),
+            mist_login(email="try6@example.net"),
+            mist_routes([{"json": [], "cookies": ["sessionid.eu=s; Path=/"]}]),
+            mist_login(email="try7@example.net", region="emea_01"),
+            mist_routes([{"json": {}, "cookies": mist_cookies}], [{"status": 403, "json": {}}]),
+            mist_login(),
+            mist_routes([{"body": "", "cookies": mist_cookies}], [{"json": {"email": ""}}]),
+            mist_login(),
+            mist_routes([{"cookies": mist_cookies}], [{"json": ["admin@example.net"]}]),
+            mist_login(),
+            mist_routes([{"cookies": mist_cookies}], [{"json": {"email": "someone@example.net"}}]),
+            mist_login(),
+            mist_routes([{"cookies": mist_cookies}],
+                        [{"json": {"email": "admin@example.net", "two_factor_required": 1,
+                                   "two_factor_passed": 1}}]),
+            mist_login(),
+            # Mist ends the session while reading who signed in.
+            mist_routes([{"cookies": mist_cookies}],
+                        [{"json": {"email": "admin@example.net"}, "cookies": ["sessionid=; Max-Age=0; Path=/"]}]),
+            mist_login(),
+            # Mist signs in someone this service has no active account for.
+            mist_routes([{"cookies": mist_cookies}], [{"json": {"email": "nobody@example.net"}}]),
+            mist_login(email="nobody@example.net"),
+            mist_routes([{"cookies": mist_cookies}], [{"json": {"email": "gone@example.net"}}]),
+            mist_login(email="gone@example.net"),
+            # Signed in: regional cookie names, a CSRF token Mist changes, and a sign-out Mist drops.
+            mist_routes([{"json": {"two_factor_required": False},
+                          "cookies": ["csrftoken.eu=csrf-eu; Path=/", "sessionid.eu=session-eu; Path=/"]}],
+                        [{"json": {"email": "Admin@Example.net", "two_factor_required": True,
+                                   "two_factor_passed": True},
+                          "cookies": ["csrftoken.eu=csrf-eu-2; Path=/", "extra=1; Path=/"]}],
+                        [{"drop": True}]),
+            mist_login(email="ADMIN@example.net", region="emea_03", two_factor="654321"),
+            get("m", "/auth/me"),
+            # An account with an authenticator still takes its second factor.
+            mist_routes([{"cookies": mist_cookies}], [{"json": {"email": "operator@example.net"}}]),
+            mist_login("t", email="operator@example.net", region="apac_01",
+                       save={"challenge": "challenge_token"}),
+            totp("code", KNOWN_SECRET),
+            post("t", "/auth/login/mfa", json={"challenge_token": {"$var": "challenge"}, "code": {"$var": "code"}}),
+            get("t", "/auth/me"),
+        ],
+    }
+
     return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, passkeys,
             passkey_sign_in, profile, email_change, password, sessions, administration, invitations, delivery,
-            single_origin, ai_settings, smtp_settings, production_mail, refused_mail, notifications, guard, cors]
+            single_origin, ai_settings, smtp_settings, production_mail, refused_mail, notifications, onboarding, managing, mist_sign_in,
+            guard, cors]

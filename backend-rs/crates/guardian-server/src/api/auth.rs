@@ -363,3 +363,77 @@ pub async fn login_mfa(
     throttle.release(&[address]).await?;
     complete_sign_in(&state, &parts, user, true).await
 }
+
+/// `POST /auth/login/mist`: sign in with a Mist account, which must belong to an active account with the same email.
+/// Throttled like a password sign-in; a Mist account that still owes a second factor is a 409.
+pub async fn mist_login(
+    State(state): State<AppState>,
+    parts: Parts,
+    body: Bytes,
+) -> ApiResult<Response> {
+    let body = parse_body(&parts.headers, &body)?;
+    let mut model = Model::body(&body);
+    let email = model.email("email");
+    let password = model.secret("password", 1, 1024);
+    let two_factor = model.optional_secret("two_factor", 1, 64);
+    let region = model.required_choice(
+        "region",
+        super::organizations::REGIONS,
+        super::validate::Choice::Enum,
+    );
+    model.finish()?;
+    let (Some(email), Some(password), Some(two_factor), Some(region)) =
+        (email, password, two_factor, region)
+    else {
+        unreachable!("a valid model yields its fields");
+    };
+    let services = services(&state)?;
+    let store = &services.store;
+    let throttle = Throttle::new(store, &state.settings);
+    let account = throttle.account(&email);
+    let address = throttle.address(&client_host(&parts.extensions));
+    throttle
+        .reserve(&[account.clone(), address.clone()])
+        .await?;
+    let credentials = super::mist_identity::MistLogin {
+        email: &email,
+        password: &password,
+        two_factor: two_factor.as_deref(),
+    };
+    let identity = match super::mist_identity::login(
+        &credentials,
+        super::organizations::region(&region),
+        &services.mist,
+    )
+    .await
+    {
+        Ok(identity) => identity,
+        Err(super::mist_identity::MistError::MfaRequired(message)) => {
+            return Err(ApiError::Detail {
+                status: StatusCode::CONFLICT,
+                detail: json!({ "code": "mist_mfa_required", "message": message }),
+                headers: Vec::new(),
+            });
+        }
+        Err(super::mist_identity::MistError::Verification(message)) => {
+            return Err(ApiError::new(StatusCode::UNAUTHORIZED, message));
+        }
+    };
+    let mist_email = guardian_core::capture::py_str(&identity["email"]).to_lowercase();
+    let user = store
+        .collection::<User>()
+        .find_one(doc! { "email": mist_email, "is_active": true, "status": "active" })
+        .await?
+        .ok_or_else(|| {
+            ApiError::new(
+                StatusCode::UNAUTHORIZED,
+                "Mist sign-in requires an active application account with the same email",
+            )
+        })?;
+    throttle.succeeded(&[account]).await?;
+    throttle.release(&[address]).await?;
+    if user.totp.is_some() {
+        return Ok(Json(challenge_response(&state, store, &user).await?).into_response());
+    }
+    complete_sign_in(&state, &parts, user, false).await
+}
