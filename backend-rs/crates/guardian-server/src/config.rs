@@ -92,7 +92,9 @@ impl Settings {
         };
         let seconds = |name: &str, default: &str| -> Result<Duration> {
             let raw = get(name, default);
-            let value: f64 = raw.parse().with_context(|| format!("{name} must be a number of seconds, not {raw:?}"))?;
+            let value: f64 = raw
+                .parse()
+                .with_context(|| format!("{name} must be a number of seconds, not {raw:?}"))?;
             if !(value.is_finite() && value > 0.0) {
                 bail!("{name} must be positive");
             }
@@ -105,13 +107,26 @@ impl Settings {
             mongodb_url: get("MONGODB_URL", "mongodb://localhost:27017"),
             mongodb_db_name: get("MONGODB_DB_NAME", "mist_config_guardian"),
             mongodb_connect_timeout: seconds("MONGODB_CONNECT_TIMEOUT_SECONDS", "5")?,
-            credential_encryption_key: get("CREDENTIAL_ENCRYPTION_KEY", "development-only-encryption-key"),
-            secret_key: get("SECRET_KEY", "development-only-change-before-production-64-character-minimum-key"),
+            credential_encryption_key: get(
+                "CREDENTIAL_ENCRYPTION_KEY",
+                "development-only-encryption-key",
+            ),
+            secret_key: get(
+                "SECRET_KEY",
+                "development-only-change-before-production-64-character-minimum-key",
+            ),
             bootstrap_admin_token: get("BOOTSTRAP_ADMIN_TOKEN", ""),
-            guardian_enabled: parse_bool(&get("GUARDIAN_ENABLED", "false")).context("GUARDIAN_ENABLED")?,
-            listen: get("GUARDIAN_LISTEN", "0.0.0.0:8000").parse().context("GUARDIAN_LISTEN must be host:port")?,
-            static_dir: lookup("GUARDIAN_STATIC_DIR").filter(|s| !s.is_empty()).map(PathBuf::from),
-            job_concurrency: get("GUARDIAN_JOB_CONCURRENCY", "4").parse().context("GUARDIAN_JOB_CONCURRENCY")?,
+            guardian_enabled: parse_bool(&get("GUARDIAN_ENABLED", "false"))
+                .context("GUARDIAN_ENABLED")?,
+            listen: get("GUARDIAN_LISTEN", "0.0.0.0:8000")
+                .parse()
+                .context("GUARDIAN_LISTEN must be host:port")?,
+            static_dir: lookup("GUARDIAN_STATIC_DIR")
+                .filter(|s| !s.is_empty())
+                .map(PathBuf::from),
+            job_concurrency: get("GUARDIAN_JOB_CONCURRENCY", "4")
+                .parse()
+                .context("GUARDIAN_JOB_CONCURRENCY")?,
             job_lease: seconds("GUARDIAN_JOB_LEASE_SECONDS", "300")?,
             shutdown_grace: seconds("GUARDIAN_SHUTDOWN_GRACE_SECONDS", "30")?,
         };
@@ -125,7 +140,10 @@ impl Settings {
             if self.secret_key.starts_with("development-only") {
                 bail!("SECRET_KEY must be replaced in production");
             }
-            if self.credential_encryption_key.starts_with("development-only") {
+            if self
+                .credential_encryption_key
+                .starts_with("development-only")
+            {
                 bail!("CREDENTIAL_ENCRYPTION_KEY must be replaced in production");
             }
             if self.bootstrap_admin_token.starts_with("development-only") {
@@ -154,7 +172,10 @@ mod tests {
     use std::collections::HashMap;
 
     fn settings(vars: &[(&str, &str)]) -> Result<Settings> {
-        let map: HashMap<String, String> = vars.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let map: HashMap<String, String> = vars
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
         Settings::from_lookup(|name| map.get(name).cloned())
     }
 
@@ -169,10 +190,21 @@ mod tests {
 
     #[test]
     fn production_refuses_development_secrets() {
-        let error = settings(&[("ENVIRONMENT", "production")]).unwrap_err().to_string();
+        let error = settings(&[("ENVIRONMENT", "production")])
+            .unwrap_err()
+            .to_string();
         assert!(error.contains("SECRET_KEY"), "{error}");
-        let error = settings(&[("ENVIRONMENT", "production"), ("SECRET_KEY", "real")]).unwrap_err().to_string();
+        let error = settings(&[("ENVIRONMENT", "production"), ("SECRET_KEY", "real")])
+            .unwrap_err()
+            .to_string();
         assert!(error.contains("CREDENTIAL_ENCRYPTION_KEY"), "{error}");
-        assert!(settings(&[("ENVIRONMENT", "production"), ("SECRET_KEY", "a"), ("CREDENTIAL_ENCRYPTION_KEY", "b")]).is_ok());
+        assert!(
+            settings(&[
+                ("ENVIRONMENT", "production"),
+                ("SECRET_KEY", "a"),
+                ("CREDENTIAL_ENCRYPTION_KEY", "b")
+            ])
+            .is_ok()
+        );
     }
 }

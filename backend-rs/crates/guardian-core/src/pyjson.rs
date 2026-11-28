@@ -64,7 +64,12 @@ pub fn write_float(f: f64, out: &mut String) {
             out.push('.');
             out.push_str(&digits[1..]);
         }
-        let _ = write!(out, "e{}{:02}", if exponent < 0 { '-' } else { '+' }, exponent.unsigned_abs());
+        let _ = write!(
+            out,
+            "e{}{:02}",
+            if exponent < 0 { '-' } else { '+' },
+            exponent.unsigned_abs()
+        );
     } else if exponent < 0 {
         out.push_str("0.");
         for _ in 0..(-exponent - 1) {
@@ -209,7 +214,12 @@ pub fn write_bson(
                 }
                 write_str(key, out);
                 out.push(':');
-                write_bson(doc.get(key).expect("key comes from the document"), order, skip, out)?;
+                write_bson(
+                    doc.get(key).expect("key comes from the document"),
+                    order,
+                    skip,
+                    out,
+                )?;
             }
             out.push('}');
         }
@@ -241,6 +251,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::approx_constant)] // -3.14 is a value Python writes, not an approximation of pi
     fn floats_match_python_repr() {
         let cases = [
             (0.0, "0.0"),
@@ -273,7 +284,11 @@ mod tests {
     fn strings_escape_like_ensure_ascii() {
         let mut s = String::new();
         write_str("a\"\\\n\u{7f}é😀\u{1}", &mut s);
-        let expected = ["\"a", "\\\"", "\\\\", "\\n", "\\u007f", "\\u00e9", "\\ud83d", "\\ude00", "\\u0001", "\""].concat();
+        let expected = [
+            "\"a", "\\\"", "\\\\", "\\n", "\\u007f", "\\u00e9", "\\ud83d", "\\ude00", "\\u0001",
+            "\"",
+        ]
+        .concat();
         assert_eq!(s, expected);
     }
 }

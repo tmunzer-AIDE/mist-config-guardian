@@ -35,7 +35,13 @@ pub struct NewJob {
 
 impl NewJob {
     pub fn new(kind: impl Into<String>, payload: Document) -> Self {
-        Self { kind: kind.into(), payload, run_at: None, key: None, max_attempts: 5 }
+        Self {
+            kind: kind.into(),
+            payload,
+            run_at: None,
+            key: None,
+            max_attempts: 5,
+        }
     }
 
     pub fn key(mut self, key: impl Into<String>) -> Self {
@@ -106,7 +112,11 @@ fn is_duplicate_key(error: &mongodb::error::Error) -> bool {
 impl JobQueue {
     /// `owner` names this runner in leases; it must be unique per process.
     pub fn new(db: &Database, owner: impl Into<String>, lease: Duration) -> Self {
-        Self { jobs: db.collection(COLLECTION), owner: owner.into(), lease }
+        Self {
+            jobs: db.collection(COLLECTION),
+            owner: owner.into(),
+            lease,
+        }
     }
 
     pub fn owner(&self) -> &str {
@@ -121,11 +131,22 @@ impl JobQueue {
     pub fn indexes() -> Vec<IndexModel> {
         let named = |name: &str| IndexOptions::builder().name(name.to_string());
         vec![
-            IndexModel::builder().keys(doc! { "status": 1, "run_at": 1 }).options(named("job_due").build()).build(),
-            IndexModel::builder().keys(doc! { "status": 1, "lease_until": 1 }).options(named("job_lease").build()).build(),
+            IndexModel::builder()
+                .keys(doc! { "status": 1, "run_at": 1 })
+                .options(named("job_due").build())
+                .build(),
+            IndexModel::builder()
+                .keys(doc! { "status": 1, "lease_until": 1 })
+                .options(named("job_lease").build())
+                .build(),
             IndexModel::builder()
                 .keys(doc! { "active_key": 1 })
-                .options(named("job_active_key_unique").unique(true).partial_filter_expression(doc! { "active_key": { "$type": "string" } }).build())
+                .options(
+                    named("job_active_key_unique")
+                        .unique(true)
+                        .partial_filter_expression(doc! { "active_key": { "$type": "string" } })
+                        .build(),
+                )
                 .build(),
             IndexModel::builder()
                 .keys(doc! { "expire_at": 1 })
@@ -169,7 +190,10 @@ impl JobQueue {
     /// Claim the job that has waited longest among `kinds`, if one is due.
     pub async fn claim(&self, kinds: &[String]) -> mongodb::error::Result<Option<ClaimedJob>> {
         let now = DateTime::now();
-        let options = FindOneAndUpdateOptions::builder().sort(doc! { "run_at": 1 }).return_document(ReturnDocument::After).build();
+        let options = FindOneAndUpdateOptions::builder()
+            .sort(doc! { "run_at": 1 })
+            .return_document(ReturnDocument::After)
+            .build();
         let claimed = self
             .jobs
             .find_one_and_update(
@@ -220,7 +244,12 @@ impl JobQueue {
     }
 
     /// Record a failure: retry after `retry_in` while attempts remain, otherwise end the job.
-    pub async fn fail(&self, job: &ClaimedJob, error: &str, retry_in: Duration) -> mongodb::error::Result<FailOutcome> {
+    pub async fn fail(
+        &self,
+        job: &ClaimedJob,
+        error: &str,
+        retry_in: Duration,
+    ) -> mongodb::error::Result<FailOutcome> {
         let now = DateTime::now();
         let error: String = error.chars().take(2000).collect();
         let update = if job.attempts < job.max_attempts {
@@ -232,11 +261,13 @@ impl JobQueue {
             }
         };
         let result = self.jobs.update_one(self.held(job), update).await?;
-        Ok(match (result.matched_count, job.attempts < job.max_attempts) {
-            (0, _) => FailOutcome::LeaseLost,
-            (_, true) => FailOutcome::Retrying,
-            (_, false) => FailOutcome::Dead,
-        })
+        Ok(
+            match (result.matched_count, job.attempts < job.max_attempts) {
+                (0, _) => FailOutcome::LeaseLost,
+                (_, true) => FailOutcome::Retrying,
+                (_, false) => FailOutcome::Dead,
+            },
+        )
     }
 
     /// Return jobs whose runner stopped renewing to the queue, or end them when no attempts are left.

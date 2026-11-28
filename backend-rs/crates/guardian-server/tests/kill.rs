@@ -54,7 +54,12 @@ async fn enqueue(env: &Env, seconds: f64) -> bson::oid::ObjectId {
 }
 
 async fn job(env: &Env, id: bson::oid::ObjectId) -> Document {
-    env.db.collection::<Document>("jobs").find_one(doc! { "_id": id }).await.unwrap().unwrap()
+    env.db
+        .collection::<Document>("jobs")
+        .find_one(doc! { "_id": id })
+        .await
+        .unwrap()
+        .unwrap()
 }
 
 async fn wait_for(env: &Env, id: bson::oid::ObjectId, status: &str, timeout: Duration) -> Document {
@@ -64,18 +69,31 @@ async fn wait_for(env: &Env, id: bson::oid::ObjectId, status: &str, timeout: Dur
         if job.get_str("status").unwrap() == status {
             return job;
         }
-        assert!(start.elapsed() < timeout, "job never reached {status}: {job}");
+        assert!(
+            start.elapsed() < timeout,
+            "job never reached {status}: {job}"
+        );
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
 }
 
 async fn markers(env: &Env) -> Vec<Document> {
     use futures_util::TryStreamExt;
-    env.db.collection::<Document>("selftest_markers").find(doc! {}).await.unwrap().try_collect().await.unwrap()
+    env.db
+        .collection::<Document>("selftest_markers")
+        .find(doc! {})
+        .await
+        .unwrap()
+        .try_collect()
+        .await
+        .unwrap()
 }
 
 fn signal(child: &Child, name: &str) {
-    let status = Command::new("kill").args([&format!("-{name}"), &child.id().to_string()]).status().unwrap();
+    let status = Command::new("kill")
+        .args([&format!("-{name}"), &child.id().to_string()])
+        .status()
+        .unwrap();
     assert!(status.success());
 }
 
@@ -100,7 +118,10 @@ async fn a_killed_worker_loses_no_job_and_the_job_runs_to_completion_once() {
     tokio::time::sleep(Duration::from_millis(500)).await;
     signal(&a, "KILL");
     wait_exit(&mut a, Duration::from_secs(5));
-    assert!(markers(&env).await.is_empty(), "the killed attempt never finished");
+    assert!(
+        markers(&env).await.is_empty(),
+        "the killed attempt never finished"
+    );
 
     let started = Instant::now();
     let mut b = worker(&env, 2);
@@ -110,12 +131,18 @@ async fn a_killed_worker_loses_no_job_and_the_job_runs_to_completion_once() {
     assert!(wait_exit(&mut b, Duration::from_secs(10)).success());
 
     assert_eq!(done.get_i32("attempts").unwrap(), 2, "{done}");
-    assert_eq!(done.get_str("last_error").unwrap(), "lease expired: the runner stopped");
+    assert_eq!(
+        done.get_str("last_error").unwrap(),
+        "lease expired: the runner stopped"
+    );
     let found = markers(&env).await;
     assert_eq!(found.len(), 1, "exactly one completed run: {found:?}");
     assert_eq!(found[0].get_i32("attempt").unwrap(), 2);
     assert_ne!(found[0].get_i64("pid").unwrap(), i64::from(a.id()));
-    eprintln!("job recovered from {owner_a} and finished {:.1} s after the second worker started", took.as_secs_f64());
+    eprintln!(
+        "job recovered from {owner_a} and finished {:.1} s after the second worker started",
+        took.as_secs_f64()
+    );
     env.db.drop().await.unwrap();
 }
 
@@ -129,7 +156,14 @@ async fn sigterm_lets_the_running_job_finish_before_exit() {
     let status = wait_exit(&mut a, Duration::from_secs(20));
     assert!(status.success(), "{status}");
     let done = job(&env, id).await;
-    assert_eq!((done.get_str("status").unwrap(), done.get_i32("attempts").unwrap()), ("done", 1), "{done}");
+    assert_eq!(
+        (
+            done.get_str("status").unwrap(),
+            done.get_i32("attempts").unwrap()
+        ),
+        ("done", 1),
+        "{done}"
+    );
     assert_eq!(markers(&env).await.len(), 1);
     env.db.drop().await.unwrap();
 }

@@ -96,13 +96,25 @@ impl StoredDocument for WebhookReceipt {
     const COLLECTION: &'static str = "webhook_receipts";
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
-            index(&[("organization_id", 1), ("topic", 1), ("event_id", 1), ("payload_hash", 1)], Some("webhook_receipt_deduplication"))
-                .unique()
-                .build(),
+            index(
+                &[
+                    ("organization_id", 1),
+                    ("topic", 1),
+                    ("event_id", 1),
+                    ("payload_hash", 1),
+                ],
+                Some("webhook_receipt_deduplication"),
+            )
+            .unique()
+            .build(),
             index(&[("organization_id", 1), ("created_at", -1)], None).build(),
             index(&[("organization_id", 1), ("status", 1)], None).build(),
             index(&[("organization_id", 1), ("audit_id", 1)], None).build(),
-            index(&[("organization_id", 1), ("audit_id", 1), ("created_at", 1)], None).build(),
+            index(
+                &[("organization_id", 1), ("audit_id", 1), ("created_at", 1)],
+                None,
+            )
+            .build(),
             index(&[("status", 1), ("updated_at", 1)], None).build(),
         ]
     }
@@ -200,12 +212,37 @@ impl StoredDocument for AuditChangeGroup {
     const COLLECTION: &'static str = "audit_change_groups";
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
-            index(&[("organization_id", 1), ("affected_site_ids", 1), ("occurred_at", -1)], None).build(),
-            index(&[("organization_id", 1), ("audit_id", 1)], Some("organization_audit_group_unique")).unique().build(),
+            index(
+                &[
+                    ("organization_id", 1),
+                    ("affected_site_ids", 1),
+                    ("occurred_at", -1),
+                ],
+                None,
+            )
+            .build(),
+            index(
+                &[("organization_id", 1), ("audit_id", 1)],
+                Some("organization_audit_group_unique"),
+            )
+            .unique()
+            .build(),
             index(&[("organization_id", 1), ("created_at", -1)], None).build(),
             index(&[("organization_id", 1), ("occurred_at", -1)], None).build(),
-            index(&[("organization_id", 1), ("impact_severity", 1), ("occurred_at", -1)], None).build(),
-            index(&[("organization_id", 1), ("actor", 1), ("occurred_at", -1)], None).build(),
+            index(
+                &[
+                    ("organization_id", 1),
+                    ("impact_severity", 1),
+                    ("occurred_at", -1),
+                ],
+                None,
+            )
+            .build(),
+            index(
+                &[("organization_id", 1), ("actor", 1), ("occurred_at", -1)],
+                None,
+            )
+            .build(),
             index(&[("organization_id", 1), ("affected_site_ids", 1)], None).build(),
         ]
     }

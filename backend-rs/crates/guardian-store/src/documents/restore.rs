@@ -102,8 +102,17 @@ impl StoredDocument for RestoreOperationStateRecord {
     const COLLECTION: &'static str = "restore_operation_state";
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
-            index(&[("organization_id", 1), ("operation_id", 1)], Some("restore_state_operation_unique")).unique().build(),
-            index(&[("organization_id", 1), ("compensates_operation_id", 1)], Some("restore_state_compensates_lookup")).build(),
+            index(
+                &[("organization_id", 1), ("operation_id", 1)],
+                Some("restore_state_operation_unique"),
+            )
+            .unique()
+            .build(),
+            index(
+                &[("organization_id", 1), ("compensates_operation_id", 1)],
+                Some("restore_state_compensates_lookup"),
+            )
+            .build(),
         ]
     }
 }
@@ -172,8 +181,15 @@ impl StoredDocument for RestoreLease {
     const COLLECTION: &'static str = "restore_leases";
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
-            index(&[("organization_id", 1)], Some("restore_lease_organization_unique")).unique().build(),
-            index(&[("expires_at", 1)], Some("restore_lease_expiry")).ttl(0).build(),
+            index(
+                &[("organization_id", 1)],
+                Some("restore_lease_organization_unique"),
+            )
+            .unique()
+            .build(),
+            index(&[("expires_at", 1)], Some("restore_lease_expiry"))
+                .ttl(0)
+                .build(),
         ]
     }
 }

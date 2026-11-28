@@ -24,8 +24,12 @@ impl StoredDocument for PendingTotpEnrollment {
     const COLLECTION: &'static str = "pending_totp_enrollments";
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
-            index(&[("user_id", 1)], Some("pending_totp_user_unique")).unique().build(),
-            index(&[("expires_at", 1)], Some("pending_totp_ttl")).ttl(0).build(),
+            index(&[("user_id", 1)], Some("pending_totp_user_unique"))
+                .unique()
+                .build(),
+            index(&[("expires_at", 1)], Some("pending_totp_ttl"))
+                .ttl(0)
+                .build(),
         ]
     }
 }
@@ -55,8 +59,12 @@ impl StoredDocument for WebAuthnChallenge {
     const COLLECTION: &'static str = "webauthn_challenges";
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
-            index(&[("handle", 1)], Some("webauthn_challenge_handle_unique")).unique().build(),
-            index(&[("expires_at", 1)], Some("webauthn_challenge_ttl")).ttl(0).build(),
+            index(&[("handle", 1)], Some("webauthn_challenge_handle_unique"))
+                .unique()
+                .build(),
+            index(&[("expires_at", 1)], Some("webauthn_challenge_ttl"))
+                .ttl(0)
+                .build(),
         ]
     }
 }
@@ -81,8 +89,12 @@ impl StoredDocument for LoginChallenge {
     const COLLECTION: &'static str = "login_challenges";
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
-            index(&[("handle", 1)], Some("login_challenge_handle_unique")).unique().build(),
-            index(&[("expires_at", 1)], Some("login_challenge_ttl")).ttl(0).build(),
+            index(&[("handle", 1)], Some("login_challenge_handle_unique"))
+                .unique()
+                .build(),
+            index(&[("expires_at", 1)], Some("login_challenge_ttl"))
+                .ttl(0)
+                .build(),
         ]
     }
 }
@@ -106,8 +118,12 @@ impl StoredDocument for ThrottleBucket {
     const COLLECTION: &'static str = "throttle_buckets";
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
-            index(&[("key", 1)], Some("throttle_bucket_key_unique")).unique().build(),
-            index(&[("expires_at", 1)], Some("throttle_bucket_ttl")).ttl(0).build(),
+            index(&[("key", 1)], Some("throttle_bucket_key_unique"))
+                .unique()
+                .build(),
+            index(&[("expires_at", 1)], Some("throttle_bucket_ttl"))
+                .ttl(0)
+                .build(),
         ]
     }
 }

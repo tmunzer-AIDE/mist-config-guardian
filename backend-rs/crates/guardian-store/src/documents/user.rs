@@ -61,7 +61,11 @@ fn overview() -> LandingPage {
 
 impl Default for UserPreferences {
     fn default() -> Self {
-        Self { timezone: utc(), clock: Clock::H24, landing_page: LandingPage::Overview }
+        Self {
+            timezone: utc(),
+            clock: Clock::H24,
+            landing_page: LandingPage::Overview,
+        }
     }
 }
 
@@ -121,7 +125,9 @@ impl StoredDocument for User {
     const COLLECTION: &'static str = "users";
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
-            index(&[("email", 1)], Some("user_email_unique")).unique().build(),
+            index(&[("email", 1)], Some("user_email_unique"))
+                .unique()
+                .build(),
             index(&[("role", 1), ("is_active", 1)], None).build(),
         ]
     }
@@ -159,7 +165,9 @@ impl StoredDocument for WebAuthnCredential {
     const COLLECTION: &'static str = "webauthn_credentials";
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
-            index(&[("credential_id", 1)], Some("webauthn_credential_unique")).unique().build(),
+            index(&[("credential_id", 1)], Some("webauthn_credential_unique"))
+                .unique()
+                .build(),
             index(&[("user_id", 1), ("created_at", -1)], None).build(),
         ]
     }

@@ -35,9 +35,13 @@ impl StoredDocument for UserSession {
     const COLLECTION: &'static str = "user_sessions";
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
-            index(&[("token_hash", 1)], Some("user_session_token_unique")).unique().build(),
+            index(&[("token_hash", 1)], Some("user_session_token_unique"))
+                .unique()
+                .build(),
             index(&[("user_id", 1), ("last_seen_at", -1)], None).build(),
-            index(&[("expires_at", 1)], Some("user_session_ttl")).ttl(0).build(),
+            index(&[("expires_at", 1)], Some("user_session_ttl"))
+                .ttl(0)
+                .build(),
         ]
     }
 }

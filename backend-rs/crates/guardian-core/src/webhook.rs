@@ -38,21 +38,33 @@ impl SignatureVersion {
 }
 
 /// Compare a Mist HMAC signature of the raw body in constant time.
-pub fn verify_signature(body: &[u8], signature: &str, secret: &str, version: SignatureVersion) -> bool {
+pub fn verify_signature(
+    body: &[u8],
+    signature: &str,
+    secret: &str,
+    version: SignatureVersion,
+) -> bool {
     if signature.is_empty() || secret.is_empty() {
         return false;
     }
     let expected = match version {
         SignatureVersion::V2 => {
-            let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(secret.as_bytes()).expect("any key length");
+            let mut mac =
+                <Hmac<Sha256> as Mac>::new_from_slice(secret.as_bytes()).expect("any key length");
             mac.update(body);
             hex::encode(mac.finalize().into_bytes())
         }
         SignatureVersion::V1 => {
-            let mut mac = <Hmac<Sha1> as Mac>::new_from_slice(secret.as_bytes()).expect("any key length");
+            let mut mac =
+                <Hmac<Sha1> as Mac>::new_from_slice(secret.as_bytes()).expect("any key length");
             mac.update(body);
             hex::encode(mac.finalize().into_bytes())
         }
     };
-    signature.trim().to_lowercase().as_bytes().ct_eq(expected.as_bytes()).into()
+    signature
+        .trim()
+        .to_lowercase()
+        .as_bytes()
+        .ct_eq(expected.as_bytes())
+        .into()
 }

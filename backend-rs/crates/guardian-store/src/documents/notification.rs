@@ -68,11 +68,22 @@ impl StoredDocument for Notification {
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
             index(&[("organization_id", 1), ("created_at", -1)], None).build(),
-            index(&[("organization_id", 1), ("user_id", 1), ("read_by.user_id", 1)], None).build(),
-            index(&[("organization_id", 1), ("dedupe_key", 1)], Some("notification_dedupe_unique"))
-                .unique()
-                .partial(doc! { "dedupe_key": { "$type": "string" } })
-                .build(),
+            index(
+                &[
+                    ("organization_id", 1),
+                    ("user_id", 1),
+                    ("read_by.user_id", 1),
+                ],
+                None,
+            )
+            .build(),
+            index(
+                &[("organization_id", 1), ("dedupe_key", 1)],
+                Some("notification_dedupe_unique"),
+            )
+            .unique()
+            .partial(doc! { "dedupe_key": { "$type": "string" } })
+            .build(),
         ]
     }
 }

@@ -63,7 +63,9 @@ pub enum DecryptError {
 /// Python's `base64.urlsafe_b64decode` accepts input with or without padding.
 const URL_SAFE_LENIENT: GeneralPurpose = GeneralPurpose::new(
     &base64::alphabet::URL_SAFE,
-    GeneralPurposeConfig::new().with_encode_padding(true).with_decode_padding_mode(DecodePaddingMode::Indifferent),
+    GeneralPurposeConfig::new()
+        .with_encode_padding(true)
+        .with_decode_padding_mode(DecodePaddingMode::Indifferent),
 );
 
 /// Encrypts and decrypts stored credentials.
@@ -81,12 +83,15 @@ impl std::fmt::Debug for Vault {
 impl Vault {
     /// A vault for the configured `CREDENTIAL_ENCRYPTION_KEY`.
     pub fn new(secret: &str) -> Self {
-        Self { key: Sha256::digest(secret.as_bytes()).into() }
+        Self {
+            key: Sha256::digest(secret.as_bytes()).into(),
+        }
     }
 
     /// The 32-character keyed fingerprint used to compare protected values without decrypting them.
     pub fn fingerprint(&self, plaintext: &str) -> String {
-        let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(&self.key).expect("HMAC accepts any key length");
+        let mut mac =
+            <Hmac<Sha256> as Mac>::new_from_slice(&self.key).expect("HMAC accepts any key length");
         mac.update(plaintext.as_bytes());
         let mut digest = hex::encode(mac.finalize().into_bytes());
         digest.truncate(32);
@@ -94,7 +99,11 @@ impl Vault {
     }
 
     /// Encrypt a non-empty secret for one storage context.
-    pub fn encrypt_for_context(&self, plaintext: &str, context: &str) -> Result<String, EmptySecret> {
+    pub fn encrypt_for_context(
+        &self,
+        plaintext: &str,
+        context: &str,
+    ) -> Result<String, EmptySecret> {
         if plaintext.is_empty() {
             return Err(EmptySecret);
         }
@@ -103,7 +112,13 @@ impl Vault {
         let aad = associated_data(context);
         let ciphertext = self
             .cipher()
-            .encrypt(Nonce::from_slice(&nonce), Payload { msg: plaintext.as_bytes(), aad: aad.as_bytes() })
+            .encrypt(
+                Nonce::from_slice(&nonce),
+                Payload {
+                    msg: plaintext.as_bytes(),
+                    aad: aad.as_bytes(),
+                },
+            )
             .expect("AES-GCM encryption does not fail for in-memory buffers");
         let mut raw = nonce.to_vec();
         raw.extend_from_slice(&ciphertext);
@@ -116,14 +131,22 @@ impl Vault {
     }
 
     /// Decrypt a value only in the context it was encrypted for.
-    pub fn decrypt_for_context(&self, encrypted: &str, context: &str) -> Result<String, DecryptError> {
+    pub fn decrypt_for_context(
+        &self,
+        encrypted: &str,
+        context: &str,
+    ) -> Result<String, DecryptError> {
         // The error names the version prefix only, never the stored value.
         let payload = match encrypted.split_once(':') {
             Some((v, p)) if v == FORMAT_VERSION => p,
-            Some((v, _)) if !v.is_empty() => return Err(DecryptError::Format(v.chars().take(8).collect())),
+            Some((v, _)) if !v.is_empty() => {
+                return Err(DecryptError::Format(v.chars().take(8).collect()));
+            }
             _ => return Err(DecryptError::Format("missing".into())),
         };
-        let raw = URL_SAFE_LENIENT.decode(payload.as_bytes()).map_err(|_| DecryptError::Base64)?;
+        let raw = URL_SAFE_LENIENT
+            .decode(payload.as_bytes())
+            .map_err(|_| DecryptError::Base64)?;
         if raw.len() <= NONCE_BYTES {
             return Err(DecryptError::Incomplete);
         }
@@ -131,7 +154,13 @@ impl Vault {
         let aad = associated_data(context);
         let plaintext = self
             .cipher()
-            .decrypt(Nonce::from_slice(nonce), Payload { msg: ciphertext, aad: aad.as_bytes() })
+            .decrypt(
+                Nonce::from_slice(nonce),
+                Payload {
+                    msg: ciphertext,
+                    aad: aad.as_bytes(),
+                },
+            )
             .map_err(|_| DecryptError::Authentication)?;
         String::from_utf8(plaintext).map_err(|_| DecryptError::Authentication)
     }
@@ -139,16 +168,23 @@ impl Vault {
     /// Decrypt a Mist API token under its current or legacy context.
     ///
     /// Returns the plaintext and, when the legacy context matched, a replacement ciphertext under the current one.
-    pub fn decrypt_with_migration(&self, encrypted: &str) -> Result<(String, Option<String>), DecryptError> {
+    pub fn decrypt_with_migration(
+        &self,
+        encrypted: &str,
+    ) -> Result<(String, Option<String>), DecryptError> {
         match self.decrypt_for_context(encrypted, MIST_CREDENTIAL_CONTEXT) {
             Ok(plaintext) => Ok((plaintext, None)),
-            Err(current) => match self.decrypt_for_context(encrypted, LEGACY_MIST_CREDENTIAL_CONTEXT) {
-                Ok(plaintext) => {
-                    let replacement = self.encrypt(&plaintext).expect("a decrypted credential is never empty");
-                    Ok((plaintext, Some(replacement)))
+            Err(current) => {
+                match self.decrypt_for_context(encrypted, LEGACY_MIST_CREDENTIAL_CONTEXT) {
+                    Ok(plaintext) => {
+                        let replacement = self
+                            .encrypt(&plaintext)
+                            .expect("a decrypted credential is never empty");
+                        Ok((plaintext, Some(replacement)))
+                    }
+                    Err(_) => Err(current),
                 }
-                Err(_) => Err(current),
-            },
+            }
         }
     }
 
@@ -189,27 +225,57 @@ mod tests {
         let vault = Vault::new("test-key");
         let encrypted = vault.encrypt_for_context("s3cret", "totp-secret").unwrap();
         assert!(encrypted.starts_with("v1:"));
-        assert_eq!(vault.decrypt_for_context(&encrypted, "totp-secret").unwrap(), "s3cret");
-        assert_eq!(vault.decrypt_for_context(&encrypted, "smtp-password"), Err(DecryptError::Authentication));
-        assert_eq!(Vault::new("other").decrypt_for_context(&encrypted, "totp-secret"), Err(DecryptError::Authentication));
+        assert_eq!(
+            vault
+                .decrypt_for_context(&encrypted, "totp-secret")
+                .unwrap(),
+            "s3cret"
+        );
+        assert_eq!(
+            vault.decrypt_for_context(&encrypted, "smtp-password"),
+            Err(DecryptError::Authentication)
+        );
+        assert_eq!(
+            Vault::new("other").decrypt_for_context(&encrypted, "totp-secret"),
+            Err(DecryptError::Authentication)
+        );
     }
 
     #[test]
     fn legacy_token_context_migrates() {
         let vault = Vault::new("test-key");
-        let legacy = vault.encrypt_for_context("token", LEGACY_MIST_CREDENTIAL_CONTEXT).unwrap();
+        let legacy = vault
+            .encrypt_for_context("token", LEGACY_MIST_CREDENTIAL_CONTEXT)
+            .unwrap();
         let (plaintext, replacement) = vault.decrypt_with_migration(&legacy).unwrap();
         assert_eq!(plaintext, "token");
-        assert_eq!(vault.decrypt_for_context(&replacement.unwrap(), MIST_CREDENTIAL_CONTEXT).unwrap(), "token");
+        assert_eq!(
+            vault
+                .decrypt_for_context(&replacement.unwrap(), MIST_CREDENTIAL_CONTEXT)
+                .unwrap(),
+            "token"
+        );
     }
 
     #[test]
     fn malformed_values_are_refused() {
         let vault = Vault::new("k");
-        assert!(matches!(vault.decrypt_for_context("v2:abc", "x"), Err(DecryptError::Format(_))));
-        assert!(matches!(vault.decrypt_for_context("nocolon", "x"), Err(DecryptError::Format(_))));
-        assert_eq!(vault.decrypt_for_context("v1:!!!", "x"), Err(DecryptError::Base64));
-        assert_eq!(vault.decrypt_for_context("v1:AAAA", "x"), Err(DecryptError::Incomplete));
+        assert!(matches!(
+            vault.decrypt_for_context("v2:abc", "x"),
+            Err(DecryptError::Format(_))
+        ));
+        assert!(matches!(
+            vault.decrypt_for_context("nocolon", "x"),
+            Err(DecryptError::Format(_))
+        ));
+        assert_eq!(
+            vault.decrypt_for_context("v1:!!!", "x"),
+            Err(DecryptError::Base64)
+        );
+        assert_eq!(
+            vault.decrypt_for_context("v1:AAAA", "x"),
+            Err(DecryptError::Incomplete)
+        );
         assert_eq!(vault.encrypt_for_context("", "x"), Err(EmptySecret));
     }
 }

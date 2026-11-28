@@ -38,12 +38,26 @@ pub struct Schedule {
 
 impl Schedule {
     pub fn every(name: impl Into<String>, kind: impl Into<String>, interval: Duration) -> Self {
-        Self { name: name.into(), kind: kind.into(), payload: Document::new(), when: When::Every(interval) }
+        Self {
+            name: name.into(),
+            kind: kind.into(),
+            payload: Document::new(),
+            when: When::Every(interval),
+        }
     }
 
     /// A five-field cron expression, evaluated in UTC like Celery beat's default.
-    pub fn cron(name: impl Into<String>, kind: impl Into<String>, expression: &str) -> Result<Self, croner::errors::CronError> {
-        Ok(Self { name: name.into(), kind: kind.into(), payload: Document::new(), when: When::Cron(Box::new(Cron::from_str(expression)?)) })
+    pub fn cron(
+        name: impl Into<String>,
+        kind: impl Into<String>,
+        expression: &str,
+    ) -> Result<Self, croner::errors::CronError> {
+        Ok(Self {
+            name: name.into(),
+            kind: kind.into(),
+            payload: Document::new(),
+            when: When::Cron(Box::new(Cron::from_str(expression)?)),
+        })
     }
 
     pub fn payload(mut self, payload: Document) -> Self {
@@ -60,9 +74,18 @@ impl Schedule {
                 (slot, slot * step, (slot + 1) * step)
             }
             When::Cron(cron) => {
-                let now = Utc.timestamp_millis_opt(now_ms).single().unwrap_or_else(Utc::now);
-                let previous = cron.find_previous_occurrence(&now, true).map(|t| t.timestamp_millis()).unwrap_or(0);
-                let next = cron.find_next_occurrence(&now, false).map(|t| t.timestamp_millis()).unwrap_or(i64::MAX);
+                let now = Utc
+                    .timestamp_millis_opt(now_ms)
+                    .single()
+                    .unwrap_or_else(Utc::now);
+                let previous = cron
+                    .find_previous_occurrence(&now, true)
+                    .map(|t| t.timestamp_millis())
+                    .unwrap_or(0);
+                let next = cron
+                    .find_next_occurrence(&now, false)
+                    .map(|t| t.timestamp_millis())
+                    .unwrap_or(i64::MAX);
                 (previous / 1000, previous, next)
             }
         }
@@ -87,7 +110,11 @@ pub struct Scheduler {
 
 impl Scheduler {
     pub fn new(db: &Database, queue: JobQueue, schedules: Vec<Schedule>) -> Self {
-        Self { schedules, state: db.collection(COLLECTION), queue }
+        Self {
+            schedules,
+            state: db.collection(COLLECTION),
+            queue,
+        }
     }
 
     /// Take the current slot of every schedule this process wins, and enqueue its job. Returns what was enqueued.
@@ -96,10 +123,14 @@ impl Scheduler {
         for schedule in &self.schedules {
             let (slot, start, _) = schedule.slot(now_ms);
             if self.take_slot(&schedule.name, slot).await? && schedule.due(start, now_ms) {
-                let job = NewJob::new(&schedule.kind, schedule.payload.clone()).key(format!("schedule:{}", schedule.name)).max_attempts(1);
+                let job = NewJob::new(&schedule.kind, schedule.payload.clone())
+                    .key(format!("schedule:{}", schedule.name))
+                    .max_attempts(1);
                 match self.queue.enqueue(job).await? {
                     Enqueued::Created(_) => fired.push(schedule.name.clone()),
-                    Enqueued::Duplicate => tracing::debug!(schedule = %schedule.name, "previous run still queued or running; slot skipped"),
+                    Enqueued::Duplicate => {
+                        tracing::debug!(schedule = %schedule.name, "previous run still queued or running; slot skipped")
+                    }
                 }
             }
         }
@@ -109,7 +140,10 @@ impl Scheduler {
     async fn take_slot(&self, name: &str, slot: i64) -> mongodb::error::Result<bool> {
         let result = self
             .state
-            .update_one(doc! { "_id": name, "slot": { "$lt": slot } }, doc! { "$set": { "slot": slot, "taken_at": DateTime::now() } })
+            .update_one(
+                doc! { "_id": name, "slot": { "$lt": slot } },
+                doc! { "$set": { "slot": slot, "taken_at": DateTime::now() } },
+            )
             .with_options(UpdateOptions::builder().upsert(true).build())
             .await;
         match result {
@@ -130,8 +164,15 @@ impl Scheduler {
                 Ok(_) => {}
                 Err(error) => tracing::warn!(%error, "scheduler tick failed"),
             }
-            let next = self.schedules.iter().map(|s| s.slot(now).2).min().unwrap_or(now + 60_000);
-            let wait = Duration::from_millis((next - DateTime::now().timestamp_millis()).clamp(50, 60_000) as u64);
+            let next = self
+                .schedules
+                .iter()
+                .map(|s| s.slot(now).2)
+                .min()
+                .unwrap_or(now + 60_000);
+            let wait = Duration::from_millis(
+                (next - DateTime::now().timestamp_millis()).clamp(50, 60_000) as u64,
+            );
             tokio::select! {
                 _ = tokio::time::sleep(wait) => {}
                 _ = shutdown.cancelled() => return,
@@ -155,7 +196,11 @@ mod tests {
     #[test]
     fn cron_slots() {
         let s = Schedule::cron("r", "k", "0 2 * * *").unwrap();
-        let at = |h: u32, m: u32| Utc.with_ymd_and_hms(2026, 11, 28, h, m, 0).unwrap().timestamp_millis();
+        let at = |h: u32, m: u32| {
+            Utc.with_ymd_and_hms(2026, 11, 28, h, m, 0)
+                .unwrap()
+                .timestamp_millis()
+        };
         let (slot_before, _, next_before) = s.slot(at(1, 59));
         let (slot_after, start_after, next_after) = s.slot(at(2, 0));
         assert_ne!(slot_before, slot_after);

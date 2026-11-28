@@ -321,9 +321,24 @@ impl StoredDocument for GuardianInvestigation {
     const COLLECTION: &'static str = "guardian_investigations";
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
-            index(&[("organization_id", 1), ("audit_id", 1)], Some("guardian_investigation_identity")).unique().build(),
-            index(&[("status", 1), ("next_check_at", 1)], Some("guardian_investigation_due")).build(),
-            index(&[("retained_until", 1)], Some("guardian_investigation_retention")).ttl(0).partial(retained()).build(),
+            index(
+                &[("organization_id", 1), ("audit_id", 1)],
+                Some("guardian_investigation_identity"),
+            )
+            .unique()
+            .build(),
+            index(
+                &[("status", 1), ("next_check_at", 1)],
+                Some("guardian_investigation_due"),
+            )
+            .build(),
+            index(
+                &[("retained_until", 1)],
+                Some("guardian_investigation_retention"),
+            )
+            .ttl(0)
+            .partial(retained())
+            .build(),
         ]
     }
 }
@@ -383,8 +398,20 @@ impl StoredDocument for GuardianRun {
     const COLLECTION: &'static str = "guardian_runs";
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
-            index(&[("organization_id", 1), ("investigation_id", 1), ("kind", 1), ("attempt", 1)], Some("guardian_run_lookup")).build(),
-            index(&[("retained_until", 1)], Some("guardian_run_retention")).ttl(0).partial(retained()).build(),
+            index(
+                &[
+                    ("organization_id", 1),
+                    ("investigation_id", 1),
+                    ("kind", 1),
+                    ("attempt", 1),
+                ],
+                Some("guardian_run_lookup"),
+            )
+            .build(),
+            index(&[("retained_until", 1)], Some("guardian_run_retention"))
+                .ttl(0)
+                .partial(retained())
+                .build(),
         ]
     }
 }

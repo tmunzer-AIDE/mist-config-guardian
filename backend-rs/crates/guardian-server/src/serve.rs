@@ -19,9 +19,13 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
     let shutdown = CancellationToken::new();
     tokio::spawn(stop_on_signal(shutdown.clone()));
 
-    let store = Store::connect(&settings.mongodb_url, &settings.mongodb_db_name, settings.mongodb_connect_timeout)
-        .await
-        .context("connecting to MongoDB")?;
+    let store = Store::connect(
+        &settings.mongodb_url,
+        &settings.mongodb_db_name,
+        settings.mongodb_connect_timeout,
+    )
+    .await
+    .context("connecting to MongoDB")?;
     store
         .ensure_indexes(&[(guardian_jobs::queue::COLLECTION, JobQueue::indexes())])
         .await
@@ -35,27 +39,46 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
         let queue = JobQueue::new(store.database(), owner, settings.job_lease);
         let mut runner = Runner::new(
             queue.clone(),
-            RunnerConfig { concurrency: settings.job_concurrency, shutdown_grace: settings.shutdown_grace, ..Default::default() },
+            RunnerConfig {
+                concurrency: settings.job_concurrency,
+                shutdown_grace: settings.shutdown_grace,
+                ..Default::default()
+            },
         );
         let mut registered = Vec::new();
         if selftest_jobs {
             runner.handle("selftest.sleep", selftest_sleep(store.clone()));
             registered.push("selftest.sleep".to_string());
         }
-        for task in schedules::PYTHON_BEAT.iter().filter(|t| !registered.iter().any(|k| k == t.kind)) {
-            tracing::debug!(kind = task.kind, phase = task.phase, "not ported yet; the Python worker still runs it");
+        for task in schedules::PYTHON_BEAT
+            .iter()
+            .filter(|t| !registered.iter().any(|k| k == t.kind))
+        {
+            tracing::debug!(
+                kind = task.kind,
+                phase = task.phase,
+                "not ported yet; the Python worker still runs it"
+            );
         }
         let scheduler = Scheduler::new(store.database(), queue, schedules::enabled(&registered));
         tasks.spawn(scheduler.run(shutdown.clone()));
         tasks.spawn(runner.run(shutdown.clone()));
     }
     if role.serves_http() {
-        let app = router(AppState { settings: settings.clone(), ready: ready.clone() });
-        let listener = tokio::net::TcpListener::bind(settings.listen).await.with_context(|| format!("listening on {}", settings.listen))?;
+        let app = router(AppState {
+            settings: settings.clone(),
+            ready: ready.clone(),
+        });
+        let listener = tokio::net::TcpListener::bind(settings.listen)
+            .await
+            .with_context(|| format!("listening on {}", settings.listen))?;
         tracing::info!(address = %settings.listen, "HTTP listening");
         let stop = shutdown.clone();
         tasks.spawn(async move {
-            if let Err(error) = axum::serve(listener, app).with_graceful_shutdown(async move { stop.cancelled().await }).await {
+            if let Err(error) = axum::serve(listener, app)
+                .with_graceful_shutdown(async move { stop.cancelled().await })
+                .await
+            {
                 tracing::error!(%error, "HTTP server stopped");
             }
         });
@@ -70,7 +93,8 @@ async fn stop_on_signal(shutdown: CancellationToken) {
     let ctrl_c = tokio::signal::ctrl_c();
     #[cfg(unix)]
     {
-        let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).expect("SIGTERM handler");
+        let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+            .expect("SIGTERM handler");
         tokio::select! {
             _ = ctrl_c => {}
             _ = term.recv() => {}
@@ -83,11 +107,16 @@ async fn stop_on_signal(shutdown: CancellationToken) {
 }
 
 fn hostname() -> String {
-    std::env::var("HOSTNAME").ok().filter(|h| !h.is_empty()).unwrap_or_else(|| "guardian".to_string())
+    std::env::var("HOSTNAME")
+        .ok()
+        .filter(|h| !h.is_empty())
+        .unwrap_or_else(|| "guardian".to_string())
 }
 
 fn rand_suffix() -> u32 {
-    bson::oid::ObjectId::new().bytes()[8..12].iter().fold(0u32, |a, b| (a << 8) | *b as u32)
+    bson::oid::ObjectId::new().bytes()[8..12]
+        .iter()
+        .fold(0u32, |a, b| (a << 8) | *b as u32)
 }
 
 /// A test-only handler used by the kill test: sleep, then record that the job finished, with who finished it.

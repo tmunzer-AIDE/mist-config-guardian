@@ -1,0 +1,42 @@
+# GitHub Actions workflow for backend-rs. The repository has no workflows yet; to enable this one, copy it to
+# .github/workflows/backend-rs.yml.
+name: backend-rs
+
+on:
+  pull_request:
+    paths: ["backend-rs/**", "backend/src/**", "backend/uv.lock"]
+  push:
+    branches: [main]
+    paths: ["backend-rs/**", "backend/src/**", "backend/uv.lock"]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:8
+        ports: ["27017:27017"]
+    defaults:
+      run:
+        working-directory: backend-rs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.97"
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend-rs
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --project ../backend
+      - run: scripts/check.sh --mongo
+        env:
+          GUARDIAN_TEST_MONGODB_URL: mongodb://localhost:27017
+
+  image:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f backend-rs/Dockerfile --target with-ui -t guardian-rs:ci .

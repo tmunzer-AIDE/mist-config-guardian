@@ -113,10 +113,19 @@ pub struct ReceiptReport {
 impl Report {
     /// Whether the gate passes.
     pub fn passed(&self) -> bool {
-        self.collections.iter().all(|c| c.lossy == 0 && c.decode_errors == 0)
-            && self.indexes.iter().all(|i| i.missing.is_empty() && i.different.is_empty())
+        self.collections
+            .iter()
+            .all(|c| c.lossy == 0 && c.decode_errors == 0)
+            && self
+                .indexes
+                .iter()
+                .all(|i| i.missing.is_empty() && i.different.is_empty())
             && self.credentials.values().all(|t| t.failed == 0)
-            && self.hashes.mismatched.iter().all(|(event, n)| event == "restored" || *n == 0)
+            && self
+                .hashes
+                .mismatched
+                .iter()
+                .all(|(event, n)| event == "restored" || *n == 0)
             && self.hashes.no_definition == 0
             && self.hashes.not_revealed == 0
             && self.receipts.decrypted == self.receipts.checked
@@ -128,13 +137,27 @@ impl Report {
     pub fn render(&self) -> String {
         use std::fmt::Write as _;
         let mut s = String::new();
-        let _ = writeln!(s, "Database {} checked in {:.1} s\n", self.database, self.seconds);
-        let _ = writeln!(s, "{:<28} {:>9} {:>9} {:>8} {:>6} {:>7} {:>7}", "collection", "documents", "exact", "filled", "lossy", "errors", "seconds");
+        let _ = writeln!(
+            s,
+            "Database {} checked in {:.1} s\n",
+            self.database, self.seconds
+        );
+        let _ = writeln!(
+            s,
+            "{:<28} {:>9} {:>9} {:>8} {:>6} {:>7} {:>7}",
+            "collection", "documents", "exact", "filled", "lossy", "errors", "seconds"
+        );
         for c in &self.collections {
             let _ = writeln!(
                 s,
                 "{:<28} {:>9} {:>9} {:>8} {:>6} {:>7} {:>7.1}",
-                c.name, c.documents, c.exact, c.defaults_filled, c.lossy, c.decode_errors, c.seconds
+                c.name,
+                c.documents,
+                c.exact,
+                c.defaults_filled,
+                c.lossy,
+                c.decode_errors,
+                c.seconds
             );
             for (path, n) in &c.lossy_paths {
                 let _ = writeln!(s, "    lossy  {path} ({n})");
@@ -147,12 +170,20 @@ impl Report {
             }
         }
         if !self.unknown_collections.is_empty() {
-            let _ = writeln!(s, "\nOther collections, not checked: {}", self.unknown_collections.join(", "));
+            let _ = writeln!(
+                s,
+                "\nOther collections, not checked: {}",
+                self.unknown_collections.join(", ")
+            );
         }
         let _ = writeln!(s, "\nIndexes");
         let mut clean = true;
         for i in &self.indexes {
-            for (label, names) in [("missing", &i.missing), ("different", &i.different), ("unexpected", &i.unexpected)] {
+            for (label, names) in [
+                ("missing", &i.missing),
+                ("different", &i.different),
+                ("unexpected", &i.unexpected),
+            ] {
                 for name in names {
                     clean = false;
                     let _ = writeln!(s, "    {label:<10} {}.{name}", i.collection);
@@ -164,7 +195,11 @@ impl Report {
         }
         let _ = writeln!(s, "\nCredentials");
         for (field, t) in &self.credentials {
-            let _ = writeln!(s, "    {field:<62} {:>6} checked {:>6} ok {:>4} failed", t.checked, t.ok, t.failed);
+            let _ = writeln!(
+                s,
+                "    {field:<62} {:>6} checked {:>6} ok {:>4} failed",
+                t.checked, t.ok, t.failed
+            );
             for example in &t.examples {
                 let _ = writeln!(s, "        e.g. {example}");
             }
@@ -182,7 +217,11 @@ impl Report {
             let _ = writeln!(s, "    no registry definition: {}", h.no_definition);
         }
         if h.not_revealed > 0 {
-            let _ = writeln!(s, "    protected values that did not decrypt: {}", h.not_revealed);
+            let _ = writeln!(
+                s,
+                "    protected values that did not decrypt: {}",
+                h.not_revealed
+            );
         }
         for example in &h.examples {
             let _ = writeln!(s, "        e.g. {example}");
@@ -196,7 +235,11 @@ impl Report {
         for example in &r.examples {
             let _ = writeln!(s, "        e.g. {example}");
         }
-        let _ = writeln!(s, "\nGate: {}", if self.passed() { "PASSED" } else { "FAILED" });
+        let _ = writeln!(
+            s,
+            "\nGate: {}",
+            if self.passed() { "PASSED" } else { "FAILED" }
+        );
         s
     }
 }
@@ -212,32 +255,53 @@ pub async fn verify(store: &Store, settings: &Settings, limit: Option<i64>) -> R
     let started = Instant::now();
     let vault = Vault::new(&settings.credential_encryption_key);
     let hash_key = HashKey::derive(&settings.credential_encryption_key);
-    let mut report = Report { database: store.database().name().to_string(), ..Default::default() };
+    let mut report = Report {
+        database: store.database().name().to_string(),
+        ..Default::default()
+    };
 
     let existing = store.database().list_collection_names().await?;
-    report.unknown_collections =
-        existing.iter().filter(|n| !COLLECTIONS.contains(&n.as_str())).cloned().collect::<Vec<_>>();
+    report.unknown_collections = existing
+        .iter()
+        .filter(|n| !COLLECTIONS.contains(&n.as_str()))
+        .cloned()
+        .collect::<Vec<_>>();
     report.unknown_collections.sort();
 
     // Lookups the per-document checks need.
     let mut org_mist_ids: HashMap<bson::oid::ObjectId, String> = HashMap::new();
-    let mut cursor = store.raw("organizations").find(doc! {}).projection(doc! { "mist_org_id": 1 }).await?;
+    let mut cursor = store
+        .raw("organizations")
+        .find(doc! {})
+        .projection(doc! { "mist_org_id": 1 })
+        .await?;
     while let Some(d) = cursor.try_next().await? {
         if let (Ok(id), Ok(mist)) = (d.get_object_id("_id"), d.get_str("mist_org_id")) {
             org_mist_ids.insert(id, mist.to_string());
         }
     }
     let mut object_kinds: HashMap<bson::oid::ObjectId, (String, String)> = HashMap::new();
-    let mut cursor = store.raw("logical_objects").find(doc! {}).projection(doc! { "scope": 1, "object_type": 1 }).await?;
+    let mut cursor = store
+        .raw("logical_objects")
+        .find(doc! {})
+        .projection(doc! { "scope": 1, "object_type": 1 })
+        .await?;
     while let Some(d) = cursor.try_next().await? {
-        if let (Ok(id), Ok(scope), Ok(kind)) = (d.get_object_id("_id"), d.get_str("scope"), d.get_str("object_type")) {
+        if let (Ok(id), Ok(scope), Ok(kind)) = (
+            d.get_object_id("_id"),
+            d.get_str("scope"),
+            d.get_str("object_type"),
+        ) {
             object_kinds.insert(id, (scope.to_string(), kind.to_string()));
         }
     }
 
     for name in COLLECTIONS {
         let collection_started = Instant::now();
-        let mut c = CollectionReport { name: name.to_string(), ..Default::default() };
+        let mut c = CollectionReport {
+            name: name.to_string(),
+            ..Default::default()
+        };
         let raw = store.raw(name);
         let mut find = raw.find(doc! {}).batch_size(500);
         if let Some(limit) = limit {
@@ -246,8 +310,12 @@ pub async fn verify(store: &Store, settings: &Settings, limit: Option<i64>) -> R
         let mut cursor = find.await?;
         while let Some(stored) = cursor.try_next().await? {
             c.documents += 1;
-            let id = stored.get("_id").map(ToString::to_string).unwrap_or_default();
-            match round_trip_collection(name, &stored).expect("every listed collection has a type") {
+            let id = stored
+                .get("_id")
+                .map(ToString::to_string)
+                .unwrap_or_default();
+            match round_trip_collection(name, &stored).expect("every listed collection has a type")
+            {
                 Err(error) => {
                     c.decode_errors += 1;
                     example(&mut c.examples, format!("{id}: {error}"));
@@ -264,7 +332,11 @@ pub async fn verify(store: &Store, settings: &Settings, limit: Option<i64>) -> R
                     }
                     for d in &diffs {
                         let key = generalize(d.path());
-                        let target = if d.is_failure() { &mut c.lossy_paths } else { &mut c.filled_paths };
+                        let target = if d.is_failure() {
+                            &mut c.lossy_paths
+                        } else {
+                            &mut c.filled_paths
+                        };
                         let kind = match d {
                             Difference::Lost { .. } => " (not written back)",
                             Difference::Changed { .. } => " (changed)",
@@ -275,7 +347,15 @@ pub async fn verify(store: &Store, settings: &Settings, limit: Option<i64>) -> R
                     }
                 }
             }
-            check_document(name, &stored, &vault, &hash_key, &org_mist_ids, &object_kinds, &mut report);
+            check_document(
+                name,
+                &stored,
+                &vault,
+                &hash_key,
+                &org_mist_ids,
+                &object_kinds,
+                &mut report,
+            );
         }
         c.seconds = collection_started.elapsed().as_secs_f64();
         report.collections.push(c);
@@ -288,10 +368,24 @@ pub async fn verify(store: &Store, settings: &Settings, limit: Option<i64>) -> R
 
 /// Replace array positions with `[]`, so the same field in every element counts once.
 fn generalize(path: &str) -> String {
-    path.split('.').map(|step| if step.chars().all(|c| c.is_ascii_digit()) { "[]" } else { step }).collect::<Vec<_>>().join(".")
+    path.split('.')
+        .map(|step| {
+            if step.chars().all(|c| c.is_ascii_digit()) {
+                "[]"
+            } else {
+                step
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(".")
 }
 
-fn credential(report: &mut Report, field: &str, id: &str, result: Result<String, vault::DecryptError>) {
+fn credential(
+    report: &mut Report,
+    field: &str,
+    id: &str,
+    result: Result<String, vault::DecryptError>,
+) {
     let tally = report.credentials.entry(field.to_string()).or_default();
     match result {
         Ok(_) => tally.pass(),
@@ -319,22 +413,45 @@ fn check_document(
     match collection {
         "organizations" => {
             if let Some(token) = string_at(d, "encrypted_service_token") {
-                credential(report, "organizations.encrypted_service_token", &id, vault.decrypt_with_migration(token).map(|(p, _)| p));
+                credential(
+                    report,
+                    "organizations.encrypted_service_token",
+                    &id,
+                    vault.decrypt_with_migration(token).map(|(p, _)| p),
+                );
             }
-            if let (Some(secret), Some(mist)) = (string_at(d, "encrypted_webhook_secret"), string_at(d, "mist_org_id")) {
-                credential(report, "organizations.encrypted_webhook_secret", &id, vault.decrypt_for_context(secret, &vault::webhook_signature_context(mist)));
+            if let (Some(secret), Some(mist)) = (
+                string_at(d, "encrypted_webhook_secret"),
+                string_at(d, "mist_org_id"),
+            ) {
+                credential(
+                    report,
+                    "organizations.encrypted_webhook_secret",
+                    &id,
+                    vault.decrypt_for_context(secret, &vault::webhook_signature_context(mist)),
+                );
             }
         }
         "users" => {
-            if let Ok(totp) = d.get_document("totp") {
-                if let Some(secret) = string_at(totp, "encrypted_secret") {
-                    credential(report, "users.totp.encrypted_secret", &id, vault.decrypt_for_context(secret, vault::TOTP_SECRET_CONTEXT));
-                }
+            if let Ok(totp) = d.get_document("totp")
+                && let Some(secret) = string_at(totp, "encrypted_secret")
+            {
+                credential(
+                    report,
+                    "users.totp.encrypted_secret",
+                    &id,
+                    vault.decrypt_for_context(secret, vault::TOTP_SECRET_CONTEXT),
+                );
             }
         }
         "pending_totp_enrollments" => {
             if let Some(secret) = string_at(d, "encrypted_secret") {
-                credential(report, "pending_totp_enrollments.encrypted_secret", &id, vault.decrypt_for_context(secret, vault::TOTP_SECRET_CONTEXT));
+                credential(
+                    report,
+                    "pending_totp_enrollments.encrypted_secret",
+                    &id,
+                    vault.decrypt_for_context(secret, vault::TOTP_SECRET_CONTEXT),
+                );
             }
         }
         "application_configuration" => {
@@ -343,16 +460,35 @@ fn check_document(
                     report,
                     "application_configuration.encrypted_impact_ai_api_key",
                     &id,
-                    vault.decrypt_any(key, &[vault::AI_PROVIDER_KEY_CONTEXT, vault::LEGACY_IMPACT_AI_KEY_CONTEXT]),
+                    vault.decrypt_any(
+                        key,
+                        &[
+                            vault::AI_PROVIDER_KEY_CONTEXT,
+                            vault::LEGACY_IMPACT_AI_KEY_CONTEXT,
+                        ],
+                    ),
                 );
             }
             if let Some(password) = string_at(d, "encrypted_smtp_password") {
-                credential(report, "application_configuration.encrypted_smtp_password", &id, vault.decrypt_for_context(password, vault::SMTP_PASSWORD_CONTEXT));
+                credential(
+                    report,
+                    "application_configuration.encrypted_smtp_password",
+                    &id,
+                    vault.decrypt_for_context(password, vault::SMTP_PASSWORD_CONTEXT),
+                );
             }
         }
         "restore_operations" => {
-            if let (Some(secret), Ok(oid)) = (string_at(d, "encrypted_delegated_credential"), d.get_object_id("_id")) {
-                credential(report, "restore_operations.encrypted_delegated_credential", &id, vault.decrypt_for_context(secret, &vault::restore_context(&oid.to_hex())));
+            if let (Some(secret), Ok(oid)) = (
+                string_at(d, "encrypted_delegated_credential"),
+                d.get_object_id("_id"),
+            ) {
+                credential(
+                    report,
+                    "restore_operations.encrypted_delegated_credential",
+                    &id,
+                    vault.decrypt_for_context(secret, &vault::restore_context(&oid.to_hex())),
+                );
             }
             if let Ok(actions) = d.get_array("actions") {
                 for action in actions.iter().filter_map(Bson::as_document) {
@@ -361,9 +497,14 @@ fn check_document(
                             for (path, encrypted) in protected_paths(config) {
                                 credential(
                                     report,
-                                    &format!("restore_operations.actions.{field} (protected values)"),
+                                    &format!(
+                                        "restore_operations.actions.{field} (protected values)"
+                                    ),
                                     &format!("{id} {path}"),
-                                    vault.decrypt_for_context(&encrypted, &vault::snapshot_context(&path)),
+                                    vault.decrypt_for_context(
+                                        &encrypted,
+                                        &vault::snapshot_context(&path),
+                                    ),
                                 );
                             }
                         }
@@ -371,7 +512,9 @@ fn check_document(
                 }
             }
         }
-        "object_versions" => check_version(&id, d, vault, hash_key, object_kinds, &mut report.hashes),
+        "object_versions" => {
+            check_version(&id, d, vault, hash_key, object_kinds, &mut report.hashes)
+        }
         "webhook_receipts" => check_receipt(&id, d, vault, org_mist_ids, &mut report.receipts),
         _ => {}
     }
@@ -385,15 +528,23 @@ fn check_version(
     object_kinds: &HashMap<bson::oid::ObjectId, (String, String)>,
     h: &mut HashReport,
 ) {
-    let (Ok(config), Some(stored), Ok(logical)) =
-        (d.get_document("configuration"), string_at(d, "configuration_hash"), d.get_object_id("logical_object_id"))
-    else {
+    let (Ok(config), Some(stored), Ok(logical)) = (
+        d.get_document("configuration"),
+        string_at(d, "configuration_hash"),
+        d.get_object_id("logical_object_id"),
+    ) else {
         return;
     };
     h.checked += 1;
-    let Some(definition) = object_kinds.get(&logical).and_then(|(scope, kind)| get_definition(scope, kind)) else {
+    let Some(definition) = object_kinds
+        .get(&logical)
+        .and_then(|(scope, kind)| get_definition(scope, kind))
+    else {
         h.no_definition += 1;
-        example(&mut h.examples, format!("{id}: no registry definition for its logical object"));
+        example(
+            &mut h.examples,
+            format!("{id}: no registry definition for its logical object"),
+        );
         return;
     };
     let protected = protected_paths(config).len() as u64;
@@ -415,10 +566,21 @@ fn check_version(
         }
     };
     if hash_key.matches(stored, &canonical) {
-        if is_legacy_hash(stored) { h.matched_legacy += 1 } else { h.matched_v2 += 1 }
+        if is_legacy_hash(stored) {
+            h.matched_legacy += 1
+        } else {
+            h.matched_v2 += 1
+        }
     } else {
         let event = string_at(d, "event").unwrap_or("unknown").to_string();
-        example(&mut h.examples, format!("{id} ({event}, {}.{}): stored {stored}", definition.scope.as_str(), definition.key));
+        example(
+            &mut h.examples,
+            format!(
+                "{id} ({event}, {}.{}): stored {stored}",
+                definition.scope.as_str(),
+                definition.key
+            ),
+        );
         *h.mismatched.entry(event).or_default() += 1;
     }
 }
@@ -430,21 +592,29 @@ fn check_receipt(
     org_mist_ids: &HashMap<bson::oid::ObjectId, String>,
     r: &mut ReceiptReport,
 ) {
-    let (Some(encrypted), Some(stored_hash)) = (string_at(d, "encrypted_payload"), string_at(d, "payload_hash")) else {
+    let (Some(encrypted), Some(stored_hash)) = (
+        string_at(d, "encrypted_payload"),
+        string_at(d, "payload_hash"),
+    ) else {
         return;
     };
     r.checked += 1;
-    let Some(mist) = d.get_object_id("organization_id").ok().and_then(|o| org_mist_ids.get(&o)) else {
+    let Some(mist) = d
+        .get_object_id("organization_id")
+        .ok()
+        .and_then(|o| org_mist_ids.get(&o))
+    else {
         example(&mut r.examples, format!("{id}: organization not found"));
         return;
     };
-    let serialized = match vault.decrypt_for_context(encrypted, &vault::webhook_payload_context(mist)) {
-        Ok(s) => s,
-        Err(error) => {
-            example(&mut r.examples, format!("{id}: {error}"));
-            return;
-        }
-    };
+    let serialized =
+        match vault.decrypt_for_context(encrypted, &vault::webhook_payload_context(mist)) {
+            Ok(s) => s,
+            Err(error) => {
+                example(&mut r.examples, format!("{id}: {error}"));
+                return;
+            }
+        };
     r.decrypted += 1;
     if payload_hash(&serialized) == stored_hash {
         r.hash_matched += 1;
@@ -453,30 +623,48 @@ fn check_receipt(
     }
     match serde_json::from_str(&serialized) {
         Ok(event) if serialize_event(&event) == serialized => r.reserialized_identical += 1,
-        Ok(_) => example(&mut r.examples, format!("{id}: event re-serializes to different bytes")),
-        Err(error) => example(&mut r.examples, format!("{id}: event is not JSON Rust can read: {error}")),
+        Ok(_) => example(
+            &mut r.examples,
+            format!("{id}: event re-serializes to different bytes"),
+        ),
+        Err(error) => example(
+            &mut r.examples,
+            format!("{id}: event is not JSON Rust can read: {error}"),
+        ),
     }
 }
 
 async fn check_indexes(store: &Store, existing: &[String]) -> Result<Vec<IndexReport>> {
     let mut out = Vec::new();
     for (collection, declared) in declared_indexes() {
-        let mut r = IndexReport { collection: collection.to_string(), ..Default::default() };
+        let mut r = IndexReport {
+            collection: collection.to_string(),
+            ..Default::default()
+        };
         let mut actual: HashMap<String, Document> = HashMap::new();
         if existing.iter().any(|n| n == collection) {
             let mut cursor = store.raw(collection).list_indexes().await?;
             while let Some(index) = cursor.try_next().await? {
-                let name = index.options.as_ref().and_then(|o| o.name.clone()).unwrap_or_default();
+                let name = index
+                    .options
+                    .as_ref()
+                    .and_then(|o| o.name.clone())
+                    .unwrap_or_default();
                 actual.insert(name, describe_index(&index));
             }
         }
         for index in &declared {
-            let name = index.options.as_ref().and_then(|o| o.name.clone()).unwrap_or_default();
+            let name = index
+                .options
+                .as_ref()
+                .and_then(|o| o.name.clone())
+                .unwrap_or_default();
             match actual.remove(&name) {
                 None => r.missing.push(name),
-                Some(found) if found != describe_index(index) => {
-                    r.different.push(format!("{name}: stored {found}, declared {}", describe_index(index)))
-                }
+                Some(found) if found != describe_index(index) => r.different.push(format!(
+                    "{name}: stored {found}, declared {}",
+                    describe_index(index)
+                )),
                 Some(_) => {}
             }
         }
@@ -499,7 +687,10 @@ fn describe_index(index: &mongodb::IndexModel) -> Document {
             Bson::Double(f) => Some(*f as i64),
             _ => None,
         };
-        keys.insert(k.clone(), direction.map(Bson::Int64).unwrap_or_else(|| v.clone()));
+        keys.insert(
+            k.clone(),
+            direction.map(Bson::Int64).unwrap_or_else(|| v.clone()),
+        );
     }
     doc! {
         "keys": keys,

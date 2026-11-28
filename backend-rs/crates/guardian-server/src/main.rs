@@ -55,9 +55,12 @@ async fn main() -> ExitCode {
 }
 
 fn init_logging() {
-    let filter = tracing_subscriber::EnvFilter::try_from_env("GUARDIAN_LOG")
-        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info,mongodb=warn,tower_http=warn"));
-    let builder = tracing_subscriber::fmt().with_env_filter(filter).with_writer(std::io::stderr);
+    let filter = tracing_subscriber::EnvFilter::try_from_env("GUARDIAN_LOG").unwrap_or_else(|_| {
+        tracing_subscriber::EnvFilter::new("info,mongodb=warn,tower_http=warn")
+    });
+    let builder = tracing_subscriber::fmt()
+        .with_env_filter(filter)
+        .with_writer(std::io::stderr);
     if std::env::var("GUARDIAN_LOG_FORMAT").is_ok_and(|f| f == "json") {
         builder.json().init();
     } else {
@@ -69,20 +72,32 @@ async fn run() -> Result<ExitCode> {
     let cli = Cli::parse();
     let settings = Settings::from_env()?;
     match cli.command {
-        Command::Serve { role, selftest_jobs } => {
+        Command::Serve {
+            role,
+            selftest_jobs,
+        } => {
             serve::serve(settings, role, selftest_jobs).await?;
             Ok(ExitCode::SUCCESS)
         }
         Command::VerifyDb { limit, json } => {
-            let store = Store::connect(&settings.mongodb_url, &settings.mongodb_db_name, settings.mongodb_connect_timeout)
-                .await
-                .context("connecting to MongoDB")?;
+            let store = Store::connect(
+                &settings.mongodb_url,
+                &settings.mongodb_db_name,
+                settings.mongodb_connect_timeout,
+            )
+            .await
+            .context("connecting to MongoDB")?;
             let report = verify::verify(&store, &settings, limit).await?;
             print!("{}", report.render());
             if let Some(path) = json {
-                std::fs::write(&path, serde_json::to_vec_pretty(&report)?).with_context(|| format!("writing {}", path.display()))?;
+                std::fs::write(&path, serde_json::to_vec_pretty(&report)?)
+                    .with_context(|| format!("writing {}", path.display()))?;
             }
-            Ok(if report.passed() { ExitCode::SUCCESS } else { ExitCode::from(2) })
+            Ok(if report.passed() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(2)
+            })
         }
     }
 }

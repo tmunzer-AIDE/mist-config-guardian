@@ -17,10 +17,18 @@ pub const CURRENT_HASH_GENERATION: &str = "v2";
 const HASH_CONTEXT: &[u8] = b"mist-config-guardian/configuration-hash/v2";
 
 /// Canonical JSON of a stored (BSON) configuration.
-pub fn canonical_json_bson(value: &Document, ignored_fields: &[String]) -> Result<String, UnsupportedValue> {
+pub fn canonical_json_bson(
+    value: &Document,
+    ignored_fields: &[String],
+) -> Result<String, UnsupportedValue> {
     let mut out = String::new();
     let skip = |key: &str| ignored_fields.iter().any(|f| f == key);
-    write_bson(&Bson::Document(value.clone()), KeyOrder::Sorted, &skip, &mut out)?;
+    write_bson(
+        &Bson::Document(value.clone()),
+        KeyOrder::Sorted,
+        &skip,
+        &mut out,
+    )?;
     Ok(out)
 }
 
@@ -28,7 +36,12 @@ pub fn canonical_json_bson(value: &Document, ignored_fields: &[String]) -> Resul
 pub fn canonical_json(value: &Map<String, Value>, ignored_fields: &[String]) -> String {
     let mut out = String::new();
     let skip = |key: &str| ignored_fields.iter().any(|f| f == key);
-    write_json(&Value::Object(value.clone()), KeyOrder::Sorted, &skip, &mut out);
+    write_json(
+        &Value::Object(value.clone()),
+        KeyOrder::Sorted,
+        &skip,
+        &mut out,
+    );
     out
 }
 
@@ -39,22 +52,30 @@ pub struct HashKey([u8; 32]);
 impl HashKey {
     /// Derive the subkey as `HMAC-SHA256(secret, "mist-config-guardian/configuration-hash/v2")`.
     pub fn derive(secret: &str) -> Self {
-        let mut mac = <HmacSha256 as Mac>::new_from_slice(secret.as_bytes()).expect("HMAC accepts any key length");
+        let mut mac = <HmacSha256 as Mac>::new_from_slice(secret.as_bytes())
+            .expect("HMAC accepts any key length");
         mac.update(HASH_CONTEXT);
         Self(mac.finalize().into_bytes().into())
     }
 
     /// The keyed `v2:` digest of canonical JSON.
     pub fn hash(&self, canonical: &str) -> String {
-        let mut mac = <HmacSha256 as Mac>::new_from_slice(&self.0).expect("HMAC accepts any key length");
+        let mut mac =
+            <HmacSha256 as Mac>::new_from_slice(&self.0).expect("HMAC accepts any key length");
         mac.update(canonical.as_bytes());
-        format!("{CURRENT_HASH_GENERATION}:{}", hex::encode(mac.finalize().into_bytes()))
+        format!(
+            "{CURRENT_HASH_GENERATION}:{}",
+            hex::encode(mac.finalize().into_bytes())
+        )
     }
 
     /// Whether a stored digest of either generation describes this canonical JSON.
     pub fn matches(&self, stored: &str, canonical: &str) -> bool {
-        let expected =
-            if is_legacy_hash(stored) { legacy_configuration_hash(canonical) } else { self.hash(canonical) };
+        let expected = if is_legacy_hash(stored) {
+            legacy_configuration_hash(canonical)
+        } else {
+            self.hash(canonical)
+        };
         stored.as_bytes().ct_eq(expected.as_bytes()).into()
     }
 }
@@ -81,15 +102,22 @@ mod tests {
 
     #[test]
     fn ignored_fields_are_dropped_at_every_depth() {
-        let value: Value = serde_json::from_str(r#"{"b":1,"modified_time":2,"a":{"modified_time":3,"z":[{"modified_time":4,"y":5}]}}"#).unwrap();
+        let value: Value = serde_json::from_str(
+            r#"{"b":1,"modified_time":2,"a":{"modified_time":3,"z":[{"modified_time":4,"y":5}]}}"#,
+        )
+        .unwrap();
         let canonical = canonical_json(value.as_object().unwrap(), &["modified_time".to_string()]);
         assert_eq!(canonical, r#"{"a":{"z":[{"y":5}]},"b":1}"#);
     }
 
     #[test]
     fn bson_and_json_agree() {
-        let value: Value = serde_json::from_str(r#"{"n":1,"f":1.5,"s":"é","l":[true,null]}"#).unwrap();
+        let value: Value =
+            serde_json::from_str(r#"{"n":1,"f":1.5,"s":"é","l":[true,null]}"#).unwrap();
         let doc = bson::to_document(&value).unwrap();
-        assert_eq!(canonical_json(value.as_object().unwrap(), &[]), canonical_json_bson(&doc, &[]).unwrap());
+        assert_eq!(
+            canonical_json(value.as_object().unwrap(), &[]),
+            canonical_json_bson(&doc, &[]).unwrap()
+        );
     }
 }

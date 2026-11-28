@@ -13,9 +13,10 @@ str_enum!(
 );
 
 /// Supported Mist API cloud regions. `global` and `europe`, written before the list grew, read as their successors.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 pub enum MistCloudRegion {
     #[serde(rename = "global_01", alias = "global")]
+    #[default]
     Global01,
     #[serde(rename = "global_02")]
     Global02,
@@ -39,12 +40,6 @@ pub enum MistCloudRegion {
     Apac02,
     #[serde(rename = "apac_03")]
     Apac03,
-}
-
-impl Default for MistCloudRegion {
-    fn default() -> Self {
-        Self::Global01
-    }
 }
 
 impl Default for OrganizationStatus {
@@ -109,7 +104,9 @@ impl StoredDocument for Organization {
     const COLLECTION: &'static str = "organizations";
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
-            index(&[("mist_org_id", 1)], Some("organization_mist_id_unique")).unique().build(),
+            index(&[("mist_org_id", 1)], Some("organization_mist_id_unique"))
+                .unique()
+                .build(),
             index(&[("status", 1)], None).build(),
             index(&[("name", 1)], None).build(),
         ]

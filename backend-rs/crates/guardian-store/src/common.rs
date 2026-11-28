@@ -69,7 +69,11 @@ pub type Key = (&'static str, i32);
 
 /// An index named as PyMongo names it when no name is given (`field_1_other_-1`), or with an explicit name.
 pub fn index(keys: &[Key], name: Option<&str>) -> IndexSpec {
-    let generated = keys.iter().map(|(k, d)| format!("{k}_{d}")).collect::<Vec<_>>().join("_");
+    let generated = keys
+        .iter()
+        .map(|(k, d)| format!("{k}_{d}"))
+        .collect::<Vec<_>>()
+        .join("_");
     IndexSpec {
         keys: keys.iter().map(|(k, d)| (k.to_string(), *d)).collect(),
         name: name.map(str::to_string).unwrap_or(generated),

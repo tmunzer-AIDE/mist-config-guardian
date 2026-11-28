@@ -100,7 +100,11 @@ fn starttls() -> SmtpSecurity {
 impl StoredDocument for ApplicationConfiguration {
     const COLLECTION: &'static str = "application_configuration";
     fn indexes() -> Vec<mongodb::IndexModel> {
-        vec![index(&[("key", 1)], Some("application_configuration_key_unique")).unique().build()]
+        vec![
+            index(&[("key", 1)], Some("application_configuration_key_unique"))
+                .unique()
+                .build(),
+        ]
     }
 }
 

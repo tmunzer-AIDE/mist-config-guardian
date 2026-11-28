@@ -1,7 +1,10 @@
 //! The database handle.
 
 use crate::common::StoredDocument;
-use crate::documents::{application, approval, challenge, guardian, monitoring, notification, organization, restore, session, snapshot, user, webhook};
+use crate::documents::{
+    application, approval, challenge, guardian, monitoring, notification, organization, restore,
+    session, snapshot, user, webhook,
+};
 use bson::{Document, doc};
 use mongodb::options::ClientOptions;
 use mongodb::{Client, Collection, Database, IndexModel};
@@ -16,11 +19,17 @@ pub struct Store {
 
 impl Store {
     /// Connect and verify the server answers, within `timeout`.
-    pub async fn connect(url: &str, database: &str, timeout: Duration) -> mongodb::error::Result<Self> {
+    pub async fn connect(
+        url: &str,
+        database: &str,
+        timeout: Duration,
+    ) -> mongodb::error::Result<Self> {
         let mut options = ClientOptions::parse(url).await?;
         options.server_selection_timeout = Some(timeout);
         options.connect_timeout = Some(timeout);
-        options.app_name.get_or_insert_with(|| "mist-config-guardian-rs".to_string());
+        options
+            .app_name
+            .get_or_insert_with(|| "mist-config-guardian-rs".to_string());
         let client = Client::with_options(options)?;
         let db = client.database(database);
         db.run_command(doc! { "ping": 1 }).await?;
@@ -46,8 +55,14 @@ impl Store {
     }
 
     /// Create every declared index that is missing. Existing indexes with the same name and keys are left alone.
-    pub async fn ensure_indexes(&self, extra: &[(&str, Vec<IndexModel>)]) -> mongodb::error::Result<()> {
-        for (collection, indexes) in declared_indexes().into_iter().chain(extra.iter().map(|(c, i)| (*c, i.clone()))) {
+    pub async fn ensure_indexes(
+        &self,
+        extra: &[(&str, Vec<IndexModel>)],
+    ) -> mongodb::error::Result<()> {
+        for (collection, indexes) in declared_indexes()
+            .into_iter()
+            .chain(extra.iter().map(|(c, i)| (*c, i.clone())))
+        {
             if !indexes.is_empty() {
                 self.raw(collection).create_indexes(indexes).await?;
             }

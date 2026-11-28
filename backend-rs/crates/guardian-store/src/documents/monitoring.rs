@@ -94,7 +94,12 @@ fn selected() -> RelevanceMode {
 impl RelevancePlan {
     /// `RelevancePlan.legacy_all()`, the default for sessions and assessments.
     pub fn legacy_all() -> Self {
-        Self { mode: RelevanceMode::LegacyAll, metrics: vec![], incident_types: vec![], finding_kinds: vec![] }
+        Self {
+            mode: RelevanceMode::LegacyAll,
+            metrics: vec![],
+            incident_types: vec![],
+            finding_kinds: vec![],
+        }
     }
 }
 
@@ -315,13 +320,20 @@ impl StoredDocument for MonitoringSession {
         vec![
             index(&[("organization_id", 1), ("created_at", -1)], None).build(),
             index(&[("organization_id", 1), ("status", 1)], None).build(),
-            index(&[("organization_id", 1), ("site_id", 1), ("created_at", -1)], None).build(),
+            index(
+                &[("organization_id", 1), ("site_id", 1), ("created_at", -1)],
+                None,
+            )
+            .build(),
             index(&[("organization_id", 1), ("audit_ids", 1)], None).build(),
             index(&[("organization_id", 1), ("receipt_ids", 1)], None).build(),
-            index(&[("organization_id", 1), ("device_mac", 1), ("active", 1)], Some("one_active_monitor_per_device"))
-                .unique()
-                .partial(doc! { "active": true })
-                .build(),
+            index(
+                &[("organization_id", 1), ("device_mac", 1), ("active", 1)],
+                Some("one_active_monitor_per_device"),
+            )
+            .unique()
+            .partial(doc! { "active": true })
+            .build(),
         ]
     }
 }

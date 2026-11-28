@@ -16,14 +16,46 @@ pub struct PeriodicTask {
 
 /// Every Celery beat entry, with its interval.
 pub const PYTHON_BEAT: &[PeriodicTask] = &[
-    PeriodicTask { kind: "monitoring.poll_active", every: Duration::from_secs(60), phase: 5 },
-    PeriodicTask { kind: "restores.expire_credentials", every: Duration::from_secs(60), phase: 4 },
-    PeriodicTask { kind: "restores.recover_interrupted", every: Duration::from_secs(60), phase: 4 },
-    PeriodicTask { kind: "restores.expire_approvals", every: Duration::from_secs(300), phase: 4 },
-    PeriodicTask { kind: "webhooks.retry_pending", every: Duration::from_secs(60), phase: 1 },
-    PeriodicTask { kind: "change_groups.backfill_projections", every: Duration::from_secs(900), phase: 1 },
-    PeriodicTask { kind: "hashes.backfill_configuration_hashes", every: Duration::from_secs(900), phase: 1 },
-    PeriodicTask { kind: "guardian.maintain_retention", every: Duration::from_secs(3600), phase: 7 },
+    PeriodicTask {
+        kind: "monitoring.poll_active",
+        every: Duration::from_secs(60),
+        phase: 5,
+    },
+    PeriodicTask {
+        kind: "restores.expire_credentials",
+        every: Duration::from_secs(60),
+        phase: 4,
+    },
+    PeriodicTask {
+        kind: "restores.recover_interrupted",
+        every: Duration::from_secs(60),
+        phase: 4,
+    },
+    PeriodicTask {
+        kind: "restores.expire_approvals",
+        every: Duration::from_secs(300),
+        phase: 4,
+    },
+    PeriodicTask {
+        kind: "webhooks.retry_pending",
+        every: Duration::from_secs(60),
+        phase: 1,
+    },
+    PeriodicTask {
+        kind: "change_groups.backfill_projections",
+        every: Duration::from_secs(900),
+        phase: 1,
+    },
+    PeriodicTask {
+        kind: "hashes.backfill_configuration_hashes",
+        every: Duration::from_secs(900),
+        phase: 1,
+    },
+    PeriodicTask {
+        kind: "guardian.maintain_retention",
+        every: Duration::from_secs(3600),
+        phase: 7,
+    },
 ];
 
 /// The schedules whose handlers are registered.

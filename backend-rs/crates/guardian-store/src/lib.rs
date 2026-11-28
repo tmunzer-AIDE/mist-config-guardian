@@ -10,6 +10,9 @@
 //! [`roundtrip`] checks the first rule and the field coverage on real data: it decodes a stored document into its
 //! type, encodes it again and reports every difference.
 
+// Enums are declared through `str_enum!`, which cannot carry `#[default]`, so their defaults are written by hand.
+#![allow(clippy::derivable_impls)]
+
 pub mod common;
 pub mod documents;
 pub mod roundtrip;

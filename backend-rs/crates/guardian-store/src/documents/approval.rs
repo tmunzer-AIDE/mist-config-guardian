@@ -108,8 +108,17 @@ impl StoredDocument for RestoreApproval {
     const COLLECTION: &'static str = "restore_approvals";
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
-            index(&[("restore_operation_id", 1)], Some("restore_approval_operation_unique")).unique().build(),
-            index(&[("organization_id", 1), ("status", 1), ("created_at", -1)], None).build(),
+            index(
+                &[("restore_operation_id", 1)],
+                Some("restore_approval_operation_unique"),
+            )
+            .unique()
+            .build(),
+            index(
+                &[("organization_id", 1), ("status", 1), ("created_at", -1)],
+                None,
+            )
+            .build(),
         ]
     }
 }

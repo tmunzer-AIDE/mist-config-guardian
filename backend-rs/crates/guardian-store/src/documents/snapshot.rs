@@ -72,13 +72,38 @@ impl StoredDocument for LogicalObject {
     const COLLECTION: &'static str = "logical_objects";
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
-            index(&[("organization_id", 1), ("scope", 1), ("object_type", 1), ("source_key", 1)], Some("logical_object_source_unique"))
-                .unique()
-                .build(),
+            index(
+                &[
+                    ("organization_id", 1),
+                    ("scope", 1),
+                    ("object_type", 1),
+                    ("source_key", 1),
+                ],
+                Some("logical_object_source_unique"),
+            )
+            .unique()
+            .build(),
             index(&[("organization_id", 1), ("site_mist_id", 1)], None).build(),
             index(&[("organization_id", 1), ("is_deleted", 1)], None).build(),
-            index(&[("organization_id", 1), ("is_deleted", 1), ("updated_at", -1), ("_id", 1)], None).build(),
-            index(&[("organization_id", 1), ("object_type", 1), ("current_mist_id", 1)], None).build(),
+            index(
+                &[
+                    ("organization_id", 1),
+                    ("is_deleted", 1),
+                    ("updated_at", -1),
+                    ("_id", 1),
+                ],
+                None,
+            )
+            .build(),
+            index(
+                &[
+                    ("organization_id", 1),
+                    ("object_type", 1),
+                    ("current_mist_id", 1),
+                ],
+                None,
+            )
+            .build(),
         ]
     }
 }
@@ -103,8 +128,21 @@ impl StoredDocument for ObjectIncarnation {
     const COLLECTION: &'static str = "object_incarnations";
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
-            index(&[("logical_object_id", 1), ("ordinal", 1)], Some("logical_incarnation_ordinal_unique")).unique().build(),
-            index(&[("organization_id", 1), ("mist_object_id", 1), ("site_mist_id", 1)], Some("incarnation_mist_lookup")).build(),
+            index(
+                &[("logical_object_id", 1), ("ordinal", 1)],
+                Some("logical_incarnation_ordinal_unique"),
+            )
+            .unique()
+            .build(),
+            index(
+                &[
+                    ("organization_id", 1),
+                    ("mist_object_id", 1),
+                    ("site_mist_id", 1),
+                ],
+                Some("incarnation_mist_lookup"),
+            )
+            .build(),
         ]
     }
 }
@@ -139,7 +177,16 @@ impl StoredDocument for ObjectVersion {
     const COLLECTION: &'static str = "object_versions";
     fn indexes() -> Vec<mongodb::IndexModel> {
         vec![
-            index(&[("organization_id", 1), ("logical_object_id", 1), ("version", 1)], Some("object_version_unique")).unique().build(),
+            index(
+                &[
+                    ("organization_id", 1),
+                    ("logical_object_id", 1),
+                    ("version", 1),
+                ],
+                Some("object_version_unique"),
+            )
+            .unique()
+            .build(),
             index(&[("organization_id", 1), ("observed_at", -1)], None).build(),
             index(&[("organization_id", 1), ("audit_id", 1)], None).build(),
             index(&[("references.target_mist_id", 1)], None).build(),
@@ -182,10 +229,13 @@ impl StoredDocument for SnapshotManifest {
         vec![
             index(&[("organization_id", 1), ("created_at", -1)], None).build(),
             index(&[("organization_id", 1), ("status", 1)], None).build(),
-            index(&[("organization_id", 1), ("active", 1)], Some("one_active_snapshot_per_organization"))
-                .unique()
-                .partial(doc! { "active": true })
-                .build(),
+            index(
+                &[("organization_id", 1), ("active", 1)],
+                Some("one_active_snapshot_per_organization"),
+            )
+            .unique()
+            .partial(doc! { "active": true })
+            .build(),
         ]
     }
 }

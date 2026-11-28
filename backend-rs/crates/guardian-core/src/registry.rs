@@ -53,7 +53,11 @@ impl ObjectDefinition {
         if self.scope == Scope::Site && site_id.is_none() {
             return None;
         }
-        Some(self.endpoint.replace("{org_id}", org_id).replace("{site_id}", site_id.unwrap_or("")))
+        Some(
+            self.endpoint
+                .replace("{org_id}", org_id)
+                .replace("{site_id}", site_id.unwrap_or("")),
+        )
     }
 }
 
@@ -61,14 +65,21 @@ impl ObjectDefinition {
 pub fn definitions() -> &'static [ObjectDefinition] {
     static DEFINITIONS: OnceLock<Vec<ObjectDefinition>> = OnceLock::new();
     DEFINITIONS.get_or_init(|| {
-        serde_json::from_str(include_str!("../data/registry.json")).expect("the embedded registry is valid")
+        serde_json::from_str(include_str!("../data/registry.json"))
+            .expect("the embedded registry is valid")
     })
 }
 
 /// Look up a definition by stored scope and type. An unknown scope is read as `org`, as in Python.
 pub fn get_definition(scope: &str, object_type: &str) -> Option<&'static ObjectDefinition> {
-    let scope = if scope == "site" { Scope::Site } else { Scope::Org };
-    definitions().iter().find(|d| d.scope == scope && d.key == object_type)
+    let scope = if scope == "site" {
+        Scope::Site
+    } else {
+        Scope::Org
+    };
+    definitions()
+        .iter()
+        .find(|d| d.scope == scope && d.key == object_type)
 }
 
 /// Resolve impact vocabulary, including the historical singular `wlan`.
@@ -76,7 +87,14 @@ pub fn impact_definition(scope: &str, object_type: &str) -> Option<&'static Obje
     if scope != "org" && scope != "site" {
         return None;
     }
-    get_definition(scope, if object_type == "wlan" { "wlans" } else { object_type })
+    get_definition(
+        scope,
+        if object_type == "wlan" {
+            "wlans"
+        } else {
+            object_type
+        },
+    )
 }
 
 #[cfg(test)]
@@ -90,6 +108,12 @@ mod tests {
         assert!(wlans.ignored_fields.contains(&"modified_time".to_string()));
         assert!(wlans.sensitive_fields.contains(&"psk".to_string()));
         assert_eq!(impact_definition("org", "wlan").unwrap().key, "wlans");
-        assert_eq!(get_definition("org", "data").unwrap().path("o1", None).unwrap(), "/api/v1/orgs/o1");
+        assert_eq!(
+            get_definition("org", "data")
+                .unwrap()
+                .path("o1", None)
+                .unwrap(),
+            "/api/v1/orgs/o1"
+        );
     }
 }

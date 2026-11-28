@@ -6,7 +6,10 @@
 //! does too when it loads an older document and saves it.
 
 use crate::common::StoredDocument;
-use crate::documents::{application, approval, challenge, guardian, monitoring, notification, organization, restore, session, snapshot, user, webhook};
+use crate::documents::{
+    application, approval, challenge, guardian, monitoring, notification, organization, restore,
+    session, snapshot, user, webhook,
+};
 use bson::{Bson, Document};
 use std::fmt;
 
@@ -16,16 +19,26 @@ pub enum Difference {
     /// The stored field is not written back.
     Lost { path: String },
     /// The stored value is written back differently.
-    Changed { path: String, stored: String, written: String },
+    Changed {
+        path: String,
+        stored: String,
+        written: String,
+    },
     /// The stored document lacks the field and the type fills its default.
     Filled { path: String },
     /// A value written by an older release, read as its current spelling exactly as the Python model reads it.
-    Migrated { path: String, stored: String, written: String },
+    Migrated {
+        path: String,
+        stored: String,
+        written: String,
+    },
 }
 
 /// Legacy values the Python models translate on read: (collection, field, stored, current).
-const KNOWN_MIGRATIONS: &[(&str, &str, &str, &str)] =
-    &[("organizations", "cloud_region", "global", "global_01"), ("organizations", "cloud_region", "europe", "emea_01")];
+const KNOWN_MIGRATIONS: &[(&str, &str, &str, &str)] = &[
+    ("organizations", "cloud_region", "global", "global_01"),
+    ("organizations", "cloud_region", "europe", "emea_01"),
+];
 
 impl Difference {
     pub fn is_failure(&self) -> bool {
@@ -34,7 +47,10 @@ impl Difference {
 
     pub fn path(&self) -> &str {
         match self {
-            Self::Lost { path } | Self::Changed { path, .. } | Self::Filled { path } | Self::Migrated { path, .. } => path,
+            Self::Lost { path }
+            | Self::Changed { path, .. }
+            | Self::Filled { path }
+            | Self::Migrated { path, .. } => path,
         }
     }
 }
@@ -43,9 +59,17 @@ impl fmt::Display for Difference {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Lost { path } => write!(f, "{path}: not written back"),
-            Self::Changed { path, stored, written } => write!(f, "{path}: stored {stored}, written {written}"),
+            Self::Changed {
+                path,
+                stored,
+                written,
+            } => write!(f, "{path}: stored {stored}, written {written}"),
             Self::Filled { path } => write!(f, "{path}: missing, default filled"),
-            Self::Migrated { path, stored, written } => write!(f, "{path}: legacy {stored} read as {written}"),
+            Self::Migrated {
+                path,
+                stored,
+                written,
+            } => write!(f, "{path}: legacy {stored} read as {written}"),
         }
     }
 }
@@ -58,14 +82,25 @@ pub struct DecodeError(pub String);
 /// Decode and re-encode one stored document as `T`.
 pub fn round_trip<T: StoredDocument>(stored: &Document) -> Result<Vec<Difference>, DecodeError> {
     let typed: T = bson::from_document(stored.clone()).map_err(|e| DecodeError(e.to_string()))?;
-    let written = bson::to_document(&typed).map_err(|e| DecodeError(format!("re-encoding failed: {e}")))?;
+    let written =
+        bson::to_document(&typed).map_err(|e| DecodeError(format!("re-encoding failed: {e}")))?;
     let mut out = Vec::new();
     compare_documents("", stored, &written, &mut out);
     for diff in &mut out {
         if let Difference::Changed { path, .. } = diff {
-            let (from, to) = (stored.get_str(path.as_str()).unwrap_or(""), written.get_str(path.as_str()).unwrap_or(""));
-            if KNOWN_MIGRATIONS.iter().any(|(c, f, s, w)| *c == T::COLLECTION && f == path && *s == from && *w == to) {
-                *diff = Difference::Migrated { path: path.clone(), stored: from.to_string(), written: to.to_string() };
+            let (from, to) = (
+                stored.get_str(path.as_str()).unwrap_or(""),
+                written.get_str(path.as_str()).unwrap_or(""),
+            );
+            if KNOWN_MIGRATIONS
+                .iter()
+                .any(|(c, f, s, w)| *c == T::COLLECTION && f == path && *s == from && *w == to)
+            {
+                *diff = Difference::Migrated {
+                    path: path.clone(),
+                    stored: from.to_string(),
+                    written: to.to_string(),
+                };
             }
         }
     }
@@ -73,7 +108,10 @@ pub fn round_trip<T: StoredDocument>(stored: &Document) -> Result<Vec<Difference
 }
 
 /// Round-trip a document of the named collection with that collection's type.
-pub fn round_trip_collection(collection: &str, stored: &Document) -> Option<Result<Vec<Difference>, DecodeError>> {
+pub fn round_trip_collection(
+    collection: &str,
+    stored: &Document,
+) -> Option<Result<Vec<Difference>, DecodeError>> {
     Some(match collection {
         "ai_request_audits" => round_trip::<application::AiRequestAudit>(stored),
         "application_configuration" => round_trip::<application::ApplicationConfiguration>(stored),
@@ -104,12 +142,19 @@ pub fn round_trip_collection(collection: &str, stored: &Document) -> Option<Resu
 }
 
 fn join(path: &str, step: &str) -> String {
-    if path.is_empty() { step.to_string() } else { format!("{path}.{step}") }
+    if path.is_empty() {
+        step.to_string()
+    } else {
+        format!("{path}.{step}")
+    }
 }
 
 fn describe(value: &Bson) -> String {
     let text = match value {
-        Bson::String(s) if s.len() > 40 => format!("\"{}...\"", &s[..s.char_indices().nth(37).map_or(s.len(), |(i, _)| i)]),
+        Bson::String(s) if s.len() > 40 => format!(
+            "\"{}...\"",
+            &s[..s.char_indices().nth(37).map_or(s.len(), |(i, _)| i)]
+        ),
         Bson::Document(_) => "{...}".to_string(),
         Bson::Array(a) => format!("[{} items]", a.len()),
         other => other.to_string(),
@@ -127,7 +172,9 @@ fn compare_documents(path: &str, stored: &Document, written: &Document, out: &mu
     }
     for key in written.keys() {
         if !stored.contains_key(key) {
-            out.push(Difference::Filled { path: join(path, key) });
+            out.push(Difference::Filled {
+                path: join(path, key),
+            });
         }
     }
 }
@@ -140,9 +187,14 @@ fn compare_values(path: &str, stored: &Bson, written: &Bson, out: &mut Vec<Diffe
                 compare_values(&join(path, &i.to_string()), x, y, out);
             }
         }
-        (Bson::Double(a), Bson::Double(b)) if a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan()) => {}
+        (Bson::Double(a), Bson::Double(b))
+            if a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan()) => {}
         (a, b) if a == b => {}
-        (a, b) => out.push(Difference::Changed { path: path.to_string(), stored: describe(a), written: describe(b) }),
+        (a, b) => out.push(Difference::Changed {
+            path: path.to_string(),
+            stored: describe(a),
+            written: describe(b),
+        }),
     }
 }
 
@@ -160,9 +212,20 @@ mod tests {
         };
         let diffs = round_trip::<crate::documents::challenge::ThrottleBucket>(&stored).unwrap();
         let text: Vec<String> = diffs.iter().map(ToString::to_string).collect();
-        assert!(text.iter().any(|t| t.starts_with("surprise: not written back")), "{text:?}");
-        assert!(text.iter().any(|t| t.starts_with("failures: stored 3 (Int64), written 3 (Int32)")), "{text:?}");
-        assert!(text.iter().any(|t| t.starts_with("created_at: missing")), "{text:?}");
+        assert!(
+            text.iter()
+                .any(|t| t.starts_with("surprise: not written back")),
+            "{text:?}"
+        );
+        assert!(
+            text.iter()
+                .any(|t| t.starts_with("failures: stored 3 (Int64), written 3 (Int32)")),
+            "{text:?}"
+        );
+        assert!(
+            text.iter().any(|t| t.starts_with("created_at: missing")),
+            "{text:?}"
+        );
     }
 
     #[test]
@@ -171,7 +234,11 @@ mod tests {
         let stored = doc! {
             "_id": ObjectId::new(), "created_at": now, "updated_at": now, "key": "k", "failures": 3, "expires_at": now,
         };
-        assert!(round_trip::<crate::documents::challenge::ThrottleBucket>(&stored).unwrap().is_empty());
+        assert!(
+            round_trip::<crate::documents::challenge::ThrottleBucket>(&stored)
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]

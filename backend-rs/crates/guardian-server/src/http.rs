@@ -23,7 +23,11 @@ pub struct AppState {
 
 /// The whole application: API under the configured prefix, then the web application, compressed.
 pub fn router(state: AppState) -> Router {
-    let prefix = state.settings.api_v1_prefix.trim_end_matches('/').to_string();
+    let prefix = state
+        .settings
+        .api_v1_prefix
+        .trim_end_matches('/')
+        .to_string();
     let api = Router::new()
         .route("/health", get(health))
         .route("/ready", get(ready))
@@ -37,12 +41,15 @@ pub fn router(state: AppState) -> Router {
     } else {
         app = app.fallback(not_found);
     }
-    app.layer(CompressionLayer::new()).layer(TraceLayer::new_for_http())
+    app.layer(CompressionLayer::new())
+        .layer(TraceLayer::new_for_http())
 }
 
 /// `GET /api/v1/health`: process liveness, no dependency calls.
 async fn health(State(state): State<AppState>) -> Json<serde_json::Value> {
-    Json(json!({ "status": "ok", "name": state.settings.app_name, "version": env!("CARGO_PKG_VERSION") }))
+    Json(
+        json!({ "status": "ok", "name": state.settings.app_name, "version": env!("CARGO_PKG_VERSION") }),
+    )
 }
 
 /// `GET /api/v1/ready`: 503 until the database is initialized.
@@ -60,7 +67,12 @@ async fn not_found() -> Response {
 
 /// An error body in FastAPI's shape, `{"detail": "..."}`.
 pub fn detail(status: StatusCode, message: &str) -> Response {
-    (status, [(header::CACHE_CONTROL, "no-store")], Json(json!({ "detail": message }))).into_response()
+    (
+        status,
+        [(header::CACHE_CONTROL, "no-store")],
+        Json(json!({ "detail": message })),
+    )
+        .into_response()
 }
 
 #[cfg(test)]
@@ -73,7 +85,10 @@ mod tests {
     fn app(ready: bool, static_dir: Option<std::path::PathBuf>) -> Router {
         let mut settings = Settings::from_lookup(|_| None).unwrap();
         settings.static_dir = static_dir;
-        router(AppState { settings: Arc::new(settings), ready: Arc::new(AtomicBool::new(ready)) })
+        router(AppState {
+            settings: Arc::new(settings),
+            ready: Arc::new(AtomicBool::new(ready)),
+        })
     }
 
     async fn get(app: Router, path: &str, gzip: bool) -> (StatusCode, Option<String>, Vec<u8>) {
@@ -81,10 +96,19 @@ mod tests {
         if gzip {
             request = request.header("accept-encoding", "gzip");
         }
-        let response = app.oneshot(request.body(Body::empty()).unwrap()).await.unwrap();
+        let response = app
+            .oneshot(request.body(Body::empty()).unwrap())
+            .await
+            .unwrap();
         let status = response.status();
-        let encoding = response.headers().get("content-encoding").map(|v| v.to_str().unwrap().to_string());
-        let body = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap().to_vec();
+        let encoding = response
+            .headers()
+            .get("content-encoding")
+            .map(|v| v.to_str().unwrap().to_string());
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap()
+            .to_vec();
         (status, encoding, body)
     }
 
@@ -92,13 +116,28 @@ mod tests {
     async fn health_and_readiness_match_the_python_responses() {
         let (status, _, body) = get(app(false, None), "/api/v1/health", false).await;
         let body: serde_json::Value = serde_json::from_slice(&body).unwrap();
-        assert_eq!((status, body["status"].as_str(), body["name"].as_str()), (StatusCode::OK, Some("ok"), Some("Mist Config Guardian")));
+        assert_eq!(
+            (status, body["status"].as_str(), body["name"].as_str()),
+            (StatusCode::OK, Some("ok"), Some("Mist Config Guardian"))
+        );
         let (status, _, body) = get(app(false, None), "/api/v1/ready", false).await;
-        assert_eq!((status, body), (StatusCode::SERVICE_UNAVAILABLE, br#"{"detail":"Database is not ready"}"#.to_vec()));
+        assert_eq!(
+            (status, body),
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                br#"{"detail":"Database is not ready"}"#.to_vec()
+            )
+        );
         let (status, _, body) = get(app(true, None), "/api/v1/ready", false).await;
-        assert_eq!((status, body), (StatusCode::OK, br#"{"status":"ready"}"#.to_vec()));
+        assert_eq!(
+            (status, body),
+            (StatusCode::OK, br#"{"status":"ready"}"#.to_vec())
+        );
         let (status, _, body) = get(app(true, None), "/api/v1/nope", false).await;
-        assert_eq!((status, body), (StatusCode::NOT_FOUND, br#"{"detail":"Not Found"}"#.to_vec()));
+        assert_eq!(
+            (status, body),
+            (StatusCode::NOT_FOUND, br#"{"detail":"Not Found"}"#.to_vec())
+        );
     }
 
     #[tokio::test]
@@ -108,12 +147,22 @@ mod tests {
         std::fs::write(dir.join("index.html"), "<html>shell</html>").unwrap();
         std::fs::write(dir.join("main.js"), "console.log('x');".repeat(200)).unwrap();
         let (status, _, body) = get(app(true, Some(dir.clone())), "/changes/123", false).await;
-        assert_eq!((status, body), (StatusCode::OK, b"<html>shell</html>".to_vec()));
+        assert_eq!(
+            (status, body),
+            (StatusCode::OK, b"<html>shell</html>".to_vec())
+        );
         let (status, encoding, body) = get(app(true, Some(dir.clone())), "/main.js", true).await;
-        assert_eq!((status, encoding.as_deref()), (StatusCode::OK, Some("gzip")));
+        assert_eq!(
+            (status, encoding.as_deref()),
+            (StatusCode::OK, Some("gzip"))
+        );
         assert!(body.len() < 3400 / 4, "compressed {} bytes", body.len());
         let (status, _, _) = get(app(true, Some(dir.clone())), "/api/v1/nope", false).await;
-        assert_eq!(status, StatusCode::NOT_FOUND, "API paths never fall through to the shell");
+        assert_eq!(
+            status,
+            StatusCode::NOT_FOUND,
+            "API paths never fall through to the shell"
+        );
         std::fs::remove_dir_all(dir).unwrap();
     }
 }
