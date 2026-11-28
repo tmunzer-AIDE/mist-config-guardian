@@ -44,8 +44,11 @@ job for each. That job processes the receipt as `WebhookProcessingService.proces
 audit's change group, reads what the audit changed from the Mist API (`src/mist.rs`, the same requests, paging and
 retries as the Python client) and appends a version when the configuration changed, or records the deletion. The
 change-group projection, deployment monitoring and Guardian, which Python runs after that, come in later steps, so
-the Rust service is not yet a replacement for the Python worker. The `webhooks.retry_pending` sweep is scheduled
-every minute, as in Celery beat; `src/schedules.rs` lists each beat entry with the phase that ports it.
+the Rust service is not yet a replacement for the Python worker. The `snapshots.collect` job takes a snapshot as
+`SnapshotService.run` does: every organization definition, then every site definition for each site Mist lists, with
+read failures kept on the manifest and a lost snapshot's manifest released after 6 hours. `guardian snapshot
+--organization <id>` runs one directly, to record the baseline of a fresh database such as the shadow run's. The
+`webhooks.retry_pending` sweep is scheduled every minute, as in Celery beat; `src/schedules.rs` lists each beat entry with the phase that ports it.
 
 ## The compatibility gate
 
@@ -95,10 +98,11 @@ GUARDIAN_TEST_MONGODB_URL=mongodb://localhost:27017 scripts/check.sh --mongo   #
 ```
 
 With MongoDB, `tools/gen_capture.py` also runs Python's ingestion and processing services over 60 generated
-scenarios (signed deliveries, a fake Mist API answering with pages, retries, failures and broken replies, objects
-changing, disappearing and coming back, digests rewritten as older releases wrote them) and dumps what they recorded;
+scenarios (signed deliveries, snapshots, a fake Mist API answering with pages, retries, failures and broken replies,
+objects changing, disappearing and coming back, digests rewritten as older releases wrote them, snapshots lost or still
+running) and dumps what they recorded;
 `tests/capture.rs` replays the scenarios in Rust and must record the same receipts, objects, versions, digests,
-changed fields, references and change-group memberships, after the same Mist requests. It does the same for the retry
+changed fields, references, change-group memberships and snapshot manifests, after the same Mist requests. It does the same for the retry
 sweep over 40 sets of receipt states.
 
 The Python comparison re-exports the registry from the Python code and requires it to match

@@ -7,5 +7,6 @@ pub mod mist;
 pub mod processing;
 pub mod schedules;
 pub mod serve;
+pub mod snapshots;
 pub mod verify;
 pub mod webhooks;

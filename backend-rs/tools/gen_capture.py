@@ -16,6 +16,7 @@ replaced by no-ops here, and are compared when they are ported.
 
 import asyncio
 import base64
+import contextlib
 import hashlib
 import hmac
 import json
@@ -32,19 +33,33 @@ os.environ["GUARDIAN_ENABLED"] = "false"
 import httpx  # noqa: E402
 from beanie import init_beanie  # noqa: E402
 from pymongo import AsyncMongoClient  # noqa: E402
+from pymongo.errors import DuplicateKeyError  # noqa: E402
 
 from mist_config_guardian_backend.config import get_settings  # noqa: E402
 from mist_config_guardian_backend.integrations import mist_config  # noqa: E402
 from mist_config_guardian_backend.models import document_models  # noqa: E402
 from mist_config_guardian_backend.models.organization import Organization, OrganizationStatus  # noqa: E402
-from mist_config_guardian_backend.models.snapshot import LogicalObject, ObjectIncarnation, ObjectVersion  # noqa: E402
+from mist_config_guardian_backend.models.snapshot import (  # noqa: E402
+    LogicalObject,
+    ObjectIncarnation,
+    ObjectVersion,
+    SnapshotKind,
+    SnapshotManifest,
+    SnapshotStatus,
+)
 from mist_config_guardian_backend.models.webhook import AuditChangeGroup, WebhookReceipt  # noqa: E402
 from mist_config_guardian_backend.security.credentials import CredentialVault  # noqa: E402
 from mist_config_guardian_backend.services import webhook_processing  # noqa: E402
 from mist_config_guardian_backend.services.monitoring import MonitoringEventService  # noqa: E402
 from mist_config_guardian_backend.services.webhooks import WebhookIngestionService  # noqa: E402
 from mist_config_guardian_backend.snapshots.canonical import configuration_hash, legacy_configuration_hash  # noqa: E402
-from mist_config_guardian_backend.snapshots.registry import DEFAULT_IGNORED_FIELDS, get_definition  # noqa: E402
+from mist_config_guardian_backend.services.snapshots import SnapshotService  # noqa: E402
+from mist_config_guardian_backend.snapshots.registry import (  # noqa: E402
+    DEFAULT_IGNORED_FIELDS,
+    ORG_OBJECTS,
+    SITE_OBJECTS,
+    get_definition,
+)
 from mist_config_guardian_backend.snapshots.secrets import reveal_configuration  # noqa: E402
 from mist_config_guardian_backend.webhooks.signatures import SignatureVersion  # noqa: E402
 
@@ -139,9 +154,9 @@ def mutate(config):
         config["vlan_id"] = rnd.randint(1, 4094)
 
 
-def render(objects, singleton):
-    """One route's answer: pages, transient failures, or a broken reply."""
-    r = rnd.random()
+def render(objects, singleton, clean):
+    """One route's answer: pages, transient failures, or a broken reply; only pages when ``clean``."""
+    r = 1.0 if clean else rnd.random()
     fail_first = []
     if r < 0.08:
         fail_first = [{"status": rnd.choice([500, 503, 429]), "headers": rnd.choice([{}, {"Retry-After": "0"}])}]
@@ -185,6 +200,9 @@ def new_state():
             else:
                 ids = rnd.sample(IDS, rnd.randint(0, 3)) if key != "sites" else list(SITES)
                 state[(scope, key, site)] = [configuration(key, i, site) for i in ids]
+                if key == "sites" and rnd.random() < 0.1:
+                    # A snapshot skips a site Mist lists without an id, and records that it did.
+                    state[(scope, key, site)].append(configuration(key, None, None))
     return state
 
 
@@ -201,8 +219,18 @@ def evolve(state):
 
 
 def mist_step(state):
-    return {"routes": {route(scope, key, site): render(objects, get_definition(scope, key).is_list is False)
-                       for (scope, key, site), objects in state.items()}}
+    # A clean Mist answers everything, so a snapshot can complete.
+    clean = rnd.random() < 0.35
+    routes = {route(scope, key, site): render(objects, get_definition(scope, key).is_list is False, clean)
+              for (scope, key, site), objects in state.items()}
+    # Everything else a snapshot reads: mostly empty or a bare singleton, sometimes missing (404).
+    others = [(d, None) for d in ORG_OBJECTS] + [(d, site) for d in SITE_OBJECTS for site in SITES]
+    for definition, site in others:
+        key = route(definition.scope, definition.key, site)
+        if key not in routes and (clean or rnd.random() < 0.9):
+            body = "[]" if definition.is_list else json.dumps({"name": rnd.choice(NAMES), "enabled": rnd.random() < 0.5})
+            routes[key] = {"pages": [{"status": 200, "headers": {}, "body": body}], "fail_first": []}
+    return {"routes": routes}
 
 
 def audit_event(state, n):
@@ -250,10 +278,12 @@ def device_event(n):
 def scenario(index):
     state = new_state()
     steps = [mist_step(state)]
+    if rnd.random() < 0.5:
+        steps.append({"snapshot": "initial"})
     events, past = 0, []
     for _ in range(rnd.randint(4, 14)):
         r = rnd.random()
-        if r < 0.5:
+        if r < 0.45:
             batch = []
             for _ in range(rnd.randint(1, 3)):
                 events += 1
@@ -267,13 +297,18 @@ def scenario(index):
             if rnd.random() < 0.15:
                 topic, batch = "device-events", [device_event(events)]
             steps.append({"deliver": {"topic": topic, "events": batch}})
-        elif r < 0.85:
+        elif r < 0.78:
             evolve(state)
             steps.append(mist_step(state))
-        elif r < 0.93:
+        elif r < 0.85:
             steps.append({"reprocess": True})
-        else:
+        elif r < 0.9:
             steps.append({"rewrite_hashes": rnd.choice(["legacy", "older_policy"])})
+        elif r < 0.97:
+            steps.append({"snapshot": rnd.choice(["manual", "reconciliation"])})
+        else:
+            # A snapshot whose worker was lost (7 hours: released) or that is still running (1 hour: refuses).
+            steps.append({"stale_manifest": rnd.choice([7, 1])})
     return {"index": index, "legacy_token": rnd.random() < 0.3, "steps": steps}
 
 
@@ -333,6 +368,19 @@ async def run(spec, db, fake):
         elif "reprocess" in step:
             for receipt_id in receipts:
                 await process(processor, receipt_id)
+        elif "snapshot" in step:
+            try:
+                await SnapshotService(vault).run(organization.id, kind=SnapshotKind(step["snapshot"]))
+            except Exception:  # noqa: BLE001, S110
+                pass  # recorded on the manifest
+        elif "stale_manifest" in step:
+            from datetime import UTC, datetime, timedelta  # noqa: PLC0415
+
+            then = datetime.now(UTC) - timedelta(hours=step["stale_manifest"])
+            with contextlib.suppress(DuplicateKeyError):  # one is already active
+                await SnapshotManifest(organization_id=organization.id, kind=SnapshotKind.MANUAL,
+                                       status=SnapshotStatus.RUNNING, started_at=then, created_at=then,
+                                       updated_at=then).insert()
         else:
             await rewrite_hashes(step["rewrite_hashes"])
     return await dump(fake.log)
@@ -374,6 +422,8 @@ async def dump(log):
     versions = sorted(await ObjectVersion.find_all().to_list(),
                       key=lambda v: (logical_label[v.logical_object_id], v.version))
     groups = sorted(await AuditChangeGroup.find_all().to_list(), key=lambda g: g.audit_id)
+    manifests = await SnapshotManifest.find_all().sort("created_at", "_id").to_list()
+    manifest_label = {m.id: f"M{i}" for i, m in enumerate(manifests)}
     organization = await Organization.find_one()
     token_current = True
     try:
@@ -392,6 +442,12 @@ async def dump(log):
 
     return {
         "token_current": token_current,
+        "initial_snapshot": organization.initial_snapshot_completed_at is not None,
+        "manifests": [{"kind": m.kind.value, "status": m.status.value, "active": m.active,
+                       "started": m.started_at is not None, "completed": m.completed_at is not None,
+                       "discovered_objects": m.discovered_objects, "created_versions": m.created_versions,
+                       "unchanged_objects": m.unchanged_objects, "deleted_objects": m.deleted_objects,
+                       "errors": [e.model_dump(mode="json") for e in m.errors]} for m in manifests],
         "requests": log,
         "receipts": [{"label": receipt_label[r.id], "topic": r.topic, "event_id": r.event_id, "audit_id": r.audit_id,
                       "status": r.status.value, "processing_attempts": r.processing_attempts,
@@ -409,7 +465,7 @@ async def dump(log):
                       "protected_paths": sorted(protected_paths(v.configuration)),
                       "configuration_hash": v.configuration_hash, "changed_fields": v.changed_fields,
                       "references": [r.model_dump(mode="json") for r in v.references], "is_deleted": v.is_deleted,
-                      "actor": v.actor, "audit_id": v.audit_id, "snapshot": v.snapshot_id is not None}
+                      "actor": v.actor, "audit_id": v.audit_id, "snapshot": manifest_label.get(v.snapshot_id)}
                      for v in versions],
         "change_groups": [{"audit_id": g.audit_id, "actor": g.actor, "method": g.method, "message": g.message,
                            "source": g.source.value, "occurred_at": "receipt" if ms(g.occurred_at) in created else ms(g.occurred_at),

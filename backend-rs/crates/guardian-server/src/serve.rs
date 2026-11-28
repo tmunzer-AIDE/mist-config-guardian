@@ -5,6 +5,7 @@ use crate::http::{AppState, Services, router};
 use crate::mist::MistEndpoint;
 use crate::processing::{self, Processor};
 use crate::schedules;
+use crate::snapshots;
 use crate::webhooks::PROCESS_JOB;
 use anyhow::{Context, Result};
 use bson::doc;
@@ -60,7 +61,11 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
         runner.handle(PROCESS_JOB, processing::process_handler(processor.clone()));
         runner.handle(
             processing::RETRY_JOB,
-            processing::retry_handler(processor, queue.clone()),
+            processing::retry_handler(processor.clone(), queue.clone()),
+        );
+        runner.handle(
+            snapshots::COLLECT_JOB,
+            snapshots::collect_handler(processor.clone()),
         );
         registered.extend([PROCESS_JOB.to_string(), processing::RETRY_JOB.to_string()]);
         if selftest_jobs {
