@@ -82,7 +82,7 @@ fn object_response(logical: &LogicalObject) -> Value {
 }
 
 /// `ObjectVersionResponse`: the configuration with every protected secret redacted, and no digest.
-fn version_response(version: &ObjectVersion) -> Value {
+pub(super) fn version_response(version: &ObjectVersion) -> Value {
     json!({
         "id": version.id.to_hex(),
         "version": version.version,

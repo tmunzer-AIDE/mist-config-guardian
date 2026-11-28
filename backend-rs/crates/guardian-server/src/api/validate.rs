@@ -561,11 +561,23 @@ impl<'a> Model<'a> {
     /// An optional `datetime | None`, read as Pydantic reads one in lax mode. Naive values are taken as UTC, as
     /// `as_utc` takes them; MongoDB keeps milliseconds, so finer precision is dropped as PyMongo drops it.
     pub fn optional_datetime(&mut self, name: &str) -> Option<Option<bson::DateTime>> {
+        self.optional_moment(name)
+            .map(|moment| moment.map(PyMoment::to_bson))
+    }
+
+    /// A required `datetime`, with its offset and microseconds kept for a response that echoes it.
+    pub fn moment(&mut self, name: &str) -> Option<PyMoment> {
+        self.present(name, true)?;
+        self.optional_moment(name)?
+    }
+
+    /// An optional `datetime | None`, with its offset and microseconds kept for a response that echoes it.
+    pub fn optional_moment(&mut self, name: &str) -> Option<Option<PyMoment>> {
         match self.present(name, false) {
             None | Some(Value::Null) => Some(None),
             Some(value) => {
                 let text = self.text(name, value)?;
-                match py_datetime(text) {
+                match py_moment(text) {
                     Ok(moment) => Some(Some(moment)),
                     Err(error) => {
                         self.push(
@@ -610,10 +622,61 @@ impl DatetimeError {
     }
 }
 
+/// A `datetime` as Pydantic read it: the instant, in microseconds since the epoch, and the UTC offset it was written
+/// with (none for a naive value, which `as_utc` takes as UTC).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PyMoment {
+    pub utc_micros: i64,
+    pub offset_seconds: Option<i32>,
+}
+
+impl PyMoment {
+    /// The instant as MongoDB stores it: PyMongo keeps milliseconds, truncating toward the past.
+    pub fn to_bson(self) -> bson::DateTime {
+        bson::DateTime::from_millis(self.utc_micros.div_euclid(1000))
+    }
+
+    fn local_micros(self) -> i64 {
+        self.utc_micros + i64::from(self.offset_seconds.unwrap_or(0)) * 1_000_000
+    }
+
+    /// Pydantic's JSON form of the aware value: local time in its own offset, microseconds only when there are any,
+    /// and `Z` for UTC. `None` outside the years Python's `datetime` holds.
+    pub fn iso(self) -> Option<String> {
+        let local = chrono::DateTime::from_timestamp_micros(self.local_micros())?.naive_utc();
+        if !(1..=9999).contains(&chrono::Datelike::year(&local)) {
+            return None;
+        }
+        let mut text = local.format("%Y-%m-%dT%H:%M:%S").to_string();
+        let micros = self.local_micros().rem_euclid(1_000_000);
+        if micros != 0 {
+            text.push_str(&format!(".{micros:06}"));
+        }
+        match self.offset_seconds.unwrap_or(0) {
+            0 => text.push('Z'),
+            offset => {
+                let sign = if offset < 0 { '-' } else { '+' };
+                let minutes = offset.unsigned_abs() / 60;
+                text.push_str(&format!("{sign}{:02}:{:02}", minutes / 60, minutes % 60));
+            }
+        }
+        Some(text)
+    }
+
+    /// `moment - timedelta(hours=...)`: the same offset, `None` where Python overflows (before year 1 locally).
+    pub fn minus_hours(self, hours: i64) -> Option<PyMoment> {
+        let earlier = PyMoment {
+            utc_micros: self.utc_micros - hours * 3_600_000_000,
+            offset_seconds: self.offset_seconds,
+        };
+        earlier.iso().map(|_| earlier)
+    }
+}
+
 /// Pydantic's lax `datetime` from text (pydantic-core, through the same `speedate` parser): an RFC 3339 datetime
 /// or a Unix timestamp, else a date at midnight. A parse failure is the date parser's, as pydantic-core reports it;
 /// a value Python's `datetime` cannot hold (year 0) is refused after parsing.
-pub fn py_datetime(text: &str) -> Result<bson::DateTime, DatetimeError> {
+pub fn py_moment(text: &str) -> Result<PyMoment, DatetimeError> {
     let config = speedate::DateTimeConfig {
         timestamp_unit: speedate::TimestampUnit::Infer,
         time_config: speedate::TimeConfig {
@@ -623,10 +686,22 @@ pub fn py_datetime(text: &str) -> Result<bson::DateTime, DatetimeError> {
         },
     };
     let bytes = text.as_bytes();
-    let (year, millis) = match speedate::DateTime::parse_bytes_with_config(bytes, &config) {
-        Ok(moment) => (moment.date.year, moment.timestamp_tz_ms()),
+    let (year, moment) = match speedate::DateTime::parse_bytes_with_config(bytes, &config) {
+        Ok(moment) => (
+            moment.date.year,
+            PyMoment {
+                utc_micros: moment.timestamp_tz() * 1_000_000 + i64::from(moment.time.microsecond),
+                offset_seconds: moment.time.tz_offset,
+            },
+        ),
         Err(_) => match speedate::Date::parse_bytes(bytes) {
-            Ok(date) => (date.year, date.timestamp_ms()),
+            Ok(date) => (
+                date.year,
+                PyMoment {
+                    utc_micros: date.timestamp() * 1_000_000,
+                    offset_seconds: None,
+                },
+            ),
             Err(error) => {
                 return Err(DatetimeError {
                     kind: "datetime_from_date_parsing",
@@ -643,7 +718,12 @@ pub fn py_datetime(text: &str) -> Result<bson::DateTime, DatetimeError> {
             detail: "year 0 is out of range".into(),
         });
     }
-    Ok(bson::DateTime::from_millis(millis))
+    Ok(moment)
+}
+
+/// [`py_moment`] as the stored instant.
+pub fn py_datetime(text: &str) -> Result<bson::DateTime, DatetimeError> {
+    py_moment(text).map(PyMoment::to_bson)
 }
 
 /// An integer as Pydantic reads one from text: surrounding whitespace, a sign, digits with single underscores

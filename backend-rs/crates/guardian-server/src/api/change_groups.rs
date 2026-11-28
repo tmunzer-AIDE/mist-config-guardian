@@ -185,6 +185,47 @@ async fn summary_sessions(
     Ok(sessions.into_iter().map(|s| (s.id, s)).collect())
 }
 
+/// `ChangeGroupService.summarize`: each group's summary, with its site names and, outside a past view, its
+/// monitoring sessions read in two batched queries.
+pub(super) async fn summaries(
+    store: &Store,
+    organization_id: ObjectId,
+    groups: &[AuditChangeGroup],
+    email: &str,
+    historical: bool,
+) -> ApiResult<Vec<Value>> {
+    let mut items = Vec::with_capacity(groups.len());
+    if groups.is_empty() {
+        return Ok(items);
+    }
+    let site_ids: BTreeSet<String> = groups
+        .iter()
+        .flat_map(|group| group.affected_site_ids.iter().cloned())
+        .collect();
+    let site_ids: Vec<String> = site_ids.into_iter().collect();
+    let names = site_names(store, organization_id, &site_ids).await?;
+    let sessions = if historical {
+        HashMap::new()
+    } else {
+        let ids = groups
+            .iter()
+            .flat_map(|group| group.monitoring_session_ids.iter().copied())
+            .collect();
+        summary_sessions(store, organization_id, ids).await?
+    };
+    for group in groups {
+        let own: Vec<MonitoringSession> = group
+            .monitoring_session_ids
+            .iter()
+            .filter_map(|id| sessions.get(id).cloned())
+            .collect();
+        items.push(serde_json::to_value(summarize(
+            group, &own, &names, email, historical,
+        ))?);
+    }
+    Ok(items)
+}
+
 /// `GET /organizations/{organization_id}/change-groups`: change groups in the window, newest first.
 pub async fn list(
     State(state): State<AppState>,
@@ -228,35 +269,14 @@ pub async fn list(
         .try_collect()
         .await?;
     let historical = filters.as_of.is_some();
-    let email = viewer.user.email.as_str();
-    let mut items = Vec::with_capacity(groups.len());
-    if !groups.is_empty() {
-        let site_ids: BTreeSet<String> = groups
-            .iter()
-            .flat_map(|group| group.affected_site_ids.iter().cloned())
-            .collect();
-        let site_ids: Vec<String> = site_ids.into_iter().collect();
-        let names = site_names(store, organization_id, &site_ids).await?;
-        let sessions = if historical {
-            HashMap::new()
-        } else {
-            let ids = groups
-                .iter()
-                .flat_map(|group| group.monitoring_session_ids.iter().copied())
-                .collect();
-            summary_sessions(store, organization_id, ids).await?
-        };
-        for group in &groups {
-            let own: Vec<MonitoringSession> = group
-                .monitoring_session_ids
-                .iter()
-                .filter_map(|id| sessions.get(id).cloned())
-                .collect();
-            items.push(serde_json::to_value(summarize(
-                group, &own, &names, email, historical,
-            ))?);
-        }
-    }
+    let items = summaries(
+        store,
+        organization_id,
+        &groups,
+        viewer.user.email.as_str(),
+        historical,
+    )
+    .await?;
     Ok(Json(json!({ "items": items, "total": total })))
 }
 

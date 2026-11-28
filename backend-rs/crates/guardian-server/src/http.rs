@@ -41,7 +41,7 @@ pub fn router(state: AppState) -> Router {
         .to_string();
     use crate::api::{
         account, auth, change_groups, configuration, diff, health, history, notifications,
-        organizations, passkeys, search, user_admin,
+        organizations, overview, passkeys, point_in_time, search, snapshots, user_admin,
     };
     let api = Router::new()
         .route("/health", get(health))
@@ -164,6 +164,30 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/organizations/{organization_id}/search",
             get(search::search),
+        )
+        .route(
+            "/organizations/{organization_id}/overview",
+            get(overview::overview),
+        )
+        .route(
+            "/organizations/{organization_id}/snapshots",
+            get(snapshots::list).post(snapshots::trigger),
+        )
+        .route(
+            "/organizations/{organization_id}/point-in-time/markers",
+            get(point_in_time::markers),
+        )
+        .route(
+            "/organizations/{organization_id}/point-in-time/mode",
+            get(point_in_time::mode),
+        )
+        .route(
+            "/organizations/{organization_id}/point-in-time/state",
+            get(point_in_time::state_at),
+        )
+        .route(
+            "/organizations/{organization_id}/point-in-time/objects/{logical_object_id}",
+            get(point_in_time::object_at),
         )
         .route("/organizations/{organization_id}/diff", get(diff::compare))
         .route("/organizations/{organization_id}/diff/raw", get(diff::raw))

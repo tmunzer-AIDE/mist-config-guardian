@@ -2,7 +2,7 @@
 //! Python backend computed itself (`tools/gen_read_model.py`).
 
 use bson::{Bson, Document};
-use guardian_server::api::validate::py_datetime;
+use guardian_server::api::validate::py_moment;
 use guardian_server::change_groups::{summarize, validated_group};
 use guardian_server::device_impact::impact_from_session;
 use guardian_store::documents::monitoring::MonitoringSession;
@@ -170,8 +170,13 @@ fn query_datetimes_read_as_pydantic_reads_them() {
     assert!(rows.len() >= 2000);
     for row in &rows {
         let text = row["text"].as_str().unwrap();
-        let read = match py_datetime(text) {
-            Ok(moment) => json!({ "text": text, "millis": moment.timestamp_millis() }),
+        let read = match py_moment(text) {
+            Ok(moment) => json!({
+                "text": text,
+                "millis": moment.to_bson().timestamp_millis(),
+                "iso": moment.iso(),
+                "start": moment.minus_hours(24).and_then(|start| start.iso()),
+            }),
             Err(error) => json!({
                 "text": text,
                 "type": error.kind,
