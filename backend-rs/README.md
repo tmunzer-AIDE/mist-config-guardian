@@ -160,6 +160,11 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `POST /auth/passkey/options`, `POST /auth/passkey/verify` | passwordless sign-in with a passkey |
 | `GET`/`POST /account/passkeys`, `POST /account/passkeys/options` | the account's passkeys, and registering one after the password and a fresh step-up |
 | `PATCH`/`DELETE /account/passkeys/{credential_id}` | renaming a passkey, or removing it after the password |
+| `GET`/`PUT /settings/impact-ai` | the AI impact provider: address, model, and its API key replaced or cleared, sealed for its own context |
+| `GET`/`PUT /settings/smtp`, `POST /settings/smtp/test` | the mail server, refused when it cannot deliver safely, and a connection test that sends nothing |
+| `GET /organizations/{organization_id}/notifications`, `/unread-count` | the notification feed as one member sees it, newest first, and the unread badge |
+| `POST /organizations/{organization_id}/notifications/read-all`, `/{notification_id}/read` | read receipts, kept per member |
+| `GET /system/health` | the service health tab (its rows are Rust's own, below) |
 
 Around every route, as in Python: Starlette's CORS behaviour with the configured origins, the refusal of writes to
 organization state under `X-Config-Guardian-As-Of`, FastAPI's 404, 405 and 422 bodies, and the signed-in user taken
@@ -182,6 +187,11 @@ Where Rust answers differently, on purpose:
 - Mail: a STARTTLS command the server refuses ends the send as `failed`; smtplib carries on unencrypted, which
   would send the password and the token in clear. TLS failures, a refused `EHLO` and other unusual network errors
   are reported in Rust's words, and a multi-line server reply is joined with spaces rather than newlines.
+- Service health lists the API, MongoDB, the job queue, the workers, storage and Mist reachability. Redis, Celery and
+  InfluxDB are gone, so their rows are too: the queue row counts queued and running jobs, and the workers row is
+  degraded when a due job has waited over a minute or no runner has taken a scheduled slot for three minutes (every
+  process that runs jobs takes one a minute). A failed check reads `Unavailable (database error)` rather than
+  naming a Python exception. The API, MongoDB, storage and Mist rows check and word what Python does.
 - A time zone that exists only in the host's own zoneinfo (`localtime`, on a host that has one) is refused: Python
   also accepts the names under its `TZPATH`, which depend on the machine, and the Python image has none beyond
   `tzdata`'s.
@@ -206,8 +216,9 @@ sweep over 40 sets of receipt states.
 `tools/gen_api.py` sends the request scenarios of `tools/api_scenarios.py` to the Python API (through its ASGI app, on
 a fresh database per scenario): several browsers with their own cookies, documents inserted, stored clocks moved back,
 bearer tokens minted, authenticator codes computed, passkeys created and used, mail settings stored and invitations
-mailed to a scripted mail server, each scenario under its own settings where it needs them. It records every response (status, the headers a browser acts on, cookies with their
-attributes, the JSON body, the messages the mail server received) and the stored sessions, accounts, throttle counts and challenges, free of generated ids,
+mailed to a scripted mail server, connection tests against it, each scenario under its own settings where it needs them. It records every response (status, the headers a browser acts on, cookies with their
+attributes, the JSON body, the messages the mail server received) and the stored sessions, accounts, throttle counts, challenges, settings and
+notifications, with each sealed setting opened to show its context, free of generated ids,
 random tokens and clocks but keeping which digest belongs to which token, every token's claims, and each timestamp's
 distance from the start in minutes. `tests/api.rs` sends the same requests to the Rust router and must record the same.
 

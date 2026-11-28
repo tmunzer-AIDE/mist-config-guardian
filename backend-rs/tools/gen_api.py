@@ -71,7 +71,11 @@ DUMPED = [
     "pending_totp_enrollments",
     "webauthn_challenges",
     "webauthn_credentials",
+    "application_configuration",
+    "notifications",
 ]
+# A sealed value in these contexts is shown opened, so a secret stored under the wrong context or a stale one shows.
+SEALED_CONTEXTS = ["impact-ai-api-key", "smtp-password"]
 USER_AGENT = "guardian-api-test/1"
 RECORDED_HEADERS = [
     "content-type",
@@ -101,12 +105,15 @@ WINDOW = re.compile(r"^Too many attempts; try again in (\d+) seconds$")
 class Normalizer:
     """Labels by first appearance, so two runs that generate different values in the same order agree."""
 
-    def __init__(self, start: dt.datetime) -> None:
+    def __init__(self, start: dt.datetime, vault: CredentialVault) -> None:
         self.start = start
+        self.vault = vault
         self.first_step = pyotp.TOTP("A" * 32).timecode(start)
         self.ids: dict[str, str] = {}
         self.secrets: dict[str, str] = {}
         self.digests: dict[str, str] = {}
+        # The fake mail server's ports, which differ between runs.
+        self.ports: set[int] = set()
 
     def secret(self, value: str, kind: str) -> str:
         if value not in self.secrets:
@@ -146,6 +153,8 @@ class Normalizer:
             return f"<date {self.minutes(value)}m>"
         if isinstance(value, str):
             return self.string(value)
+        if isinstance(value, int) and not isinstance(value, bool) and value in self.ports:
+            return "<smtp port>"
         return value
 
     def oid(self, text: str) -> str:
@@ -173,6 +182,12 @@ class Normalizer:
         if match := ARGON2.match(text):
             return f"{match.group(1)}<salt>$<hash>"
         if text.startswith("v1:"):
+            for context in SEALED_CONTEXTS:
+                try:
+                    plain = self.vault.decrypt_for_context(text, context=context)
+                except Exception:  # noqa: BLE001 - another context, or not ours at all
+                    continue
+                return f"<sealed {context}: {self.secrets.get(plain, plain)}>"
             return "<sealed>"
         if match := ISO.match(text):
             moment = dt.datetime.fromisoformat(text.replace("Z", "+00:00"))
@@ -460,9 +475,9 @@ class Client:
                 self.cookies[name] = value
 
 
-async def run_scenario(app: object, database: object, scenario: dict, smtp: FakeSmtp) -> dict:
+async def run_scenario(app: object, database: object, scenario: dict, smtp: FakeSmtp, vault: CredentialVault) -> dict:
     start = dt.datetime.now(dt.UTC)
-    norm = Normalizer(start)
+    norm = Normalizer(start, vault)
     clients: dict[str, Client] = {}
     variables: dict[str, object] = {}
     results: list[object] = []
@@ -503,7 +518,9 @@ async def run_scenario(app: object, database: object, scenario: dict, smtp: Fake
             elif op == "mailer":
                 # The stored mail settings, all of them, pointed at the fake server (or at a port nothing listens on).
                 smtp.replies = step.get("replies", {})
-                fields = {"smtp_host": "127.0.0.1", "smtp_port": closed_port() if step.get("closed") else smtp.port,
+                port = closed_port() if step.get("closed") else smtp.port
+                norm.ports.add(port)
+                fields = {"smtp_host": "127.0.0.1", "smtp_port": port,
                           **materialize(resolve(step.get("smtp", {}), variables), now)}
                 await database["application_configuration"].replace_one(
                     {"key": "global"}, {"created_at": now, "updated_at": now, "key": "global", **fields}, upsert=True)
@@ -581,7 +598,10 @@ async def run_scenario(app: object, database: object, scenario: dict, smtp: Fake
 
 
 def validation_shape(data: dict) -> dict:
-    """FastAPI's 422 body, kept to what a client reads: where each error is and its kind."""
+    """FastAPI's 422 body, kept to what a client reads: where each error is and its kind. A route's own 422
+    carries its message instead, kept whole."""
+    if not isinstance(data.get("detail"), list):
+        return data
     return {"detail": [{"type": e["type"], "loc": e["loc"]} for e in data["detail"]]}
 
 
@@ -610,7 +630,7 @@ async def main(out_dir: Path) -> None:
             os.environ.update(ENVIRONMENT | scenario.get("settings", {}))
             get_settings.cache_clear()
             smtp.received.clear()
-            out.append(await run_scenario(create_app(), database, scenario, smtp))
+            out.append(await run_scenario(create_app(), database, scenario, smtp, vault))
             print(f"{scenario['name']}: {len(scenario['steps'])} steps", file=sys.stderr)
     finally:
         await client.admin.command({"setParameter": 1, "ttlMonitorEnabled": True})

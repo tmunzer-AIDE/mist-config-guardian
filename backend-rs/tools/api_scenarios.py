@@ -955,6 +955,231 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
         ],
     }
 
+    def put(path: str, body: object, client: str = "a", **extra: object) -> dict:
+        return send(client, "PUT", path, json=body, **extra)
+
+    ai_settings = {
+        "name": "the AI impact provider settings",
+        "steps": [
+            staff(hash_password),
+            login("a", "admin@example.net"),
+            login("o", "operator@example.net"),
+            get("n", "/settings/impact-ai"),
+            get("o", "/settings/impact-ai"),
+            put("/settings/impact-ai", {"enabled": True}, client="o"),
+            # Reading creates the settings with every default.
+            get("a", "/settings/impact-ai"),
+            put("/settings/impact-ai", {"enabled": "maybe", "base_url": 5, "model": "m" * 256, "api_key": "",
+                                        "clear_api_key": None}),
+            put("/settings/impact-ai", {"enabled": 1.5, "base_url": "h" * 2049, "api_key": 7, "clear_api_key": 2}),
+            put("/settings/impact-ai", ["enabled"]),
+            {"op": "request", "client": "a", "method": "PUT", "path": f"{API}/settings/impact-ai", "csrf": True},
+            put("/settings/impact-ai", {"enabled": "yes", "model": "gpt"}),
+            put("/settings/impact-ai", {"enabled": True, "base_url": "https://ai.example.net", "model": "  "}),
+            put("/settings/impact-ai", {"base_url": "ftp://ai.example.net", "model": "m"}),
+            put("/settings/impact-ai", {"api_key": "sk-1234", "clear_api_key": "true"}),
+            put("/settings/impact-ai", {"api_key": "sk-\u200b1234"}),
+            put("/settings/impact-ai", {"api_key": "sk-caf\u00e9"}),
+            # Valid, but nothing to authenticate with yet.
+            put("/settings/impact-ai", {"enabled": True, "base_url": " https://ai.example.net/v1/// ",
+                                        "model": " gpt-test "}),
+            put("/settings/impact-ai", {"enabled": 1, "base_url": "https://ai.example.net/v1/", "model": "gpt-test",
+                                        "api_key": "sk-test-key-1234"}),
+            put("/settings/impact-ai", {"enabled": "off", "base_url": "", "model": ""}),
+            put("/settings/impact-ai", {"enabled": 1.0, "base_url": "http://localhost:8080", "model": "local"}),
+            # Clearing the key while enabling leaves nothing to authenticate with.
+            put("/settings/impact-ai", {"enabled": True, "base_url": "http://localhost:8080", "model": "local",
+                                        "clear_api_key": True}),
+            put("/settings/impact-ai", {"clear_api_key": "on"}),
+            put("/settings/impact-ai", {"enabled": True, "base_url": "http://localhost:8080", "model": "local"}),
+            put("/settings/impact-ai", {"api_key": "ab", "base_url": "http://localhost:8080", "model": "local"}),
+            get("a", "/settings/impact-ai"),
+            # Without a public URL, no invitation link can be built, so mail cannot be enabled.
+            put("/settings/smtp", {"enabled": True, "host": "mail.example.net", "from_address": "g@example.net"}),
+            get("a", "/settings/smtp"),
+        ],
+    }
+
+    smtp_settings = {
+        "name": "the mail server settings and their connection test",
+        "settings": {"PUBLIC_BASE_URL": "https://guardian.example.net/"},
+        "steps": [
+            staff(hash_password),
+            login("a", "admin@example.net"),
+            login("v", "viewer@example.net"),
+            get("v", "/settings/smtp"),
+            post("v", "/settings/smtp/test", csrf=True),
+            post("n", "/settings/smtp/test"),
+            # Testing before anything is stored creates the settings, and records the outcome.
+            post("a", "/settings/smtp/test", csrf=True),
+            get("a", "/settings/smtp"),
+            put("/settings/smtp", {"port": "x", "security": "ssl", "host": None, "password": "p" * 1025,
+                                   "from_name": "n" * 121, "from_address": "a" * 321, "username": "u" * 256}),
+            put("/settings/smtp", {"port": 0, "security": None, "enabled": "maybe", "clear_password": []}),
+            put("/settings/smtp", {"port": 70000}),
+            put("/settings/smtp", {"port": 25.5}),
+            put("/settings/smtp", {"port": None}),
+            put("/settings/smtp", {"port": 99999999999999999999999}),
+            put("/settings/smtp", {"enabled": True, "host": "  ", "from_address": "g@example.net"}),
+            put("/settings/smtp", {"enabled": True, "host": "mail.example.net", "from_address": " "}),
+            put("/settings/smtp", {"enabled": True, "host": "mail.example.net", "from_address": "g@example.net",
+                                   "security": "none", "username": "relay"}),
+            # Outside production an unencrypted server need not be on loopback.
+            put("/settings/smtp", {"enabled": True, "host": "mail.example.net", "from_address": "g@example.net",
+                                   "security": "none", "username": "  "}),
+            put("/settings/smtp", {"enabled": "true", "host": " mail.example.net ", "port": " 2_525 ",
+                                   "security": "starttls", "username": " relay ", "password": "hunter22",
+                                   "from_address": " guardian@example.net ", "from_name": " Guardian "}),
+            # A blank password, or none, leaves the stored one alone.
+            put("/settings/smtp", {"host": "mail.example.net", "port": 2525.0, "password": ""}),
+            put("/settings/smtp", {"host": "mail.example.net", "port": True, "security": "tls"}),
+            put("/settings/smtp", {"host": "mail.example.net", "password": "", "clear_password": True}),
+            put("/settings/smtp", {"host": "mail.example.net", "password": "pw", "clear_password": True}),
+            get("a", "/settings/smtp"),
+            put("/settings/smtp", {"enabled": False}),
+            post("a", "/settings/smtp/test", csrf=True),
+            {"op": "mailer", "smtp": {"smtp_enabled": True, "smtp_security": "none",
+                                      "smtp_from_address": "guardian@example.net"}},
+            post("a", "/settings/smtp/test", csrf=True),
+            get("a", "/settings/smtp"),
+            {"op": "mailer", "smtp": {"smtp_enabled": True, "smtp_security": "starttls",
+                                      "smtp_from_address": "guardian@example.net"}},
+            post("a", "/settings/smtp/test", csrf=True),
+            {"op": "mailer", "smtp": {"smtp_enabled": True, "smtp_security": "none",
+                                      "smtp_from_address": "guardian@example.net"}, "closed": True},
+            post("a", "/settings/smtp/test", csrf=True),
+            {"op": "mailer", "smtp": {"smtp_enabled": True, "smtp_security": "none", "smtp_username": "relay",
+                                      "smtp_from_address": "guardian@example.net"}},
+            post("a", "/settings/smtp/test", csrf=True),
+            {"op": "mailer", "smtp": {"smtp_enabled": True, "smtp_security": "none",
+                                      "smtp_from_address": "guardian@example.net",
+                                      "encrypted_smtp_password": "v1:not-a-sealed-value"}},
+            post("a", "/settings/smtp/test", csrf=True),
+            # A password sealed for another purpose does not open as the mail password.
+            {"op": "mailer", "smtp": {"smtp_enabled": True, "smtp_security": "none",
+                                      "smtp_from_address": "guardian@example.net",
+                                      "encrypted_smtp_password": seal("hunter2", "impact-ai-api-key")}},
+            post("a", "/settings/smtp/test", csrf=True),
+            get("a", "/settings/smtp"),
+        ],
+    }
+
+    production_mail = {
+        "name": "unencrypted mail in production only to a loopback address",
+        "settings": {"PUBLIC_BASE_URL": "https://guardian.example.net/", "ENVIRONMENT": "production"},
+        "steps": [
+            staff(hash_password),
+            login("a", "admin@example.net"),
+            put("/settings/smtp", {"enabled": True, "host": "mail.example.net", "from_address": "g@example.net",
+                                   "security": "none"}),
+            put("/settings/smtp", {"enabled": True, "host": "localhost", "from_address": "g@example.net",
+                                   "security": "none"}),
+            put("/settings/smtp", {"enabled": True, "host": "::ffff:127.0.0.1", "from_address": "g@example.net",
+                                   "security": "none"}),
+            put("/settings/smtp", {"enabled": True, "host": " 127.0.0.1 ", "from_address": "g@example.net",
+                                   "security": "none"}),
+            put("/settings/smtp", {"enabled": True, "host": "::1", "from_address": "g@example.net",
+                                   "security": "none"}),
+            put("/settings/smtp", {"enabled": True, "host": "mail.example.net", "from_address": "g@example.net"}),
+            # A stored configuration is checked again when it is used.
+            {"op": "mailer", "smtp": {"smtp_enabled": True, "smtp_security": "none", "smtp_host": "192.0.2.1",
+                                      "smtp_from_address": "guardian@example.net"}},
+            post("a", "/settings/smtp/test", csrf=True),
+            {"op": "mailer", "smtp": {"smtp_enabled": True, "smtp_security": "none",
+                                      "smtp_from_address": "guardian@example.net"}},
+            post("a", "/settings/smtp/test", csrf=True),
+        ],
+    }
+
+    refused_mail = {
+        "name": "a refused mail configuration stores nothing",
+        "steps": [
+            staff(hash_password),
+            login("a", "admin@example.net"),
+            put("/settings/smtp", {"enabled": True, "host": "mail.example.net", "from_address": "g@example.net"}),
+        ],
+    }
+
+    org = "65a1f00000000000000000a1"
+    other_org = "65a1f00000000000000000a2"
+    missing_org = "65a1f00000000000000000a9"
+
+    def organization(oid: str, mist_id: str, region: str = "global_01") -> dict:
+        return {"_id": {"$oid": oid}, "created_at": {"$now": -900}, "updated_at": {"$now": -900},
+                "mist_org_id": mist_id, "name": f"Org {mist_id}", "cloud_region": region, "status": "verified",
+                "encrypted_service_token": seal("service-token-1234", "mist-api-credential"),
+                "service_token_last_four": "1234"}
+
+    def notification(oid: str, organization_id: str, minutes: int, **fields: object) -> dict:
+        document = {"_id": {"$oid": oid}, "created_at": {"$now": minutes}, "updated_at": {"$now": minutes},
+                    "organization_id": {"$oid": organization_id}, "user_id": None, "kind": "snapshot",
+                    "severity": "ok", "title": "Snapshot completed", "body": "Captured 12 configuration objects.",
+                    "target": "history", "target_params": {}, "mandatory": False, "read_by": [],
+                    "dedupe_key": None}
+        document.update(fields)
+        return document
+
+    feed = f"/organizations/{org}/notifications"
+    notifications = {
+        "name": "the notification feed and its read receipts",
+        "steps": [
+            staff(hash_password),
+            {"op": "insert", "collection": "organizations",
+             "documents": [organization(org, "mist-one"), organization(other_org, "mist-two")]},
+            {"op": "insert", "collection": "notifications", "documents": [
+                notification("65a1f00000000000000000b1", org, -60),
+                notification("65a1f00000000000000000b2", org, -50, user_id={"$oid": VIEWER}, kind="approval",
+                             severity="info", title="Approval requested", target="restore",
+                             target_params={"tab": "approvals", "operation": "op-7"}),
+                notification("65a1f00000000000000000b3", org, -40, user_id={"$oid": OPERATOR}, kind="restore",
+                             severity="crit", title="Restore failed", mandatory=True),
+                notification("65a1f00000000000000000b4", org, -30, kind="webhook", severity="warn",
+                             title="Webhook delivery gap detected", target="settings",
+                             target_params={"tab": "organizations"}, mandatory=True,
+                             read_by=[{"user_id": {"$oid": VIEWER}, "read_at": {"$now": -20}}],
+                             dedupe_key="webhook-gap:never"),
+                notification("65a1f00000000000000000b5", other_org, -10),
+            ]},
+            login("v", "viewer@example.net"),
+            login("o", "operator@example.net"),
+            get("n", feed),
+            get("n", f"{feed}/unread-count"),
+            post("n", f"{feed}/read-all"),
+            get("v", feed),
+            get("v", feed, query={"unread_only": "true"}),
+            get("v", feed, query={"unread_only": "YES", "skip": "0", "limit": "1"}),
+            get("v", feed, query={"skip": "1", "limit": "1"}),
+            get("v", feed, query={"skip": "5"}),
+            get("v", feed, query={"unread_only": "maybe", "skip": "-1", "limit": "201"}),
+            get("v", feed, query={"limit": "0", "skip": "x"}),
+            get("v", "/organizations/not-an-id/notifications", query={"limit": "0"}),
+            get("v", f"/organizations/{missing_org}/notifications", query={"limit": "0"}),
+            get("v", f"/organizations/{other_org}/notifications"),
+            get("v", f"{feed}/unread-count"),
+            get("v", "/organizations/nope/notifications/unread-count"),
+            get("v", f"/organizations/{missing_org}/notifications/unread-count"),
+            post("v", f"{feed}/65a1f00000000000000000b1/read"),
+            post("v", f"{feed}/65a1f00000000000000000b1/read", csrf=True),
+            post("v", f"{feed}/65a1f00000000000000000b1/read", csrf=True),
+            post("v", f"{feed}/65a1f00000000000000000b3/read", csrf=True),
+            post("v", f"{feed}/65a1f00000000000000000b5/read", csrf=True),
+            post("v", f"{feed}/not-an-id/read", csrf=True),
+            post("v", "/organizations/nope/notifications/not-an-id/read", csrf=True),
+            post("v", f"/organizations/{missing_org}/notifications/not-an-id/read", csrf=True),
+            get("v", f"{feed}/unread-count"),
+            post("v", f"{feed}/read-all", csrf=True),
+            post("v", f"{feed}/read-all", csrf=True),
+            get("v", feed),
+            get("o", feed),
+            post("o", f"{feed}/65a1f00000000000000000b3/read", csrf=True),
+            post("o", f"/organizations/{other_org}/notifications/read-all", csrf=True),
+            get("o", f"{feed}/unread-count"),
+            # Service health shows only to someone signed in.
+            get("n", "/system/health"),
+            get("n", "/system/health", bearer="not-a-token"),
+        ],
+    }
+
     return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, passkeys,
             passkey_sign_in, profile, email_change, password, sessions, administration, invitations, delivery,
-            single_origin, guard, cors]
+            single_origin, ai_settings, smtp_settings, production_mail, refused_mail, notifications, guard, cors]
