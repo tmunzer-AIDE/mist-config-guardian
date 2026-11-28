@@ -119,6 +119,7 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
                 store: store.clone(),
                 vault: Vault::new(&settings.credential_encryption_key),
                 queue: queue.clone(),
+                mist: MistEndpoint::default(),
             })),
         });
         let listener = tokio::net::TcpListener::bind(settings.listen)
