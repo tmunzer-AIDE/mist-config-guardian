@@ -2,7 +2,8 @@
 
 This is the Rust rewrite of the backend, in progress. Phase 0 laid the foundations and proved that Rust reads,
 decrypts and hashes what the Python backend wrote, byte for byte. Phase 1 ports the capture pipeline: webhook intake,
-processing into object versions, snapshots, change groups and reconciliation.
+processing into object versions, snapshots, change groups and reconciliation. Phase 2 ports sign-in and
+administration, one group of routes at a time; each answers request by request what the Python route answers.
 
 `verify-db` only reads, so it can run against the production database. `serve` now writes receipts and versions, so
 until cutover it runs against a database of its own (the shadow run), never the one the Python backend uses.
@@ -109,6 +110,30 @@ Each one has a test.
   An invalid organization id in the webhook path is refused with 422 and a plain message, not FastAPI's
   validation list.
 
+## The API
+
+The routes ported so far (`crates/guardian-server/src/api/`):
+
+| Route | Python |
+| --- | --- |
+| `GET`/`POST /auth/bootstrap` | the first administrator |
+| `POST /auth/login` | password sign-in: a session, or a second-factor challenge for an account with an authenticator |
+| `POST /auth/logout`, `GET /auth/me` | sign-out and the signed-in account |
+
+Around every route, as in Python: Starlette's CORS behaviour with the configured origins, the refusal of writes to
+organization state under `X-Config-Guardian-As-Of`, FastAPI's 404, 405 and 422 bodies, and the signed-in user taken
+from a live cookie session (CSRF checked on every state-changing request) or else a bearer access token. Sessions,
+throttle counts and sign-in challenges live in the same collections, written the same way, so either backend honours
+what the other wrote. Passwords are Argon2id with pwdlib's parameters; tokens are HS256 JWTs checked as PyJWT checks
+them.
+
+Where Rust answers differently, on purpose:
+
+- A bearer token whose subject is not an object id: Python fails with 500 (bson's `InvalidId` is not a
+  `ValueError`); Rust answers 401 like any other bad token.
+- `GET /health` reports the Rust service's own version.
+- Responses are compressed when the client accepts it, which adds `Vary: accept-encoding`.
+
 ## Tests
 
 ```sh
@@ -125,6 +150,13 @@ recorded; `tests/capture.rs` replays the scenarios in Rust and must record the s
 digests, changed fields, references, snapshot manifests and change groups (every stored field, projection included),
 after the same Mist requests. It does the same for the retry
 sweep over 40 sets of receipt states.
+
+`tools/gen_api.py` sends the request scenarios of `tools/api_scenarios.py` to the Python API (through its ASGI app, on
+a fresh database per scenario): several browsers with their own cookies, documents inserted, stored clocks moved back,
+bearer tokens minted. It records every response (status, the headers a browser acts on, cookies with their
+attributes, the JSON body) and the stored sessions, accounts, throttle counts and challenges, free of generated ids,
+random tokens and clocks but keeping which digest belongs to which token, every token's claims, and each timestamp's
+distance from the start in minutes. `tests/api.rs` sends the same requests to the Rust router and must record the same.
 
 The Python comparison re-exports the registry from the Python code and requires it to match
 `crates/guardian-core/data/registry.json`, and generates fresh golden values with the Python code

@@ -15,6 +15,10 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow.workspace = true
+argon2 = { version = "0.5", features = ["std"] }
+form_urlencoded = "1"
+rand.workspace = true
+subtle.workspace = true
 thiserror.workspace = true
 axum.workspace = true
 bson.workspace = true
@@ -43,6 +47,7 @@ reqwest.workspace = true
 tracing-subscriber.workspace = true
 
 [dev-dependencies]
+regex.workspace = true
 futures-util.workspace = true
 base64.workspace = true
 uuid.workspace = true
