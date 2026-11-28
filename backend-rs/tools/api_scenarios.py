@@ -2231,6 +2231,8 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
                              impact_severity="critical"),
                 change_group("65a1f00000000000000005c7", "audit-ov-7", -42000, actor="admin@example.net",
                              changed_objects=[touched("wlans", "Old")]),
+                change_group("65a1f00000000000000005c9", "audit-ov-9", -35, recovery_state="unrecovered",
+                             changed_objects=[touched("wlans", "Lobby")]),
                 change_group("65a1f00000000000000005c8", "audit-ov-8", -15, organization_id=other_org,
                              changed_objects=[touched("wlans", "Elsewhere")], impact_severity="critical"),
             ]},
@@ -2314,6 +2316,12 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
             {"op": "update", "collection": "organizations", "filter": {"_id": {"$oid": org}}, "update": {"$set": {
                 "reconciliation_cron": "*/15 * * * *", "credential_verified_at": {"$now": -2880}}}},
             get("v", view),
+            # The clock runs from the first snapshot, not from onboarding.
+            {"op": "update", "collection": "organizations", "filter": {"_id": {"$oid": org}}, "update": {"$set": {
+                "reconciliation_cron": "0 */6 * * *", "initial_snapshot_completed_at": {"$now": -100}}}},
+            get("v", view),
+            {"op": "update", "collection": "organizations", "filter": {"_id": {"$oid": org}}, "update": {"$set": {
+                "reconciliation_cron": "*/15 * * * *"}}},
             {"op": "update", "collection": "snapshot_manifests", "filter": {"_id": {"$oid": "65a1f00000000000000005d1"}},
              "update": {"$set": {"status": "completed"}}},
             get("v", view),
@@ -2322,6 +2330,10 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
             {"op": "update", "collection": "snapshot_manifests", "filter": {"_id": {"$oid": "65a1f00000000000000005d2"}},
              "update": {"$set": {"created_at": {"$now": -3000}, "completed_at": {"$now": -2995}}}},
             get("v", view),
+            # No snapshot has finished: no backup, and no reconciliation row at all.
+            {"op": "update", "collection": "snapshot_manifests", "filter": {"_id": {"$oid": "65a1f00000000000000005d4"}},
+             "update": {"$set": {"status": "running"}}},
+            get("v", f"/organizations/{other_org}/overview"),
         ],
     }
 
@@ -2355,6 +2367,7 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
             get("v", f"/organizations/{other_org}/snapshots"),
             send("n", "POST", shots, json={}),
             send("v", "POST", shots, json={}),
+            send("v", "POST", shots, body="{nope", headers={"content-type": "application/json"}),
             send("o", "POST", shots, body="{nope", headers={"content-type": "application/json"}),
             send("o", "POST", shots),
             send("o", "POST", shots, json={"kind": "weekly"}),

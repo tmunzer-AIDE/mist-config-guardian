@@ -151,7 +151,10 @@ pub async fn list(
     let mut model = Model::at("query", &parameters);
     let skip = model.query_int("skip", 0, 0, None);
     let limit = model.query_int("limit", 25, 1, Some(200));
-    let organization_id = refuse(object_id("organization_id", &organization_id), model.finish())?;
+    let organization_id = refuse(
+        object_id("organization_id", &organization_id),
+        model.finish(),
+    )?;
     let (Some(skip), Some(limit)) = (skip, limit) else {
         unreachable!("a valid query yields its parameters");
     };

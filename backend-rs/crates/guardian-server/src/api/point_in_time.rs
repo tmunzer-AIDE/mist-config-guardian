@@ -32,7 +32,11 @@ const NOT_AT_INSTANT: &str = "Object did not exist at the requested instant";
 fn header_fields(headers: &HeaderMap) -> Value {
     let mut fields = serde_json::Map::new();
     if let Some(value) = headers.get(AS_OF_HEADER) {
-        let text: String = value.as_bytes().iter().map(|&byte| char::from(byte)).collect();
+        let text: String = value
+            .as_bytes()
+            .iter()
+            .map(|&byte| char::from(byte))
+            .collect();
         fields.insert(AS_OF_HEADER.into(), Value::String(text));
     }
     Value::Object(fields)
@@ -271,8 +275,10 @@ pub async fn state_at(
         .await?
         .try_collect()
         .await?;
-    let by_id: std::collections::HashMap<ObjectId, &LogicalObject> =
-        objects.iter().map(|logical| (logical.id, logical)).collect();
+    let by_id: std::collections::HashMap<ObjectId, &LogicalObject> = objects
+        .iter()
+        .map(|logical| (logical.id, logical))
+        .collect();
     let ids: Vec<ObjectId> = objects.iter().map(|logical| logical.id).collect();
     let versions = versions_at(store, organization_id, ids, at.to_bson()).await?;
     let mut items: Vec<(String, String, String, Value)> = versions

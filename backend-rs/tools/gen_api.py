@@ -110,7 +110,7 @@ SCOPED_OID = re.compile(r"^([a-z-]+):([0-9a-f]{24})$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 ARGON2 = re.compile(r"^(\$argon2(?:id|i|d)\$v=\d+\$m=\d+,t=\d+,p=\d+\$)[A-Za-z0-9+/]+\$[A-Za-z0-9+/]+$")
 # Pydantic's form of an aware UTC datetime: microseconds only when there are any.
-CLOCK = re.compile(r"^(\d\d):(\d\d)Z$")
+CLOCK = re.compile(r"^\d\d:\d\dZ$")
 MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 DAY = re.compile(r"^(\d\d) (" + "|".join(MONTHS) + ")$")
 ISO = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{6})?(Z|[+-]\d\d:\d\d)$")
@@ -209,10 +209,9 @@ class Normalizer:
                     continue
                 return f"<sealed {context}: {self.secrets.get(plain, plain)}>"
             return "<sealed>"
-        if match := CLOCK.match(text):
-            # A time of day the overview prints (`14:18Z`), by its minutes from the start's.
-            offset = int(match.group(1)) * 60 + int(match.group(2)) - (self.start.hour * 60 + self.start.minute)
-            return f"<clock {(offset + 720) % 1440 - 720}m>"
+        if CLOCK.match(text):
+            # A time of day the overview prints (`14:18Z`): which minute it falls in depends on when a step ran.
+            return "<clock>"
         if match := DAY.match(text):
             # A day the overview prints (`06 SEP`), by its days from the start's.
             month = MONTHS.index(match.group(2)) + 1

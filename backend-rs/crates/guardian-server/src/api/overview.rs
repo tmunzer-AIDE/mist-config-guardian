@@ -36,7 +36,8 @@ const MINUTES_PER_WEEK: i64 = 7 * MINUTES_PER_DAY;
 /// As the Settings card counts a month; the overdue margin covers the longer ones.
 const MINUTES_PER_MONTH: i64 = 30 * MINUTES_PER_DAY;
 const MICROS_PER_MINUTE: i64 = 60_000_000;
-const FAILED_RESTORES: [RestoreStatus; 2] = [RestoreStatus::Failed, RestoreStatus::CompensationAvailable];
+const FAILED_RESTORES: [RestoreStatus; 2] =
+    [RestoreStatus::Failed, RestoreStatus::CompensationAvailable];
 /// A snapshot attempt that finished, however it finished: a failure is news, not something to skip.
 const TERMINAL_SNAPSHOTS: [SnapshotStatus; 3] = [
     SnapshotStatus::Completed,
@@ -207,11 +208,17 @@ fn cron_cadence_minutes(expression: &str) -> Option<i64> {
     {
         return Some(MINUTES_PER_DAY);
     }
-    let mut hours: Vec<i64> = entries.iter().filter_map(|entry| entry.parse().ok()).collect();
+    let mut hours: Vec<i64> = entries
+        .iter()
+        .filter_map(|entry| entry.parse().ok())
+        .collect();
     hours.sort_unstable();
     hours.dedup();
     let next = hours.iter().skip(1).copied().chain([hours[0] + 24]);
-    let gaps = hours.iter().zip(next).map(|(earlier, later)| later - earlier);
+    let gaps = hours
+        .iter()
+        .zip(next)
+        .map(|(earlier, later)| later - earlier);
     gaps.max().map(|gap| gap * MINUTES_PER_HOUR)
 }
 
@@ -281,7 +288,12 @@ fn backup_row(snapshot: Option<&SnapshotManifest>, now: i64) -> Value {
     };
     let captured = snapshot_instant(snapshot);
     match snapshot.status {
-        SnapshotStatus::Failed => row("backup", "Last backup failed", "warn", format_clock(captured)),
+        SnapshotStatus::Failed => row(
+            "backup",
+            "Last backup failed",
+            "warn",
+            format_clock(captured),
+        ),
         SnapshotStatus::Partial => {
             let errors = snapshot.errors.len();
             row(
@@ -296,7 +308,11 @@ fn backup_row(snapshot: Option<&SnapshotManifest>, now: i64) -> Value {
             row(
                 "backup",
                 format!("Backup {} behind", format_duration(behind)),
-                if behind <= MINUTES_PER_DAY * MICROS_PER_MINUTE { "ok" } else { "warn" },
+                if behind <= MINUTES_PER_DAY * MICROS_PER_MINUTE {
+                    "ok"
+                } else {
+                    "warn"
+                },
                 format_clock(captured),
             )
         }
@@ -323,7 +339,12 @@ fn webhook_row(organization: &Organization, now: i64) -> Value {
             format_clock(received),
         )
     } else {
-        row("webhook", "Webhook delivery current", "ok", format_clock(received))
+        row(
+            "webhook",
+            "Webhook delivery current",
+            "ok",
+            format_clock(received),
+        )
     }
 }
 
@@ -339,9 +360,8 @@ fn reconciliation_row(
     let cadence = minutes.map_or_else(|| "—".to_string(), format_cadence);
     let completed = reconciliation.filter(|run| run.status == SnapshotStatus::Completed);
     let captured = completed.map_or(start, snapshot_instant);
-    let overdue = minutes.is_some_and(|minutes| {
-        since(now, captured) > minutes * OVERDUE_FACTOR * MICROS_PER_MINUTE
-    });
+    let overdue = minutes
+        .is_some_and(|minutes| since(now, captured) > minutes * OVERDUE_FACTOR * MICROS_PER_MINUTE);
     let status = reconciliation.map(|run| run.status);
     let (label, state) = if status == Some(SnapshotStatus::Failed) {
         ("Last reconciliation failed", "warn")
@@ -367,7 +387,12 @@ fn credential_row(organization: &Organization) -> Value {
     }
     match organization.credential_verified_at {
         None => row("credential", "Token not verified", "warn", "—"),
-        Some(verified) => row("credential", "Service token verified", "ok", format_day(verified)),
+        Some(verified) => row(
+            "credential",
+            "Service token verified",
+            "ok",
+            format_day(verified),
+        ),
     }
 }
 
@@ -395,7 +420,10 @@ fn pending_approval(approval: &RestoreApproval) -> Value {
     let deletes = approval.delete_count;
     let mut detail = format!("{objects} object{}", if objects == 1 { "" } else { "s" });
     if deletes != 0 {
-        detail = format!("{detail} · {deletes} deletion{}", if deletes == 1 { "" } else { "s" });
+        detail = format!(
+            "{detail} · {deletes} deletion{}",
+            if deletes == 1 { "" } else { "s" }
+        );
     }
     json!({
         "id": approval.id.to_hex(),
@@ -540,8 +568,10 @@ pub async fn overview(
             ));
             response["pending_approvals"] = approvals.iter().map(pending_approval).collect();
             response["failed_restores"] = failures.iter().map(failed_restore).collect();
-            response["latest_snapshot_at"] = json!(snapshot.as_ref().map(|s| iso(snapshot_instant(s))));
-            response["latest_snapshot_objects"] = json!(snapshot.as_ref().map(|s| s.discovered_objects));
+            response["latest_snapshot_at"] =
+                json!(snapshot.as_ref().map(|s| iso(snapshot_instant(s))));
+            response["latest_snapshot_objects"] =
+                json!(snapshot.as_ref().map(|s| s.discovered_objects));
         }
     }
     response["generated_at"] = json!(echo(now())?);
@@ -550,7 +580,7 @@ pub async fn overview(
 
 #[cfg(test)]
 mod tests {
-    use super::{cron_cadence_minutes, format_cadence, format_duration};
+    use super::{cron_cadence_minutes, format_cadence, format_clock, format_day, format_duration};
 
     #[test]
     fn cadences_are_read_as_the_settings_card_writes_them() {
@@ -571,5 +601,9 @@ mod tests {
         assert_eq!(format_duration(-5), "0m");
         assert_eq!(format_duration((5 * 60 + 10) * 60_000_000), "5h 10m");
         assert_eq!(format_duration((26 * 60 + 10) * 60_000_000), "1d 2h");
+        // 2026-09-06T14:18:59.999Z
+        let moment = bson::DateTime::from_millis(1_788_704_339_999);
+        assert_eq!(format_clock(moment), "14:18Z");
+        assert_eq!(format_day(moment), "06 SEP");
     }
 }

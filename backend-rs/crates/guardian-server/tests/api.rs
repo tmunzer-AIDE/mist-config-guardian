@@ -109,8 +109,9 @@ impl Normalizer {
                 r"^(\$argon2(?:id|i|d)\$v=\d+\$m=\d+,t=\d+,p=\d+\$)[A-Za-z0-9+/]+\$[A-Za-z0-9+/]+$",
             )
             .unwrap(),
-            iso: Regex::new(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{6})?(Z|[+-]\d\d:\d\d)$").unwrap(),
-            clock: Regex::new(r"^(\d\d):(\d\d)Z$").unwrap(),
+            iso: Regex::new(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{6})?(Z|[+-]\d\d:\d\d)$")
+                .unwrap(),
+            clock: Regex::new(r"^\d\d:\d\dZ$").unwrap(),
             day: Regex::new(&format!(r"^(\d\d) ({})$", MONTHS.join("|"))).unwrap(),
             window: Regex::new(r"^Too many attempts; try again in (\d+) seconds$").unwrap(),
         }
@@ -274,12 +275,9 @@ impl Normalizer {
             return json!("<sealed>");
         }
         let start = chrono::DateTime::from_timestamp_millis(self.start_ms).unwrap();
-        if let Some(m) = self.clock.captures(text) {
-            // A time of day the overview prints (`14:18Z`), by its minutes from the start's.
-            use chrono::Timelike;
-            let clock: i64 = m[1].parse::<i64>().unwrap() * 60 + m[2].parse::<i64>().unwrap();
-            let offset = clock - i64::from(start.hour() * 60 + start.minute());
-            return json!(format!("<clock {}m>", (offset + 720).rem_euclid(1440) - 720));
+        if self.clock.is_match(text) {
+            // A time of day the overview prints (`14:18Z`): which minute it falls in depends on when a step ran.
+            return json!("<clock>");
         }
         if let Some(m) = self.day.captures(text) {
             // A day the overview prints (`06 SEP`), by its days from the start's.
@@ -860,7 +858,8 @@ fn instant_text(value: &Value) -> String {
         None => moment.format("%Y-%m-%dT%H:%M:%SZ").to_string(),
         Some(Value::Null) => moment.format("%Y-%m-%dT%H:%M:%S").to_string(),
         Some(offset) => {
-            let east = chrono::FixedOffset::east_opt((offset.as_i64().unwrap() * 60) as i32).unwrap();
+            let east =
+                chrono::FixedOffset::east_opt((offset.as_i64().unwrap() * 60) as i32).unwrap();
             moment.with_timezone(&east).to_rfc3339()
         }
     }
