@@ -22,11 +22,14 @@ of the service for that scenario. Steps:
   the recorder runs, or with ``closed`` at a port nothing listens on, and script its ``replies``. Messages it
   receives during a request are recorded with that request; a request's ``save_mail`` saves the activation token of
   the last message under that name.
+- ``job``: one run of the periodic job ``name`` (``restores.expire_credentials``, ``restores.recover_interrupted``,
+  ``restores.expire_approvals``), recording what it returned and what it asked Mist.
 - ``token``: sign a bearer token with ``claims`` (``iat`` and ``exp`` in minutes from now), under the service's secret
   key or another ``key``.
 """
 
 import hashlib
+import json
 
 API = "/api/v1"
 PASSWORD = "correct horse battery staple"
@@ -2549,11 +2552,107 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
                  "$encrypted": "v1:another-ciphertext", "$fingerprint": "fp-other"}}}},
             get("v", f"{approvals_path}/{{first}}"),
             get("v", approvals_path),
+            # The periodic sweep expires what nobody read since its window closed.
+            {"op": "update", "collection": "restore_approvals", "filter": {"status": "pending"},
+             "update": {"$set": {"expires_at": {"$now": -1}}}},
+            {"op": "job", "name": "restores.expire_approvals"},
+            {"op": "job", "name": "restores.expire_approvals"},
+        ],
+    }
+
+    # The restore janitors: delegated credentials that lapsed before their restore ran, and running restores whose
+    # worker went silent. Each captured Mist session is signed out, best effort.
+    def session(cookie: str) -> str:
+        return "mist-session:" + json.dumps({"cookie": cookie, "csrf": f"csrf-{cookie}",
+                                              "origin": "https://manage.mist.com"})
+
+    def held(oid: str, minutes: int, status: str, credential: object = None, organization_id: str = org,
+             expires: object = None, actions: list | None = None, updated: int = -60) -> dict:
+        document = planned(oid, -90, actions if actions is not None else [step(1)], status=status,
+                           organization_id=organization_id)
+        document.update({"updated_at": {"$now": updated}, "delegated_credential_expires_at": expires,
+                         "credential_actor": "admin@example.net",
+                         "encrypted_delegated_credential": None if credential is None else seal(
+                             credential, f"restore:{oid}") if not isinstance(credential, tuple) else seal(
+                             credential[0], credential[1])})
+        return document
+
+    def acted(order: int, status: str, **fields: object) -> dict:
+        return step(order, status=status, **fields)
+
+    gone_org = "65a1f00000000000000000a8"
+    janitors = {
+        "name": "restore janitors: lapsed delegated credentials and silent restore workers",
+        "settings": {"RESTORE_WORKER_HEARTBEAT_TIMEOUT_MINUTES": "15"},
+        "steps": [
+            {"op": "insert", "collection": "organizations", "documents": [
+                organization(org, "mist-one"), organization(other_org, "mist-two", "emea_01"),
+                {**organization(gone_org, "mist-gone"), "cloud_region": "mars_01"}]},
+            {"op": "mist", "routes": {"POST /api/v1/logout": [{"status": 200, "json": {}}, {"drop": True},
+                                                              {"status": 500, "body": "down"}]}},
+            {"op": "insert", "collection": "restore_operations", "documents": [
+                held("65a1f0000000000000000ae1", -90, "planned", session("s1"), expires={"$now": -1}),
+                held("65a1f0000000000000000ae2", -90, "queued", "an-api-token", expires={"$now": -5}),
+                held("65a1f0000000000000000ae3", -90, "planned", session("s3"), expires={"$now": 10}),
+                held("65a1f0000000000000000ae4", -90, "running", session("s4"), expires={"$now": -5}, updated=-1),
+                held("65a1f0000000000000000ae5", -90, "queued", (session("s5"), "restore:elsewhere"),
+                     expires={"$now": -5}),
+                held("65a1f0000000000000000ae6", -90, "planned", None, expires={"$now": -5}),
+                held("65a1f0000000000000000ae7", -90, "planned", session("s7"), organization_id=other_org,
+                     expires={"$now": -5}),
+                held("65a1f0000000000000000ae8", -90, "planned", "mist-session:{nope", expires={"$now": -5}),
+                held("65a1f0000000000000000ae9", -90, "planned", session("s9"), organization_id=missing_org,
+                     expires={"$now": -5}),
+                held("65a1f0000000000000000aea", -90, "queued", session("s10"), organization_id=gone_org,
+                     expires={"$now": -5}),
+                held("65a1f0000000000000000aeb", -90, "completed", session("s11"), expires={"$now": -5}),
+                held("65a1f0000000000000000aec", -90, "planned",
+                     "mist-session:" + json.dumps({"cookie": 5, "csrf": "c", "origin": "o"}), expires={"$now": -5}),
+                held("65a1f0000000000000000aed", -90, "planned", session("s13"), expires={"$now": -5}),
+            ]},
+            {"op": "job", "name": "restores.expire_credentials"},
+            {"op": "job", "name": "restores.expire_credentials"},
+            # Silent workers: whatever reached Mist, or may have, keeps compensation available.
+            {"op": "insert", "collection": "restore_operations", "documents": [
+                held("65a1f0000000000000000af1", -90, "running", session("r1"), expires={"$now": 30}, updated=-20,
+                     actions=[acted(1, "completed", applied_hash="v2:x"), acted(4, "executing"),
+                              acted(2, "executing"), acted(3, "pending")]),
+                held("65a1f0000000000000000af2", -90, "running", None, updated=-16,
+                     actions=[acted(1, "failed", error="refused"), acted(2, "pending")]),
+                held("65a1f0000000000000000af3", -90, "running", session("r3"), updated=-14,
+                     actions=[acted(1, "executing")]),
+                held("65a1f0000000000000000af4", -90, "running", session("r4"), organization_id=other_org,
+                     updated=-30, actions=[acted(1, "completed"), acted(2, "executing")]),
+                held("65a1f0000000000000000af5", -90, "completed", session("r5"), updated=-60,
+                     actions=[acted(1, "executing")]),
+                held("65a1f0000000000000000af6", -90, "running", None, updated=-15, actions=[
+                    acted(1, "failed", outcome_unknown=True), acted(2, "skipped", outcome_unknown=True)]),
+                held("65a1f0000000000000000af7", -90, "running", None, updated=-25, actions=[]),
+            ]},
+            {"op": "insert", "collection": "restore_operation_state", "documents": [
+                {"_id": {"$oid": "65a1f0000000000000000bf4"}, "created_at": {"$now": -90},
+                 "updated_at": {"$now": -90}, "organization_id": {"$oid": other_org},
+                 "operation_id": {"$oid": "65a1f0000000000000000af4"}, "plan_hash": "x", "triggered_rules": [],
+                 "safety_snapshot": [], "verification": None,
+                 "compensates_operation_id": {"$oid": "65a1f0000000000000000aeb"},
+                 "compensation_operation_id": None},
+            ]},
+            {"op": "insert", "collection": "restore_leases", "documents": [
+                {"_id": {"$oid": "65a1f0000000000000000cf1"}, "organization_id": {"$oid": org},
+                 "holder_operation_id": {"$oid": "65a1f0000000000000000af1"}, "acquired_at": {"$now": -30},
+                 "expires_at": {"$now": -5}},
+                {"_id": {"$oid": "65a1f0000000000000000cf2"}, "organization_id": {"$oid": other_org},
+                 "holder_operation_id": {"$oid": "65a1f0000000000000000ae3"}, "acquired_at": {"$now": -30},
+                 "expires_at": {"$now": 10}},
+            ]},
+            {"op": "mist", "routes": {"POST /api/v1/logout": [{"status": 204, "body": ""}]}},
+            {"op": "job", "name": "restores.recover_interrupted"},
+            {"op": "job", "name": "restores.recover_interrupted"},
         ],
     }
 
     return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, passkeys,
             passkey_sign_in, profile, email_change, password, sessions, administration, invitations, delivery,
             single_origin, ai_settings, smtp_settings, production_mail, refused_mail, notifications, onboarding, managing, mist_sign_in,
-            history, diffs, change_list, change_detail, search, point_in_time, overview, snapshots, approvals,
+            history, diffs, change_list, change_detail, search, point_in_time, overview, snapshots, approvals, janitors,
             behind_proxy, trusted_network, trusting_all, guard, cors]
