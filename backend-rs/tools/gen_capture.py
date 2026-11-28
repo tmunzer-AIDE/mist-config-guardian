@@ -6,8 +6,9 @@ Run from backend-rs/ with the Python backend's environment and a MongoDB it may 
 
 Each scenario is a sequence of steps against one organization: set what the fake Mist API answers, deliver a signed
 webhook through the real ingestion service and process its receipts with the real processing service, process every
-receipt again, rewrite stored digests the way older releases wrote them, take a snapshot, strip change-group
-projections back to what older releases stored, or run the projection backfill. After the last step the database is
+receipt again, rewrite stored digests the way older releases wrote them (or as nothing reproduces) and run the digest
+migration, take a snapshot, strip change-group projections back to what older releases stored, or run the projection
+backfill. After the last step the database is
 dumped in a form free of generated identifiers and clocks. The Rust test replays the same steps against its own
 database and fake Mist, and must dump the same thing.
 
@@ -56,6 +57,7 @@ from mist_config_guardian_backend.services.webhooks import WebhookIngestionServi
 from mist_config_guardian_backend.snapshots.canonical import configuration_hash, legacy_configuration_hash  # noqa: E402
 from mist_config_guardian_backend.services.snapshots import SnapshotService  # noqa: E402
 from mist_config_guardian_backend.tasks import change_groups as change_group_tasks  # noqa: E402
+from mist_config_guardian_backend.tasks import hashes as hash_tasks  # noqa: E402
 from mist_config_guardian_backend.snapshots.registry import (  # noqa: E402
     DEFAULT_IGNORED_FIELDS,
     ORG_OBJECTS,
@@ -331,7 +333,9 @@ def scenario(index):
         elif r < 0.85:
             steps.append({"reprocess": True})
         elif r < 0.9:
-            steps.append({"rewrite_hashes": rnd.choice(["legacy", "older_policy"])})
+            steps.append({"rewrite_hashes": rnd.choice(["legacy", "older_policy", "legacy_older_policy", "unknown"])})
+            if rnd.random() < 0.7:
+                steps.append({"hash_backfill": True})
         elif r < 0.93:
             steps.append({"snapshot": rnd.choice(["manual", "reconciliation"])})
         elif r < 0.96:
@@ -387,7 +391,7 @@ async def run(spec, db, fake):
     await organization.insert()
     fake.log = []
     processor = webhook_processing.WebhookProcessingService(vault)
-    receipts, backfilled, clock = [], [], None
+    receipts, backfilled, hashes_migrated, clock = [], [], [], None
     for step in spec["steps"]:
         if "routes" in step:
             fake.load(step["routes"])
@@ -420,11 +424,13 @@ async def run(spec, db, fake):
                                        updated_at=then).insert()
         elif "legacy_groups" in step:
             await legacy_groups(step["legacy_groups"])
+        elif "hash_backfill" in step:
+            hashes_migrated.append(await hash_tasks._backfill_configuration_hashes())
         elif "backfill" in step:
             backfilled.append(await change_group_tasks._backfill_change_group_projections())
         else:
             await rewrite_hashes(step["rewrite_hashes"])
-    return {**await dump(fake.log), "backfilled": backfilled}
+    return {**await dump(fake.log), "backfilled": backfilled, "hashes_migrated": hashes_migrated}
 
 
 async def distinct_clock(receipt_ids, seen, last):
@@ -473,14 +479,20 @@ async def legacy_groups(choices):
 
 
 async def rewrite_hashes(kind):
-    """Give every live object's newest version the digest an older release wrote for it."""
+    """Give every live object's newest version the digest an older release wrote for it, or one nothing reproduces."""
     for logical in await LogicalObject.find(LogicalObject.is_deleted == False).to_list():  # noqa: E712
         version = await ObjectVersion.find(ObjectVersion.logical_object_id == logical.id).sort(
             "-version").first_or_none()
         definition = get_definition(logical.scope, logical.object_type)
         plain = reveal_configuration(version.configuration, vault)
-        digest = (legacy_configuration_hash(plain, ignored_fields=definition.ignored_fields) if kind == "legacy"
-                  else configuration_hash(plain, ignored_fields=DEFAULT_IGNORED_FIELDS))
+        if kind == "legacy":
+            digest = legacy_configuration_hash(plain, ignored_fields=definition.ignored_fields)
+        elif kind == "legacy_older_policy":
+            digest = legacy_configuration_hash(plain, ignored_fields=DEFAULT_IGNORED_FIELDS)
+        elif kind == "unknown":
+            digest = legacy_configuration_hash({**plain, "unseen": True}, ignored_fields=definition.ignored_fields)
+        else:
+            digest = configuration_hash(plain, ignored_fields=DEFAULT_IGNORED_FIELDS)
         await ObjectVersion.get_pymongo_collection().update_one(
             {"_id": version.id}, {"$set": {"configuration_hash": digest}})
 
@@ -637,6 +649,7 @@ async def main(out):
             pass
 
     change_group_tasks.DatabaseManager = SharedDatabase
+    hash_tasks.DatabaseManager = SharedDatabase
 
     rows = []
     try:

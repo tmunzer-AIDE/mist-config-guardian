@@ -46,7 +46,9 @@ retries as the Python client) and appends a version when the configuration chang
 rebuilds the change-group projection as `ChangeGroupProjector.rebuild` does (`src/projection.rs`): changed objects,
 affected sites, the network-impact exclusions, and the summary, assessment and evidence templates, written only if no
 other rebuild saved one meanwhile. The `change_groups.backfill_projections` job, every 15 minutes, rebuilds missing and
-older-policy projections in batches of 200. Deployment monitoring and Guardian, which Python also runs here, come in
+older-policy projections in batches of 200. The `hashes.backfill_configuration_hashes` job, also every 15 minutes,
+rewrites digests stored before the hash was keyed (`src/hashes.rs`), 200 at a time, and only those whose unkeyed digest
+it reproduces from the stored configuration under the current or the older field policy. Deployment monitoring and Guardian, which Python also runs here, come in
 phases 5 and 7: until then a group that has monitoring sessions is refused rather than projected without them, so the
 Rust service is not yet a replacement for the Python worker. The `snapshots.collect` job takes a snapshot as
 `SnapshotService.run` does: every organization definition, then every site definition for each site Mist lists, with
@@ -109,7 +111,8 @@ GUARDIAN_TEST_MONGODB_URL=mongodb://localhost:27017 scripts/check.sh --mongo   #
 With MongoDB, `tools/gen_capture.py` also runs Python's ingestion and processing services over 60 generated
 scenarios (signed deliveries, snapshots, a fake Mist API answering with pages, retries, failures and broken replies,
 objects changing, disappearing and coming back, digests rewritten as older releases wrote them, snapshots lost or still
-running, change groups stripped back to what older releases stored, projection backfills) and dumps what they
+running, change groups stripped back to what older releases stored, projection backfills, digest migrations over
+digests old releases wrote or nothing reproduces) and dumps what they
 recorded; `tests/capture.rs` replays the scenarios in Rust and must record the same receipts, objects, versions,
 digests, changed fields, references, snapshot manifests and change groups (every stored field, projection included),
 after the same Mist requests. It does the same for the retry

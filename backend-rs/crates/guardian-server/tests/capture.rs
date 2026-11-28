@@ -414,7 +414,7 @@ async fn legacy_groups(store: &Store, choices: &[Value]) {
     }
 }
 
-/// Give every live object's newest version the digest an older release wrote for it.
+/// Give every live object's newest version the digest an older release wrote for it, or one nothing reproduces.
 async fn rewrite_hashes(store: &Store, vault: &Vault, key: &HashKey, kind: &str) {
     let versions = store.collection::<ObjectVersion>();
     for logical in store
@@ -434,16 +434,22 @@ async fn rewrite_hashes(store: &Store, vault: &Vault, key: &HashKey, kind: &str)
             .unwrap();
         let definition = get_definition(logical.scope.as_str(), &logical.object_type).unwrap();
         let plain = reveal_configuration(&latest.configuration, vault).unwrap();
-        let digest = if kind == "legacy" {
-            legacy_configuration_hash(
-                &canonical_json_bson(&plain, &definition.ignored_fields).unwrap(),
-            )
-        } else {
-            let older: Vec<String> = DEFAULT_IGNORED_FIELDS
-                .iter()
-                .map(|s| s.to_string())
-                .collect();
-            key.hash(&canonical_json_bson(&plain, &older).unwrap())
+        let older: Vec<String> = DEFAULT_IGNORED_FIELDS
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let legacy = |config: &Document, fields: &[String]| {
+            legacy_configuration_hash(&canonical_json_bson(config, fields).unwrap())
+        };
+        let digest = match kind {
+            "legacy" => legacy(&plain, &definition.ignored_fields),
+            "legacy_older_policy" => legacy(&plain, &older),
+            "unknown" => {
+                let mut unseen = plain.clone();
+                unseen.insert("unseen", true);
+                legacy(&unseen, &definition.ignored_fields)
+            }
+            _ => key.hash(&canonical_json_bson(&plain, &older).unwrap()),
         };
         versions
             .update_one(
@@ -534,6 +540,7 @@ async fn processing_records_what_python_records() {
         *fake.lock().unwrap() = FakeMist::default();
         let mut delivered = Vec::new();
         let mut backfilled = Vec::new();
+        let mut hashes_migrated = Vec::new();
         let mut clock = None;
         for step in row["steps"].as_array().unwrap() {
             if let Some(routes) = step.get("routes") {
@@ -589,6 +596,8 @@ async fn processing_records_what_python_records() {
                     .await;
             } else if let Some(choices) = step.get("legacy_groups") {
                 legacy_groups(&store, choices.as_array().unwrap()).await;
+            } else if step.get("hash_backfill").is_some() {
+                hashes_migrated.push(processor.backfill_configuration_hashes().await.unwrap());
             } else if step.get("backfill").is_some() {
                 backfilled.push(processor.backfill_projections().await.unwrap());
             } else if step.get("reprocess").is_some() {
@@ -608,6 +617,7 @@ async fn processing_records_what_python_records() {
         let log = std::mem::take(&mut fake.lock().unwrap().log);
         let mut actual = dump(&store, &vault, log).await;
         actual["backfilled"] = json!(backfilled);
+        actual["hashes_migrated"] = json!(hashes_migrated);
         let expected = &row["expected"];
         versions += expected["versions"].as_array().unwrap().len();
         receipts += expected["receipts"].as_array().unwrap().len();

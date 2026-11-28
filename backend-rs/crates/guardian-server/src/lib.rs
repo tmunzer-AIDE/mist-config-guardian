@@ -2,6 +2,7 @@
 
 pub mod capture;
 pub mod config;
+pub mod hashes;
 pub mod http;
 pub mod mist;
 pub mod processing;
