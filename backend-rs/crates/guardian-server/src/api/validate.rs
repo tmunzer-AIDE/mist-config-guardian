@@ -267,6 +267,47 @@ impl<'a> Model<'a> {
         }
     }
 
+    /// An optional `Literal[...] | None` or `StrEnum | None`, one of `choices`.
+    pub fn optional_choice(
+        &mut self,
+        name: &str,
+        choices: &[&str],
+        kind: Choice,
+    ) -> Option<Option<String>> {
+        match self.present(name, false) {
+            None | Some(Value::Null) => Some(None),
+            Some(value) => match value.as_str().filter(|text| choices.contains(text)) {
+                Some(text) => Some(Some(text.to_string())),
+                None => {
+                    let expected = expected(choices);
+                    let kind = match kind {
+                        Choice::Literal => "literal_error",
+                        Choice::Enum => "enum",
+                    };
+                    self.push(
+                        kind,
+                        name,
+                        &format!("Input should be {expected}"),
+                        value.clone(),
+                        Some(json!({ "expected": expected })),
+                    );
+                    None
+                }
+            },
+        }
+    }
+
+    /// A field validator's `ValueError`, raised for a value that passed the field's own constraints.
+    pub fn value_error(&mut self, name: &str, message: &str, input: Value) {
+        self.push(
+            "value_error",
+            name,
+            &format!("Value error, {message}"),
+            input,
+            Some(json!({ "error": {} })),
+        );
+    }
+
     /// Any JSON object, as `dict[str, Any]`.
     pub fn object(&mut self, name: &str) -> Option<Map<String, Value>> {
         let value = self.present(name, true)?;
@@ -293,6 +334,38 @@ impl<'a> Model<'a> {
             Err(ApiError::Validation(self.errors))
         }
     }
+}
+
+/// How Pydantic names a field restricted to a set of strings.
+#[derive(Clone, Copy)]
+pub enum Choice {
+    /// `Literal["a", "b"]`.
+    Literal,
+    /// A `StrEnum`.
+    Enum,
+}
+
+/// Pydantic's list of allowed values: `'a', 'b' or 'c'`.
+fn expected(choices: &[&str]) -> String {
+    let quoted: Vec<String> = choices.iter().map(|c| format!("'{c}'")).collect();
+    match quoted.split_last() {
+        Some((last, [])) => last.clone(),
+        Some((last, rest)) => format!("{} or {last}", rest.join(", ")),
+        None => String::new(),
+    }
+}
+
+/// A `PydanticObjectId` path parameter, or its validation error.
+pub fn object_id(name: &str, text: &str) -> Result<bson::oid::ObjectId, Value> {
+    bson::oid::ObjectId::parse_str(text).map_err(|_| {
+        error(
+            "value_error",
+            json!(["path", name]),
+            "Value error, Id must be of type PydanticObjectId",
+            json!(text),
+            Some(json!({ "error": {} })),
+        )
+    })
 }
 
 /// The syntax `email_validator` accepts without a deliverability check, and the normalized address Pydantic keeps:

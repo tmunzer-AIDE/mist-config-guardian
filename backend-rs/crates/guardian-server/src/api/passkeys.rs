@@ -423,15 +423,7 @@ pub async fn register(
 
 /// A path's passkey id, refused as Pydantic refuses a malformed `PydanticObjectId`.
 fn passkey_id(text: &str) -> Result<ObjectId, Value> {
-    ObjectId::parse_str(text).map_err(|_| {
-        super::validate::error(
-            "value_error",
-            json!(["path", "credential_id"]),
-            "Value error, Id must be of type PydanticObjectId",
-            json!(text),
-            Some(json!({ "error": {} })),
-        )
-    })
+    super::validate::object_id("credential_id", text)
 }
 
 /// Errors of the path and of the body, reported together as FastAPI reports them.
