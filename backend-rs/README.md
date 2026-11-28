@@ -106,6 +106,12 @@ and EdDSA, ES256 and RS256 keys stored as py_webauthn stored them, so passkeys r
 The comparison registers and signs in with a software authenticator built the same way on both sides (`passkey`
 steps): each key type, `none`, self and certificate `packed` and `fido-u2f` attestations, and tampered, replayed,
 misdirected and unverified ones.
+
+A profile's time zone must be one Python's `zoneinfo.available_timezones()` lists. The names come from the `tzdata`
+package the Python backend's lock file pins: `tools/export_timezones.py` writes them to
+`crates/guardian-server/data/timezones.txt`, and the check fails when the two lists differ. As in Python, an email
+change is not delivered by mail (`delivery: "not_implemented"`): outside production its confirmation token is in the
+response.
 - Configuration hashes are taken over plaintext, so protected values are revealed first. Restored versions hash
   Mist's read-back, masks included, so a mismatch there is expected and tolerated by the gate.
 - Webhook events are merged as `{**delivery, **event}`, keys keeping their first position, before they are hashed.
@@ -133,7 +139,10 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `POST /auth/login` | password sign-in: a session, or a second-factor challenge for an account with an authenticator |
 | `POST /auth/logout`, `GET /auth/me` | sign-out and the signed-in account |
 | `POST /auth/login/mfa` | completing a challenged sign-in with an authenticator or recovery code |
-| `GET /account/profile` | the signed-in account's editable profile |
+| `GET`/`PATCH /account/profile` | the signed-in account's editable profile: display name, time zone, clock, landing page |
+| `POST`/`DELETE /account/email-change`, `POST /account/email-change/confirm` | changing the email address, after the password, with a confirmation token returned outside production |
+| `POST /account/password` | a new password, after the current one and a fresh step-up, signing every other session out |
+| `GET /account/sessions`, `POST /account/sessions/revoke-others`, `DELETE /account/sessions/{session_id}` | the account's live sessions, and signing them out |
 | `POST /account/totp/enroll`, `POST /account/totp/confirm` | authenticator enrollment, after the password, and its recovery codes |
 | `POST /account/mfa/step-up` | renewing a session's step-up with a code |
 | `DELETE /account/totp`, `POST /account/totp/recovery-codes` | removing the authenticator or replacing its recovery codes, after a fresh step-up and the password |
@@ -159,6 +168,9 @@ Where Rust answers differently, on purpose:
   send `none` (or self attestation) whatever the device.
 - A registration whose COSE key lacks a required parameter is refused with 400; Python fails with 500 (a `KeyError`
   it does not catch). P-384 and P-521 keys, which no offered algorithm uses, are refused too.
+- A time zone that exists only in the host's own zoneinfo (`localtime`, on a host that has one) is refused: Python
+  also accepts the names under its `TZPATH`, which depend on the machine, and the Python image has none beyond
+  `tzdata`'s.
 
 ## Tests
 
@@ -184,8 +196,8 @@ attributes, the JSON body) and the stored sessions, accounts, throttle counts an
 random tokens and clocks but keeping which digest belongs to which token, every token's claims, and each timestamp's
 distance from the start in minutes. `tests/api.rs` sends the same requests to the Rust router and must record the same.
 
-The Python comparison re-exports the registry from the Python code and requires it to match
-`crates/guardian-core/data/registry.json`, and generates fresh golden values with the Python code
+The Python comparison re-exports the registry and the time zone list from the Python code and requires them to match
+`crates/guardian-core/data/registry.json` and `crates/guardian-server/data/timezones.txt`, and generates fresh golden values with the Python code
 (`tools/gen_golden.py`) that the Rust tests must pass. `tools/seed_python_fixtures.py` writes every collection through
 the Python models for the gate. `.github/workflows/backend-rs.yml` runs all of it on every pull request that touches
 either backend.

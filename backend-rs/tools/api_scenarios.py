@@ -631,5 +631,149 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
         ],
     }
 
+    profile = {
+        "name": "editing the profile",
+        "steps": [
+            staff(hash_password),
+            send("b", "PATCH", "/account/profile", body="{", headers={"content-type": "application/json"}),
+            send("b", "PATCH", "/account/profile", json={"clock": "25h"}),
+            login("a", "viewer@example.net"),
+            send("a", "PATCH", "/account/profile"),
+            send("a", "PATCH", "/account/profile", body='{"clock": "12h"}'),
+            send("a", "PATCH", "/account/profile", json=[]),
+            send("a", "PATCH", "/account/profile", json={
+                "display_name": "  ", "timezone": "Mars/Olympus_Mons", "clock": "25h", "landing_page": "home"}),
+            send("a", "PATCH", "/account/profile", json={
+                "display_name": "", "timezone": "", "clock": 12, "landing_page": 3}),
+            send("a", "PATCH", "/account/profile", json={"display_name": "v" * 121, "timezone": "x" * 65}),
+            send("a", "PATCH", "/account/profile", json={"timezone": "utc"}),
+            send("a", "PATCH", "/account/profile", json={"display_name": 7, "timezone": ["UTC"]}),
+            send("a", "PATCH", "/account/profile", json={}),
+            send("a", "PATCH", "/account/profile", json={"display_name": "  Vera Viewer  ", "timezone": "America/New_York"}),
+            send("a", "PATCH", "/account/profile", json={
+                "display_name": "   ", "clock": "24h", "landing_page": "impact", "unknown": True}),
+            send("a", "PATCH", "/account/profile", json={
+                "display_name": None, "timezone": "Etc/GMT+5", "clock": None, "landing_page": None}),
+            get("a", "/account/profile"),
+            # An account stored before preferences existed starts from the defaults.
+            {"op": "update", "collection": "users", "filter": {"_id": {"$oid": OPERATOR}},
+             "update": {"$unset": {"preferences": ""}}},
+            login("c", "operator@example.net"),
+            get("c", "/account/profile"),
+            send("c", "PATCH", "/account/profile", json={"landing_page": "restore"}),
+            get("c", "/auth/me"),
+        ],
+    }
+
+    email_change = {
+        "name": "changing the email address",
+        "steps": [
+            staff(hash_password),
+            send("b", "POST", "/account/email-change", json={}),
+            send("b", "DELETE", "/account/email-change"),
+            send("b", "POST", "/account/email-change/confirm", json={}),
+            login("a", "viewer@example.net"),
+            send("a", "POST", "/account/email-change", json={}),
+            send("a", "POST", "/account/email-change", json={"new_email": "not-an-email", "password": ""}),
+            send("a", "POST", "/account/email-change", json={"new_email": "new@example.net", "password": "wrong"}),
+            send("a", "POST", "/account/email-change", json={"new_email": "Viewer@Example.NET", "password": PASSWORD}),
+            send("a", "POST", "/account/email-change", json={"new_email": "admin@EXAMPLE.net", "password": PASSWORD}),
+            send("a", "DELETE", "/account/email-change"),
+            send("a", "POST", "/account/email-change/confirm", json={"token": "nothing-pending"}),
+            send("a", "POST", "/account/email-change", json={"new_email": "First.Choice@Example.NET",
+                                                             "password": PASSWORD},
+                 save={"first": "confirmation_token"}, secrets={"confirmation_token": "email_token"}),
+            get("a", "/account/profile"),
+            # A second request replaces the first, whose token stops working.
+            send("a", "POST", "/account/email-change", json={"new_email": "vera@example.net", "password": PASSWORD},
+                 save={"second": "confirmation_token"}, secrets={"confirmation_token": "email_token"}),
+            send("a", "POST", "/account/email-change/confirm", json={"token": {"$var": "first"}}),
+            send("a", "POST", "/account/email-change/confirm", json={"token": ""}),
+            send("a", "POST", "/account/email-change/confirm", json={"token": "t" * 513}),
+            {"op": "update", "collection": "users", "filter": {"_id": {"$oid": VIEWER}},
+             "update": {"$set": {"pending_email_change.expires_at": {"$now": -1}}}},
+            send("a", "POST", "/account/email-change/confirm", json={"token": {"$var": "second"}}),
+            send("a", "POST", "/account/email-change", json={"new_email": "vera@example.net", "password": PASSWORD},
+                 save={"third": "confirmation_token"}, secrets={"confirmation_token": "email_token"}),
+            # Someone else took the address in the meantime.
+            {"op": "update", "collection": "users", "filter": {"_id": {"$oid": OPERATOR}},
+             "update": {"$set": {"email": "vera@example.net"}}},
+            send("a", "POST", "/account/email-change/confirm", json={"token": {"$var": "third"}}),
+            {"op": "update", "collection": "users", "filter": {"_id": {"$oid": OPERATOR}},
+             "update": {"$set": {"email": "operator@example.net"}}},
+            send("a", "POST", "/account/email-change/confirm", json={"token": {"$var": "third"}}),
+            send("a", "POST", "/account/email-change/confirm", json={"token": {"$var": "third"}}),
+            login("c", "vera@example.net"),
+            login("d", "viewer@example.net"),
+            send("a", "POST", "/account/email-change", json={"new_email": "later@example.net", "password": PASSWORD},
+                 secrets={"confirmation_token": "email_token"}),
+            send("a", "DELETE", "/account/email-change"),
+            send("a", "DELETE", "/account/email-change"),
+        ],
+    }
+
+    password = {
+        "name": "changing the password",
+        "steps": [
+            staff(hash_password),
+            send("z", "POST", "/account/password", json={}),
+            login("a", "operator@example.net"),
+            login("b", "operator@example.net"),
+            login("c", "operator@example.net"),
+            send("a", "POST", "/account/password", json={}),
+            send("a", "POST", "/account/password", json={"current_password": "", "new_password": "short"}),
+            send("a", "POST", "/account/password", json={"current_password": PASSWORD, "new_password": "n" * 1025}),
+            send("a", "POST", "/account/password", json={"current_password": "wrong",
+                                                         "new_password": "a brand new passphrase"}),
+            send("a", "POST", "/account/password", json={"current_password": PASSWORD,
+                                                         "new_password": "a brand new passphrase"}),
+            get("a", "/auth/me"),
+            get("b", "/auth/me"),
+            send("c", "POST", "/account/password", json={"current_password": PASSWORD, "new_password": "x" * 12}),
+            login("d", "operator@example.net"),
+            login("d", "operator@example.net", password="a brand new passphrase"),
+            # With an authenticator enrolled, a session that has not stepped up recently is refused first.
+            login("e", "admin@example.net"),
+            {"op": "update", "collection": "users", "filter": {"_id": {"$oid": ADMIN}}, "update": {"$set": {
+                "totp": {"encrypted_secret": "v1:placeholder", "confirmed_at": {"$now": -60},
+                         "recovery_code_hashes": [], "recovery_codes_viewed_at": {"$now": -60}}}}},
+            send("e", "POST", "/account/password", json={}),
+            send("e", "POST", "/account/password", body="{", headers={"content-type": "application/json"}),
+            {"op": "update", "collection": "user_sessions", "filter": {"user_id": {"$oid": ADMIN}},
+             "update": {"$set": {"mfa_verified_at": {"$now": -2}}}},
+            send("e", "POST", "/account/password", json={"current_password": PASSWORD,
+                                                         "new_password": "another long passphrase"}),
+        ],
+    }
+
+    sessions = {
+        "name": "listing and signing out sessions",
+        "steps": [
+            staff(hash_password),
+            get("z", "/account/sessions"),
+            send("z", "DELETE", "/account/sessions/not-an-id"),
+            send("z", "POST", "/account/sessions/revoke-others"),
+            login("b", "viewer@example.net", headers={"user-agent": SAFARI}),
+            get("b", "/account/sessions", save={"b_session": "items.0.id"}),
+            login("x", "admin@example.net"),
+            get("x", "/account/sessions", save={"admin_session": "items.0.id"}),
+            login("a", "viewer@example.net", headers={"user-agent": FIREFOX}),
+            login("c", "viewer@example.net"),
+            get("a", "/account/sessions"),
+            send("a", "DELETE", "/account/sessions/not-an-id"),
+            send("a", "DELETE", "/account/sessions/65a1f00000000000000000ff"),
+            send("a", "DELETE", "/account/sessions/{admin_session}"),
+            get("x", "/auth/me"),
+            send("a", "DELETE", "/account/sessions/{b_session}"),
+            send("a", "DELETE", "/account/sessions/{b_session}"),
+            get("b", "/auth/me"),
+            send("a", "POST", "/account/sessions/revoke-others"),
+            get("c", "/auth/me"),
+            send("a", "POST", "/account/sessions/revoke-others"),
+            get("a", "/account/sessions"),
+            get("x", "/account/sessions"),
+        ],
+    }
+
     return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, passkeys,
-            passkey_sign_in, guard, cors]
+            passkey_sign_in, profile, email_change, password, sessions, guard, cors]
