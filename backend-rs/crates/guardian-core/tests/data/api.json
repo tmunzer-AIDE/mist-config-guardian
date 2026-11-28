@@ -416,7 +416,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$xoyn8wJe+l2WDXvS/mFjoA$rAaWQWUULjc5qzPoSa4csaF6rYzj5w51s93qLwTmc1M",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6FWtvCYyp6SsuC3yAN2fIA$3RcEwei10kcyvFHaJ9Fu9f66kCRs0jWgOJ/y8b98wyc",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -447,7 +447,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$yg/UPFC98O9dBzIiOr+elw$jJn7ZNEgqdz843ONADoqwdRLsc4NaEK8XjdgvWOvEVg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5DE7e+eQeins5ZjZoCPQnQ$MAjT2gxK2s0U0YqaseSUCd//qGK1E8+7kXciUW6p+aw",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -478,7 +478,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$P+5m0Ja2Ak97kzHJQgxA3g$+HEm8i57qUqFNBwHQTTrrylF78pBcE86smolMa/jgp8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$C7CuIX0GbMLVMu0JT0mCwg$cqysixWRS37HUq623Q3DxJlOY0SkGbMc6+bOMzRIw1o",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -509,7 +509,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$D+IAMmKLmYi6fGtJxUMJ3w$dvUP/wCatg2vR72zdX45MNIxrQJFrPKeKZpA+PiJPJM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$kvJpxNrrgmVKT/nrltPYmA$Ev92uZ8o+HLMM5pg+I2hHHlx5+nmd5LVaM4TOJ31Kmo",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -1305,7 +1305,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1iyoUP8VTjRode3NEbbWyA$q13uC14o0tG+05QdVEq66gT3SvejjjPgYP16UVpwhk8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mGIY9kWHJJGtwr484BIlNg$H4SBEHbTjLYf30+VxDGr8NAmuVIYwSHI5rVhVduL5rg",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -1336,7 +1336,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$aPI4P3fqtnFL/YRx4GBEgQ$FnPxTTKf9Gv0FRAyt8DYQDOhKPKxHsQ4R8BTSha8VaI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bUpIryJ+G40rB2MD0YmsIA$6JX2Hvyf8IazE9Z28Elew16AYbGMv09E6wYLBmBIh7Y",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -1367,7 +1367,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$cXXc9hjNkk11qo77iLwb+g$xspARDitWTeQaDJCYzAjGHtqbgjGQnPdfeqKTGKRcng",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SUqIadLsjpFQOzzhvnoPZQ$qNjkTdjKlD7JFfdK0CIezbcqrWwujuREnT9pP/T9GwQ",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -1398,7 +1398,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$IUXBg/25vJcqcqGf8bfsjw$U2l2DddWcWsO22lLzjXLGKgTkTAqXLoFpwl7+0qjrQQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6s/b0Z9l3ioBJ7aSePeOxA$4w+U85xTyaWgLrLvoaoS7YW1OtRBEy3BV+UkbIJaV6c",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -2026,7 +2026,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$lLey4N5tlC1S6iPj0hL85A$PKBnk4XzL4yhevl/VoS/DMCpQggUVU+Wf3qs7cDxXaA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$y4+T1RP+3u3ZCTm+OfLqMA$4U5Aa2ZeF/G/qFLGu/eG15DdlQ/TWCMuMy8NAxXDYcE",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -2057,7 +2057,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$s6jdBTYM0nS1xUYk7a8IVA$5rWE9Z4mCmfrHDa1WzFfrZYhzBFqgIUB9h0hA5kLn5c",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$aTn5vK9tHMXBGjosG7Ebkg$crUTGCldBFqi8d7xLebBt+FTUgq8XyZVeBvvT/alU7c",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -2088,7 +2088,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5vLjHqn95yVRnTEryzr9iA$oBHyLX2wGWM1WFhim97oJg6LMs8H6fhxnPK2Bs4IXf0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$22Ts/lXm9c1TIKx9/X43oA$fBc1HYwtfGPQSCTYRftvuGMLPZvGXkmDGvjTUMF94C8",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -2119,7 +2119,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$XiEREXtYQKvWkAtnP15x5A$c4dnahdfx9mWPWgnFBku2zO6CScQW8yB651Es6wRJso",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$NgE7fb8TR1VVM9B4MImOSw$aebeBitmvyqKyCvKNqSx7FPOhr3tEEbloHva+7LCNX8",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -2667,7 +2667,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$twGDD91OFpJG74V6gMim/A$ejnidKbHb+WsJPO/8Pn7rmLoSx4d3xznlMJLNlpTrZE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$fcuLNoAWGdMxTSyGU87lUQ$PYfJ46RBFGjMQJJx6P7t0qYjA5s1TBdnYx56GT99/zE",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -2698,7 +2698,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$G3zLdReTiu2+Ma+bDOAdTQ$lvJzxjH4EKUphC5xUVW1koCfEPWMKU41zHsLXRlAEbU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$KYecobCmURSCbdiMtrn87A$pkc5FVMQuS8QMLf9qa06vcJSZpcwYeih4md2sL3W8Wg",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -2729,7 +2729,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$tmkf5xRPT7xMuL0NMHKQWw$OmTGItG4lkuIj8njnRvJLW8wLXaJHh8JmGisTiJzoaM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$4HPGON0BIdjGfnYEPpRyhg$Dlahm4zCbAFJwH+j6V9Ui6cUdkG8EPY2IQnMhdaQx9g",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -2760,7 +2760,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$g6OI05yFxPeR+qN6QXf2aA$m4YMTif1jl3eLNsrZmrTAV2iwkyRJBgaa9LZVsGCCno",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$92dCe2qgXR2sHqJ6r/lfow$ez/3/gtxJkZ3jCXxWzmvTxBJijpUp1yocz+8WbUVpg8",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -3322,7 +3322,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mYrlTISo3IzOzd7mLA4AKQ$qpHn0tKXeDZJ1qTQugw6J2FBr+Cx1ohjNim7D5GkbCc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$dvkSBah6/A5bytRDsWDzLg$xKweKYUpJSIuCrTe7zVfpUvSHv/qsojsr4Y2gH/xt3k",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -3353,7 +3353,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Mjs3f+/Ntq1kYKGIHl7JpA$uUOlXM18btV7u+IbId7JK5mb43epz3b6V92Xj/RACWI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mDKhB/EnickWH1jemFHbYQ$80FiuonN20s27JHijttnnJI+mmU9GemoqX3SM8aDveU",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -3384,7 +3384,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$O3vryQU4yF5Rwz6MVA6Ebg$R9SBD1nAfwgwyUT3Gnuq5PQ/PrEi16VhrdJkX738S6E",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$eJljy5hzqlIIQWK3/GBKCw$CFb3JpAGNzYbVwUFy5if9lCsXBpnABBYI8ohgJ9495I",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -3415,7 +3415,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$HoYWdpi1IC5UiWCVetWsbA$3EPFwHwBiS61/tK/gJKwILSP2BrfbfWe88CXwLFnte8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$eA0vX1QrPBQG9QPYfOHcnA$LGl5E9Hs3ft2njiWJu1nTNHtGJEIdqvmbzUmtaE78u0",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -3671,7 +3671,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Ngd7qu38NKTmUU7yB10NFw$CBihG/keRqodsJsMbVfGNckyqMspt0fg5ZFLZO4uCME",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$B1UjVEVvJPFA64uoOXf/CA$QeQqR5ZbD7jsGx14ox9iCdz6jo+5lfS23QVlhJKTEag",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -3702,7 +3702,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1ni/E5CslARYVaQhpPrZlg$V6HLy6PHeOMb0SutnZbwCfa5l6N/UGSzJCaqsVMOvG8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Ddn0+bO5kTCwz82IQERpTg$25DgtrgkWcYr945P9FGiFnLAKer3DBWrGS6xyjZV47I",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -3733,7 +3733,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$r5g/jAq2LUTxcioTHJlDuA$Fz2rT11aD4cQlJv41Zb4URr23XM1yrxYVIMnG/Ma8OQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/ngdPYiYwVUxPDf5Gud7Dg$HSlvjFXYSRWoxVtY1AvxAvnY0sRq59csV9gVkqMIatI",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -3764,7 +3764,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7NwUfB6XbR2PCleJ1IJAkw$YQKiaL1DnfKfgn1Af8CMt5POPV8tTEdDgjz3JtVODGQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$GWxyeR67FX3qBuRDgllaFA$H/OgIqR7nm1TjP9m32PMOf274Q9exBHUmaYPXlBKb1Q",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -5100,7 +5100,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$R9sf5J4HL7VMkHiaUyzlKw$145AX4lQLR7Oa8V5HWA0a6k9WEik8A9kDaWCneTdj7k",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$MRcXSQl4BXLrsnXhxPKiZA$Xo+myhhPjqlACSXL4Z8wsY5og4TtoM4PdhT7Lw3FDj8",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -5131,7 +5131,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8J8/4/u535bPuEZwTAoDww$7g3tCZR3+cVHK4ZIm/OpFUPAI3UjcentqCktgWnCxYw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$D1d4C9QloAA17IsbZBCqXA$SYf3MvAftA6+QkyXzvxkg/wLGZMvCIuILhbRD4Xi4pM",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -5162,7 +5162,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$9rim38zV4aXQ3hH449fJZA$f4kDuQXtB5VdDLDUKzOWY/DiAwi10oX/rOZVwK3Zwe8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$TLBCStYM4wNeYfAGh+8EMQ$qMZIuWqY4nOXp0nmHQKT0B0FaB6Mv3EB6C9Pm++HbpE",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -5193,7 +5193,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mcZMOHKeKxeOLanq5bkMYA$bMAi2xhf6ZcsiZ9LNUQEo7kZHTG3EErzQrjLc1fTjZU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$W1yKV/fAvvQP5WpFiCFdTw$WGh0uIRfU4eHokMwh7s1e2SKJPS5cO0qo3hmjKQ/Taw",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -5225,7 +5225,7 @@
      "update": {
       "$set": {
        "totp": {
-        "encrypted_secret": "v1:i783bvv6iSfNHbWen0x14JihKSBXBPad1cNJLBXhTLokfu72xGh_8lY-w_SvqguwHyF0QjxrAwgPZ1GI",
+        "encrypted_secret": "v1:AdWnigPgGPcGlvpDNRGIY50yvAwiroOgsQCt0cBDa-7T2N0N2joO2cEw_VOQCe7FBoEyhiccqQGZ3GHB",
         "confirmed_at": {
          "$now": -60
         },
@@ -6440,7 +6440,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$EEvqE2MVC53ogtWz3Ef7Yw$BNmSh79rmYsbsgNsMZuPQKoVSwYj2sbakN90q0cx3yA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jcWQFhiaVpCn6eek9ATBNQ$PBtwsQTXeOXRrqGH0KeJ9jUsIDVrm7I+nq9GgWp/TIQ",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -6471,7 +6471,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+hfffzJvgW1bMJ2Bq53QeQ$JQplW8ZX8omBiN5qT1oxT7obnU131mHN+kHoCZpQW5M",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YJjCXvrXD8VFxxXVT9J5FA$zomg+QyKkUoHSL43WHNg3JjySSpdB37CJLcW9Mp1W7Q",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -6502,7 +6502,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$2CF4Vsvov4sPCzc3iHrPSA$zYxKCTqEIMp7k22ugsFvJqPYH+8ghynOhw5HgzrBxvY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$unTHUyCtfmTz2QGMHlaLwg$qqaxV3AlajG2KGWVoKVQvpUinSwdDMxPpC/wgh94S+g",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -6533,7 +6533,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zFiG0cMcK89giFGo2Mqpqg$k3mjDv5lnK+3TUpZIzk1R6LwvlyZ+gNuOxiMMTqwqhs",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$nagmZfxsprPtROz74zPxfg$ZIMcxIDCdJPBQkXAJNdsZ0EuJnURYo+pTNNkrLd8zvQ",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -9206,7 +9206,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YjU6ygnTUKqLxP+mS6E+jw$NU77cs0Z47XCQUpR79uVCB7tj23i1YEwArCYCgkDuKk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$q3/mIEZgGCdenhTiNn7vOQ$WxXHxqBUs0Jhnq6chP8bx17/BM67+2RRw1aOTgMai0k",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -9237,7 +9237,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ASZ++PFu8eQAiYTQMDelYA$/iiBcFg8SFb1sSLz2tJWDienuJ5uUOOaSL7tnz3xJd4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$iWd0cGPKpl9Dfg0v+uELMg$Q1bvmYxh8R8mRWgcv+nCLormS73RTOIDFOXwW426J3Q",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -9268,7 +9268,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$j1fQVIUC9Dw0T9g1Q1e7bA$GQkyLwTR/Cx81qiBSjjgeHxB6qmGtG7zxGTvtztUsCY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jKaJG1tD+Z+ESBP/AK4ekg$ByX12wg+F1EkGDIg0d4j46hH07z2DIgqy2Peb8QSTxs",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -9299,7 +9299,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Md4JjS9F7tK7WQcN6VjJtw$0xcHc0B3ZjDVBqiYersqeXIrylad1Cf2tjljU+iZm60",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7l5OS3Zm65cR2ChYF2tMyg$w1VWXHNtjRbDB+cxxR1Rcbh66CRCXi7ElTkgBGUICmI",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -9456,7 +9456,7 @@
      "update": {
       "$set": {
        "totp": {
-        "encrypted_secret": "v1:e0bJRGu7APpNDMsP9A2t5oFbBFhdwua0kyeI9BUCaSBpwdwTTm7xLaxUJO_FsDocH9J_vAxdzZOZ_ILc",
+        "encrypted_secret": "v1:QcpE7ZVuJ9CMwnyDRPpSrLg6lOT5yNdvqGtrW0b3WubYxXaGK3WUeiiHlISzbmGuK-7rk2vXYv6vM70c",
         "confirmed_at": {
          "$now": -60
         },
@@ -11539,7 +11539,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$lq2wf0gu9A0KzFIWR6bjPg$iaf6D6poiwVREKe503HgifGHvEpDIO1C8g2hG4fJSUk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$lm1p4ZGWD40OwMUOJUbpuw$DyHF5ZLvu1ZKV5StDHymqPQbRmrzlfnxhe2z7Flf6ss",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -11570,7 +11570,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$lo+laglIZSk6foNq6t3o8g$OZQ3/960p/wOZUhlHJ+xLeJ4nR6clxYBQ6LA9mycUdM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6iUK3f5YVcdsLlCrsuB+Zw$0Fy3bU5Hut7oLl88jEI8F057EgDzbltjBxw/PIvygUE",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -11601,7 +11601,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$XeOh6gO6YMWKzGi2DMVlqw$ogRSdQUbRCv4usT9yVIlG07u5kDF8O6yHj63HeWDPpM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$d7E0gwvGcDH5EG/kOGU21Q$bfQ7q7dapI5N5lcjc/QcASwV5b1B9BwoAjs4dtEa4zA",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -11632,7 +11632,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$o2KTbIiruUM9jlvIJ87oOw$Fb/zFCYujekRve/31T7V4GS6DHCKPgNVSjxymJ2hNNg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$WPnjozttA0cgqCVnqogW6g$vBokHJFOGCLYg8PVKRZQ5r67YDNVgKZcU6d75gDYh4U",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -12512,7 +12512,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$RWNmm1i7Gu+2B+PjRCFL+g$B2KrNjWXlAFh3W/t+fNWUXQz5UbieaRd7FMztpoY1Z8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$4tnj0FKzaPVNKEaQr6VMqw$Xw3mvBNjRPxK/4269mteXHBmvfY9EgkwrnaAspuW8s8",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -12543,7 +12543,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ANdCv263lsQJDgz/zfmBXw$+haVzhJTMX+K1AHN+o0ULQ2VtUn3eB4Kn6wtzJ0s588",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0+yGwDGEb3Xamp7U5jOfVw$S+arGMEHsA4i5t4H8gY24qzPxSbgLngHwNP9Kk+yqNs",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -12574,7 +12574,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3Hf4UAsQZlobcvUcBRCEow$XXFD03aJqdGqLeu/lrm0vWSTqvH7p2hPTvYRO1EG+vo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mNRCUCwa45pdKt20UDDdQA$dgHeSVovtm2JMEBa2VmckayM+kzMrezzQcWstSD9yMw",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -12605,7 +12605,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$FaraJw+u97/CtnKsxBRRvg$4sXcGflEnVRoJan6uKIh8jfO6VfNvdtKv3JwqMPn7FY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ZuqLhPRsoaFLbPCKIINznA$xSbIl3178aah3+mupRnyY2bLx5j3Uajee0i8zYqKzgc",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -13575,7 +13575,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$rFDIw/09dqOKeD6tnIcN5g$shY/yD+vF/bFRQ+AtLQoxKJSVB8dL3chOP2adqJpv7g",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$JlnFtD8syStQXEFf4DC2Rw$aj6K/Rh9LSb3EFnvp6R8Tuy/cbAZKBBHixhJ63lh2hE",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -13606,7 +13606,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$UzKmW6yKhV7uScbY4ompug$s/wqHiF1/pWeRS3H8od37wcri//dMZNeBcfYwg2/KsI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$fRjSjnw01xLQ4a+yYKrmNg$XltukIMpj7nczf1jIfhL8VJ9L1OWF1lon9Zc330zbxA",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -13637,7 +13637,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$U+CMU7eX7jBf+0VW3yNPAg$70+yNbvpmdwQcAY3O0sBJiWFSz29J+C73+9oDtFZgio",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$CX/ERZHfl952xj7KJr2wjg$m42MElY6sDr1+C3EHmv7lBtyO2EuQVOKz5ijMdNWx0w",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -13668,7 +13668,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7/E3/WUYpdrNyOMJVO3QqA$KQMPt04SSeSmF9AyPPr/K8H9gFx0aP+WV7hoydCoRtU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ka9aV14YrLQnOkApBmQ6ig$c5IeB1L8kyYmiWC6KM/9Vd4myrQvqx4/bGDDLeFcgNU",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -14554,7 +14554,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ToqjLTSCsTSDneRIwKofZw$0kSafV0VQNiu5ljc8EfwESN+gg/wsfKc+fUi/fyzLZA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$sLKUU+g2NKTzrfFSXYf0rA$3GFZJcH/IZdkiwke8jDVTVKGh8Ic7MC991aYzIHYtf4",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -14585,7 +14585,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$gA8plks+kOJQbWH/wrnUGQ$yoyzU8IYxJ2DZnghtKM9sw3xKSjDhVf+fMsAG+GlAW0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$XkDEepICHjjkKcAC2YMb6A$4kCMQaSv5G0E/xCI/bFtRvrahoN0DSakeyi3Kms2eLc",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -14616,7 +14616,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3vPVb1L4f7DC4knORFmG1w$G49QHa7mts8fH6ObHPu1ocIyzLwJulohqoHyPgkohD0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zFHhpKB+pvlYXvq1N5x7Pg$AZddzoJWhp7s0nXdwq2Lg3U7BP4sJ7CkdF5K1obVhhI",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -14647,7 +14647,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6e49f2xjU8WMvbklNcqsSg$OhNIswGejxqyzKOCHoav4ecBCusuvPt8h0CdvlldOZ0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$LuHYY9JmgloVbb+mi3Xh1A$nqAMASx924FsyBd+ONWbrqBu6ZU08mxSuormyYuqRhA",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -15519,7 +15519,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$e8NWFnUhUPNyPrx8NGscQg$EjElF2QwTamtkagrP1XEzOzHMWlgATaqi4SRYbnvSRA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$j8otEjtP8rriJSKpqr+ejA$hN0CHwf8WFShQSOvUi0j+W9v+xONo6tzNpnGPrNkUS0",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -15550,7 +15550,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$f71/jvghch/HuMsSyl3b2g$fHDQg2+5/v90YUvrJxvBZ9e+eKRAfhDtTKvdVXtzS7E",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1J/Xu1LqQ3GVrZiPmB8Bnw$GbF+rxSPk+YK5NRnwpbeES0XMoZB6eWq4Ukjtw0faG0",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -15581,7 +15581,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$DDZFBnC/oBPtfnkPXxqSyw$8lORlbsragp6BzcKKZoS5aaV7naJH3lOo96j0RiVkIk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$82YswBBi3wKuYsyh1isQ/w$V8zlJKP5xrUg1wjdJFSRTKJ9gvRYB08DlTg01BxWNiU",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -15612,7 +15612,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Qaf+RtSpxEllCfYLuuGZiA$ZA8swXgMseywjQSRwRgK7BIw4jJgSf5mc7OcxmZjo9o",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$x/EFfrXqXoRTU0Id1GOLig$2YKArW0OBd61ii5L1/O8AAPe5LF5J8UygqxtsORF5V0",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -17378,7 +17378,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$OzM/mmUiN32ON09oQtmI/w$zfbptCeI5G5UwOeJ+i++7gOAMmGffQolGDoIUDSSaCA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jhbVpYG/Vva0mBDhCrXSHg$GZ6bEU6MYkq/1viDCI3zo0bVZqWK5y+zZanrJnam9jw",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -17409,7 +17409,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$cq2wRVYyalng0P1qVYTh+A$CfV4lO5SxZqwNFlw0sr8hBsAAayih/NsJX7FdllTkDI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$h/uhWFQsw5NT3ULCWKEFPQ$L6ky3LTAqNDhHCmoN4dr8+I0VxQFSAr0akIKfhhDdWg",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -17440,7 +17440,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$dKYeyn5keun44R20LA01xQ$8mTkZiH1ypPqNIxk6pDcU7ql7XDNygD5++ZHm33zh78",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$4ZEh5ldu5GYjWzaWAd8JaA$iaBigZo5NRyOG5KSoxw2GNOCZeh2kpY6cwJmrJFP3X8",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -17471,7 +17471,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$nDipj2ywNOGFtLdoBNuS3g$I+lipHPT1lpw9oSr2OD2micyOShXlOVkBIjE5nmjmXw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1iBmBi9KUYqyzF3zQhjrAg$g65+yymFLTj1orc2uKXJ/FWSl4+UnrbrvCCBLPW0V/Y",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -18910,7 +18910,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Ax7SvZS4VpgbeJrvnciMuw$IVUM1xCi4WNUhPJMhbwdM/JHLNvXfVTD2EaUu+OlmNc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3mSmDhZRTx2DXDH+vk88og$gg+p3B6DD8OLpKqdqNFNxbs+aI0N5OOHwcJFdz143gw",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -18941,7 +18941,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$2sriEm8UlNbAsU/aNOa+jg$3AIX0V7AjZR8AciZHRXk5AKS44eJ3wybQAXSLGztqxo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$QpIlIj5r4+S8kUL89Q7v+w$gtA6BfddjqMT4s7yXvFqREiBzP/+fzA2B54pMCtjEBc",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -18972,7 +18972,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$i2znhtgrG9+pirqsdhr0Ug$5u6y1vMm6I/tEkEw/vwyaTD3dLDVJUIjfeV4VZEpIkA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YuMUVVha3rQBiub0C5cY1g$VIRR40dABhtvidCpr8D6lybOFSv/2SdXWTQdRsCcIpE",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -19003,7 +19003,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bfz9P+SMquxUZyH4Ic03EA$L6+7QY5pLwmEuymsqLKPkE17FemvC2oV8OKTZlVZ6pw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Xfp8atESxboB/ePdI20xAg$CLqLH9XkgW+FGWeI3WG/aseDF/7GZJ4zRoeQeBOk7ck",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -19329,7 +19329,7 @@
       "smtp_security": "none",
       "smtp_from_address": "guardian@example.net",
       "smtp_from_name": "Config, Guardian",
-      "encrypted_smtp_password": "v1:4KIJkfn65O787OVHvMJf2wzXxHEtFl-kvUvkoKen6bA9z_E="
+      "encrypted_smtp_password": "v1:vIDuf6Yf1dxqfbhZTUzJqhq2--2Rx3ab7MmbOO74_7RHjo8="
      }
     },
     {
@@ -20585,7 +20585,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1L10vIRLUyuMR9yDfkbSeg$idMBjce86ytpayLZJUCvdLWlT2FleilhEgod8DSKbqA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$DL+0TAfuW1ge4GLffB5wjg$40ku4UHMVLU5kx37pMN2pvpw3V4suF6w8f01hgOR1ys",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -20616,7 +20616,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$gvmvEqgaXCc340aIprQhoA$hc5aBjaglVRYIPDsFGPUvwXJnHatMT5CNL2ukdlPZ7M",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$N2htRTWmUsL1swndxpLQDA$At4rKTzi8sQFyfMYIKeXLc5kPY7+xI6EOMhAeeII1cU",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -20647,7 +20647,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+v/ut1fxoU/IjoKhlq7GJg$XfBLtVuuu31yTR1EwlQdagKvviuxefbxlQIwh78IJ94",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$iv2u2VK2Drt8nVG9B27wKA$sz6f29lhWKmyq9/eY+wHzRoy0nSIoCf+qcx32/eJMRA",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -20678,7 +20678,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$IPSsiPwTlvRZw306eATH2Q$qdkScFxKbdh8CByVa6ECCxYhlH6OlD0bghSXKwhxzYk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$rorhlNfM4WBKzwaXn17Wew$kalQea7GRjPYrbimbZG6bkboYIM/ctwmGjnPkDMkeMg",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -21106,7 +21106,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$nm151op4gN+tQ5ZyW/76KA$c5azCKtIDvtr0jIn7O8SNn3OWAoZ6Gvq43pP/Z+Lc74",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SXp9+JcRyyg7Of/uVddcUw$70HSWJXjre+oGA1A0LEPQGQ3Q6t4yo0I0WJ840gb/ZU",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -21137,7 +21137,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$qQK/yFcFczwmGj2sxCbpfw$kERKRWxcrgn0OR16y1FaQZ/jaD5hegVFlNRB7TP2I8A",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$sjVr21HmMJdm8falqB5JlQ$BjRQH5/UHKpUYHJ6uUHM7mk7XC05Rx7nD8hdtATsEyQ",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -21168,7 +21168,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$AISXVF+lL+aOf4wSuGvr5Q$uuOH261+LlBedRPWkdU18PBam/MuWr4IoXTYQqwcgUE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3NffWRGai5f+aN5OXF+r+A$gN3vN41BnLH85B+y1IWLEUn8/xoPBrgsJQAirt1j82k",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -21199,7 +21199,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1EYwr2lEIYJXUuOOEhGGhQ$Z2uVVuVMouFTDeLxoCz6vPX/az87lWTbPF0524/1iSM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$RDn1Pto7ixVSlWyECTBxrw$HKwbIGL/P1QuVOSnZkVlMf9zxqRjIxrX2C3q3SzFpzM",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -22206,7 +22206,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$v0rWanNKnOaKyuByhPiPKw$KgGwTRRwWTNeHmHig4mtJ7ZIXZQzKaDEkODUywG1UV0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/fxYOKiXVgXrGaeoLEQlUQ$eRzFNbg8OK4APggPydG5+kHNOV8KR73b5QJrBvB8nYo",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -22237,7 +22237,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+httNKN3VC3FS/cNTJbvnQ$dB89Iug0zmEzva65fDbJFk3NOEBIT4EzwRYBtloVGo8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$DIZWV84rR3ewLkOtvm1jtw$HQATT1RLwC4pl2x7w8NQXNA5sMQcRg4dqenbE842QXY",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -22268,7 +22268,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$sxPOC+QSLT6KdjmbdSy+WQ$fhvwKBKtZbhmU9rsJhkoVPQbSjujoWwtx7QwV75tDZk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$iODdmZLXqcktBvjo/NDzNQ$G+1/RJtLLogd6kik5bekwW241qHqEOFFzuPip7jeiG0",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -22299,7 +22299,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$r+EvdcAPlq9xAGolhY4JVw$sT/P269z1FgztiFvqoOs/2VnW0yI/rmddtWVrs/g+/c",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$QeexZH6a6Zg7qfeLMr3lvw$BtaTnitndy7XzCE0JhEFqlSh0MY8AP+Y0wwxqBrKYKI",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -22671,7 +22671,7 @@
       "smtp_enabled": true,
       "smtp_security": "none",
       "smtp_from_address": "guardian@example.net",
-      "encrypted_smtp_password": "v1:TBeMl4Ko6z3kKI9pc5_FffTG8jlP7-rt4ZSmq5lOp0brKg4="
+      "encrypted_smtp_password": "v1:t_5flsNzv-qL6dRxSHJ7XEkk_hTAg8hShvlRXrK1MbtB8ks="
      }
     },
     {
@@ -23537,7 +23537,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$4q/rczTnnRng6+M5YNiYVg$3MzESImrwlnHJaNRoe1EkyhJhTkRUsA9vO8GoELMkNc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$F8bwPxnd+jRQMZEKbfwnJQ$5KJmD2vAYQpVWIAo1rzOozbuFvxxDJRqYBFATBpwUl0",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -23568,7 +23568,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$wdXZT95zWykIaGrc8dd1pg$hd4mQzq4aKfC3/oDyxPMvXhfx2GPZzXqmwQRFcSrU60",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$l3kho3GKazTXKD99FpgBYg$NXMYGautDjv3jnOwzD7yqguWDTG+PAAXhGk5ehujK84",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -23599,7 +23599,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$RvbHuz0LMKovlduqd1hl3g$061MNM7ywCcHht3IIZvYjvZer0GSO11DFn6BIxu+k/4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$P1MlubQHDSoB/UCKG87UJA$a3rcrcf6tB64ZfbfADQT6dfrR/z3d3YreqfqEb8R6yo",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -23630,7 +23630,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7HuXWfuR+e3kkwmZ7MjvuA$Z4z3hKTj4SU84KzUalDX3CxPz4WUDDzADxXeCtJfxY0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ObIq/sotFmy0ZX2pT2CN+w$Hn1j6AAE5GYfjgak0UhjErQWwSbZwvdiS+lz0kh9X8k",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -24109,7 +24109,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8+FZspzkrgAh/xDW6o71bA$gVZP1EUoeWoUSLVsI7QOmojUi0vpEanaaJoyX2iQfpg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$tTzk1AJsSjJ1v6qNiq1wYQ$qJy5OoSeALx97q79kF3A8f5iyU8Cks9XojbyDvzYYxY",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -24140,7 +24140,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6+/RR2xwUsbE9Ao/cS25dw$gZGaJgdZaHa6b3c6mO8oFEZe9WpT/JdRwdMs+lj1VgY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SJd5dQS6+iIK7juwL+HxXw$VEhRSKheqii99ytWNoLkisvTnCJGflQB6zmLMT+75Mc",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -24171,7 +24171,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$wgume/zI0QyTz6yTui9P/w$yPfKZksIErYmIh2xfgOYjAq0g3rP9ylCOxIAWHJoVGs",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$KfI4B6ndoPWr6vkizAe+cQ$QYO5b8arF31nTg+9KgEIUEhHvW6PsJZ8ksSt8pEvOzs",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -24202,7 +24202,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$iVRyFxOjrVrfHCCnRxuF2A$RMalvdWYoci9YArpjVBaCquz03hrKN2rBBo+TlUCGCc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$STA1Wq6OClvuT2hcBWMNRA$ndGFGJpLO/hduIdIC3s4QXptjIiH3VnuGmyF8oepWrs",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -24458,7 +24458,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YJMrfTUFywSeTRHXz5sY/Q$i93dojpYROI5x10L9wCm0d03WtQi7HqhA2uYAVkpxB0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$cLgNoBoXalbKGZQ2ZuYbCA$canofASgIB+KtBN1dbTC9c1QYxsk8vLG/tVw/Xbzmh0",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -24489,7 +24489,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$WARlO0gtsJDmbFLdvF+TwA$w+8cbibXNGbzEZwcHBuPsTlet016YNW+uXj2ZD2d8D0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$sutCwg8AR0tcm/FQOmBW0w$lnOz3GpAIurT1mnT+c+QYFC5hvhGY5h8mDAX9n+JUeU",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -24520,7 +24520,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$HOZau0f4IcgyAcVpquKxYA$WDfG3Gp+X2diIyB1t5ZPgKlPoUb6jLsWJudfRgtgOf4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YQVI7RY84+MRGov0lEQqlA$kDitezVHUySpe8kJH5aEJySf+Drx0iHrNjYcaBou348",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -24551,7 +24551,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zmnx+T11vflKcT3sJxaJ2Q$ZFT7lXUvFk+sElHayvPs48G5MMK/QqsW3SkfgySrEoU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0TE3Id+wU5aL2EdPcLdH9Q$CRWm780kKwQrKgaF09tWEwlsRcNdP+bPXcQx45uhQVw",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -24590,7 +24590,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:C3H9OHHmvGTqAl5MADxV95zeR7_MOR-M9CSndBQBh83ZvtOmRE7b-xTaBLpwEA==",
+       "encrypted_service_token": "v1:EFlMEpDxcgTZnLJm0WF_FdM4Ah3e_upiXxJTeVyQJFfWEafrsjzlY68vGYpRUg==",
        "service_token_last_four": "1234"
       },
       {
@@ -24607,7 +24607,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:i-alIs_6QxdjE5jpgnuanVbNx5a7MUVf-LJuydVJji_nbXhRJMp1RQc9etkSsA==",
+       "encrypted_service_token": "v1:U4MbP3u1TWFDjQLzJS5n13BxHxelLoJJ3BPIlH-j6GrgXpYBooJ3olNlwXU0vQ==",
        "service_token_last_four": "1234"
       }
      ]
@@ -26073,7 +26073,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$DBsWZAvQ8a8urCu/bM21nQ$3is9qN5Dz3DwoKUKl/nGMbpcDZKmjI7yWtHJhukNl3U",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$hjFbsRxfA5cas8IUAtTTwg$jP8nTUaA4wMbx0mi7TgQZoZESwgHSVFB5BFD1FWDElQ",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -26104,7 +26104,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$wdUaCgwI7fkkM9CrTX6i6g$GLOgwoT+GXfmqC1fvqz4malgwWGPGPBma9HDv4dyy3E",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0A1DnCaLtwG1WtiZnKEFFw$irvPtNw3Qew3GPEMPgaA2Cq4WPAuNioS4A8NpWzwKo0",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -26135,7 +26135,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SspkWSsbPL7fhyrkRotc2w$rFnaigBYF7CSzXeYMcMLw6XgAHGPGjwp7OqBJCkM5io",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mopxdJCH0SvwO9y9MXJtLA$BgKFb2tD2eiRZmdTHzYg+R8jzkCze1kJdJDLJVKdCaI",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -26166,7 +26166,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jjLGZ1wM2+fEJceDX1Y9kA$nnRpxN1NqsatPDnUav1rTLwnk8rH2ls41yRPQYiOeGo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3jDc9zcBOc0+KmtddR4nCw$jN6ue2eF2IPr6+53/lGFdE0kNy9h9VOuGzVTlsny+VA",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -27900,7 +27900,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8se+hW4x/ALbxLMES4ToaA$a8g6/8wHIZLPBSyi+8tdyj0F2vQztLeZ7q8sCllUXuM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$z15R+mYuNjxVPp8azTiOpA$yUqmMfwyBxMI+buMeegw6uLih7fMUUcMVVxJqq8iVzY",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -27931,7 +27931,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$qldTM6c2pkXEqDwT+e0wNA$CrtlqFuDI649Jzp5wThTE7SgtQ7ZtobbQDvZTpAjXH0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$sbsDW/1zV0O+f2FGkLKARQ$PwpG3TlL0mnbUyzONWhBZ7PpzcJK8UVq0z/VyUKwT5o",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -27962,7 +27962,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$hsi482LfWVT/ycabyAfE/A$Ddey24MrKj2Ak5c19PPYE8NP//bN0PicCXcOoV4hzdY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$C+JAGIJMJKQ6Ll+aN1gbrQ$Tmu5Y1SM7cNRkQseyAZKb/yCUW5nkWGDgtTqeoinHmY",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -27993,7 +27993,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$4QlxFbI/lF3siZZ7y4g69g$V0WCUAlG4fON+MTuJ0OhuQsV6Xo8c4+1iH2M2bq/sHM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$pbMMs4PDYdL3PDOZyltD6A$ccWZsemjqqqi5j5VpxBDcOPhHUCdTMsYvcH0mfDJzXQ",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -28032,7 +28032,7 @@
        "name": "Acme Corp",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:ziFg6zhQIrCslFZtrqHkviZv0e6mbkJlx4h4GFjUAZfbycXSJKdUdRU=",
+       "encrypted_service_token": "v1:Hhs1I-CdROzD1PWuYRiw0FolrTk5aHFfWC2Jpf-2i1p5wsgKd9y5aWM=",
        "service_token_last_four": "1234",
        "credential_key_version": 1,
        "credential_verified_at": {
@@ -28070,7 +28070,7 @@
        "name": "Beta Ltd",
        "cloud_region": "europe",
        "status": "verified",
-       "encrypted_service_token": "v1:H_2yDdCGS4AFXH3zSuvM-UwvWAHE9Kdofj7VlfhG2R9u098ucwIsdG0=",
+       "encrypted_service_token": "v1:eY7UphTSzYb_HN-FVmEtlG4uBWFFMoOoffQF4_CrMIsSQU56U12-hd8=",
        "service_token_last_four": "5678",
        "credential_key_version": 1,
        "credential_verified_at": {
@@ -28108,7 +28108,7 @@
        "name": "Gamma",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:30S6PaqE3tl_w0eajIRvFVN_3bLGppXe2NiU5WzhaAxpSrcyAcNZZWbT",
+       "encrypted_service_token": "v1:bt-W2CEANA2KCTybnlflnkz9xiyJHohYZ-bSSjcT8yFqgkAkFv1RlDpP",
        "service_token_last_four": "9012",
        "credential_key_version": 1,
        "credential_verified_at": {
@@ -28146,7 +28146,7 @@
        "name": "Delta",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:jCbpGuuiJCf4YwnqwWMQy-_cNdWL-r0zx9kY8WOjTPj09BooqtjJUQdX",
+       "encrypted_service_token": "v1:6fv-aOV2llteYHjPOc4ZDKFP70k17CQzauzeDce-IOM5X63c_UxDI-xj",
        "service_token_last_four": "3456",
        "credential_key_version": 1,
        "credential_verified_at": {
@@ -29992,7 +29992,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$QbcfukGdHAkSMfE0D4qWYA$kkkwgy0SGTJxisbwjdDoTA3t227nhQ7NzW8TlxO/+5Y",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ifvwvxVkjqoOP10oDUlA2Q$thYBBwIFTlIQOjAY6VYrqiqA16RQViZSWhtTiho07C4",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -30023,7 +30023,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$tXGgR3H+PEhvfyDVwPfVFQ$IfJiF4X4Fm0rTgHWhkXzAzAEgARgWCwU9lY0UNBnwXA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$escc8DekoaFTQEoK1uCl0g$uruRo12WNl0l3ZwDCTd9mQRx9Guldkg5fZviksuUM1A",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -30054,7 +30054,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+GnlNG1WsZRaE4+Ypbok2Q$wuIZj8eulBcohyzJTDFqYtcOWKg0jmi/jTmJnfP0ZMw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ijdMZBKR88W20Vt7ezL6ig$NH2ixAjjfS4fraphX8Pz2ZoINFnIKtK77aBZOdRX7Zs",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -30085,7 +30085,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ywAtRap9I/nPxrddBe6kmA$S16BKsYpyyzy0xQkI9kBZUlqBgjiUaP4kYVdz7v0Z/o",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SLowbjoLnewk21XVGHzvQQ$CJO3gidJxqtDpFhqWsMgh7ZTb/DdMLAxErzZDyvlYYg",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -30117,7 +30117,7 @@
      "update": {
       "$set": {
        "totp": {
-        "encrypted_secret": "v1:tDYhuwZSFjcfaK8V94egf4l9Du1ivdcKg0jw2tAvF_anE3HL-H-z6VwSo21jYw7e6jaOg89BtBKJR8s-",
+        "encrypted_secret": "v1:SxgySRKQtjJxJ-DWFqhrksTe91QRmIYehJZPn_aw-RNRnzmRc_QzaPHebeIqP-OZuZn0ywLCmbMGHTc_",
         "confirmed_at": {
          "$now": -60
         },
@@ -31782,7 +31782,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$QFHpZEKOnGKO+Y1EOj6Rxw$x9jaM6yPdmUxkQ60We5orAp46fGsPdCEVcPOjBWpZTI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Cs9MKyt2V9M0clwAQ/cbvA$GY89QjgojvE/fIckMu3xNxByI4MWrYaQM+YmQ6Mr4yY",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -31813,7 +31813,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$R7WltbliSRoBL3oOPrjejQ$d+OAAODO+RFwULeX9pDdh3JWLtMcoGLU1cjbQHc7REU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$C+JwTA+tno/SaAhx0ruOLg$Z7oKdvkbJX7XbiC7+0vpPAxiymwcU3Xp6wDyb1HASe4",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -31844,7 +31844,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ExV1ZbVz59sA0A8ypoJhYA$Yp3bewnLsxKpL7RO3EL35axd8lN41h9mEbEEZ/FCWOs",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ayfne0kCZ/+u9yX9tkbulg$Ezihw09Zcvs5sgQCnMu3ELZMin6B3p53c5KqWnUZRpw",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -31875,7 +31875,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SbdC3yeuqz1KIkZVrTNE7Q$wxr9LDizafpSoLnL1oAWhSnzopL4CmVWoAT4+i5HDWc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ue3StlyntRUX55Ou1eZuaQ$V3ayioks1nKOigM5swyaJeUDZfZHYj27Byc2kd/MCxg",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -31914,7 +31914,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:g6RdfYVgnlU4j57nHYGxO-DQOgAdFa_l0LZZ8LNZMetE-O2xQN7KTvYCsIoXVQ==",
+       "encrypted_service_token": "v1:ycj5AWgLZ1ivpYLUrRl-DyA5aTpfF59A7enoc1-HtPaMe8Su8s1Jjx5VpYrClQ==",
        "service_token_last_four": "1234"
       },
       {
@@ -31931,7 +31931,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:v9cIyAR9eVxIYkFGWohrx8Qi3JBNAUln3uKyXxWnlOwel9C0H0wsZGFHsUvymQ==",
+       "encrypted_service_token": "v1:lugdTKnqBad1SCR0M6QnI8I8pKiiKeeBUSSGGAUE4M2dVJ387IrmW9d5Jz34CA==",
        "service_token_last_four": "1234"
       }
      ]
@@ -32262,7 +32262,7 @@
         "auth": {
          "type": "psk",
          "psk": {
-          "$encrypted": "v1:LP5XWrl411zJNFM_N0GIug8LVNsxvuXkndPzeEAQpuF5XS5iMdU=",
+          "$encrypted": "v1:EfspsDFbydgNC1gjbavJ1KrCjEIAd9tel5yK7fURte7BGau-8f4=",
           "$fingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
          }
         },
@@ -32270,7 +32270,7 @@
          {
           "host": "10.0.0.1",
           "secret": {
-           "$encrypted": "v1:8gHwXYyb5_ifuxpAc7WLkDo_KbpECmEjYlVnJrI="
+           "$encrypted": "v1:yS5-556Yiu9NY0AKMRrwsr7NmOk-evrxgzT-fTY="
           }
          },
          {
@@ -32293,7 +32293,7 @@
          }
         }
        },
-       "configuration_hash": "c4b58ec778555eb4a1f514581e10fb4a6b0b78f829dbd151b7d52efe7f164558",
+       "configuration_hash": "52fb1f9fa4eb38802bcb4e28bba322121796df59b98e1312c8cd436b8083dc14",
        "changed_fields": [
         "enabled",
         "auth"
@@ -34963,7 +34963,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$QdWfttdLXtlVrvqNm8KJ/A$sKh51Dt8rlLIUioVoiTEygGt3WYuboPVnwSKMHyBjYI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$45eqhztimZ47gv4gz40/dg$Ph+ZKGDxNouG5ej1GhBivFIkBlWvtAnyUBAmPmHbg+Y",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -34994,7 +34994,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$E7nYefrWYw9Dt9ENRNYZTA$U4CVs6hJLIlYqSC50piYq54Gof2nGwVcuuQi34pp4e8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$A6plIs2eqNMuM258xyazOQ$2NWt8oZLm2ZIxKI9U3yuOeYH7cPc+yGkafYXcrliVy0",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -35025,7 +35025,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$69W/XF3ljMJCvrkC7poF9w$e7iktnT7ajKlc31crrHLWbVrGoEIp27mKb1Ow2yFTdk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$a/P2hj5Z/L/bXX5FNi+vEA$HYYJmCgLiLnWyo1wYecv9YcSy7e7DPMQPRdIAj7n/qM",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -35056,7 +35056,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$GxhDxqm+LUbil5UyhEz4Lw$IO6bI0T7r6QzEl/bD5MC3QV4/CXPPQ7XL03Vng7N71c",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$hBgeiqrNkA7PWgKai39Dnw$xn3gpygmYu0Af6Jle2RdwsRPDKGV8ygEjfWXSNa69pE",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -35095,7 +35095,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:fBFm9QXFv5QnnSDEMTUXYa3JigV70kvdwRWw-WU7ITxTqIw6fFlIcdRcmLtJSQ==",
+       "encrypted_service_token": "v1:oQXQOJM8SCo0xPqr2_hQ1DCVCa68YVo0jjlnEevuUfGLjhVU_Db_5Q5PZRMQvA==",
        "service_token_last_four": "1234"
       },
       {
@@ -35112,7 +35112,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:nFjDtJ3Jp9ifoqcZF7AapOJ5mRR6Y0CFBSt-eypRBcNEPC0zEmpvU29U5WI37A==",
+       "encrypted_service_token": "v1:c0HgVJi-U85QRXdAAhcs3FbffM8dVcb9lwJ1w9i9R5w8BfBdmPWA3na_Hlruyw==",
        "service_token_last_four": "1234"
       }
      ]
@@ -35148,7 +35148,7 @@
         "auth": {
          "type": "psk",
          "psk": {
-          "$encrypted": "v1:Vm5vDkhLdIbt134UDEXrudRyXaS4Hxx0I5osm2UQ7OeneDW5aqo=",
+          "$encrypted": "v1:EHv1z7Jb-CbG0QWYQFGSYfh9xJwaq13yXProk_HZ9Nc3xxM5JXg=",
           "$fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
          }
         },
@@ -35156,7 +35156,7 @@
          {
           "host": "10.0.0.1",
           "secret": {
-           "$encrypted": "v1:VswBuKHx2if9uJSSUxD-86xC5idoSR5O6UqkmyOR"
+           "$encrypted": "v1:PrYDrvDoGEVLU7CzUCLA2-m_ycfVngXHdlMSQzy7"
           }
          }
         ],
@@ -35178,7 +35178,7 @@
         "notes": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
         "image1_url": "https://example.net/1.png"
        },
-       "configuration_hash": "8dc36d294400a44d836f550555b04da4bc9b1d75ac826bd8b6528e57ed80ea4f",
+       "configuration_hash": "27646999348590ba51b0f0c2451c8255fb4e6b2fe7cb3ff7f00688c5038ca796",
        "changed_fields": [],
        "references": [],
        "is_deleted": false,
@@ -35214,7 +35214,7 @@
         "auth": {
          "type": "psk",
          "psk": {
-          "$encrypted": "v1:fgpbPArhbuwuwPMEMjgnF6nIuiFH8F8PT3Qo0KqVA17G5hPW4_U=",
+          "$encrypted": "v1:NH8ODZqG9X1XhmsA0CcNhKJqY2Gs2XbD2MMRQfZycyW2rz6LjuI=",
           "$fingerprint": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
          }
         },
@@ -35222,7 +35222,7 @@
          {
           "host": "10.0.0.1",
           "secret": {
-           "$encrypted": "v1:3VutXj8o84ZPnn1Ht43VH3KR424mdkfy6lnkimnL"
+           "$encrypted": "v1:aefcEwfy32AcrWud-oHskjttMSXzOnEzKXLx1YyD"
           }
          }
         ],
@@ -35253,7 +35253,7 @@
         "a/b~c": {},
         "image1_url": "changed"
        },
-       "configuration_hash": "e53b95bac47ccf1b524b56467c19d633b6fdfa40562dd35f0dfbf52efef73b46",
+       "configuration_hash": "2b98bf8467d103c512a60de780631fb0cbf0c8003a98ce1d9979534a26e455d9",
        "changed_fields": [],
        "references": [],
        "is_deleted": false,
@@ -35394,7 +35394,7 @@
         "auth": {
          "type": "psk",
          "psk": {
-          "$encrypted": "v1:Vm5vDkhLdIbt134UDEXrudRyXaS4Hxx0I5osm2UQ7OeneDW5aqo=",
+          "$encrypted": "v1:EHv1z7Jb-CbG0QWYQFGSYfh9xJwaq13yXProk_HZ9Nc3xxM5JXg=",
           "$fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
          }
         },
@@ -35402,7 +35402,7 @@
          {
           "host": "10.0.0.1",
           "secret": {
-           "$encrypted": "v1:VswBuKHx2if9uJSSUxD-86xC5idoSR5O6UqkmyOR"
+           "$encrypted": "v1:PrYDrvDoGEVLU7CzUCLA2-m_ycfVngXHdlMSQzy7"
           }
          }
         ],
@@ -35424,7 +35424,7 @@
         "notes": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
         "image1_url": "https://example.net/1.png"
        },
-       "configuration_hash": "8dc36d294400a44d836f550555b04da4bc9b1d75ac826bd8b6528e57ed80ea4f",
+       "configuration_hash": "27646999348590ba51b0f0c2451c8255fb4e6b2fe7cb3ff7f00688c5038ca796",
        "changed_fields": [],
        "references": [],
        "is_deleted": false,
@@ -35468,7 +35468,7 @@
          {
           "host": "10.0.0.1",
           "secret": {
-           "$encrypted": "v1:7Efj88nz3qRZjBTax4Q0i4xdERKQzUJP2yG5xTVP"
+           "$encrypted": "v1:vf06QKMbvvcemsXK3irsPl5rOgn5x7dCvlfoyPyI"
           }
          }
         ],
@@ -35486,7 +35486,7 @@
         "notes": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
         "image1_url": "https://example.net/1.png"
        },
-       "configuration_hash": "be2f1d7f03239c78fca3d1eb7a4bb9d149ad3075dc7f00b11b994659b0e37a21",
+       "configuration_hash": "3a7f6ac6815491225093c858c4ac21a8d584e05f2ed2ef66fd48c54139c71366",
        "changed_fields": [],
        "references": [],
        "is_deleted": false,
@@ -43724,7 +43724,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Yb26UxEqw/Z+qp20Wvg9Yw$Ee6LEfT/kXpz9LgEQGg+VDEq6SAt+Spoe7NYwU0jBNo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$2yteddD8MTAr9CRi4oOJEA$qe7PCvPgXMNGipH6FK0/orVrHHEqpjDNTtALUpZ2+RI",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -43755,7 +43755,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7bpDjPsUrrp0tcrxaPbsZQ$m/ohMMzx8Vnxx+EYw75FWD/F1ngCngyQYlMaZYkV2gA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$LwknD7KnexknoCbxxet7wA$1BmgauO6y/UppIdg0LZbHBXhH/bHGGVWNaHoEZg7pt0",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -43786,7 +43786,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$AKDutjbgwRFYMJDjVADsVw$znOA+XmAA56Y62ryJt80YKscHvp1vWhSW/epivJxSro",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5ZAIFG5YmYA95xJqqSPT8g$e4xvuyvGixaXpCydxbmOFhXdcHwtVs4JL2sehbq8hAo",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -43817,7 +43817,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$oT1kQda7OtrXtR6en2jqIA$bN6wiltLsdTyIy2kQoAD8Dhr0DKR5dBnQR8SRVUpA0I",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+3aMttxe+Kdti3d7KM/O8A$8jk+Pt3KvUoakgBC2Pa8MtvfGx71FKGvWwqztmA5zQw",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -43856,7 +43856,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:8i7h9adFSjQ54dflljh41sLU4KmSGvqpwTyfoqCM3Jc6P5W56pk_ZZGLKp4ADg==",
+       "encrypted_service_token": "v1:E4PobFC9ErEDbNsLpWvioEmpNv-pAU5TJlRJUBpxgtYatLXYznTyef4PJzpXdQ==",
        "service_token_last_four": "1234"
       },
       {
@@ -43873,7 +43873,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:AV_IGEd1e-aI2OV1crcq6-dWjkqO0znIhwxxByVDCOP4Q2xznQK3qkC9t4Tfdw==",
+       "encrypted_service_token": "v1:dolTsDTgpqJubZw95fGekFbnfhUrFHEZapgVfregRwizR6Ewbtx3NFWUQYvEZw==",
        "service_token_last_four": "1234"
       }
      ]
@@ -47940,7 +47940,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$nrIO+ronQDbvfrsfjygQxQ$QU04GPCpkbrrrKqQneFV5wO7sUjkfJOgJI2cGHLKE0A",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3K1mxhxTFjtc9Pcp8TDvQQ$bm3UdR/1ImBgA8P0yTCfCiM9/QZ8MlMjSBX1qdcDiTc",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -47971,7 +47971,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$klShI9F/kW9y/V9zRvi8KQ$hTo4317Psf9Az6kIl59FglkjglwuHu178u8n2XODbW0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$QMgBBUU9M0+E5CaeLtKG4w$FEEb6ERiXybKhTKXKtiOmvkNGVE6tmodMHNXsKlUn1U",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -48002,7 +48002,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$yDCp4nVWpH3H3mPdekq8rQ$JHo01fJaSPI3/vN03m2pL/sqUapKguf/c8I3ugIVvXs",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7VLrnzbcYbFAPd7rOq28RA$6lMeaX/ci+oqIKmE3yC9/3uiOM57LIyatqfUfwpt5go",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -48033,7 +48033,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/0cfJ0yXW+KkyilQnDH2gg$Mrtx5tNHoVPOZnZMm43MeVXAkpTYm0keuf03nhUCpdg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8azX+FjVZeIpkGkWnByglw$1ADONlqpLvDuGSgCbctawaa6Lxb0NGSjMMmY42LInzM",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -48072,7 +48072,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:ScZYcEIhCOyuFpDoACE5C1SNAPN9ysI8JnRyaZrDS6tdp7vSoMdBrcUUBg7VKA==",
+       "encrypted_service_token": "v1:PY9Uri9xC6knYXAikH68K01eWx5sAAsbfjInBWvoWDXfckgGVwvaCgI2peoiAQ==",
        "service_token_last_four": "1234"
       },
       {
@@ -48089,7 +48089,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:1oIclzv6VWnqnfmGtmH7XTMmsrGubmnTBWFHUibFBY7bB1mlikQHDrGclf1hPA==",
+       "encrypted_service_token": "v1:D4qzqRj1BPUq_F7pNnuGszB4FglrptWgL1M5FSJiAuW4KNYnqDoFrX5v_S-niQ==",
        "service_token_last_four": "1234"
       }
      ]
@@ -50492,7 +50492,7 @@
    }
   },
   {
-   "name": "the client address a trusted proxy forwards",
+   "name": "global search: kinds, caps, a fair page and literal terms",
    "settings": {},
    "steps": [
     {
@@ -50511,7 +50511,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8mpHWQCw9c67EiY2ndXgrA$NfftQe3F5Pf63uz4XFpHpufCWUIWloOs2KKonu1c170",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zXotol1I00Ib8hDorgBEKw$EYP5RnJwfvZPKS9VDEPW2/VsRXDZjcCymP1nGAvvbek",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -50542,7 +50542,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mPxUc34k8kLYyjazpwJhrA$BrOmwN5T3KD8jycNT0rS50/ACzLccU+tpeHk7OS30vw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$UN4TKvBNysx23TWlXQDmIw$aMsXRReH5PgWxr4g3gs8DljAv/FcckIzh75SdCTdgAQ",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -50573,7 +50573,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5eYGqiU0z5zoy8y4f3cPLA$MssCluRRQzaZ/sKwFo4npkwrvx925U7DNdN4RtdZcpA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$25m9UVCmYGHJChVBV5PTkA$RtE0eUKgZxAll7pxC99ZqhlqPbxN/QpnIeTXDACbMts",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -50604,7 +50604,3185 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$v1t1+WwkzPF0toNSwOKr+A$YlS52KfB02fi6VGAKwyCPLWjZpQ+GJgKA335uhKboI4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$afgtpn1nRLO0hPQH4C1s8A$eMovbcqJYDrtnHx/56pe/2QqIvVs5Vy+VV0dwc3rICQ",
+       "role": "operator",
+       "is_active": false,
+       "status": "deactivated",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "organizations",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "created_at": {
+        "$now": -900
+       },
+       "updated_at": {
+        "$now": -900
+       },
+       "mist_org_id": "mist-one",
+       "name": "Org mist-one",
+       "cloud_region": "global_01",
+       "status": "verified",
+       "encrypted_service_token": "v1:8Kj_uHd5S5N0NoNf93DgYAGdI2JQi78H1JAJIhJL1Rsq-XUnQ9k_6w4kfLs0gw==",
+       "service_token_last_four": "1234"
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000a2"
+       },
+       "created_at": {
+        "$now": -900
+       },
+       "updated_at": {
+        "$now": -900
+       },
+       "mist_org_id": "mist-two",
+       "name": "Org mist-two",
+       "cloud_region": "global_01",
+       "status": "verified",
+       "encrypted_service_token": "v1:jaUeZSYtUmAf4XAm8cJN07CUaNhjuakcDW0hHqM_y41XDI_jvfHL_J3c-uCARw==",
+       "service_token_last_four": "1234"
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "logical_objects",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000000"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": 0
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "wlans",
+       "source_key": "wlans:65a1f0000000000000000000",
+       "current_mist_id": "mist-0000",
+       "site_mist_id": null,
+       "name": "Corp WLAN 00",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000001"
+       },
+       "created_at": {
+        "$now": -601
+       },
+       "updated_at": {
+        "$now": -1
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "wlans",
+       "source_key": "wlans:65a1f0000000000000000001",
+       "current_mist_id": "mist-0001",
+       "site_mist_id": null,
+       "name": "Corp WLAN 01",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000002"
+       },
+       "created_at": {
+        "$now": -602
+       },
+       "updated_at": {
+        "$now": -2
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "wlans",
+       "source_key": "wlans:65a1f0000000000000000002",
+       "current_mist_id": "mist-0002",
+       "site_mist_id": null,
+       "name": "Corp WLAN 02",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000003"
+       },
+       "created_at": {
+        "$now": -603
+       },
+       "updated_at": {
+        "$now": -3
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "wlans",
+       "source_key": "wlans:65a1f0000000000000000003",
+       "current_mist_id": "mist-0003",
+       "site_mist_id": null,
+       "name": "Corp WLAN 03",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000004"
+       },
+       "created_at": {
+        "$now": -604
+       },
+       "updated_at": {
+        "$now": -4
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "wlans",
+       "source_key": "wlans:65a1f0000000000000000004",
+       "current_mist_id": "mist-0004",
+       "site_mist_id": null,
+       "name": "Corp WLAN 04",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000005"
+       },
+       "created_at": {
+        "$now": -605
+       },
+       "updated_at": {
+        "$now": -5
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "wlans",
+       "source_key": "wlans:65a1f0000000000000000005",
+       "current_mist_id": "mist-0005",
+       "site_mist_id": null,
+       "name": "Corp WLAN 05",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000006"
+       },
+       "created_at": {
+        "$now": -606
+       },
+       "updated_at": {
+        "$now": -6
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "wlans",
+       "source_key": "wlans:65a1f0000000000000000006",
+       "current_mist_id": "mist-0006",
+       "site_mist_id": null,
+       "name": "Corp WLAN 06",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000007"
+       },
+       "created_at": {
+        "$now": -607
+       },
+       "updated_at": {
+        "$now": -7
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "wlans",
+       "source_key": "wlans:65a1f0000000000000000007",
+       "current_mist_id": "mist-0007",
+       "site_mist_id": null,
+       "name": "Corp WLAN 07",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000008"
+       },
+       "created_at": {
+        "$now": -608
+       },
+       "updated_at": {
+        "$now": -8
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "wlans",
+       "source_key": "wlans:65a1f0000000000000000008",
+       "current_mist_id": "mist-0008",
+       "site_mist_id": null,
+       "name": "Corp WLAN 08",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000009"
+       },
+       "created_at": {
+        "$now": -609
+       },
+       "updated_at": {
+        "$now": -9
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "wlans",
+       "source_key": "wlans:65a1f0000000000000000009",
+       "current_mist_id": "mist-0009",
+       "site_mist_id": null,
+       "name": "Corp WLAN 09",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f000000000000000000a"
+       },
+       "created_at": {
+        "$now": -610
+       },
+       "updated_at": {
+        "$now": -10
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "wlans",
+       "source_key": "wlans:65a1f000000000000000000a",
+       "current_mist_id": "mist-000a",
+       "site_mist_id": null,
+       "name": "Corp WLAN 10",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f000000000000000000b"
+       },
+       "created_at": {
+        "$now": -611
+       },
+       "updated_at": {
+        "$now": -11
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "wlans",
+       "source_key": "wlans:65a1f000000000000000000b",
+       "current_mist_id": "mist-000b",
+       "site_mist_id": null,
+       "name": "Corp WLAN 11",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000001a1"
+       },
+       "created_at": {
+        "$now": -660
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "sites",
+       "source_key": "sites:65a1f00000000000000001a1",
+       "current_mist_id": "site-paris",
+       "site_mist_id": null,
+       "name": "Paris",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000001a2"
+       },
+       "created_at": {
+        "$now": -660
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "sites",
+       "source_key": "sites:65a1f00000000000000001a2",
+       "current_mist_id": "site-wlan-depot",
+       "site_mist_id": null,
+       "name": "",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000001a3"
+       },
+       "created_at": {
+        "$now": -660
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "rftemplates",
+       "source_key": "rftemplates:65a1f00000000000000001a3",
+       "current_mist_id": "mist-01a3",
+       "site_mist_id": null,
+       "name": "a.b(c) [rf]",
+       "is_deleted": true,
+       "current_version": 4
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000001a4"
+       },
+       "created_at": {
+        "$now": -660
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "site",
+       "object_type": "site_wlans",
+       "source_key": "site_wlans:65a1f00000000000000001a4",
+       "current_mist_id": "mist-01a4",
+       "site_mist_id": "site-paris",
+       "name": "Lobby",
+       "is_deleted": false,
+       "current_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000001a5"
+       },
+       "created_at": {
+        "$now": -660
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "networktemplates",
+       "source_key": "networktemplates:65a1f00000000000000001a5",
+       "current_mist_id": "mist-01a5",
+       "site_mist_id": null,
+       "name": "",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000001a6"
+       },
+       "created_at": {
+        "$now": -660
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a2"
+       },
+       "scope": "org",
+       "object_type": "wlans",
+       "source_key": "wlans:65a1f00000000000000001a6",
+       "current_mist_id": "mist-01a6",
+       "site_mist_id": null,
+       "name": "Corp WLAN other org",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000001b0"
+       },
+       "created_at": {
+        "$now": -660
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "sites",
+       "source_key": "sites:65a1f00000000000000001b0",
+       "current_mist_id": "lab-0",
+       "site_mist_id": null,
+       "name": "WLAN lab 0",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000001b1"
+       },
+       "created_at": {
+        "$now": -660
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "sites",
+       "source_key": "sites:65a1f00000000000000001b1",
+       "current_mist_id": "lab-1",
+       "site_mist_id": null,
+       "name": "WLAN lab 1",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000001b2"
+       },
+       "created_at": {
+        "$now": -660
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "sites",
+       "source_key": "sites:65a1f00000000000000001b2",
+       "current_mist_id": "lab-2",
+       "site_mist_id": null,
+       "name": "WLAN lab 2",
+       "is_deleted": false,
+       "current_version": 1
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "audit_change_groups",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000002b1"
+       },
+       "created_at": {
+        "$now": -31
+       },
+       "updated_at": {
+        "$now": -30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-wlan-01",
+       "actor": "wlan-admin@example.net",
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -30
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Corp WLAN 01",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "warning",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000002b2"
+       },
+       "created_at": {
+        "$now": -21
+       },
+       "updated_at": {
+        "$now": -20
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0002",
+       "actor": "wlan-admin@example.net",
+       "method": null,
+       "message": "Update WLAN",
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -20
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": []
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000002b3"
+       },
+       "created_at": {
+        "$now": -11
+       },
+       "updated_at": {
+        "$now": -10
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0003",
+       "actor": "Ops",
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -10
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "site_wlans",
+         "object_name": "Lobby WLAN",
+         "scope": "site",
+         "site_mist_id": "site-paris",
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": []
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "critical",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000002b4"
+       },
+       "created_at": {
+        "$now": -6
+       },
+       "updated_at": {
+        "$now": -5
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-wlan-04",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -5
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Corp",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": []
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000002b5"
+       },
+       "created_at": {
+        "$now": -5
+       },
+       "updated_at": {
+        "$now": -4
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-wlan-05",
+       "actor": "someone",
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -4
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": "no captured difference",
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000002b6"
+       },
+       "created_at": {
+        "$now": -4
+       },
+       "updated_at": {
+        "$now": -3
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0006",
+       "actor": "WLAN-ADMIN@example.net",
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -3
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "a.b(c) [rf]",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": []
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000002b7"
+       },
+       "created_at": {
+        "$now": -3
+       },
+       "updated_at": {
+        "$now": -2
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a2"
+       },
+       "audit_id": "audit-wlan-07",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -2
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Corp",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": []
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000002b8"
+       },
+       "created_at": {
+        "$now": -2
+       },
+       "updated_at": {
+        "$now": -1
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0008",
+       "actor": "",
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -1
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Corp WLAN 03",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": []
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000002c0"
+       },
+       "created_at": {
+        "$now": -41
+       },
+       "updated_at": {
+        "$now": -40
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-wlan-10",
+       "actor": "Ops",
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -40
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Corp",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": []
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000002c1"
+       },
+       "created_at": {
+        "$now": -42
+       },
+       "updated_at": {
+        "$now": -41
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-wlan-11",
+       "actor": "Ops",
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -41
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Corp",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": []
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000002c2"
+       },
+       "created_at": {
+        "$now": -43
+       },
+       "updated_at": {
+        "$now": -42
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-wlan-12",
+       "actor": "Ops",
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -42
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Corp",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": []
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000002c3"
+       },
+       "created_at": {
+        "$now": -44
+       },
+       "updated_at": {
+        "$now": -43
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-wlan-13",
+       "actor": "Ops",
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -43
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Corp",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": []
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "restore_operations",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000003c1"
+       },
+       "created_at": {
+        "$now": -50
+       },
+       "updated_at": {
+        "$now": -50
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "requested_by": {
+        "$oid": "65a1f00000000000000000ee"
+       },
+       "mode": "exact",
+       "include_dependencies": true,
+       "requested_version_ids": [],
+       "baseline_snapshot_id": null,
+       "superseded_by": null,
+       "target_at": {
+        "$now": -110
+       },
+       "status": "completed",
+       "actions": [],
+       "warnings": [],
+       "preflight_errors": []
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000003c2"
+       },
+       "created_at": {
+        "$now": -40
+       },
+       "updated_at": {
+        "$now": -40
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "requested_by": {
+        "$oid": "65a1f00000000000000000ee"
+       },
+       "mode": "non_destructive",
+       "include_dependencies": true,
+       "requested_version_ids": [],
+       "baseline_snapshot_id": null,
+       "superseded_by": null,
+       "target_at": {
+        "$now": -100
+       },
+       "status": "failed",
+       "actions": [],
+       "warnings": [],
+       "preflight_errors": []
+      },
+      {
+       "_id": {
+        "$oid": "65a1f000000000000000a3c3"
+       },
+       "created_at": {
+        "$now": -30
+       },
+       "updated_at": {
+        "$now": -30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a2"
+       },
+       "requested_by": {
+        "$oid": "65a1f00000000000000000ee"
+       },
+       "mode": "exact",
+       "include_dependencies": true,
+       "requested_version_ids": [],
+       "baseline_snapshot_id": null,
+       "superseded_by": null,
+       "target_at": {
+        "$now": -90
+       },
+       "status": "planned",
+       "actions": [],
+       "warnings": [],
+       "preflight_errors": []
+      }
+     ]
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "viewer@example.net",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "wlan"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "wlan"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "WLAN",
+      "limit": "5"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "wlan",
+      "limit": "1"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "wlan",
+      "limit": "100"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "a.b(c) [rf]"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "a.b"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": ".*"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "  paris  "
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": " p "
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "audit-0"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "AUDIT-0"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "lab-"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "wlan-admin"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "3c"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "a3c3"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "lobby"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "nothing matches"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "p"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": ""
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "wlan",
+      "limit": "0"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "wlan",
+      "limit": "101"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/search",
+     "query": {
+      "q": "x",
+      "limit": "y"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a2/search",
+     "query": {
+      "q": "corp"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/nope/search",
+     "query": {
+      "q": "x"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/nope/search"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a9/search"
+    }
+   ],
+   "results": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#1",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#1",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id1",
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Invalid or expired credentials"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "kind": "object",
+        "id": "id2",
+        "title": "Lobby",
+        "subtitle": "Site wlans",
+        "meta": "v2",
+        "target": "history",
+        "target_params": {
+         "object": "id2"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id3",
+        "title": "WLAN lab 0",
+        "subtitle": "Site",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id3"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id4",
+        "title": "WLAN lab 1",
+        "subtitle": "Site",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id4"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id5",
+        "title": "WLAN lab 2",
+        "subtitle": "Site",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id5"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id6",
+        "title": "Corp WLAN 00",
+        "subtitle": "Organization WLAN",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id6"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id7",
+        "title": "Corp WLAN 01",
+        "subtitle": "Organization WLAN",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id7"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id8",
+        "title": "Corp WLAN 02",
+        "subtitle": "Organization WLAN",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id8"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id1",
+        "title": "Corp WLAN 03",
+        "subtitle": "Organization WLAN",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id1"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id9",
+        "title": "Corp WLAN 04",
+        "subtitle": "Organization WLAN",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id9"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id10",
+        "title": "Corp WLAN 05",
+        "subtitle": "Organization WLAN",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id10"
+        }
+       },
+       {
+        "kind": "change_group",
+        "id": "id11",
+        "title": "Organization WLAN updated · Corp WLAN 03",
+        "subtitle": "Unattributed",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id11"
+        }
+       },
+       {
+        "kind": "change_group",
+        "id": "id12",
+        "title": "Organization WLAN updated · a.b(c) [rf]",
+        "subtitle": "WLAN-ADMIN@example.net",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id12"
+        }
+       },
+       {
+        "kind": "audit_id",
+        "id": "id13",
+        "title": "Organization WLAN updated · Corp",
+        "subtitle": "audit-wlan-04",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id13"
+        }
+       },
+       {
+        "kind": "change_group",
+        "id": "id14",
+        "title": "Site wlans updated · Lobby WLAN",
+        "subtitle": "Ops",
+        "meta": "CRITICAL",
+        "target": "changes",
+        "target_params": {
+         "group": "id14"
+        }
+       },
+       {
+        "kind": "change_group",
+        "id": "id15",
+        "title": "Organization WLAN updated · Guest",
+        "subtitle": "wlan-admin@example.net",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id15"
+        }
+       },
+       {
+        "kind": "audit_id",
+        "id": "id16",
+        "title": "Corp WLAN 01 PSK rotated",
+        "subtitle": "audit-wlan-01",
+        "meta": "WARNING",
+        "target": "changes",
+        "target_params": {
+         "group": "id16"
+        }
+       },
+       {
+        "kind": "audit_id",
+        "id": "id17",
+        "title": "Organization WLAN updated · Corp",
+        "subtitle": "audit-wlan-10",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id17"
+        }
+       },
+       {
+        "kind": "audit_id",
+        "id": "id18",
+        "title": "Organization WLAN updated · Corp",
+        "subtitle": "audit-wlan-11",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id18"
+        }
+       },
+       {
+        "kind": "audit_id",
+        "id": "id19",
+        "title": "Organization WLAN updated · Corp",
+        "subtitle": "audit-wlan-12",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id19"
+        }
+       },
+       {
+        "kind": "actor",
+        "id": "WLAN-ADMIN@example.net",
+        "title": "WLAN-ADMIN@example.net",
+        "subtitle": "Administrator",
+        "meta": "1 change group",
+        "target": "changes",
+        "target_params": {
+         "actor": "WLAN-ADMIN@example.net"
+        }
+       },
+       {
+        "kind": "actor",
+        "id": "wlan-admin@example.net",
+        "title": "wlan-admin@example.net",
+        "subtitle": "Administrator",
+        "meta": "2 change groups",
+        "target": "changes",
+        "target_params": {
+         "actor": "wlan-admin@example.net"
+        }
+       },
+       {
+        "kind": "site",
+        "id": "id20",
+        "title": "site-wlan-depot",
+        "subtitle": "Site",
+        "meta": "site-wlan-depot",
+        "target": "history",
+        "target_params": {
+         "object": "id20"
+        }
+       },
+       {
+        "kind": "site",
+        "id": "id3",
+        "title": "WLAN lab 0",
+        "subtitle": "Site",
+        "meta": "lab-0",
+        "target": "history",
+        "target_params": {
+         "object": "id3"
+        }
+       },
+       {
+        "kind": "site",
+        "id": "id4",
+        "title": "WLAN lab 1",
+        "subtitle": "Site",
+        "meta": "lab-1",
+        "target": "history",
+        "target_params": {
+         "object": "id4"
+        }
+       },
+       {
+        "kind": "site",
+        "id": "id5",
+        "title": "WLAN lab 2",
+        "subtitle": "Site",
+        "meta": "lab-2",
+        "target": "history",
+        "target_params": {
+         "object": "id5"
+        }
+       }
+      ],
+      "total": 26
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "kind": "object",
+        "id": "id2",
+        "title": "Lobby",
+        "subtitle": "Site wlans",
+        "meta": "v2",
+        "target": "history",
+        "target_params": {
+         "object": "id2"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id3",
+        "title": "WLAN lab 0",
+        "subtitle": "Site",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id3"
+        }
+       },
+       {
+        "kind": "change_group",
+        "id": "id11",
+        "title": "Organization WLAN updated · Corp WLAN 03",
+        "subtitle": "Unattributed",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id11"
+        }
+       },
+       {
+        "kind": "actor",
+        "id": "WLAN-ADMIN@example.net",
+        "title": "WLAN-ADMIN@example.net",
+        "subtitle": "Administrator",
+        "meta": "1 change group",
+        "target": "changes",
+        "target_params": {
+         "actor": "WLAN-ADMIN@example.net"
+        }
+       },
+       {
+        "kind": "site",
+        "id": "id20",
+        "title": "site-wlan-depot",
+        "subtitle": "Site",
+        "meta": "site-wlan-depot",
+        "target": "history",
+        "target_params": {
+         "object": "id20"
+        }
+       }
+      ],
+      "total": 26
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "kind": "object",
+        "id": "id2",
+        "title": "Lobby",
+        "subtitle": "Site wlans",
+        "meta": "v2",
+        "target": "history",
+        "target_params": {
+         "object": "id2"
+        }
+       }
+      ],
+      "total": 26
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "kind": "object",
+        "id": "id2",
+        "title": "Lobby",
+        "subtitle": "Site wlans",
+        "meta": "v2",
+        "target": "history",
+        "target_params": {
+         "object": "id2"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id3",
+        "title": "WLAN lab 0",
+        "subtitle": "Site",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id3"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id4",
+        "title": "WLAN lab 1",
+        "subtitle": "Site",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id4"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id5",
+        "title": "WLAN lab 2",
+        "subtitle": "Site",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id5"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id6",
+        "title": "Corp WLAN 00",
+        "subtitle": "Organization WLAN",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id6"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id7",
+        "title": "Corp WLAN 01",
+        "subtitle": "Organization WLAN",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id7"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id8",
+        "title": "Corp WLAN 02",
+        "subtitle": "Organization WLAN",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id8"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id1",
+        "title": "Corp WLAN 03",
+        "subtitle": "Organization WLAN",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id1"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id9",
+        "title": "Corp WLAN 04",
+        "subtitle": "Organization WLAN",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id9"
+        }
+       },
+       {
+        "kind": "object",
+        "id": "id10",
+        "title": "Corp WLAN 05",
+        "subtitle": "Organization WLAN",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id10"
+        }
+       },
+       {
+        "kind": "change_group",
+        "id": "id11",
+        "title": "Organization WLAN updated · Corp WLAN 03",
+        "subtitle": "Unattributed",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id11"
+        }
+       },
+       {
+        "kind": "change_group",
+        "id": "id12",
+        "title": "Organization WLAN updated · a.b(c) [rf]",
+        "subtitle": "WLAN-ADMIN@example.net",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id12"
+        }
+       },
+       {
+        "kind": "audit_id",
+        "id": "id13",
+        "title": "Organization WLAN updated · Corp",
+        "subtitle": "audit-wlan-04",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id13"
+        }
+       },
+       {
+        "kind": "change_group",
+        "id": "id14",
+        "title": "Site wlans updated · Lobby WLAN",
+        "subtitle": "Ops",
+        "meta": "CRITICAL",
+        "target": "changes",
+        "target_params": {
+         "group": "id14"
+        }
+       },
+       {
+        "kind": "change_group",
+        "id": "id15",
+        "title": "Organization WLAN updated · Guest",
+        "subtitle": "wlan-admin@example.net",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id15"
+        }
+       },
+       {
+        "kind": "audit_id",
+        "id": "id16",
+        "title": "Corp WLAN 01 PSK rotated",
+        "subtitle": "audit-wlan-01",
+        "meta": "WARNING",
+        "target": "changes",
+        "target_params": {
+         "group": "id16"
+        }
+       },
+       {
+        "kind": "audit_id",
+        "id": "id17",
+        "title": "Organization WLAN updated · Corp",
+        "subtitle": "audit-wlan-10",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id17"
+        }
+       },
+       {
+        "kind": "audit_id",
+        "id": "id18",
+        "title": "Organization WLAN updated · Corp",
+        "subtitle": "audit-wlan-11",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id18"
+        }
+       },
+       {
+        "kind": "audit_id",
+        "id": "id19",
+        "title": "Organization WLAN updated · Corp",
+        "subtitle": "audit-wlan-12",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id19"
+        }
+       },
+       {
+        "kind": "audit_id",
+        "id": "id21",
+        "title": "Organization WLAN updated · Corp",
+        "subtitle": "audit-wlan-13",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id21"
+        }
+       },
+       {
+        "kind": "actor",
+        "id": "WLAN-ADMIN@example.net",
+        "title": "WLAN-ADMIN@example.net",
+        "subtitle": "Administrator",
+        "meta": "1 change group",
+        "target": "changes",
+        "target_params": {
+         "actor": "WLAN-ADMIN@example.net"
+        }
+       },
+       {
+        "kind": "actor",
+        "id": "wlan-admin@example.net",
+        "title": "wlan-admin@example.net",
+        "subtitle": "Administrator",
+        "meta": "2 change groups",
+        "target": "changes",
+        "target_params": {
+         "actor": "wlan-admin@example.net"
+        }
+       },
+       {
+        "kind": "site",
+        "id": "id20",
+        "title": "site-wlan-depot",
+        "subtitle": "Site",
+        "meta": "site-wlan-depot",
+        "target": "history",
+        "target_params": {
+         "object": "id20"
+        }
+       },
+       {
+        "kind": "site",
+        "id": "id3",
+        "title": "WLAN lab 0",
+        "subtitle": "Site",
+        "meta": "lab-0",
+        "target": "history",
+        "target_params": {
+         "object": "id3"
+        }
+       },
+       {
+        "kind": "site",
+        "id": "id4",
+        "title": "WLAN lab 1",
+        "subtitle": "Site",
+        "meta": "lab-1",
+        "target": "history",
+        "target_params": {
+         "object": "id4"
+        }
+       },
+       {
+        "kind": "site",
+        "id": "id5",
+        "title": "WLAN lab 2",
+        "subtitle": "Site",
+        "meta": "lab-2",
+        "target": "history",
+        "target_params": {
+         "object": "id5"
+        }
+       }
+      ],
+      "total": 26
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "kind": "object",
+        "id": "id22",
+        "title": "a.b(c) [rf]",
+        "subtitle": "RF template",
+        "meta": "v4 · deleted",
+        "target": "history",
+        "target_params": {
+         "object": "id22"
+        }
+       },
+       {
+        "kind": "change_group",
+        "id": "id12",
+        "title": "Organization WLAN updated · a.b(c) [rf]",
+        "subtitle": "WLAN-ADMIN@example.net",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id12"
+        }
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "kind": "object",
+        "id": "id22",
+        "title": "a.b(c) [rf]",
+        "subtitle": "RF template",
+        "meta": "v4 · deleted",
+        "target": "history",
+        "target_params": {
+         "object": "id22"
+        }
+       },
+       {
+        "kind": "change_group",
+        "id": "id12",
+        "title": "Organization WLAN updated · a.b(c) [rf]",
+        "subtitle": "WLAN-ADMIN@example.net",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id12"
+        }
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [],
+      "total": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "kind": "object",
+        "id": "id23",
+        "title": "Paris",
+        "subtitle": "Site",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id23"
+        }
+       },
+       {
+        "kind": "site",
+        "id": "id23",
+        "title": "Paris",
+        "subtitle": "Site",
+        "meta": "site-paris",
+        "target": "history",
+        "target_params": {
+         "object": "id23"
+        }
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [],
+      "total": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "kind": "audit_id",
+        "id": "id11",
+        "title": "Organization WLAN updated · Corp WLAN 03",
+        "subtitle": "audit-0008",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id11"
+        }
+       },
+       {
+        "kind": "audit_id",
+        "id": "id12",
+        "title": "Organization WLAN updated · a.b(c) [rf]",
+        "subtitle": "audit-0006",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id12"
+        }
+       },
+       {
+        "kind": "audit_id",
+        "id": "id14",
+        "title": "Site wlans updated · Lobby WLAN",
+        "subtitle": "audit-0003",
+        "meta": "CRITICAL",
+        "target": "changes",
+        "target_params": {
+         "group": "id14"
+        }
+       },
+       {
+        "kind": "audit_id",
+        "id": "id15",
+        "title": "Organization WLAN updated · Guest",
+        "subtitle": "audit-0002",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id15"
+        }
+       }
+      ],
+      "total": 4
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "kind": "audit_id",
+        "id": "id11",
+        "title": "Organization WLAN updated · Corp WLAN 03",
+        "subtitle": "audit-0008",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id11"
+        }
+       },
+       {
+        "kind": "audit_id",
+        "id": "id12",
+        "title": "Organization WLAN updated · a.b(c) [rf]",
+        "subtitle": "audit-0006",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id12"
+        }
+       },
+       {
+        "kind": "audit_id",
+        "id": "id14",
+        "title": "Site wlans updated · Lobby WLAN",
+        "subtitle": "audit-0003",
+        "meta": "CRITICAL",
+        "target": "changes",
+        "target_params": {
+         "group": "id14"
+        }
+       },
+       {
+        "kind": "audit_id",
+        "id": "id15",
+        "title": "Organization WLAN updated · Guest",
+        "subtitle": "audit-0002",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id15"
+        }
+       }
+      ],
+      "total": 4
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "kind": "site",
+        "id": "id3",
+        "title": "WLAN lab 0",
+        "subtitle": "Site",
+        "meta": "lab-0",
+        "target": "history",
+        "target_params": {
+         "object": "id3"
+        }
+       },
+       {
+        "kind": "site",
+        "id": "id4",
+        "title": "WLAN lab 1",
+        "subtitle": "Site",
+        "meta": "lab-1",
+        "target": "history",
+        "target_params": {
+         "object": "id4"
+        }
+       },
+       {
+        "kind": "site",
+        "id": "id5",
+        "title": "WLAN lab 2",
+        "subtitle": "Site",
+        "meta": "lab-2",
+        "target": "history",
+        "target_params": {
+         "object": "id5"
+        }
+       }
+      ],
+      "total": 3
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "kind": "change_group",
+        "id": "id12",
+        "title": "Organization WLAN updated · a.b(c) [rf]",
+        "subtitle": "WLAN-ADMIN@example.net",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id12"
+        }
+       },
+       {
+        "kind": "change_group",
+        "id": "id15",
+        "title": "Organization WLAN updated · Guest",
+        "subtitle": "wlan-admin@example.net",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id15"
+        }
+       },
+       {
+        "kind": "change_group",
+        "id": "id16",
+        "title": "Corp WLAN 01 PSK rotated",
+        "subtitle": "wlan-admin@example.net",
+        "meta": "WARNING",
+        "target": "changes",
+        "target_params": {
+         "group": "id16"
+        }
+       },
+       {
+        "kind": "actor",
+        "id": "WLAN-ADMIN@example.net",
+        "title": "WLAN-ADMIN@example.net",
+        "subtitle": "Administrator",
+        "meta": "1 change group",
+        "target": "changes",
+        "target_params": {
+         "actor": "WLAN-ADMIN@example.net"
+        }
+       },
+       {
+        "kind": "actor",
+        "id": "wlan-admin@example.net",
+        "title": "wlan-admin@example.net",
+        "subtitle": "Administrator",
+        "meta": "2 change groups",
+        "target": "changes",
+        "target_params": {
+         "actor": "wlan-admin@example.net"
+        }
+       }
+      ],
+      "total": 5
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "kind": "restore",
+        "id": "id24",
+        "title": "Restore 0003c2",
+        "subtitle": "non destructive",
+        "meta": "FAILED",
+        "target": "restore",
+        "target_params": {
+         "operation": "id24"
+        }
+       },
+       {
+        "kind": "restore",
+        "id": "id25",
+        "title": "Restore 0003c1",
+        "subtitle": "exact",
+        "meta": "COMPLETED",
+        "target": "restore",
+        "target_params": {
+         "operation": "id25"
+        }
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [],
+      "total": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "kind": "object",
+        "id": "id2",
+        "title": "Lobby",
+        "subtitle": "Site wlans",
+        "meta": "v2",
+        "target": "history",
+        "target_params": {
+         "object": "id2"
+        }
+       },
+       {
+        "kind": "change_group",
+        "id": "id14",
+        "title": "Site wlans updated · Lobby WLAN",
+        "subtitle": "Ops",
+        "meta": "CRITICAL",
+        "target": "changes",
+        "target_params": {
+         "group": "id14"
+        }
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [],
+      "total": 0
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "string_too_short",
+        "loc": [
+         "query",
+         "q"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "string_too_short",
+        "loc": [
+         "query",
+         "q"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "missing",
+        "loc": [
+         "query",
+         "q"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "greater_than_equal",
+        "loc": [
+         "query",
+         "limit"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "less_than_equal",
+        "loc": [
+         "query",
+         "limit"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "string_too_short",
+        "loc": [
+         "query",
+         "q"
+        ]
+       },
+       {
+        "type": "int_parsing",
+        "loc": [
+         "query",
+         "limit"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "kind": "object",
+        "id": "id26",
+        "title": "Corp WLAN other org",
+        "subtitle": "Organization WLAN",
+        "meta": "v1",
+        "target": "history",
+        "target_params": {
+         "object": "id26"
+        }
+       },
+       {
+        "kind": "change_group",
+        "id": "id27",
+        "title": "Organization WLAN updated · Corp",
+        "subtitle": "Unattributed",
+        "meta": "NONE",
+        "target": "changes",
+        "target_params": {
+         "group": "id27"
+        }
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "organization_id"
+        ]
+       },
+       {
+        "type": "string_too_short",
+        "loc": [
+         "query",
+         "q"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "organization_id"
+        ]
+       },
+       {
+        "type": "missing",
+        "loc": [
+         "query",
+         "q"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Organization not found"
+     }
+    }
+   ],
+   "dump": {
+    "users": [
+     {
+      "_id": "id7",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "administrator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id8",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id1",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "viewer@example.net",
+      "display_name": "Viewer",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "Europe/Paris",
+       "clock": "12h",
+       "landing_page": "changes"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id9",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "gone@example.net",
+      "display_name": "Gone",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": false,
+      "status": "deactivated",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     }
+    ],
+    "user_sessions": [
+     {
+      "_id": "id28",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "token_hash": "sha256(cg_session#1)",
+      "csrf_hash": "sha256(cg_csrf#1)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": null
+     }
+    ],
+    "throttle_buckets": [
+     {
+      "_id": "id29",
+      "key": "address:127.0.0.1",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 15m>",
+      "failures": 0,
+      "updated_at": "<date 0m>"
+     }
+    ],
+    "organizations": [
+     {
+      "_id": "id30",
+      "created_at": "<date -900m>",
+      "updated_at": "<date -900m>",
+      "mist_org_id": "mist-one",
+      "name": "Org mist-one",
+      "cloud_region": "global_01",
+      "status": "verified",
+      "encrypted_service_token": "<sealed mist-api-credential: service-token-1234>",
+      "service_token_last_four": "1234"
+     },
+     {
+      "_id": "id31",
+      "created_at": "<date -900m>",
+      "updated_at": "<date -900m>",
+      "mist_org_id": "mist-two",
+      "name": "Org mist-two",
+      "cloud_region": "global_01",
+      "status": "verified",
+      "encrypted_service_token": "<sealed mist-api-credential: service-token-1234>",
+      "service_token_last_four": "1234"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the client address a trusted proxy forwards",
+   "settings": {},
+   "steps": [
+    {
+     "op": "insert",
+     "collection": "users",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000001"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$b+IwcGBvrPA9voMcJ42cGQ$S+hXQ5VfC9zr3ft1repbJSkA1vJ48aM0/fbDKXNKY3o",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000002"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$vHoki3PLnTqzYn6bYQplUQ$Eyr82TEEgz/CmrqbrQNNYb0/fj06KzwRDKf6vuW+pG4",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000003"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$GlP3VGp1oibl7hb9/FvWAg$VWP1V4/MMTP4nP4b8qAqznLpQOt06pAL4aPGPedDklg",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000004"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "gone@example.net",
+       "display_name": "Gone",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$nm+kSFual8iHZi/yDKm8Hg$tGFrNZ8EIN0M/r/EyQmlKLdVCVNUXk8XBB3WS3LMasw",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -51374,7 +54552,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8mpHWQCw9c67EiY2ndXgrA$NfftQe3F5Pf63uz4XFpHpufCWUIWloOs2KKonu1c170",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$b+IwcGBvrPA9voMcJ42cGQ$S+hXQ5VfC9zr3ft1repbJSkA1vJ48aM0/fbDKXNKY3o",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -51405,7 +54583,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mPxUc34k8kLYyjazpwJhrA$BrOmwN5T3KD8jycNT0rS50/ACzLccU+tpeHk7OS30vw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$vHoki3PLnTqzYn6bYQplUQ$Eyr82TEEgz/CmrqbrQNNYb0/fj06KzwRDKf6vuW+pG4",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -51436,7 +54614,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5eYGqiU0z5zoy8y4f3cPLA$MssCluRRQzaZ/sKwFo4npkwrvx925U7DNdN4RtdZcpA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$GlP3VGp1oibl7hb9/FvWAg$VWP1V4/MMTP4nP4b8qAqznLpQOt06pAL4aPGPedDklg",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -51467,7 +54645,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$v1t1+WwkzPF0toNSwOKr+A$YlS52KfB02fi6VGAKwyCPLWjZpQ+GJgKA335uhKboI4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$nm+kSFual8iHZi/yDKm8Hg$tGFrNZ8EIN0M/r/EyQmlKLdVCVNUXk8XBB3WS3LMasw",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -52197,7 +55375,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8mpHWQCw9c67EiY2ndXgrA$NfftQe3F5Pf63uz4XFpHpufCWUIWloOs2KKonu1c170",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$b+IwcGBvrPA9voMcJ42cGQ$S+hXQ5VfC9zr3ft1repbJSkA1vJ48aM0/fbDKXNKY3o",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -52228,7 +55406,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mPxUc34k8kLYyjazpwJhrA$BrOmwN5T3KD8jycNT0rS50/ACzLccU+tpeHk7OS30vw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$vHoki3PLnTqzYn6bYQplUQ$Eyr82TEEgz/CmrqbrQNNYb0/fj06KzwRDKf6vuW+pG4",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -52259,7 +55437,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5eYGqiU0z5zoy8y4f3cPLA$MssCluRRQzaZ/sKwFo4npkwrvx925U7DNdN4RtdZcpA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$GlP3VGp1oibl7hb9/FvWAg$VWP1V4/MMTP4nP4b8qAqznLpQOt06pAL4aPGPedDklg",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -52290,7 +55468,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$v1t1+WwkzPF0toNSwOKr+A$YlS52KfB02fi6VGAKwyCPLWjZpQ+GJgKA335uhKboI4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$nm+kSFual8iHZi/yDKm8Hg$tGFrNZ8EIN0M/r/EyQmlKLdVCVNUXk8XBB3WS3LMasw",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -53050,7 +56228,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Byp5tkNY/c+eLsiLBcMypA$rumVWlUEIuaO+J94RmysqQCFxfaEB2+afd2T0AttqGk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$dy1GFQhTxNHua96ATt5KvA$qV+zEwPOTzvj3Vmv6sAefQub7Qto+6tTKu7LhjIL8lg",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -53081,7 +56259,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$vQyQpRjt+lgJYhOcOhjjxA$N5YR0UTitI21PqdIL4UOqzyOpt0dYAoVXxI56Df/SRI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1jNWXIb9xwEJEHT+QAoXBw$D1lnNrr2DSTcuvyci1fWOBlL+Dnha8C9t0DfsXwozag",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -53112,7 +56290,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YNsfislskW/Swjkelvukrw$2S3CgirhR/rsQNd8fj/cv3AUiBqkj4U0BCVVDt/KbEs",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$e8wHI1196J4JJTDz0JNdBw$2QSRuStJ/bBQgNQ0Zlf1k3V26f0FOKAtZx1wryK5S5I",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -53143,7 +56321,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$41y0/i1DFr9hB+VtG+aYtw$ijrFfGG/MXo3v4RGLsk4ySNret1LDr4jftKVGLGp9rM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$feoZFuS6lEXBf51bKQnM4Q$wAW5GC/cDWMAoF+zYimGdSgNKJCn1z3cCkftBFM53zU",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
