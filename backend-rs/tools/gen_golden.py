@@ -29,6 +29,11 @@ from mist_config_guardian_backend.snapshots.canonical import (  # noqa: E402
 )
 from mist_config_guardian_backend.snapshots.registry import ORG_OBJECTS, SITE_OBJECTS  # noqa: E402
 from mist_config_guardian_backend.snapshots.secrets import protect_configuration  # noqa: E402
+from mist_config_guardian_backend.webhooks.audits import (  # noqa: E402
+    is_configuration_change,
+    resolve_audit_target,
+)
+from mist_config_guardian_backend.webhooks.deployment import _EVENTS, normalize_deployment  # noqa: E402
 
 rnd = random.Random(20261128)
 vault = CredentialVault(get_settings())
@@ -76,6 +81,173 @@ def mapping():
     while not isinstance(v, dict):
         v = {"v": v}
     return v
+
+
+AUDIT_VERBS = ["Add", "Create", "Delete", "Modify", "Remove", "Update", "update", "DELETE", "Rename", "Assign",
+               "Accessed", "Logged in", "Started", "Enabled", "disabled", "Unassigned", "Packet Capture started"]
+AUDIT_NOUNS = ["WLAN", "Site Settings", "Site", "Map", "Device", "Device Profile", "deviceprofile", "Network Template",
+               "Org API Token", "MxCluster", "Psk Portal", "RF Template", "Zone", "Webhook", "Unknown Thing", "Org", "",
+               "Sso Role", "Sec Policy", "Gateway Template", "Assetfilter", "Vbeacon", "wxtag"]
+ID_FIELDS = ["wlan_id", "map_id", "device_id", "deviceprofile_id", "site_id", "admin_id", "audit_id", "org_id",
+             "template_id", "nacrule_id", "unknown_id", "id", "mxedge_id", "sitegroup_id", "psk_id"]
+UUIDS = ["978c48e6-6ef6-11e6-8bbf-02e208b2d34f", "None", "", "not-a-uuid", "{978C48E6-6EF6-11E6-8BBF-02E208B2D34F}",
+         "978c48e66ef611e68bbf02e208b2d34f", "urn:uuid:978c48e6-6ef6-11e6-8bbf-02e208b2d34f", "978c48e6-6ef6"]
+
+
+def audit_event():
+    event = {}
+    for _ in range(rnd.randint(0, 4)):
+        field = rnd.choice(ID_FIELDS + ["object", "message", "timestamp", "admin_name"])
+        if field == "object":
+            event[field] = rnd.choice(["wlans", "maps", "settings", "devices", "nope", "", 7, None, "sites"])
+        elif field == "message":
+            event[field] = message()
+        elif field == "timestamp":
+            event[field] = rnd.uniform(1e9, 2e9)
+        else:
+            event[field] = rnd.choice(UUIDS + [None, 5, ["x"]])
+    if rnd.random() < 0.7:
+        event["message"] = message()
+    return event
+
+
+def message():
+    verb, noun = rnd.choice(AUDIT_VERBS), rnd.choice(AUDIT_NOUNS)
+    text = f"{verb} {noun}".strip()
+    r = rnd.random()
+    if r < 0.4:
+        text += f' "{rnd.choice(["guest", "Update Test", "Delete me", "", "a \"b"])}"'
+    elif r < 0.5:
+        text += " " + rnd.choice(UUIDS) + " " + rnd.choice(["created", "deleted", "used"])
+    elif r < 0.55:
+        text += "\n"
+    elif r < 0.6:
+        text = "  " + text.lower() + "  "
+    return text
+
+
+def deployment_event():
+    event = {"type": rnd.choice([*_EVENTS, "AP_RESTARTED", ""])}
+    if rnd.random() < 0.2:
+        event = {"event_type": event["type"]}
+    for key in rnd.sample(["mac", "device_mac", "ap_mac"], rnd.randint(0, 2)):
+        event[key] = rnd.choice(["5c5b35abcdef", "5C:5B:35:AB:CD:EF", "5c-5b-35-ab-cd-ef", "zz5b35abcdef", "", 12,
+                                 "5c5b35abcde"])
+    if rnd.random() < 0.8:
+        event["site_id"] = rnd.choice(UUIDS + [None])
+    for key in rnd.sample(["timestamp", "when", "occurred_at"], rnd.randint(0, 2)):
+        event[key] = rnd.choice([rnd.uniform(1.6e9, 1.8e9), rnd.randint(1_600_000_000_000, 1_800_000_000_000),
+                                 rnd.randint(1_600_000_000, 1_800_000_000), 0, -5, True, "1700000000",
+                                 1e300, 253402300799.9999995, 1700000000.0000005, 1700000000123.4567])
+    return event
+
+
+def delivery():
+    """A webhook body as Mist might send it, sometimes malformed."""
+    topic = rnd.choice(["audits"] * 4 + ["device-events"] * 3 + ["alarms", "", None, 3])
+    events = [rnd.choice([audit_event, deployment_event])() for _ in range(rnd.randint(1, 4))]
+    for event in events:
+        if rnd.random() < 0.5:
+            event["id"] = rnd.choice(["evt-1", "evt-2", "", None, 7]) if rnd.random() < 0.3 else f"evt-{rnd.randint(0, 99)}"
+        if rnd.random() < 0.2:
+            event["audit_id"] = rnd.choice(["aud-1", "", None])
+        if rnd.random() < 0.1:
+            event["org_id"] = rnd.choice(["org-1", "org-2", None, 5])
+    if rnd.random() < 0.1:
+        events.append(rnd.choice([events[0], "not-an-object", 5]))
+    payload = {"topic": topic}
+    if topic is None:
+        payload = {}
+    if rnd.random() < 0.3:
+        payload["org_id"] = rnd.choice(["org-1", "org-1", "org-2", None])
+    if rnd.random() < 0.6:
+        payload["events"] = events
+    elif rnd.random() < 0.5:
+        payload["events"] = []
+        payload.update(events[0])
+    else:
+        payload.update(events[0])
+    body = json.dumps(payload, ensure_ascii=rnd.random() < 0.5).encode()
+    r = rnd.random()
+    if r < 0.03:
+        body = b"not json"
+    elif r < 0.05:
+        body = b"[1, 2]"
+    elif r < 0.07:
+        body = b"\xef\xbb\xbf" + body
+    return body
+
+
+async def ingest_rows(count):
+    """Run Python's ingestion service over generated deliveries, with the database replaced by a dict that keeps
+    the unique deduplication index."""
+    from types import SimpleNamespace  # noqa: PLC0415
+    from unittest.mock import AsyncMock, MagicMock  # noqa: PLC0415
+
+    from beanie import PydanticObjectId  # noqa: PLC0415
+    from pymongo.errors import DuplicateKeyError  # noqa: PLC0415
+
+    from mist_config_guardian_backend.models.organization import Organization, OrganizationStatus  # noqa: PLC0415
+    from mist_config_guardian_backend.models.webhook import WebhookReceipt  # noqa: PLC0415
+    from mist_config_guardian_backend.services import webhooks as service  # noqa: PLC0415
+    from mist_config_guardian_backend.webhooks.signatures import SignatureVersion  # noqa: PLC0415
+
+    secret = "golden-webhook-secret"
+    organization_id = PydanticObjectId("6a0000000000000000000001")
+    organization = Organization.model_construct(
+        id=organization_id, mist_org_id="org-1", status=OrganizationStatus.VERIFIED,
+        encrypted_webhook_secret=vault.encrypt_for_context(secret, context="webhook-signature:org-1"))
+    Organization.get = AsyncMock(return_value=organization)
+    collection = MagicMock()
+    collection.update_one = AsyncMock()
+    Organization.get_pymongo_collection = classmethod(lambda _cls: collection)
+    WebhookReceipt.get_pymongo_collection = classmethod(lambda _cls: AsyncMock())
+    rows = []
+    for _ in range(count):
+        seen, stored = set(), []
+
+        async def insert(receipt, seen=seen, stored=stored):
+            key = (receipt.topic, receipt.event_id, receipt.payload_hash)
+            if key in seen:
+                raise DuplicateKeyError("duplicate")
+            seen.add(key)
+            receipt.id = PydanticObjectId()
+            stored.append(receipt)
+            return receipt
+
+        WebhookReceipt.insert = insert
+        body = delivery()
+        version = rnd.choice([SignatureVersion.V1, SignatureVersion.V2])
+        digest = hashlib.sha256 if version is SignatureVersion.V2 else hashlib.sha1
+        signature = hmac.new(secret.encode(), body, digest).hexdigest()
+        if rnd.random() < 0.05:
+            signature = "0" * len(signature)
+        elif rnd.random() < 0.1:
+            signature = " " + signature.upper() + "\t"
+        row = {"body_b64": base64.b64encode(body).decode(), "signature": signature, "version": version.value}
+        try:
+            result = await service.WebhookIngestionService(vault).ingest(
+                organization_id, body=body, signature=signature, signature_version=version, source_ip="10.0.0.1")
+            row["result"] = {"accepted": len(result.receipt_ids), "duplicates": result.duplicate_count,
+                             "ignored": result.ignored_count}
+        except (service.WebhookPayloadError, service.WebhookSignatureError) as error:
+            row["error"] = {"kind": type(error).__name__, "message": str(error)}
+        row["receipts"] = [
+            {"topic": r.topic, "event_id": r.event_id, "audit_id": r.audit_id, "payload_hash": r.payload_hash,
+             "signature_version": r.signature_version, "status": r.status.value, "source_ip": r.source_ip,
+             "deployment": None if r.deployment is None else r.deployment.model_dump(mode="json")}
+            for r in stored
+        ]
+        rows.append(row)
+    return rows
+
+
+def target_row(target):
+    if target is None:
+        return None
+    return {"key": target.definition.key, "scope": target.definition.scope, "object_id": target.object_id,
+            "site_id": target.site_id, "deleted": target.deleted, "object_name": target.object_name,
+            "definitions": [d.key for d in target.definitions]}
 
 
 def write(path, rows):
@@ -137,6 +309,37 @@ def main(out):
                      "v1": hmac.new(secret.encode(), body, hashlib.sha1).hexdigest(),
                      "v2": hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()})
     write(out / "signature.jsonl", rows)
+
+    import bson  # noqa: PLC0415
+    from bson.codec_options import CodecOptions, DatetimeConversion  # noqa: PLC0415
+
+    as_ms = CodecOptions(datetime_conversion=DatetimeConversion.DATETIME_MS)
+    rows = []
+    for _ in range(3000):
+        event = audit_event()
+        rows.append({"event": json.dumps(event), "target": target_row(resolve_audit_target(event)),
+                     "configuration_change": is_configuration_change(event)})
+    write(out / "audits.jsonl", rows)
+
+    rows = []
+    for _ in range(2000):
+        event = deployment_event()
+        topic = rnd.choice(["device-events", "device-events", "device-events", "audits", "alarms"])
+        signal = normalize_deployment(topic, event)
+        expected = None
+        if signal is not None:
+            expected = signal.model_dump(mode="json")
+            occurred = None
+            if signal.occurred_at is not None:
+                occurred = bson.decode(bson.encode({"d": signal.occurred_at}), codec_options=as_ms)["d"]
+            expected["occurred_at_ms"] = None if occurred is None else int(occurred)
+            del expected["occurred_at"]
+        rows.append({"topic": topic, "event": json.dumps(event), "signal": expected})
+    write(out / "deployment.jsonl", rows)
+
+    import asyncio  # noqa: PLC0415
+
+    write(out / "ingest.jsonl", asyncio.run(ingest_rows(1500)))
 
 
 if __name__ == "__main__":

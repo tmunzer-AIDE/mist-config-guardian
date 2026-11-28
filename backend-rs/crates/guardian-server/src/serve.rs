@@ -1,11 +1,12 @@
 //! `guardian serve`: one process for the API, the job runner and the scheduler.
 
 use crate::config::{Role, Settings};
-use crate::http::{AppState, router};
+use crate::http::{AppState, Services, router};
 use crate::schedules;
 use anyhow::{Context, Result};
 use bson::doc;
 use futures_util::FutureExt;
+use guardian_core::vault::Vault;
 use guardian_jobs::{Handler, HandlerError, JobQueue, Runner, RunnerConfig, Scheduler};
 use guardian_store::Store;
 use std::sync::Arc;
@@ -34,9 +35,9 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
     tracing::info!(database = %settings.mongodb_db_name, ?role, guardian_enabled = settings.guardian_enabled, "database ready");
 
     let mut tasks = tokio::task::JoinSet::new();
+    let owner = format!("{}-{}-{:x}", hostname(), std::process::id(), rand_suffix());
+    let queue = JobQueue::new(store.database(), owner, settings.job_lease);
     if role.runs_jobs() {
-        let owner = format!("{}-{}-{:x}", hostname(), std::process::id(), rand_suffix());
-        let queue = JobQueue::new(store.database(), owner, settings.job_lease);
         let mut runner = Runner::new(
             queue.clone(),
             RunnerConfig {
@@ -60,7 +61,11 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
                 "not ported yet; the Python worker still runs it"
             );
         }
-        let scheduler = Scheduler::new(store.database(), queue, schedules::enabled(&registered));
+        let scheduler = Scheduler::new(
+            store.database(),
+            queue.clone(),
+            schedules::enabled(&registered),
+        );
         tasks.spawn(scheduler.run(shutdown.clone()));
         tasks.spawn(runner.run(shutdown.clone()));
     }
@@ -68,6 +73,11 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
         let app = router(AppState {
             settings: settings.clone(),
             ready: ready.clone(),
+            services: Some(Arc::new(Services {
+                store: store.clone(),
+                vault: Vault::new(&settings.credential_encryption_key),
+                queue: queue.clone(),
+            })),
         });
         let listener = tokio::net::TcpListener::bind(settings.listen)
             .await
@@ -75,6 +85,7 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
         tracing::info!(address = %settings.listen, "HTTP listening");
         let stop = shutdown.clone();
         tasks.spawn(async move {
+            let app = app.into_make_service_with_connect_info::<std::net::SocketAddr>();
             if let Err(error) = axum::serve(listener, app)
                 .with_graceful_shutdown(async move { stop.cancelled().await })
                 .await

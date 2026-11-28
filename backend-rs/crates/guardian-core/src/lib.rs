@@ -4,7 +4,9 @@
 //! values produced by the Python backend. The byte-level contracts these functions keep are listed in
 //! `backend-rs/README.md` under "Compatibility contracts".
 
+pub mod audits;
 pub mod canonical;
+pub mod deployment;
 pub mod pyjson;
 pub mod registry;
 pub mod secrets;

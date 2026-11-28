@@ -6,17 +6,26 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[lib]
+path = "src/lib.rs"
+
 [[bin]]
 name = "guardian"
 path = "src/main.rs"
 
 [dependencies]
 anyhow.workspace = true
+thiserror.workspace = true
 axum.workspace = true
 bson.workspace = true
 clap.workspace = true
 dotenvy.workspace = true
 futures-util.workspace = true
+base64.workspace = true
+uuid.workspace = true
+hex.workspace = true
+hmac.workspace = true
+sha2.workspace = true
 guardian-core.workspace = true
 guardian-jobs.workspace = true
 guardian-store.workspace = true
@@ -32,4 +41,9 @@ tracing-subscriber.workspace = true
 
 [dev-dependencies]
 futures-util.workspace = true
+base64.workspace = true
+uuid.workspace = true
+hex.workspace = true
+hmac.workspace = true
+sha2.workspace = true
 tower = { workspace = true, features = ["util"] }

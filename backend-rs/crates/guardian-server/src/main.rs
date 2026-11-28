@@ -1,14 +1,9 @@
 //! The Mist Config Guardian service.
 
-mod config;
-mod http;
-mod schedules;
-mod serve;
-mod verify;
-
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
-use config::{Role, Settings};
+use guardian_server::config::{Role, Settings};
+use guardian_server::{serve, verify};
 use guardian_store::Store;
 use std::path::PathBuf;
 use std::process::ExitCode;

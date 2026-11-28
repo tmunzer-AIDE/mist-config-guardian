@@ -27,7 +27,9 @@ hmac = "0.12"
 indexmap = { version = "2", features = ["serde"] }
 mongodb = "3.10"
 rand = "0.9"
+regex = "1"
 ryu = "1"
+uuid = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 sha1 = "0.10"

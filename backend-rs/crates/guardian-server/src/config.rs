@@ -52,6 +52,8 @@ pub struct Settings {
     pub job_lease: Duration,
     /// `GUARDIAN_SHUTDOWN_GRACE_SECONDS`, default 30: how long running jobs may finish after a stop signal.
     pub shutdown_grace: Duration,
+    /// `WEBHOOK_MAX_BODY_BYTES`, default 1 MiB: larger webhook deliveries are refused.
+    pub webhook_max_body_bytes: usize,
 }
 
 impl std::fmt::Debug for Settings {
@@ -129,6 +131,9 @@ impl Settings {
                 .context("GUARDIAN_JOB_CONCURRENCY")?,
             job_lease: seconds("GUARDIAN_JOB_LEASE_SECONDS", "300")?,
             shutdown_grace: seconds("GUARDIAN_SHUTDOWN_GRACE_SECONDS", "30")?,
+            webhook_max_body_bytes: get("WEBHOOK_MAX_BODY_BYTES", "1048576")
+                .parse()
+                .context("WEBHOOK_MAX_BODY_BYTES")?,
         };
         settings.validate()?;
         Ok(settings)
