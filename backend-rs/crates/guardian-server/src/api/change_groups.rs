@@ -1,5 +1,6 @@
-//! The change list (`api/routes/change_groups.py`, `ChangeGroupService.list_groups`, `build_criteria`): one filtered,
-//! newest-first page of change groups, each summarized from its stored projection and its monitoring sessions.
+//! The change list and one change's detail (`api/routes/change_groups.py`, `ChangeGroupService.list_groups`,
+//! `get_group`, `build_criteria`): one filtered, newest-first page of change groups, each summarized from its stored
+//! projection and its monitoring sessions, and one group with its objects, devices, evidence and competing changes.
 //!
 //! Guardian summaries are read only when Guardian is enabled, which phase 7 ports; until then `guardian` is null,
 //! as it is in Python with Guardian off (the default).
@@ -7,9 +8,10 @@
 use super::user_admin::{query, regex_escape};
 use super::validate::{Choice, Model, object_id};
 use super::{ApiError, ApiResult, Viewer, services};
-use crate::change_groups::summarize;
+use crate::change_groups::{summarize, validated_group};
+use crate::device_impact::{impact_from_session, normalized_mac};
 use crate::http::AppState;
-use crate::projection::excluded_expression;
+use crate::projection::{excluded_expression, exclusion_reason};
 use axum::Json;
 use axum::extract::{Path, RawQuery, State};
 use axum::http::StatusCode;
@@ -26,6 +28,7 @@ use std::collections::{BTreeSet, HashMap};
 const RANGES: &[&str] = &["24h", "7d", "30d"];
 const SEVERITIES: &[&str] = &["any", "critical", "warning", "none"];
 const HISTORICAL_SEVERITY: &str = "Impact severity cannot be filtered at a past point in time";
+const GROUP_NOT_FOUND: &str = "Change group not found";
 
 /// The fields of a monitoring session the list never reads, and the largest: device state snapshots, per-bucket SLE
 /// trends and the AI assessment. Leaving them on the server keeps the read small on large organizations.
@@ -255,4 +258,308 @@ pub async fn list(
         }
     }
     Ok(Json(json!({ "items": items, "total": total })))
+}
+
+/// The fields of a monitoring session the detail never reads: everything [`summary_projection`] leaves out except
+/// the instant of each device state baseline, which dates the device's snapshot.
+fn detail_projection() -> Document {
+    let mut projection = doc! {
+        "baseline.trend": 0,
+        "observations.trend": 0,
+        "ai_assessment": 0,
+        "device_comparisons.followup": 0,
+        "device_comparisons.latest": 0,
+        "device_comparisons.findings": 0,
+        "device_comparisons.current_findings": 0,
+    };
+    for field in [
+        "device",
+        "radios",
+        "wlans",
+        "clients",
+        "ports",
+        "bgp",
+        "ospf",
+        "tunnels",
+        "vpn_peers",
+        "available",
+        "errors",
+    ] {
+        projection.insert(format!("device_comparisons.baseline.{field}"), 0);
+    }
+    projection
+}
+
+/// `sessions_by_id` as the detail reads it: in the order the database returns them, as Python keeps it.
+async fn detail_sessions(
+    store: &Store,
+    organization_id: ObjectId,
+    session_ids: &[ObjectId],
+) -> ApiResult<Vec<MonitoringSession>> {
+    if session_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    Ok(store
+        .collection::<MonitoringSession>()
+        .find(doc! { "organization_id": organization_id, "_id": { "$in": session_ids } })
+        .projection(detail_projection())
+        .await?
+        .try_collect()
+        .await?)
+}
+
+/// `_monitoring_window`: from the first session's start (or the change itself) to the last session's end (or now).
+fn monitoring_window(
+    group: &AuditChangeGroup,
+    sessions: &[MonitoringSession],
+) -> (DateTime, DateTime) {
+    let start = sessions
+        .iter()
+        .map(|s| {
+            s.config_applied_at
+                .or(s.monitoring_started_at)
+                .unwrap_or(s.created_at)
+        })
+        .min()
+        .unwrap_or_else(|| group.occurred_at.unwrap_or(group.created_at));
+    let end = sessions
+        .iter()
+        .map(|s| {
+            s.completed_at
+                .or(s.monitoring_ends_at)
+                .unwrap_or(s.updated_at)
+        })
+        .max()
+        .unwrap_or_else(DateTime::now);
+    (start, end)
+}
+
+/// `groups_touching_sites`: the other confirmed, eligible changes made to the same sites inside the window.
+async fn competing_ids(
+    store: &Store,
+    organization_id: ObjectId,
+    sites: &[String],
+    (start, end): (DateTime, DateTime),
+    audit_id: &str,
+) -> ApiResult<Vec<String>> {
+    if sites.is_empty() {
+        return Ok(Vec::new());
+    }
+    let groups: Vec<Document> = store
+        .raw(AuditChangeGroup::COLLECTION)
+        .find(doc! {
+            "organization_id": organization_id,
+            "affected_site_ids": { "$in": sites },
+            "audit_id": { "$ne": audit_id },
+            "occurred_at": { "$gte": start, "$lte": end },
+            "changed_objects.0": { "$exists": true },
+            "$expr": { "$not": [excluded_expression()] },
+        })
+        .projection(doc! { "_id": 1 })
+        .await?
+        .try_collect()
+        .await?;
+    let mut ids: Vec<String> = groups
+        .iter()
+        .filter_map(|group| group.get_object_id("_id").ok())
+        .map(|id| id.to_hex())
+        .collect();
+    ids.sort();
+    Ok(ids)
+}
+
+/// `_site_impacts`: each known site with its monitored devices, read now, and the devices nothing monitored.
+fn site_impacts(
+    group: &AuditChangeGroup,
+    sessions: &[MonitoringSession],
+    sites: &[String],
+    names: &HashMap<String, String>,
+) -> Vec<Value> {
+    let now = DateTime::now();
+    sites
+        .iter()
+        .map(|site| {
+            let devices: Vec<_> = sessions
+                .iter()
+                .filter(|session| &session.site_id == site)
+                .map(|session| {
+                    let snapshots: Vec<DateTime> = session
+                        .device_comparisons
+                        .iter()
+                        .map(|comparison| comparison.baseline.captured_at)
+                        .collect();
+                    impact_from_session(session, &snapshots, now, false)
+                })
+                .collect();
+            let monitored: BTreeSet<&str> = devices.iter().map(|d| d.device_id.as_str()).collect();
+            let unmonitored: Vec<_> = group
+                .affected_devices
+                .iter()
+                .filter(|device| {
+                    &device.site_mist_id == site
+                        && !monitored.contains(normalized_mac(&device.device_mac).as_str())
+                })
+                .collect();
+            json!({
+                "site_id": site,
+                "site_name": names.get(site).unwrap_or(site),
+                "devices": devices,
+                "unmonitored_devices": unmonitored,
+            })
+        })
+        .collect()
+}
+
+/// `ChangedObjectResponse`.
+fn changed_object(item: &guardian_store::documents::webhook::ChangedObjectRef) -> Value {
+    json!({
+        "logical_object_id": item.logical_object_id.to_hex(),
+        "object_type": item.object_type,
+        "object_name": item.object_name,
+        "scope": item.scope,
+        "site_mist_id": item.site_mist_id,
+        "event": item.event,
+        "before_version_id": item.before_version_id.map(|id| id.to_hex()),
+        "after_version_id": item.after_version_id.map(|id| id.to_hex()),
+        "before_version": item.before_version,
+        "after_version": item.after_version,
+        "changed_fields": item.changed_fields,
+    })
+}
+
+/// `GET /organizations/{organization_id}/change-groups/{change_group_id}`: one change group with its objects,
+/// devices and evidence. Read with `as_of`, it withholds what the list withholds and the evidence and assessment
+/// besides, and a group made after that instant is not found.
+pub async fn detail(
+    State(state): State<AppState>,
+    Path((organization_id, change_group_id)): Path<(String, String)>,
+    RawQuery(raw): RawQuery,
+    super::Authorized(viewer): Viewer,
+) -> ApiResult<Json<Value>> {
+    let parameters = query(raw.as_deref());
+    let mut model = Model::at("query", &parameters);
+    let as_of = model.optional_datetime("as_of");
+    let services = services(&state)?;
+    let store = &services.store;
+    // `require_organization` is solved first: its path error leads, and its 404 comes before the route's own
+    // parameters are read.
+    let organization = object_id("organization_id", &organization_id);
+    if let Ok(id) = organization {
+        super::history::organization_exists(store, id).await?;
+    }
+    let group_id = object_id("change_group_id", &change_group_id);
+    let mut errors: Vec<Value> = organization.clone().err().into_iter().collect();
+    errors.extend(group_id.clone().err());
+    if let Err(ApiError::Validation(more)) = model.finish() {
+        errors.extend(more);
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::Validation(errors));
+    }
+    let (Ok(organization_id), Ok(group_id), Some(as_of)) = (organization, group_id, as_of) else {
+        unreachable!("a valid request yields its parameters");
+    };
+    let historical = as_of.is_some();
+    let Some(group) = store
+        .collection::<AuditChangeGroup>()
+        .find_one(doc! { "_id": group_id, "organization_id": organization_id })
+        .await?
+    else {
+        return Err(ApiError::not_found(GROUP_NOT_FOUND));
+    };
+    let excluded = exclusion_reason(&group.changed_objects, group.message.as_deref());
+    if let Some(as_of) = as_of
+        && group.occurred_at.unwrap_or(group.created_at) > as_of
+    {
+        // It had not happened at the instant being viewed, so there was nothing here to open.
+        return Err(ApiError::not_found(GROUP_NOT_FOUND));
+    }
+    let sessions = if historical || excluded.is_some() {
+        Vec::new()
+    } else {
+        detail_sessions(store, organization_id, &group.monitoring_session_ids).await?
+    };
+    let known_sites: BTreeSet<String> = group
+        .affected_site_ids
+        .iter()
+        .cloned()
+        .chain(
+            group
+                .changed_objects
+                .iter()
+                .filter_map(|item| item.site_mist_id.clone())
+                .chain(
+                    group
+                        .affected_devices
+                        .iter()
+                        .map(|item| item.site_mist_id.clone()),
+                )
+                .filter(|site| !site.is_empty()),
+        )
+        .chain(sessions.iter().map(|session| session.site_id.clone()))
+        .collect();
+    let known_sites: Vec<String> = known_sites.into_iter().collect();
+    let names = site_names(store, organization_id, &known_sites).await?;
+    let (group, sessions) = validated_group(&group, &sessions, &names);
+    let (start, mut end) = monitoring_window(&group, &sessions);
+    let mut sites = group.affected_site_ids.clone();
+    if let Some(as_of) = as_of {
+        // Competing changes are those already made, looked for over the sites the audit itself named: the group's
+        // own reach grows from sessions that arrived later.
+        end = end.min(as_of);
+        let named: BTreeSet<String> = group
+            .changed_objects
+            .iter()
+            .filter_map(|item| item.site_mist_id.clone())
+            .filter(|site| !site.is_empty())
+            .collect();
+        sites = named.into_iter().collect();
+    }
+    let competing = competing_ids(
+        store,
+        organization_id,
+        &sites,
+        (start, end),
+        &group.audit_id,
+    )
+    .await?;
+    let summary = summarize(
+        &group,
+        &sessions,
+        &names,
+        viewer.user.email.as_str(),
+        historical,
+    );
+    let withheld = historical || excluded.is_some();
+    let mut detail = serde_json::to_value(summary)?;
+    let fields = json!({
+        "message": group.message,
+        "method": group.method,
+        "baseline_confidence": if historical { "none" } else { group.baseline_confidence.as_str() },
+        "deterministic_assessment": if historical {
+            None
+        } else {
+            excluded.clone().or_else(|| group.deterministic_assessment.clone())
+        },
+        "evidence": match (&excluded, historical) {
+            (_, true) => json!([]),
+            (Some(reason), false) => json!([{ "label": reason, "severity": "none" }]),
+            (None, false) => json!(group.evidence),
+        },
+        "changed_objects": group.changed_objects.iter().map(changed_object).collect::<Vec<_>>(),
+        "affected_devices": if withheld { json!([]) } else { json!(group.affected_devices) },
+        "competing_change_group_ids": competing,
+        "site_impacts": if withheld { Vec::new() } else { site_impacts(&group, &sessions, &known_sites, &names) },
+        "missing_monitoring_sessions": if withheld {
+            0
+        } else {
+            let found: BTreeSet<ObjectId> = sessions.iter().map(|s| s.id).collect();
+            let wanted: BTreeSet<ObjectId> = group.monitoring_session_ids.iter().copied().collect();
+            wanted.difference(&found).count()
+        },
+    });
+    if let (Value::Object(detail), Value::Object(fields)) = (&mut detail, fields) {
+        detail.extend(fields);
+    }
+    Ok(Json(detail))
 }

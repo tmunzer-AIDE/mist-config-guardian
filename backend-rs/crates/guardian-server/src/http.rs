@@ -157,6 +157,10 @@ pub fn router(state: AppState) -> Router {
             "/organizations/{organization_id}/change-groups",
             get(change_groups::list),
         )
+        .route(
+            "/organizations/{organization_id}/change-groups/{change_group_id}",
+            get(change_groups::detail),
+        )
         .route("/organizations/{organization_id}/diff", get(diff::compare))
         .route("/organizations/{organization_id}/diff/raw", get(diff::raw))
         .route(

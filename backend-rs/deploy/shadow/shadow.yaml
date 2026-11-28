@@ -5,7 +5,8 @@
 #   <image>         the image built with `docker build -f backend-rs/Dockerfile --target service .`, pushed to a
 #                   registry the cluster pulls from
 #   <shadow-host>   the public host name Mist will deliver the second webhook to
-#   <ingress-class> and <tls-secret>, as the release's own ingress uses them
+#   <ingress-class> and <tls-secret>, as the release's own ingress uses them. The TLS secret must hold a certificate
+#   for <shadow-host> that Mist trusts: Mist does not deliver webhooks to an endpoint whose certificate it rejects.
 #
 # The secret `guardian-shadow` (created by hand, see the runbook) holds MONGODB_URL for a MongoDB user that may write
 # only the shadow database and read the Python one. CREDENTIAL_ENCRYPTION_KEY and SECRET_KEY come from the release's
@@ -52,12 +53,12 @@ spec:
             - name: CREDENTIAL_ENCRYPTION_KEY
               valueFrom:
                 secretKeyRef:
-                  name: mist-config-guardian-secrets
+                  name: config-guardian-mist-config-guardian-secrets
                   key: CREDENTIAL_ENCRYPTION_KEY
             - name: SECRET_KEY
               valueFrom:
                 secretKeyRef:
-                  name: mist-config-guardian-secrets
+                  name: config-guardian-mist-config-guardian-secrets
                   key: SECRET_KEY
             # The client address behind the ingress, trusted as the release trusts it.
             - name: FORWARDED_ALLOW_IPS

@@ -11,8 +11,9 @@ everything; nothing it reads or writes changes. Every day, `guardian shadow-comp
 The gate passes after 14 days of reports with nothing lost and nothing different, apart from differences explained
 below.
 
-The steps assume the release `config-guardian` in namespace `mist`, with its secret `mist-config-guardian-secrets`
-and the Python database `mist_config_guardian`. Adjust the names if yours differ.
+The steps assume the release `config-guardian` in namespace `mist`, with the chart's secret
+`config-guardian-mist-config-guardian-secrets` and the Python database `mist_config_guardian`. Adjust the names if yours
+differ.
 
 ## 1. Build and push the image
 
@@ -25,8 +26,21 @@ docker push <registry>/guardian-rs:<tag>
 
 ## 2. Give the shadow run its own MongoDB user
 
-The shadow service may write only its own database and read the Python one. Run this in the MongoDB pod with the root
-credentials, choosing a password made only of letters, digits and `-._~`:
+This step is a safety guard. The release's pods sign in as MongoDB's root user, which may write every database. A
+separate user lets MongoDB itself stop the shadow service from writing anywhere but its own database, while it can
+still read the Python one for the daily comparison.
+
+Open a shell in the MongoDB pod signed in as root. With the bundled MongoDB of this chart, the pod already holds the
+root login (the user is `MONGODB_ROOT_USERNAME` of the release secret), so nothing needs to be typed:
+
+```sh
+kubectl -n mist exec -it deploy/config-guardian-mist-config-guardian-mongodb -- \
+  sh -c 'mongosh -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin'
+```
+
+Then create the user, choosing a password made only of letters, digits and `-._~` (if pasting it at the prompt fails
+with "Prohibited character", the paste carried hidden characters: type it, or write it in place of `passwordPrompt()`
+as a quoted string):
 
 ```js
 db.getSiblingDB("admin").createUser({
@@ -45,6 +59,10 @@ Then store its connection string:
 kubectl -n mist create secret generic guardian-shadow \
   --from-literal=MONGODB_URL='mongodb://guardian_shadow:<password>@config-guardian-mist-config-guardian-mongodb:27017/?authSource=admin'
 ```
+
+To skip the separate user, put the root login in the secret instead (`mongodb://<root user>:<root password>@...`,
+percent-encoding any character other than letters, digits and `-._~`). The shadow service still writes only the
+database `MONGODB_DB_NAME` names, but MongoDB no longer enforces it.
 
 ## 3. Deploy
 

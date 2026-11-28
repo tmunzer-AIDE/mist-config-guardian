@@ -7,12 +7,14 @@ nothing is written):
 
 GROUPS (1000 by default) is how many change groups to draw; the committed copy holds fewer, to stay small.
 
-It writes two files:
+It writes three files:
 
 - ``change_groups.jsonl``: a change group, its monitoring sessions and the site names, as the database returns them
   (relaxed extended JSON), with what ``_summarize`` renders for the list and what ``validated_group`` corrects. The
   sessions are drawn to reach every branch of the zero-evidence repair, the recovery of configuration failures, the
   movement measure, the recovery and confidence grades and every template.
+- ``device_impacts.jsonl``: a monitoring session (mostly corrected, some as stored) with lifecycle instants, read by ``impact_from_session`` at a
+  fixed instant, live and historical, as the change detail and the site workspace show each device.
 - ``datetimes.jsonl``: query text and what Pydantic reads from it as a ``datetime | None``, or the error it reports.
 """
 
@@ -49,11 +51,14 @@ from mist_config_guardian_backend.models.webhook import (  # noqa: E402
     ChangeEvidence,
 )
 from mist_config_guardian_backend.services.change_groups import _summarize, validated_group  # noqa: E402
+from mist_config_guardian_backend.services.device_impact_projection import impact_from_session  # noqa: E402
 from mist_config_guardian_backend.services.impact_analysis import assess_impact  # noqa: E402
 from mist_config_guardian_backend.services.impact_evidence import legacy_assessment  # noqa: E402
 from mist_config_guardian_backend.snapshots.registry import ORG_OBJECTS, SITE_OBJECTS  # noqa: E402
 
 rnd = random.Random(20261130)
+# Lifecycles draw from their own stream, so adding them leaves the other files as they were.
+life = random.Random(20261201)
 EPOCH = datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
 METRICS = ["time-to-connect", "successful_connect", "coverage", "roaming", "throughput", "capacity", "ap-health"]
 SITES = ["site-a", "site-b", "site-c", "site-d"]
@@ -67,7 +72,9 @@ VIEWER = "Admin@Example.com"
 FIELDS = ["rf_template_id", "rftemplate_id", "sitegroup_ids", "site_ids", "psk", "auth_servers_timeout", "vlan_id",
           "gatewaytemplate_id", "networktemplate_id", "wlan.vlan_id", "port_usages.trunk.vlan_id", "name", "notes",
           "address", "latlng", "ssid", "radio_config.band_24", "a.psk.b"]
-OBJECT_TYPES = [*{d.key for d in (*ORG_OBJECTS, *SITE_OBJECTS)}, "custom_thing", "x", "webhooks", "assets", "zones"]
+# Sorted: a set of strings iterates in a different order in every process.
+OBJECT_TYPES = [*sorted({d.key for d in (*ORG_OBJECTS, *SITE_OBJECTS)}), "custom_thing", "x", "webhooks", "assets",
+                "zones"]
 MESSAGES = [None, "", "Update WLAN \"corp\"", "Add Webhook \"x\"", "Update Asset Filter \"tags\"", "something else",
             "Update Site Settings"]
 
@@ -319,6 +326,9 @@ TIES = [
 ]
 
 
+CHECKED = []
+
+
 def change_group_rows(count):
     rows = []
     draws = [[session(rnd.choice(SITES)) for _ in range(rnd.choice([0, 1, 1, 2, 3, 4]))] for _ in range(count)]
@@ -328,6 +338,7 @@ def change_group_rows(count):
         names = {k: v for k, v in NAMES.items() if v}
         summary = _summarize(source, sessions, names, VIEWER, historical=historical)
         clean, checked = validated_group(source, sessions, names)
+        CHECKED.extend(zip(sessions, checked))
         rows.append({
             "group": stored(source),
             "sessions": [stored(s) for s in sessions],
@@ -337,6 +348,67 @@ def change_group_rows(count):
             "summary": summary.model_dump(mode="json", by_alias=True),
             "validated_group": picked(clean, GROUP_FIELDS),
             "validated_sessions": [picked(s, SESSION_FIELDS) for s in checked],
+        })
+    return rows
+
+
+def millis(moment):
+    return (moment - datetime(1970, 1, 1, tzinfo=UTC)) // timedelta(milliseconds=1)
+
+
+def maybe_at(low, high, chance=0.7):
+    return at(life.randint(low, high)) + timedelta(milliseconds=life.choice([0, 0, 250])) if life.random() < chance else None
+
+
+def lifecycle(session):
+    """A corrected session given the instants its lifecycle reached, some of them after the instant it is read at."""
+    session = session.model_copy(deep=True)
+    session.config_applied_at = maybe_at(-10, 500)
+    session.monitoring_started_at = maybe_at(-10, 500)
+    session.monitoring_ends_at = maybe_at(-10, 900)
+    session.completed_at = maybe_at(0, 800, 0.5)
+    session.change_triggered_at = maybe_at(-20, 300)
+    if life.random() < 0.15:
+        # Progress exactly half way between two percentages (12.5, 37.5): Python rounds it to the even one.
+        start = life.randint(0, 300)
+        session.monitoring_started_at, session.monitoring_ends_at = at(start), at(start + 8)
+        session.completed_at = at(start + life.choice([1, 3]))
+    session.device_name = life.choice(["", "AP-Lobby"])
+    if life.random() < 0.3:
+        session.device_mac = ":".join(session.device_mac[i:i + 2] for i in range(0, 12, 2)).upper()
+    session.audit_ids = [f"audit-{n}" for n in range(life.choice([0, 1, 1, 2]))]
+    if session.assessment is not None:
+        session.assessment.evaluated_at = at(life.randint(0, 800))
+    for event in session.timeline:
+        if life.random() < 0.2:
+            event.received_at = event.occurred_at + timedelta(minutes=life.randint(1, 400))
+        if life.random() < 0.1:
+            event.key = ""
+    if life.random() < 0.25:
+        moment = at(life.randint(0, 600))
+        session.timeline.append(MonitoringTimelineEvent(key="r", event_type=life.choice(["AP_CONFIG_REVERTED",
+                                "SW_CONFIG_REVERTED", "AP_CONFIG_REVERT"]), occurred_at=moment, received_at=moment))
+    return session
+
+
+def device_impact_rows():
+    rows = []
+    for raw, checked in CHECKED:
+        # Mostly as the detail reads them, corrected; some as stored, so a failure a success closed is reassessed.
+        session = lifecycle(checked if life.random() < 0.7 else raw)
+        snapshots = [at(life.randint(-5, 700)) for _ in range(life.choice([0, 1, 2, 3]))]
+        end = at(life.choice([life.randint(0, 700), life.randint(0, 700), 100000])) + timedelta(
+            milliseconds=life.choice([0, 500]))
+        historical = life.random() < 0.2
+        row = session.model_dump(by_alias=True)
+        row["snapshot_times"] = snapshots
+        impact = impact_from_session(row, end, historical=historical)
+        rows.append({
+            "session": stored(session),
+            "snapshot_times": [millis(moment) for moment in snapshots],
+            "end": millis(end),
+            "historical": historical,
+            "impact": impact.model_dump(mode="json"),
         })
     return rows
 
@@ -403,6 +475,7 @@ async def main(out, groups):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     write(out / "change_groups.jsonl", change_group_rows(groups))
+    write(out / "device_impacts.jsonl", device_impact_rows())
     write(out / "datetimes.jsonl", datetime_rows())
 
 

@@ -180,6 +180,7 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `GET /organizations/{organization_id}/diff` | the structured diff between two versions of the organization: entries with display values only, secrets compared by fingerprint and never shown, lists matched by identity or position, reorders, sections, notable changes, counts, optionally without entries or limited to some sections |
 | `GET /organizations/{organization_id}/diff/raw`, `/diff/export` | both redacted documents side by side with their line count, and the diff or an RFC 6902 JSON Patch as a download |
 | `GET /organizations/{organization_id}/change-groups` | the change list: confirmed change groups in a window, newest first, filtered by severity (never at a past instant), actor and free text, each summarized from its projection with false zero alarms and failures a later success closed corrected on read, and its outcome withheld when read at a past instant (`as_of`, read as Pydantic reads a datetime) |
+| `GET /organizations/{organization_id}/change-groups/{change_group_id}` | one change's detail: its summary, message, method, assessment and evidence, the objects it changed, the devices it reached, each known site's monitored devices (configuration, monitoring progress, the verdict and its metrics as of now) and the devices nothing monitored, and the other changes made to the same sites while it was monitored; read at a past instant (`as_of`) it withholds the outcome, is not found if made later, and counts only changes already made at the sites the audit named |
 | `GET /system/health` | the service health tab (its rows are Rust's own, below) |
 
 Around every route, as in Python: the client address a trusted proxy forwards, read as uvicorn reads it
@@ -236,8 +237,9 @@ sweep over 40 sets of receipt states.
 With MongoDB, `tools/gen_read_model.py` also runs Python's change-group read model over 1,000 generated change groups
 and their monitoring sessions (zero SLE values with and without sampled traffic, cached verdicts gone stale, failures
 followed by later successes, scopes that moved, excluded objects, past instants) and reads 2,000 query instants as
-Pydantic does; `tests/read_model.rs` must render the same summaries, the same corrected groups and sessions, and the
-same instants or errors. A committed copy with 300 groups runs without MongoDB.
+Pydantic does, and reads each corrected session as one device's impact at a fixed instant, live and historical (lifecycle
+instants before and after it, rollbacks, stale verdicts); `tests/read_model.rs` must render the same summaries, the same
+corrected groups and sessions, the same device impacts, and the same instants or errors. A committed copy with 300 groups runs without MongoDB.
 
 `tools/gen_api.py` sends the request scenarios of `tools/api_scenarios.py` to the Python API (through its ASGI app, on
 a fresh database per scenario): several browsers with their own cookies, documents inserted, stored clocks moved back,

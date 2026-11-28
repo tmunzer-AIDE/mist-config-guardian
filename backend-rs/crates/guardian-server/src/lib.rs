@@ -4,6 +4,7 @@ pub mod api;
 pub mod capture;
 pub mod change_groups;
 pub mod config;
+pub mod device_impact;
 pub mod forwarded;
 pub mod gate;
 pub mod hashes;
