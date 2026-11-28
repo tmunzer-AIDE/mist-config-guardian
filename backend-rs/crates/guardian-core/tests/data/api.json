@@ -416,7 +416,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$uUpL8lfXhlbWqTmfPMiBOg$X8gPSXy4Z4OvSl7KzKirFiVJC/jBOiOvPcYxQamwQkU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ubBlEDp0Tfy0x7AReHVaHw$LM+KtuPtodHBA9j7t/swRrMrmrs7ZduIJwPSExzePlo",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -447,7 +447,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$o7PBa7vwN1sBrXDBlAB1WQ$H434+lIHFhW2VjjJUVH5PVBZc/Spp30nNwRjwLcbPgs",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$vump6wT3h/Cit+CYB34jAA$NXKbONjICg9rbIHgHnL1/PqHKnyqKw0vE1cjV0a0RP8",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -478,7 +478,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$UcWIGLAqM7UkXagDdRwVQA$ZclCrda7TvTMZYkOxp9DRqZZBw5YY0zUu7QnwFrFin4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ajJBT5nQ9JjtHj9mEBh/Gg$P/2mdYdzfCRGdiTiKYpl0W3Pb2eLnuG38olXr7QD8lM",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -509,7 +509,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$q3AT6UKpa+zsPjiUE23fEA$h+KDuGpOeIS6Xe72HGVEYs7BVfklMs+bQbAHlN5SwOM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jGsW3Zrw2cS5SxNjnJboZA$7uf1pNuL+fZmfJuO9o2OlJUak6qPqHxXedXXGVznU7k",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -1305,7 +1305,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zwROEXP2OMNCUreBOsijPw$WGpUeP9IfcCo+2zK9ybs+IKtq9Tm71uw2/Ot58JN1CY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$xlJWrcHr1OU0z2+SoqGP2g$cuaek05qPEAn5cAm782GwFwcXRuNh8w4+vy5qfuiODM",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -1336,7 +1336,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$f6Quz9dlcU47bNy8GMYfyA$+Ngk/Peh6jkh0S/RMOmZilTLRiZoSRF49QGyqt26+Ts",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YSWXCjIwAXvvXfmtgrYfcw$rwIqNtQgKbtQTT00GqfBHGcFIzjF1WPbV1KU00LTADU",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -1367,7 +1367,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$km+3oLJ2vglZAu0fB+UkjA$3zzaleHjzVmcdZ7SfR0ngDqvUM2KQQDuz6JlQv2beVQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$xc/9MO3QFMTsTgMxZ108sw$+Nh+lYfrUke525Mi8quCmFoMiih2XfrBYRw+33K8w10",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -1398,7 +1398,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0GSHX+gyohh63HJSspnkbQ$qLmYmPbwsAJr1pdhCRe/R80VelixcWt6m1uwAOIeFxo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ZTgqXpHaaGfVxygS8weYow$6S0qtrNUMwQjIqB28BRo/37paNMA7qKCi+bWHl3Dy+c",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -2026,7 +2026,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$UP5KLl4m4yfgDUACgcnBxA$y0SCklBurAAo+gtWQcfs/9Ge0SmYbB1ADt8RCNL+SSU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$gVotW2SvVB84IWgCoCthIw$AY/KjYyztRCAt10AdG7aGh7AdSc3uo+sVWNipune44Q",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -2057,7 +2057,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$wLRPlcgwz50ikLPKGgHuCA$g4NrF55itdqtSuuWaa4JbY/7VXXmvFXvd5RYdLCRlkk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$RUS5HEtv5zNLKyx2mkGTNw$T+UBEpJiymA0Xhjoq7Hfq6RaTWKUzPKVGVJo28/BYgQ",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -2088,7 +2088,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zpzEc54ot5a6MNQxL9nX3g$BeS195O+YPcnOPTr//DYXmAEXxB90Iu8DfEN8i7KKgc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$HaixRpkcoU+44mh6kE8pog$MJc3pgm4OggkhVhD/2p3Kc6AOIDEdO5LYaPFM1ECrqI",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -2119,7 +2119,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Q0o1rj+yMA+bZv2+3KbWqw$Sk8GcoV7nysqfDyZycS0X3GX4WHJXPUN/TqsUNW0jI4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Q5mGzrlDRfdsvi/7xX8Epw$q3BtbZL0XxatqV/+hlg2an5hoATv3f7SxgTMyaTFWIU",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -2667,7 +2667,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$xM9Un3E22n+0bEgFd4Q6zw$BrcLHBx9JjPlCkoFWZ9XuJHS5gQV0stmqwlotCU0uC8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$OcFrdNvBoaME76PAYZmrCg$Yvcyxj5UIpU+O74dfnmQ0bFdE8RcvEd88JjJv3xXaag",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -2698,7 +2698,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$OJVdShNSRSZ/ap612Pdj6g$xDmWpUAu2xclChtK4gAxSHAexzh5Xq04sU1v4f8FCoc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$unTdxytaYfOn+lNmjDRYnQ$pjIRUL2KrvqDOTgOsFk6+uebSyh3Nw+HvVRzhRiWl7E",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -2729,7 +2729,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$NFW+vYIoXIdaFc0OZZ4IzA$beeFBGXbPbZLLtgSFA8+PLmLZ1/VNKNLHk3UsevPFWs",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$dW6wd1VPoZS5tSns+vh4YA$6yZyFVx7oQt3KAsLLcAilRUbo/n696jHoXQajgCKLeE",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -2760,7 +2760,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Kg0WRNr/l4JwuTg+NxIajg$oJ31KfEdoGAefEet1i3V8H2m1S0LFh0MBBlfS55sahc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$llwe6whAaTrNRyU6yGevpw$SEQ1eJMzUMiiUB58hCYLkVCApxFy1XNM19wemaDxbHs",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -3322,7 +3322,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$68U2I6yY2pduTxCrDHPv9w$l96WBmiFB4SD7M01+Sv+lGuD/GHHJKgmyYMU2MvhlyY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SH/JZgyIV8bdKGsf/YLVbQ$B1q0IPBz6x2VHvi+u6BCk1cAR1Pf0NaFnt8Sjj2mx7A",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -3353,7 +3353,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$LjI0MawtgTcg2oyareoixQ$aGRrOGu0yTsl2j8Vb84AFwzXqw1b6F5rAtVDpMN8Mls",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$FP2967+YXiptzNoD5gbd2g$5N32JeZPWoL4wnRHkneV+ho/S6aloVFPcw4GvYoq8Bs",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -3384,7 +3384,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$2Nyn1Fpq+05BUQ4ueeb89A$kSPS5vFuIOR+SutX1xELArJrn2+qZA8IwDUSwH2HVTQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Drw1f0L7xhi1UXfm0ZDDdw$z416hsi6b3J+c5ab8Eif6Uw6sb1cDA6iNS2jF+924VM",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -3415,7 +3415,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$WQSQOMLqBE3nVgyseBFKaA$hvo3EisOFGYjm+QXk3GdlWZZuQcRxwMFPOw2CqH+FJg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$uXtj/Nt5090dSFp1zVjkFg$/m8rwKSn4xaW41V4sW8X/HvieoZIcZL/jJDNfeot3IQ",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -3671,7 +3671,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$iG5GgSfxcrbPIrksstYw6A$yaIhsp7GSmqRTj5Wu6rk5ye8EMMLIBt1vsDx3bmobU8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jb/LQrDCYtfmwKh+o5VU2g$LliKoQ5KnuUEE4NL2cxTKRKQl0Br9LBanyPQzsu4gqk",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -3702,7 +3702,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Q3+dRAzyVuYnItVy7LmdvQ$aIKiQazsqHtS9Gsj7rpedbbv7wPrV0Wiz3qUBgIFE5Q",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$KH98bhwC+FrIAjXUGeC4vw$A3xGJRrdVHMx08XYfmVL7FB3gKQQgbesfG+mWnBLfjc",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -3733,7 +3733,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$z6zt87COhaJPzHdVqQKeAg$9it9wpWMtEq2W2qYfIJByUqzjYeG/d5RsWY6D3FdFHM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$87SMkzA88RVpwMDXh76YHg$WQtCs4/nYUhvLcKoNRUkpX4hZfETOF256SndR21FQGo",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -3764,7 +3764,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$oHZrToFunlMZ+3zLKGP7Jw$ATvBi/Fj3TxGU21BgouMzrNOpcIUHd6n1jYFjZ8zS5k",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ux4S/Yd/F0ET2THx7OWXcQ$OvnMNpX4Nu1c5AWEU1NsD92O7Pvb6owoT7Atfl43rcM",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -5100,7 +5100,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$fhw7JO3qAR7GK4eMy/N5Xw$uqTpsA/Kbn0N5/LBuDT/DbX/sSc70XybtCHLtsEg2A4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mPgMs8T7ddVyA5eIPxpmZw$vmMzugvAbNlgbAXPzCjJjJYCinj/Z4a3QCcwVATuQoY",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -5131,7 +5131,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7euTLbIBK+rLuQcENjylbw$6PnLTyVw239DtTvK5c+2GlGCEOE+HZBRUZu6jMb7mQ8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$HddDlbN3fyMrC6dnX6JLBg$9XAh5Y4UIbafddnvcnFrVef5lgRkvq8zoub+adJccgA",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -5162,7 +5162,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$KSAoZh1I7dny5HarqLRmtw$t4/tOQVgY8nHFak7hIYkAbhZPsG8tJhD/vfVX7j0RQM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zJY48OL6/SfL6y/kZFbj6g$z4y1wRD1kR1SyujjLeLO7qwli9RumjS43psa572WSXg",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -5193,7 +5193,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3s38xjFYa5BWtrENAXX8Ug$sdDvw+PFctD59XaxzZC5j68WnSP7JRbpRysG7VaaEic",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$rC+P17H4hDKSMZ4RB20qaQ$NDPvcbnj8TAUo/0mIeQ4SGxCZCDdi6VzkUAdH/MXknQ",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -5225,7 +5225,7 @@
      "update": {
       "$set": {
        "totp": {
-        "encrypted_secret": "v1:l1E0B1BwEvxXJDN4Kv57YaSjWtx0tsNDvbH_tLuxfF-BwgaUfai_-vtSefj45h6IwUXQcH3xomLw3fe_",
+        "encrypted_secret": "v1:r71EbN349YPPtdHyegubI-47BPcuXk2g1TvkgGSJVeQQKHdHsWv59Y4st2q73ICcRAA3DgBloaBBq3HG",
         "confirmed_at": {
          "$now": -60
         },
@@ -6440,7 +6440,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$oPBDAZfnOBufHDnCVk7alA$3/j3JqnP1lXBSTFPdnwME2r4icJ+1iaYEO5Og/dceDo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mjPact928kZnw2JWkVNAEw$+mq/wjdo4yjF5Bb/D7XA1X6uTAKNeWIHRoBTmiRWCY8",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -6471,7 +6471,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$iWUkvLnmGLsl5+4shyIchg$Qqk0Q6O2kO0Uc5DtcQE2mM99cgPF9uUPIF9V2ZxyFw8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$TTVPN84iDCY1NOKVnua86g$WnMYRYqBWm3l9Fx+bUQJCHDI/Xw1B9zQewbrIgZFlrg",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -6502,7 +6502,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$dz4WiJVkwCm1vfH/K6P8+Q$wMNHPfhhmwYuIvQnshE8cb7BfMwW8rOaZpbhuklLkR8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Uu3SEdQStRHmyqwQL/tZNw$f7m2QF++XsOLwX/McauMZanqttd5e84taUB/Ec4S+z8",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -6533,7 +6533,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$hs5gR8rIyWBxV7P6riLVyQ$3GVSd6cLPQHGvhmY/4GpylCBv7is/FIhHLzdnl4Dryo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$JxQl88yivoB+dwuBxNBKEw$JNZhuhbQGYIhNdLlB9/mbnRF/AJSjEI51Nj0+MjCZkE",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -9206,7 +9206,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$JDlTYJQRWimJ8mgEssbbNw$aDlktiXwtMABjiYgI8bWhWbW4oNOaiB/ufyNQ7wmQKc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$XIumaelrBZH3k2piZ8kbgw$DIVs2eO23pfue4amCA8lV9HCKwpPxdlKMJxNZIhmj/U",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -9237,7 +9237,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$amoGiV+9dY096t4G5eTg0w$RV4/5br7+Y9N1UxOAZOxbHIYiR0xpnwewxUW+dTwVZQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$r6Dufl1v4dlpwgxP7cVbzg$fgeJ/qUHilzdxt3cnjO2OBLuFnLYij/6ze8FgQ61dY8",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -9268,7 +9268,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$rE8Et1OJYA/Fepgfh7fa4g$ftNOa/Li2z24oC1mcdfhdrS7fBDqAulkMwyYr7ctMys",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$xN+dOuIpTJPy+S0IGgsZKg$21f8qD7eaqp28KL8z72ItU4Img8TtqJxIsWp2uhazgE",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -9299,7 +9299,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/sNCDbiuQkUbpYukZ5Vl4g$FYs8qyjmrBtZOTQjb+2YxUF11RUNyNh2WPXx4SjJ3bc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$BpihDsMDw/xZ74GOljvgVg$DTMOlsK5RLQjpDseVa7YBkfVSxtX09DXz3bMcWuylPk",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -9456,7 +9456,7 @@
      "update": {
       "$set": {
        "totp": {
-        "encrypted_secret": "v1:PlmSpailnlGMSU4XqNoJKbKN-WAtDAJU6YKt_p2vIK4E3MPi2EaGvtEeMJ_MuATXe0ao66c-VDmkGUbK",
+        "encrypted_secret": "v1:ox9OVXpAaOgTSNDs9AiBWrd2iisy9tbzKx1FCMErMu1-Xfl0DWCh1KIJ3AyXZIyYTcEm8n1SJHGpPRvw",
         "confirmed_at": {
          "$now": -60
         },
@@ -11539,7 +11539,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mAbH4PykuvFPnVFCVNLA4A$PSy++Nc/tudTl3UJ9TGQnnoUimSAREKYAaOjp//w0P4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$CAk2Xn2FXe0YOoeD33lrtA$znmm6QcuFU9NzhDIt9DdEHAHo1qUXkNgWM1TGkoj/gY",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -11570,7 +11570,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$UPvt3/gGuHv1Drbl2vVOzw$42FmcZRmh/0FS69b1xIkBqHDO2WXU26KvJxkVIgAhwQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5kyTumFoDIYtZ2gbjrTY/Q$128GZ7uG6k8AkgwO4MFg2uz6uzNae0nnukP+Jbey/Po",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -11601,7 +11601,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$KbnGpoQQE7NVC7X0sEu7Jw$nkYDJb815CeRIdeLtLYDtSxWMhJbw+D8pwc3az/MTDE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ydpJgoXRW8nqztktmdcVaw$IGk2ZZswM+Ubhkr23gsgQPNmlUlUBcOxPKN6dTWmlqU",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -11632,7 +11632,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8AdZJ9OGt8eqNAYFEuiC4w$VLCxp1oxR07qQFCq+0jehNAchYntHo1AN6siy6PweeQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$G6akFZRy/oqFOovALvSn2A$YIHrDOKxqgyW5FQ7aN/1Uyz6s/C+HoSCMS0PjCrVaZI",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -12512,7 +12512,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$oKW/tag4I12httHWC0RZEg$2ownlTl0B4+cd4osvSgJnDo3DbvULlowd9clxfiD/zk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$XkoLWxI8imNUq2RDhfDnbQ$poqfw1oRh1ZGLfrDmVzfAp+aew8H12+NedIAv1HRajM",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -12543,7 +12543,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$B6UyV9SAIJFsRjvYD9kZVw$TPfBjlVMoVa+gJ0IR4rLHpxPfygAjOD+21mc1KmCasI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$9wbRB/SX2zVQaMZNCF+t5g$+rccDairyk5damDl4L3OaxF9KPSX68b4tAsbmOjPmPk",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -12574,7 +12574,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Mjvtgq0PKhKPT+e+pZiPEQ$diQb55Mc38J//Ib1VlIlctcRl/cvzhS7HMgfYIpw2lk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+VSS4WpXM4OHQZFEp3458Q$1YZX52hY9W8BNn6Sswr5bfKhXZbdIbqaKhX9gll/yAM",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -12605,7 +12605,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$QKOAbfXtrbBfUPN+bSPbNA$1eBcSfdOl6RbjWq2ehhanH7H7MIoMOy6XUE+yrtgCJo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$pLfnALF/l3N63ymp1VjxLg$EWlzujy2VcO64e7FxfyXj5SCrRl3qpscQevyiiYmllk",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -13575,7 +13575,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$2uD1HcIygkSHgaOWOvM3Ww$txgDQaspRxI4/aJoQluOR3bQWq4d8KIFYGAZjj9q5tk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$nHOs3PrzbKLf/urRqi68DA$ngfMwvI1u1NA3K5C/AhyRjLZGjaHfcnx1B+8kKp7XbE",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -13606,7 +13606,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$OM2moBfPBT1m2tBFYrG0wg$aQjAGx5hK5sWngXJv1N+Zkz8Mvx51QZ5j/zwc00rljk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$lpeaBr7MhwBq4N34eJFFOQ$o8UE06rkONcVpgX0XVxqtNhUqqpNRRyZrwTdKA8by/I",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -13637,7 +13637,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$K2xXsJAsAQowQ+AV1Ago+Q$9Qm/M5nbs2lS4nE+r39Mrzpp5yjWNo4vMvDalZUL0go",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$muG6JpoN30SvpzlHHaZY5w$MFXTy+UosGP7y2MN8XxemKpbKxFRtehyhMvZ50Qhlyc",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -13668,7 +13668,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$L1GHrIO8hfZ9097JZYqT2w$KqVNjr70v5yMWDGnx0GHwp/MNZurbHzOoepFHEWfSgA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Wnv5ajx99z65AKzByw8p0Q$MLG0TP7QZ9JSMtuGpVO87sM0+zhzzr2WRMYMOHwN408",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -14554,7 +14554,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$D9MJoRfHF5YecZQIgYACLQ$S5TwFvy6KdGJ42pfswyfDzmQTU9hLdD/d9x3+ZonV00",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$U2WrN40CkxR3S/AH0GHcgw$DvkqnzZLy9lKXiJFmtA+mMw0i9bJNwU7cwsUal4GRzg",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -14585,7 +14585,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$WCglksOWBugSSMOS/Zxr1A$f2s0MXKFh7V9RGzsxlpKO3/1tcxmtxP8hpUSdfImAog",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$M8VRfODR1Hh8yK2Q4JXbtA$YzalJa0K0oc1dGYzKGjbJ62kqTone2sSxXgUUHlf2ZU",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -14616,7 +14616,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$RpPxYxpPWLkwYZNaGEgJGw$xiXalb7TwtGrws6nGT77JGtBW5ACIWMvt3M1oWxSbVs",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1eneDmG2aHMD1vl8tgIJkw$Je8QK+30vAIugh9OlqQTQRI9iI4/1rnMou8JgiHgUoA",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -14647,7 +14647,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$maw4mhJnai2AqH1CRQdtTQ$cD44+etHt9etZ6t7G2FH6YvwewigswJNB0b03Bq1+t4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$AOiIQXLS699mZCqfglv2Nw$Qeu7FiSrvmwlRMI5fgjlaQUd4bDBzBZi1k3ZnODoEgM",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -15519,7 +15519,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$L6PE+6bNVGPaDdoTVJwgOw$q4eZo1FTQ2GGv5G/plUTeLU1oR+UiN1g+AqddPaH/j0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ZlyO92zB8ICnDHbNL49j1w$cLexpda2ht97+z8onbi2f0vEr85ZAlqrxUavo+aXPsI",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -15550,7 +15550,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6MexxV5q+hPYVT4/in3nPg$NTu4hfeuAqFIT5zoPy2hyhnGfPXgUqS6DkI8GVCiZjo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$GimGCDPOR/8E7uqAqSoZ2Q$MMxOz35vnX//m15gupV0SxAfYH6iqZuU5A/ntAqEsvg",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -15581,7 +15581,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$VVA1BK9HvTYs1McY8z2y8w$fP0E7Tv5v/HCu4+bvPi1MCAgQuk52GF5ho8WQSMEWnM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$W/rVJWLiBLod53WyMPhrtA$SDlR91oSGwVCRFIe+WDbPu1yaUYi19zeGyxd1cIlEsc",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -15612,7 +15612,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7OMHuuLm277CZQklODfP4A$ALYKsPatCmNH9nZeOL62QM2ajCbtR7s3DAW4xVe8srY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$aacTTh1D10NcDvZie6TZKA$s4mDK9O3Xnyzv63WGJwMlSKhw8XDUxzJWg3i7SRVG4E",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -17378,7 +17378,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$CbaHR7+q0AcRmCOzp8c/fQ$XorEN/+oF87+OSlbSdm696xExEfcQtgOKaz2CkXiguQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$s4R0U8EHx67yuvpjxzPR+w$E/3x5+aPOyyZKxFvNMsjBDJfvVfRXxyaTpOURQ0UqM0",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -17409,7 +17409,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5L1FcRgyPy/z2MfpvvB9nw$oiEY5VAmxUcCJgVUTTX3HOcVFyswzygMVzc7dWBkUQ0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$a42oDfQN3hTNjwEemSP/og$fUlqWxJRmP/42csVWNSA+3i+u6KCrjxYTjLRDvRmKZg",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -17440,7 +17440,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$gsp3DwWUaFcs2CbrxLXrVA$2s7z3LklHRSkVtnd+kQXk2l7Ut2M8uKebdJIVCv2BYk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+xGXrRNf5K/lj6VTT1bJ3Q$373uGMwRnR2nJgZux+dqvaMoghNcxZmRqMIPw8DfdqQ",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -17471,7 +17471,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zrJVbMg1WjLJxfAfLun1Rw$obzF8X4etEcHbBkUeW/IoQJgMbvHcGJnP8QVHKHmpII",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$NYiaVZvxri3fc2wxsVNZ6Q$H/Q2Uzm6RgxUJqlNmp3qV9egtdXPU528UE5obC/9h+I",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -18910,7 +18910,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$30JxebKPWQOfulIzuWq4ug$eqKLnupQIsonqwYGh2ZVTVR8pmwQXwWfn+8igsGlWPU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$KuxajBGL1KtgBC0hUpoJPw$dqcTsgcy7dI0wVu7//H7/E/3bRR7A7GT7ycN6hE6kcI",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -18941,7 +18941,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$PfWUsQ/e+pjCsFx97GQn6A$lLELgkYWf9QLHA065Dy0BhWXClT39ukNfKjxmArFMlw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$4EHKjuV796aL3hyxlQO9dw$32JbkZ8Kfug47gd/t4gGnzuatMdGo2shJ2PdQgt6Nzc",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -18972,7 +18972,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Ug+tibKHlB4kvXmCeZVgdA$spFnjhWHCG0g37FJtLJ4mIUOqw2qhzfc4QZ5x2abbO8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$MsO3JsO2Kb2XY6o+eJn+yg$2hUtt/4uUTqLU0aFkoZAbFsBklh+yQefiSj1QdjrU0k",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -19003,7 +19003,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$lZqrFwFgrJ1ifz3bhVkk3g$FJeyi2EXMxv605oF5xr52Ud/exJOXF2jb4fkVJ51MT0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$dW8InKpciWBkdKEudzsKeg$dSBXAx0QThCSvMDTbddditciAhUosL29G29T+/4hnKY",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -19329,7 +19329,7 @@
       "smtp_security": "none",
       "smtp_from_address": "guardian@example.net",
       "smtp_from_name": "Config, Guardian",
-      "encrypted_smtp_password": "v1:5UEhjkiyBUAhB6qDG3Kj-Oe6OUjtXLmHjb4J27s5vprkOig="
+      "encrypted_smtp_password": "v1:mZ2oEdjZNiBInEy0kX0GJClSjca7L2b-ozP1KMNO16Wxhzk="
      }
     },
     {
@@ -20585,7 +20585,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$VQsvCUI2tUnRJ4zpkonoBA$1uVZpTB0G3vxU22lbzblPebFesG01GX+nJD+E5dKPWU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Lhll2D38vUxTctfACPRsaQ$7+6Dn7h0TdmoIDAYWiKS69cLnBczvoLmuoiHjy2dDJo",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -20616,7 +20616,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0ID3RXTnQPG3k89DP1+ZLQ$bhXFpGonBq5DV67DXYF5n5Ur1V2QtCR2oWDJW4+rycA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Kx/dJTHN/zZBaR7Ti6YEbg$sJHbdCHy/YlY4CFzk+xidl2ApB7U5rA8fhLPLfgE1zg",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -20647,7 +20647,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$MiXKEBgneo5eYrcyawHrsQ$ov8f5DrxV2BlJI7+YKgx4TABae1L7zDo2kz/XHG1H64",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$PtPXOcezPovLTtbZuh/Bcg$U+4E3jRDjsY4SKyyjvXdvs03yD8x3MzRF6cw0xoU/xs",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -20678,7 +20678,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$vA7RIgLC0zEP1YGs+/CrIA$cIJvEEBDKtFWErGsyCyLPwdPbCZ8fsfGHCPEtqx14rA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jKxTDai9LBjmPOHgxUf8GQ$8yW86ZWC+yQ7aKxl9DejjW0QZqDNjf5MswAcv2I+dpo",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -21106,7 +21106,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$UvvVnZn60mJIe1r/9AorKA$UUyO/jklUkYPqDHnb8H9o/4/u21t17IiRmENyKZurQU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$MYkndkY0HjxEFT/f4g56GA$NU4yibRyKaY9k/QB7NLEx4U70/qeYSoOXtkhHVAjQaQ",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -21137,7 +21137,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$b+j1O1AV/BVDzciSVe0WbA$40gmltKfEReSgzwp50e0+2hy89XRO1f8cLuaSG6EZzw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1nnHJOoBG0FKXk+ovPsVPA$ME7ntJi9F4Lt2FMCtgzodzQAlJT7grzHO4RZeZo+yjI",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -21168,7 +21168,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/O/e8yTNbqxh3fmxIGWprQ$lYhDmdCJyfLCzUEpXr+a1c2xpYUYiIDBTXSfIq4QK8g",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$FDgLxxDGytRc/GIgxQwrzg$5/1+hMrjvLh++E1dQZ67U9NGacFc9Smh5VJcCkWH6M8",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -21199,7 +21199,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Yyh0+PMGP8kJXBfr+wjd2Q$xgqj+MFJRxeEPQSTKQ700RfFeg/YSLxILZ/vPPWyHCY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$qBE7g+orpSeBSGo7ZIKHXQ$U+0WSXxdRtMRYpzcTyqOS1s0oYHZx4ENoAVeLIXar7Y",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -22206,7 +22206,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$xsZWsdORWTMOCM/oQVDinA$6LgjTgkH/Gnb0n4aTT6npkw5KAY0UnnA/n+L/Jt9XEE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$wxJB4b7xBkeytXBcIgEoQg$ZcsJa556DxsIzvjMPwKh0G/X/riPOvuC4HbOf9reZ1I",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -22237,7 +22237,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$CQ+P9KcIBk/z0Wf8UVsxKA$s22WEucvxKafWUT+SVsK6vyf5BhKLtyWhp2CQmYKeto",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$n6T1AG5GgZ8vSBKxiD7leQ$qTtUjCBars7BLSkNLxdGXCcdhdJIFKt3WStaXjW/890",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -22268,7 +22268,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$dEwpRzjCUDnYxLqCgaRM9A$auiAw09qwBAmQ0/JX4M73fAJPxBLq4kOOyfSnBzNQS8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$TWiyqHdOinmHPHZ5MtngzQ$er5xCuFTzK7MiEUDqPo5BCdU2N821Rk65Y7WJA7FhKc",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -22299,7 +22299,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bwhLS0XkfZoUq28IPQ8T7Q$noQzmya2fasSAMozrOFQ2wAWRXdcILo0PHVJQIXzv2E",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$iJR0pyjzBTkcj8BKjEKyhQ$4FlJs+B+BfzBIa38cibLl0fcTAg5cbVXRc2MkyrvoOI",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -22671,7 +22671,7 @@
       "smtp_enabled": true,
       "smtp_security": "none",
       "smtp_from_address": "guardian@example.net",
-      "encrypted_smtp_password": "v1:MT8d7ZqGU2zBY9_MDiWgbeIGM5sqr6RTkMtIF6InOgk32_k="
+      "encrypted_smtp_password": "v1:odm3WILPu2tWsH9TWoYz78CHq44OuCJEBvGwmn-4yKSilrw="
      }
     },
     {
@@ -23537,7 +23537,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$2U3bwfj4pMrBabeURwnjUQ$iElj/7KXhyh9i3W6LK83yWaxfHZQiZxtTfS5+UEIBHU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$N+QjoaWe9aiM8KZhgHtW0A$G2RWQg6tMFIoh8GshvELYukiw3e9zIuBh3OYhcIM6IU",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -23568,7 +23568,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$u0V7pu5wU7ZvDvnJBgdJzg$3Up3XLUT9k9AaerhN/cLPrHCr8qv9M0KPGw7tmwuALc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$w/lBgk1Hb8Oiun0cMxrVeQ$rhCCv+hDp3kcjpsQT8w7+Jy+WW+X1zLdvCKrvD226bY",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -23599,7 +23599,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$kPQSDUVOwWRh+i/0WugvjA$V88n7LGqrZAwNFVXAxDVz/BuQ6kipDdHM3bsKCK1BdU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$AMgyBwLUlSt5Ns2GRQWNzQ$f9aXjXAk/8fXY5FMqvd9JRWsuBhHKTPSyAJkA4dVPUA",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -23630,7 +23630,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Z7Vl7nTCQfjcd511akBi8w$AKu8t/31Otacv3WMGukMNiWG9l/pDF2aLWjH4vPzVHg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$h2d3l8UWwVcJQLWyWnKiwA$k+lNiqF0lmdlzmkiu3rbqsFwNiqzxvPWL6aqM9W5EcY",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -24109,7 +24109,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$vIMchngtlq+7JsTxgOO57A$J42MzkS9BwcaX0pISCFmNschAuhTBGuqRlwMts6In4o",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$MFxIB9a+YzuYW9RQ9ltW1w$2Go/uBoyxkfjEX3JEAHdVIMjgf7uiQ3YrXFn80Zfnzc",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -24140,7 +24140,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YW179E48I9ZlJFFMZt6yPQ$4i+pNuC7zpAOHK+Quwlr1TS9V7kRf/8QrFMwmWwQzeU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$kXNFizpuIb/Zv4Pj1WT0pg$auY6klDi5cwhj0vSXTEALw3tErOBWCDVQRI01TbR9Tw",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -24171,7 +24171,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$juOzRc5CEhRy7jwJYj02WA$h9aJK8Fcy0Z6+gLYaa0dWwQ5aKCbL/syfq0s+qfLe0s",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$kNs0/MPGVRR98YjmbH4l3Q$SCNuw1GQ8etmPkKnJqf4VKsrodp8FLXmh3yANZEHLFE",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -24202,7 +24202,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$XyR1Z9V3KTTkfUJYV6Os4A$jA4wpYVt4l75VQfiqjXnkZWEMxHxETJhdkLcdLS6QWk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zQ2qwLOPjNt8c8sUEB5LRw$AnCe9U7OKF/bZvk2ZBlOF3PyR95p54Mv/ZZdgEK52eA",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -24458,7 +24458,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$U2+REJBoEaqvIMYQ96Gi/w$Sqsu+X/uJ5lvE4D7wP1oI1mLETORoqJeFAxdLvQr7LM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3rEyN/Zu9AgD1nwadtAA1A$CFPzZaJUDiSKxC6AW2SBZVQUJI/gf+4akPZ21vc40LY",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -24489,7 +24489,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YglGIU78sH1ac9M7yz7G6g$CVzfBsBJyS2BwhwECcrfPJ/pSkqTXq0ry2cxc5leFKs",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$w0bQp0AA7mrCmFJwD7IUMA$btZef+mH4UGnzHvHKFJheWThNEtmOqg7pCg7Imw1KeQ",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -24520,7 +24520,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$HHrCVjxcvfQMyFIYIoc+yg$//gPjyA056/FzLH1sfGW+qQwTP4+/fw9X6yAaRO2FhE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$gSb1+PvohCOOaR0iAJ7baA$DlsjblbIg6Ztos//oOy8GqV3t/NmJet2BpGDclv4znE",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -24551,7 +24551,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$BSKbAU7oiccI/esS6JNc0A$OPE2hfVwzZD/kXOQ1bQHzwVTbCIxcKHVPNj4vmos7zI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$qornjHfR9UCKbDU7Ihl4dQ$fQ9Dl2YleZbM42Bi9G1KrN+KezTqEtJTXWLMZr2whDI",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -24590,7 +24590,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:SYsBRNfr8BXw-CUFFZalYPU0WoRCamgUXgVE0YNVs6csxmm07ZDo9m7gfVKNCg==",
+       "encrypted_service_token": "v1:jPs3tDqRX2ZxozlspMAWlhBqtgPxn4Qm7M92MSNgzn46vUIQY55PKYL7KD-eHw==",
        "service_token_last_four": "1234"
       },
       {
@@ -24607,7 +24607,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:mEh6nhY1At1FGbaQhE0j4k5uUj3zQm-eYmNUmqpCtoo2rzSQJRudi2AItMRMqQ==",
+       "encrypted_service_token": "v1:jtwJl4uC0FQxdJSzMhYnmkeJhXNMA6hpykJAWymxyTY00CKgmAqkzKdEAh6HCw==",
        "service_token_last_four": "1234"
       }
      ]
@@ -26073,7 +26073,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Bl03ZHGmcepGBpwAHeAg5Q$4jZ3Fg2lkbWwaK3egotrzGe6bOhUWd5joxu3W9JgvCg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$uI/mJobZfY41ztHO0mI4lQ$ACUvmLPz4vDAqbTKhSs8oTdNMzHK93JF+NwY/APdKeg",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -26104,7 +26104,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$IJbYiH00K+lSvdbVCkHCbQ$cPNZYEJGaqesWGrBHBG3Z7mzHA8PH9eX4CW4/C+8JwU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$2ktlajBaKJsLAZjQ6ERjZA$QtVcm4v1Pta24gHg/2fzZ2zBQtXBih2nVyaXdSIWsf4",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -26135,7 +26135,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$MLTEuRAEcQ6Arly54u7Mjw$FKQNQemRT046tS8G3sWl9hHMb2ofrTSXTZN1URfZH94",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$aFnPNAfMt1q4TFracHTIXw$lhvSqfiI9//Ar531LRk7rjlmzb/mR0M7hHlN7UmB5Qw",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -26166,7 +26166,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$srYpb5ROA9WgycYR4TIK3Q$WONtdmFzHq7Kilm35Lu35bS2H5G2TFRNv19P1ZMKUJc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5rTYU7x5GBxv+w5kTYs3IA$jbtMNXo7BsXfxJlCT4EWe5jZ1xCRG04/c6A8i7hvBno",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -27900,7 +27900,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7cRROghLi1WqvsZg5GK21g$EkRqroSHWUydINhWUS55VmwrbPZB/28CpBexi7rucUw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$a6u/J8DqVWaCiuFvGQUcaw$ez7kajg5ioXzi5NujNu116spFtM40ZgPmEfZ+wRyA5Y",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -27931,7 +27931,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YlR+bqm9KwaFDfF+w83pRw$WI5hB9wyrhHjuFl4SkCVEY0syRcxc8NY61yWhdlH6LU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Gr0/b/adf1QxIeZ/fX61EA$168p6uKiPDp/3UPwaQJC5GXqylrPKIB4QWJ434wDCDA",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -27962,7 +27962,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8kg0r5+WFny6wmowhe7P0w$CypSWaKOccjPNCEw9fVGEww3tlIeyhJJQTgpNqUqL2Y",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mCLv5rgjHsPkR0a7m9wQ+w$dAqPfauBDcl2WvljP3PEuZtzQyGwIigPagetk6jmnbI",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -27993,7 +27993,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$oJKz8z11FBpM6cCGlhhK2A$iLFQ/FmCGx5dNJl3kfkuCRlymD0DCdhBkq1gOBl2slc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bt2Tkpno5IYTudLhiJS1Cw$80go9+4jOdZnqtpiXzKeXUoYwrx1DOOO8xtkPS/TvLk",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -28032,7 +28032,7 @@
        "name": "Acme Corp",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:Os3uoQXqe7E8fP5UUak3TrXIQ57TryheeCmchJLy9_7L_zF7oKe_m-s=",
+       "encrypted_service_token": "v1:D9RJeOazlcwSCZdilCt6eNauyvBgjnj-ISqNU6koEUmWj3u8d10BssQ=",
        "service_token_last_four": "1234",
        "credential_key_version": 1,
        "credential_verified_at": {
@@ -28070,7 +28070,7 @@
        "name": "Beta Ltd",
        "cloud_region": "europe",
        "status": "verified",
-       "encrypted_service_token": "v1:TvFDwAXzo9gJoHnG7Ps_juFU9Zgl-9Kv6sl0LLB_z_FiXlvP6PE0YFs=",
+       "encrypted_service_token": "v1:_ypGKxDUeC6URmdymi36IDiFS7cbh8H51JhmJab-oj6WW9B0W71MnVE=",
        "service_token_last_four": "5678",
        "credential_key_version": 1,
        "credential_verified_at": {
@@ -28108,7 +28108,7 @@
        "name": "Gamma",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:d39njFCVHBapH-rfBCp9MKrWkJu73dkiI3Ro9WgVGq143wLOSdU0J9iq",
+       "encrypted_service_token": "v1:6LNmpg2UKAW0vwwIKETjMQ5WCeTCMwuAbT-A6jPLKExnbS1R-o03lhHp",
        "service_token_last_four": "9012",
        "credential_key_version": 1,
        "credential_verified_at": {
@@ -28146,7 +28146,7 @@
        "name": "Delta",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:RbNtUrP67mZi9aO_zSMo441loGb9-tS9hpo8yn1Bs7g0B8LJhJkFYkoX",
+       "encrypted_service_token": "v1:eS8cXbmVNgswX6cgdl7J_ECqOFnOikKhAnX_MtvrG1oRFPniGn182BPl",
        "service_token_last_four": "3456",
        "credential_key_version": 1,
        "credential_verified_at": {
@@ -29992,7 +29992,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5r/XLtoV81G+vDQ04YcRqw$NOulsPNZCHlhwqVU5MWMGadFkNxbVazGV0Xav2lBZZE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$tXH+ThXp9XQkjMmvh/5zSg$lXtmeIP0HowYuH3IgT0BCZIp/WJ7TVmWn8btZgz7jHE",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -30023,7 +30023,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Re72RRElDOQfFVn7lF+ktw$7nzo5LqgxNwa4PFdt0CYA35B8hMasQqybGcZ+cG8vqU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ppWaMrHRTopcM7ypCUR+zQ$ONdoO2D35a+H4Gn4eAUKAZ1F9i9AZ1npInr53Wzxktc",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -30054,7 +30054,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$uzTDi2JDfGdUst25a6d+1Q$Rh7tnT8ZVthNMZUS4HibOLax0NMaT1VbYGRxnWEc0Fw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$vEvnIl9GnLfq7SrKMG4tlQ$NM+kAtXX1sJTGbPAjMTr2eZtprAWIjW26L+8zRT6BJM",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -30085,7 +30085,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$74IABGoLlCKqHyfdRQFehQ$b0jMFiWayxjpLWVgdZgoOopUtA+M2M54u3vwOVooGik",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$GU8I38zBGOiZ0hcmEaaZtQ$zLNrXIAo6GlFNKG8HnIBKfyzXmbalHaLEIExtE5MaaU",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -30117,7 +30117,7 @@
      "update": {
       "$set": {
        "totp": {
-        "encrypted_secret": "v1:7JOxcLXl4Kmd6wAJ5ephmTNq4s8fMpUXq4Eh28QMxchsobfjmvdO2BnNMss3r0LHpAITCylwCcXFUh6t",
+        "encrypted_secret": "v1:_WJFh-YfPBJOr36D62MxnIbvTEjnMXbfTxeqI2Vt3Z1oJNNI3O1T0YyYtFoMo31KfX7v9_8WTf02f6SQ",
         "confirmed_at": {
          "$now": -60
         },
@@ -31763,7 +31763,7 @@
    }
   },
   {
-   "name": "the client address a trusted proxy forwards",
+   "name": "configuration history: the catalogue, its facets, an object and its versions",
    "settings": {},
    "steps": [
     {
@@ -31782,7 +31782,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mdSXsnV4e211FOfZmJg/7g$rWpfwLdeASVOKVe0BwozizWW4U6J2AB2siJKUOLZntc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jM7jKYir4GYbKis43N3D1w$QG1a4+DejDBuGI4FVvvFyl43Q+gbg5RoYTxn4I+qt7c",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -31813,7 +31813,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$S5udj/RZa2a+KHVeVUt0YQ$5AEcwJn9GdslyqSWYpU/3bkCxhiRJ2lZdxCQa/wcy84",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$tBh3wNEn+jXhwDqS/zHaUQ$JrGhBspwEg/6qE1l8ZuVbhNLcpgdOBHNoj/z8Edhljs",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -31844,7 +31844,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$rYwzKVv9P8akjyivNSrRiQ$XJxs5GEh4ezQGnomHgW/XpQ8jgCHz6WO8BcAKDH2MoI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$wZl4CG06E58iwJ7b/NHBTg$W5FTsvMDAWKIEaZgGEwJ/jDFY1WZx8WirhkwdVqQJFM",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -31875,7 +31875,3188 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Do02xz9EabARdIdkijcoOQ$ZflbY9HqESDUNyTcj7B3yzsVBVFpYQjb8i/sOqbkQbg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$GCyvwai1/lbH1CHxlf6y+w$AMn2dS37irnp6COWW5tb5E/V00gQ0qexqJZEgs9Pr9E",
+       "role": "operator",
+       "is_active": false,
+       "status": "deactivated",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "organizations",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "created_at": {
+        "$now": -900
+       },
+       "updated_at": {
+        "$now": -900
+       },
+       "mist_org_id": "mist-one",
+       "name": "Org mist-one",
+       "cloud_region": "global_01",
+       "status": "verified",
+       "encrypted_service_token": "v1:AYdAh75u4P6KG5dPRyv7SHJjk5n5lygmF0S_UIyd_wndS8nhg9pMlz-c_e6iTQ==",
+       "service_token_last_four": "1234"
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000a2"
+       },
+       "created_at": {
+        "$now": -900
+       },
+       "updated_at": {
+        "$now": -900
+       },
+       "mist_org_id": "mist-two",
+       "name": "Org mist-two",
+       "cloud_region": "global_01",
+       "status": "verified",
+       "encrypted_service_token": "v1:czTFxzQRQ4KnTbBU9g21ElPMpxSVDbgDjU6WxuWTrEfTZ87d99Dke0sf36HnjA==",
+       "service_token_last_four": "1234"
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "logical_objects",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000d1"
+       },
+       "created_at": {
+        "$now": -630
+       },
+       "updated_at": {
+        "$now": -30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "wlans",
+       "source_key": "wlans:65a1f00000000000000000d1",
+       "current_mist_id": "mist-00d1",
+       "site_mist_id": null,
+       "name": "Guest Wi-Fi",
+       "is_deleted": false,
+       "current_version": 3
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000d2"
+       },
+       "created_at": {
+        "$now": -630
+       },
+       "updated_at": {
+        "$now": -30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "rftemplates",
+       "source_key": "rftemplates:65a1f00000000000000000d2",
+       "current_mist_id": "mist-00d2",
+       "site_mist_id": null,
+       "name": "a.b template",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000d3"
+       },
+       "created_at": {
+        "$now": -645
+       },
+       "updated_at": {
+        "$now": -45
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "rftemplates",
+       "source_key": "rftemplates:65a1f00000000000000000d3",
+       "current_mist_id": "mist-00d3",
+       "site_mist_id": null,
+       "name": "axb template",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000d4"
+       },
+       "created_at": {
+        "$now": -610
+       },
+       "updated_at": {
+        "$now": -10
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "site",
+       "object_type": "site_wlans",
+       "source_key": "site_wlans:65a1f00000000000000000d4",
+       "current_mist_id": "mist-00d4",
+       "site_mist_id": "site-paris",
+       "name": "Lobby (5 GHz)",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000d5"
+       },
+       "created_at": {
+        "$now": -620
+       },
+       "updated_at": {
+        "$now": -20
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "site",
+       "object_type": "site_wlans",
+       "source_key": "site_wlans:65a1f00000000000000000d5",
+       "current_mist_id": "mist-00d5",
+       "site_mist_id": "site-lyon",
+       "name": "Lobby",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000d6"
+       },
+       "created_at": {
+        "$now": -620
+       },
+       "updated_at": {
+        "$now": -20
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "site",
+       "object_type": "site_settings",
+       "source_key": "site_settings:65a1f00000000000000000d6",
+       "current_mist_id": "mist-00d6",
+       "site_mist_id": "site-gone",
+       "name": "Settings",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000d7"
+       },
+       "created_at": {
+        "$now": -605
+       },
+       "updated_at": {
+        "$now": -5
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "networktemplates",
+       "source_key": "networktemplates:65a1f00000000000000000d7",
+       "current_mist_id": "mist-00d7",
+       "site_mist_id": null,
+       "name": "Old campus",
+       "is_deleted": true,
+       "current_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000d8"
+       },
+       "created_at": {
+        "$now": -660
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "sites",
+       "source_key": "sites:65a1f00000000000000000d8",
+       "current_mist_id": "site-paris",
+       "site_mist_id": null,
+       "name": "Paris",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000d9"
+       },
+       "created_at": {
+        "$now": -660
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "sites",
+       "source_key": "sites:65a1f00000000000000000d9",
+       "current_mist_id": "site-lyon",
+       "site_mist_id": null,
+       "name": "lyon",
+       "is_deleted": false,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000da"
+       },
+       "created_at": {
+        "$now": -660
+       },
+       "updated_at": {
+        "$now": -60
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "org",
+       "object_type": "sites",
+       "source_key": "sites:65a1f00000000000000000da",
+       "current_mist_id": "site-echirolles",
+       "site_mist_id": null,
+       "name": "Échirolles",
+       "is_deleted": true,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000db"
+       },
+       "created_at": {
+        "$now": -615
+       },
+       "updated_at": {
+        "$now": -15
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "scope": "site",
+       "object_type": "site_wlans",
+       "source_key": "site_wlans:65a1f00000000000000000db",
+       "current_mist_id": "mist-00db",
+       "site_mist_id": "site-echirolles",
+       "name": "Hall",
+       "is_deleted": true,
+       "current_version": 1
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000dc"
+       },
+       "created_at": {
+        "$now": -601
+       },
+       "updated_at": {
+        "$now": -1
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a2"
+       },
+       "scope": "org",
+       "object_type": "wlans",
+       "source_key": "wlans:65a1f00000000000000000dc",
+       "current_mist_id": "mist-00dc",
+       "site_mist_id": null,
+       "name": "Other org",
+       "is_deleted": false,
+       "current_version": 1
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "object_versions",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000e1"
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "logical_object_id": {
+        "$oid": "65a1f00000000000000000d1"
+       },
+       "incarnation_id": {
+        "$oid": "65a1f00000000000000000ee"
+       },
+       "snapshot_id": null,
+       "version": 1,
+       "event": "initial",
+       "configuration": {
+        "ssid": "Guest",
+        "enabled": true
+       },
+       "configuration_hash": "eb0990355ce65b812c9d479ef11be0c3d03fb6377f10b0021423fae1a829c541",
+       "changed_fields": [],
+       "references": [],
+       "is_deleted": false,
+       "observed_at": {
+        "$now": -300
+       },
+       "actor": null,
+       "audit_id": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000e2"
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "logical_object_id": {
+        "$oid": "65a1f00000000000000000d1"
+       },
+       "incarnation_id": {
+        "$oid": "65a1f00000000000000000ee"
+       },
+       "snapshot_id": null,
+       "version": 2,
+       "event": "updated",
+       "configuration": {
+        "ssid": "Guest",
+        "enabled": false,
+        "auth": {
+         "type": "psk",
+         "psk": {
+          "$encrypted": "v1:HfJ3NhmsKIROwnfZYU72l6Kke61fIecm-X_vVzURKmIJIIzDYwY=",
+          "$fingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+         }
+        },
+        "radius": [
+         {
+          "host": "10.0.0.1",
+          "secret": {
+           "$encrypted": "v1:41d_oFeyCbe8Ox4duX2f-24GkkabvMD2JibqYNI="
+          }
+         },
+         {
+          "host": "10.0.0.2",
+          "secret": {
+           "$encrypted": 7,
+           "note": "not a marker"
+          }
+         }
+        ],
+        "tags": [
+         "a",
+         1,
+         null,
+         2.5
+        ],
+        "nested": {
+         "deeper": {
+          "$encrypted": "v1:x"
+         }
+        }
+       },
+       "configuration_hash": "548d1496bc29a7230b5dce2012fc97bf2accf6edfe4dbe1f326864707bde0589",
+       "changed_fields": [
+        "enabled",
+        "auth"
+       ],
+       "references": [],
+       "is_deleted": false,
+       "observed_at": {
+        "$now": -200
+       },
+       "actor": "admin@example.net",
+       "audit_id": "audit-2"
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000e3"
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "logical_object_id": {
+        "$oid": "65a1f00000000000000000d1"
+       },
+       "incarnation_id": {
+        "$oid": "65a1f00000000000000000ee"
+       },
+       "snapshot_id": null,
+       "version": 3,
+       "event": "restored",
+       "configuration": {
+        "ssid": "Guest",
+        "enabled": true
+       },
+       "configuration_hash": "eb0990355ce65b812c9d479ef11be0c3d03fb6377f10b0021423fae1a829c541",
+       "changed_fields": [
+        "enabled"
+       ],
+       "references": [],
+       "is_deleted": false,
+       "observed_at": {
+        "$now": -100
+       },
+       "actor": "guardian",
+       "audit_id": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000e4"
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "logical_object_id": {
+        "$oid": "65a1f00000000000000000d7"
+       },
+       "incarnation_id": {
+        "$oid": "65a1f00000000000000000ee"
+       },
+       "snapshot_id": null,
+       "version": 1,
+       "event": "created",
+       "configuration": {
+        "name": "x"
+       },
+       "configuration_hash": "320fd737d28dddb030a0412ec8f4ae6b81b06ae18b622d987dd38ae8c5898bdd",
+       "changed_fields": [],
+       "references": [],
+       "is_deleted": false,
+       "observed_at": {
+        "$now": -90
+       },
+       "actor": null,
+       "audit_id": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000e5"
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "logical_object_id": {
+        "$oid": "65a1f00000000000000000d7"
+       },
+       "incarnation_id": {
+        "$oid": "65a1f00000000000000000ee"
+       },
+       "snapshot_id": null,
+       "version": 2,
+       "event": "deleted",
+       "configuration": {
+        "name": "x"
+       },
+       "configuration_hash": "320fd737d28dddb030a0412ec8f4ae6b81b06ae18b622d987dd38ae8c5898bdd",
+       "changed_fields": [],
+       "references": [],
+       "is_deleted": true,
+       "observed_at": {
+        "$now": -5
+       },
+       "actor": null,
+       "audit_id": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000e6"
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a2"
+       },
+       "logical_object_id": {
+        "$oid": "65a1f00000000000000000d1"
+       },
+       "incarnation_id": {
+        "$oid": "65a1f00000000000000000ee"
+       },
+       "snapshot_id": null,
+       "version": 4,
+       "event": "updated",
+       "configuration": {},
+       "configuration_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+       "changed_fields": [],
+       "references": [],
+       "is_deleted": false,
+       "observed_at": {
+        "$now": -1
+       },
+       "actor": null,
+       "audit_id": null
+      }
+     ]
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "viewer@example.net",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "include_deleted": "true"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "include_deleted": "1",
+      "sort": "name",
+      "direction": "asc"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "sort": "object_type",
+      "direction": "asc",
+      "skip": "1",
+      "limit": "3"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "sort": "site_mist_id"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "sort": "current_version",
+      "include_deleted": "yes"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "sort": "updated_at",
+      "direction": "asc"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "scope": "site"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "scope": "org",
+      "object_type": "rftemplates"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "site_id": "site-paris"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "object_type": "",
+      "site_id": "",
+      "q": "   "
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "q": "a.b"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "q": " LOBBY (5 "
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "q": "mist-00d3"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "q": "SITE-LY"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "q": "templates"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "q": "["
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "skip": "50"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "limit": "500",
+      "skip": "0"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "scope": "global",
+      "include_deleted": "maybe",
+      "sort": "mist_id",
+      "direction": "up",
+      "skip": "-1",
+      "limit": "501"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects",
+     "query": {
+      "limit": "0",
+      "skip": "x"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/not-an-id/objects",
+     "query": {
+      "limit": "x"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a9/objects"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a9/objects",
+     "query": {
+      "limit": "0"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a2/objects"
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects/facets"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects/facets"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects/facets",
+     "query": {
+      "include_deleted": "on"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects/facets",
+     "query": {
+      "include_deleted": "perhaps"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/nope/objects/facets",
+     "query": {
+      "include_deleted": "perhaps"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a9/objects/facets"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a2/objects/facets"
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects/65a1f00000000000000000d1"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects/65a1f00000000000000000d1"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects/65a1f00000000000000000d7"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects/65a1f00000000000000000dc"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects/65a1f00000000000000000ff"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects/not-an-id"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/nope/objects/not-an-id"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a9/objects/65a1f00000000000000000d1"
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects/65a1f00000000000000000d1/versions"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects/65a1f00000000000000000d1/versions"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects/65a1f00000000000000000d7/versions"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects/65a1f00000000000000000d2/versions"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects/65a1f00000000000000000dc/versions"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a2/objects/65a1f00000000000000000dc/versions"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/objects/not-an-id/versions"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/nope/objects/not-an-id/versions"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a9/objects/65a1f00000000000000000d1/versions"
+    }
+   ],
+   "results": [
+    null,
+    null,
+    null,
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#1",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#1",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id1",
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Invalid or expired credentials"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d4",
+        "site_mist_id": "site-paris",
+        "name": "Lobby (5 GHz)",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -10m Z>"
+       },
+       {
+        "id": "id3",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d5",
+        "site_mist_id": "site-lyon",
+        "name": "Lobby",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id4",
+        "scope": "site",
+        "object_type": "site_settings",
+        "current_mist_id": "mist-00d6",
+        "site_mist_id": "site-gone",
+        "name": "Settings",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id5",
+        "scope": "org",
+        "object_type": "wlans",
+        "current_mist_id": "mist-00d1",
+        "site_mist_id": null,
+        "name": "Guest Wi-Fi",
+        "is_deleted": false,
+        "current_version": 3,
+        "updated_at": "<iso -30m Z>"
+       },
+       {
+        "id": "id6",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d2",
+        "site_mist_id": null,
+        "name": "a.b template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -30m Z>"
+       },
+       {
+        "id": "id7",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d3",
+        "site_mist_id": null,
+        "name": "axb template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -45m Z>"
+       },
+       {
+        "id": "id8",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-paris",
+        "site_mist_id": null,
+        "name": "Paris",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       },
+       {
+        "id": "id9",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-lyon",
+        "site_mist_id": null,
+        "name": "lyon",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       }
+      ],
+      "total": 8
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id10",
+        "scope": "org",
+        "object_type": "networktemplates",
+        "current_mist_id": "mist-00d7",
+        "site_mist_id": null,
+        "name": "Old campus",
+        "is_deleted": true,
+        "current_version": 2,
+        "updated_at": "<iso -5m Z>"
+       },
+       {
+        "id": "id2",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d4",
+        "site_mist_id": "site-paris",
+        "name": "Lobby (5 GHz)",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -10m Z>"
+       },
+       {
+        "id": "id11",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00db",
+        "site_mist_id": "site-echirolles",
+        "name": "Hall",
+        "is_deleted": true,
+        "current_version": 1,
+        "updated_at": "<iso -15m Z>"
+       },
+       {
+        "id": "id3",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d5",
+        "site_mist_id": "site-lyon",
+        "name": "Lobby",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id4",
+        "scope": "site",
+        "object_type": "site_settings",
+        "current_mist_id": "mist-00d6",
+        "site_mist_id": "site-gone",
+        "name": "Settings",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id5",
+        "scope": "org",
+        "object_type": "wlans",
+        "current_mist_id": "mist-00d1",
+        "site_mist_id": null,
+        "name": "Guest Wi-Fi",
+        "is_deleted": false,
+        "current_version": 3,
+        "updated_at": "<iso -30m Z>"
+       },
+       {
+        "id": "id6",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d2",
+        "site_mist_id": null,
+        "name": "a.b template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -30m Z>"
+       },
+       {
+        "id": "id7",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d3",
+        "site_mist_id": null,
+        "name": "axb template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -45m Z>"
+       },
+       {
+        "id": "id8",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-paris",
+        "site_mist_id": null,
+        "name": "Paris",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       },
+       {
+        "id": "id9",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-lyon",
+        "site_mist_id": null,
+        "name": "lyon",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       },
+       {
+        "id": "id12",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-echirolles",
+        "site_mist_id": null,
+        "name": "Échirolles",
+        "is_deleted": true,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       }
+      ],
+      "total": 11
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id5",
+        "scope": "org",
+        "object_type": "wlans",
+        "current_mist_id": "mist-00d1",
+        "site_mist_id": null,
+        "name": "Guest Wi-Fi",
+        "is_deleted": false,
+        "current_version": 3,
+        "updated_at": "<iso -30m Z>"
+       },
+       {
+        "id": "id11",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00db",
+        "site_mist_id": "site-echirolles",
+        "name": "Hall",
+        "is_deleted": true,
+        "current_version": 1,
+        "updated_at": "<iso -15m Z>"
+       },
+       {
+        "id": "id3",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d5",
+        "site_mist_id": "site-lyon",
+        "name": "Lobby",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id2",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d4",
+        "site_mist_id": "site-paris",
+        "name": "Lobby (5 GHz)",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -10m Z>"
+       },
+       {
+        "id": "id10",
+        "scope": "org",
+        "object_type": "networktemplates",
+        "current_mist_id": "mist-00d7",
+        "site_mist_id": null,
+        "name": "Old campus",
+        "is_deleted": true,
+        "current_version": 2,
+        "updated_at": "<iso -5m Z>"
+       },
+       {
+        "id": "id8",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-paris",
+        "site_mist_id": null,
+        "name": "Paris",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       },
+       {
+        "id": "id4",
+        "scope": "site",
+        "object_type": "site_settings",
+        "current_mist_id": "mist-00d6",
+        "site_mist_id": "site-gone",
+        "name": "Settings",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id6",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d2",
+        "site_mist_id": null,
+        "name": "a.b template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -30m Z>"
+       },
+       {
+        "id": "id7",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d3",
+        "site_mist_id": null,
+        "name": "axb template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -45m Z>"
+       },
+       {
+        "id": "id9",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-lyon",
+        "site_mist_id": null,
+        "name": "lyon",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       },
+       {
+        "id": "id12",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-echirolles",
+        "site_mist_id": null,
+        "name": "Échirolles",
+        "is_deleted": true,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       }
+      ],
+      "total": 11
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id7",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d3",
+        "site_mist_id": null,
+        "name": "axb template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -45m Z>"
+       },
+       {
+        "id": "id4",
+        "scope": "site",
+        "object_type": "site_settings",
+        "current_mist_id": "mist-00d6",
+        "site_mist_id": "site-gone",
+        "name": "Settings",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id2",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d4",
+        "site_mist_id": "site-paris",
+        "name": "Lobby (5 GHz)",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -10m Z>"
+       }
+      ],
+      "total": 8
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d4",
+        "site_mist_id": "site-paris",
+        "name": "Lobby (5 GHz)",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -10m Z>"
+       },
+       {
+        "id": "id3",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d5",
+        "site_mist_id": "site-lyon",
+        "name": "Lobby",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id4",
+        "scope": "site",
+        "object_type": "site_settings",
+        "current_mist_id": "mist-00d6",
+        "site_mist_id": "site-gone",
+        "name": "Settings",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id5",
+        "scope": "org",
+        "object_type": "wlans",
+        "current_mist_id": "mist-00d1",
+        "site_mist_id": null,
+        "name": "Guest Wi-Fi",
+        "is_deleted": false,
+        "current_version": 3,
+        "updated_at": "<iso -30m Z>"
+       },
+       {
+        "id": "id6",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d2",
+        "site_mist_id": null,
+        "name": "a.b template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -30m Z>"
+       },
+       {
+        "id": "id7",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d3",
+        "site_mist_id": null,
+        "name": "axb template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -45m Z>"
+       },
+       {
+        "id": "id8",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-paris",
+        "site_mist_id": null,
+        "name": "Paris",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       },
+       {
+        "id": "id9",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-lyon",
+        "site_mist_id": null,
+        "name": "lyon",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       }
+      ],
+      "total": 8
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id5",
+        "scope": "org",
+        "object_type": "wlans",
+        "current_mist_id": "mist-00d1",
+        "site_mist_id": null,
+        "name": "Guest Wi-Fi",
+        "is_deleted": false,
+        "current_version": 3,
+        "updated_at": "<iso -30m Z>"
+       },
+       {
+        "id": "id10",
+        "scope": "org",
+        "object_type": "networktemplates",
+        "current_mist_id": "mist-00d7",
+        "site_mist_id": null,
+        "name": "Old campus",
+        "is_deleted": true,
+        "current_version": 2,
+        "updated_at": "<iso -5m Z>"
+       },
+       {
+        "id": "id6",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d2",
+        "site_mist_id": null,
+        "name": "a.b template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -30m Z>"
+       },
+       {
+        "id": "id7",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d3",
+        "site_mist_id": null,
+        "name": "axb template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -45m Z>"
+       },
+       {
+        "id": "id2",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d4",
+        "site_mist_id": "site-paris",
+        "name": "Lobby (5 GHz)",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -10m Z>"
+       },
+       {
+        "id": "id3",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d5",
+        "site_mist_id": "site-lyon",
+        "name": "Lobby",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id4",
+        "scope": "site",
+        "object_type": "site_settings",
+        "current_mist_id": "mist-00d6",
+        "site_mist_id": "site-gone",
+        "name": "Settings",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id8",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-paris",
+        "site_mist_id": null,
+        "name": "Paris",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       },
+       {
+        "id": "id9",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-lyon",
+        "site_mist_id": null,
+        "name": "lyon",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       },
+       {
+        "id": "id12",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-echirolles",
+        "site_mist_id": null,
+        "name": "Échirolles",
+        "is_deleted": true,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       },
+       {
+        "id": "id11",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00db",
+        "site_mist_id": "site-echirolles",
+        "name": "Hall",
+        "is_deleted": true,
+        "current_version": 1,
+        "updated_at": "<iso -15m Z>"
+       }
+      ],
+      "total": 11
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id8",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-paris",
+        "site_mist_id": null,
+        "name": "Paris",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       },
+       {
+        "id": "id9",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-lyon",
+        "site_mist_id": null,
+        "name": "lyon",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       },
+       {
+        "id": "id7",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d3",
+        "site_mist_id": null,
+        "name": "axb template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -45m Z>"
+       },
+       {
+        "id": "id5",
+        "scope": "org",
+        "object_type": "wlans",
+        "current_mist_id": "mist-00d1",
+        "site_mist_id": null,
+        "name": "Guest Wi-Fi",
+        "is_deleted": false,
+        "current_version": 3,
+        "updated_at": "<iso -30m Z>"
+       },
+       {
+        "id": "id6",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d2",
+        "site_mist_id": null,
+        "name": "a.b template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -30m Z>"
+       },
+       {
+        "id": "id3",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d5",
+        "site_mist_id": "site-lyon",
+        "name": "Lobby",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id4",
+        "scope": "site",
+        "object_type": "site_settings",
+        "current_mist_id": "mist-00d6",
+        "site_mist_id": "site-gone",
+        "name": "Settings",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id2",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d4",
+        "site_mist_id": "site-paris",
+        "name": "Lobby (5 GHz)",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -10m Z>"
+       }
+      ],
+      "total": 8
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d4",
+        "site_mist_id": "site-paris",
+        "name": "Lobby (5 GHz)",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -10m Z>"
+       },
+       {
+        "id": "id3",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d5",
+        "site_mist_id": "site-lyon",
+        "name": "Lobby",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id4",
+        "scope": "site",
+        "object_type": "site_settings",
+        "current_mist_id": "mist-00d6",
+        "site_mist_id": "site-gone",
+        "name": "Settings",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       }
+      ],
+      "total": 3
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id6",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d2",
+        "site_mist_id": null,
+        "name": "a.b template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -30m Z>"
+       },
+       {
+        "id": "id7",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d3",
+        "site_mist_id": null,
+        "name": "axb template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -45m Z>"
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d4",
+        "site_mist_id": "site-paris",
+        "name": "Lobby (5 GHz)",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -10m Z>"
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d4",
+        "site_mist_id": "site-paris",
+        "name": "Lobby (5 GHz)",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -10m Z>"
+       },
+       {
+        "id": "id3",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d5",
+        "site_mist_id": "site-lyon",
+        "name": "Lobby",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id4",
+        "scope": "site",
+        "object_type": "site_settings",
+        "current_mist_id": "mist-00d6",
+        "site_mist_id": "site-gone",
+        "name": "Settings",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id5",
+        "scope": "org",
+        "object_type": "wlans",
+        "current_mist_id": "mist-00d1",
+        "site_mist_id": null,
+        "name": "Guest Wi-Fi",
+        "is_deleted": false,
+        "current_version": 3,
+        "updated_at": "<iso -30m Z>"
+       },
+       {
+        "id": "id6",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d2",
+        "site_mist_id": null,
+        "name": "a.b template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -30m Z>"
+       },
+       {
+        "id": "id7",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d3",
+        "site_mist_id": null,
+        "name": "axb template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -45m Z>"
+       },
+       {
+        "id": "id8",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-paris",
+        "site_mist_id": null,
+        "name": "Paris",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       },
+       {
+        "id": "id9",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-lyon",
+        "site_mist_id": null,
+        "name": "lyon",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       }
+      ],
+      "total": 8
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id6",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d2",
+        "site_mist_id": null,
+        "name": "a.b template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -30m Z>"
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d4",
+        "site_mist_id": "site-paris",
+        "name": "Lobby (5 GHz)",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -10m Z>"
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id7",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d3",
+        "site_mist_id": null,
+        "name": "axb template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -45m Z>"
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id3",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d5",
+        "site_mist_id": "site-lyon",
+        "name": "Lobby",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id9",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-lyon",
+        "site_mist_id": null,
+        "name": "lyon",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id6",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d2",
+        "site_mist_id": null,
+        "name": "a.b template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -30m Z>"
+       },
+       {
+        "id": "id7",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d3",
+        "site_mist_id": null,
+        "name": "axb template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -45m Z>"
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [],
+      "total": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [],
+      "total": 8
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d4",
+        "site_mist_id": "site-paris",
+        "name": "Lobby (5 GHz)",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -10m Z>"
+       },
+       {
+        "id": "id3",
+        "scope": "site",
+        "object_type": "site_wlans",
+        "current_mist_id": "mist-00d5",
+        "site_mist_id": "site-lyon",
+        "name": "Lobby",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id4",
+        "scope": "site",
+        "object_type": "site_settings",
+        "current_mist_id": "mist-00d6",
+        "site_mist_id": "site-gone",
+        "name": "Settings",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -20m Z>"
+       },
+       {
+        "id": "id5",
+        "scope": "org",
+        "object_type": "wlans",
+        "current_mist_id": "mist-00d1",
+        "site_mist_id": null,
+        "name": "Guest Wi-Fi",
+        "is_deleted": false,
+        "current_version": 3,
+        "updated_at": "<iso -30m Z>"
+       },
+       {
+        "id": "id6",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d2",
+        "site_mist_id": null,
+        "name": "a.b template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -30m Z>"
+       },
+       {
+        "id": "id7",
+        "scope": "org",
+        "object_type": "rftemplates",
+        "current_mist_id": "mist-00d3",
+        "site_mist_id": null,
+        "name": "axb template",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -45m Z>"
+       },
+       {
+        "id": "id8",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-paris",
+        "site_mist_id": null,
+        "name": "Paris",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       },
+       {
+        "id": "id9",
+        "scope": "org",
+        "object_type": "sites",
+        "current_mist_id": "site-lyon",
+        "site_mist_id": null,
+        "name": "lyon",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -60m Z>"
+       }
+      ],
+      "total": 8
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "literal_error",
+        "loc": [
+         "query",
+         "scope"
+        ]
+       },
+       {
+        "type": "bool_parsing",
+        "loc": [
+         "query",
+         "include_deleted"
+        ]
+       },
+       {
+        "type": "literal_error",
+        "loc": [
+         "query",
+         "sort"
+        ]
+       },
+       {
+        "type": "literal_error",
+        "loc": [
+         "query",
+         "direction"
+        ]
+       },
+       {
+        "type": "greater_than_equal",
+        "loc": [
+         "query",
+         "skip"
+        ]
+       },
+       {
+        "type": "less_than_equal",
+        "loc": [
+         "query",
+         "limit"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "int_parsing",
+        "loc": [
+         "query",
+         "skip"
+        ]
+       },
+       {
+        "type": "greater_than_equal",
+        "loc": [
+         "query",
+         "limit"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "organization_id"
+        ]
+       },
+       {
+        "type": "int_parsing",
+        "loc": [
+         "query",
+         "limit"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Organization not found"
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "greater_than_equal",
+        "loc": [
+         "query",
+         "limit"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id13",
+        "scope": "org",
+        "object_type": "wlans",
+        "current_mist_id": "mist-00dc",
+        "site_mist_id": null,
+        "name": "Other org",
+        "is_deleted": false,
+        "current_version": 1,
+        "updated_at": "<iso -1m Z>"
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Invalid or expired credentials"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "types": [
+       {
+        "id": "rftemplates",
+        "name": "Rftemplates",
+        "count": 2
+       },
+       {
+        "id": "site_settings",
+        "name": "Site Settings",
+        "count": 1
+       },
+       {
+        "id": "site_wlans",
+        "name": "Site Wlans",
+        "count": 2
+       },
+       {
+        "id": "sites",
+        "name": "Sites",
+        "count": 2
+       },
+       {
+        "id": "wlans",
+        "name": "Wlans",
+        "count": 1
+       }
+      ],
+      "sites": [
+       {
+        "id": "site-lyon",
+        "name": "lyon",
+        "count": 1
+       },
+       {
+        "id": "site-paris",
+        "name": "Paris",
+        "count": 1
+       },
+       {
+        "id": "site-gone",
+        "name": "site-gone",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "types": [
+       {
+        "id": "networktemplates",
+        "name": "Networktemplates",
+        "count": 1
+       },
+       {
+        "id": "rftemplates",
+        "name": "Rftemplates",
+        "count": 2
+       },
+       {
+        "id": "site_settings",
+        "name": "Site Settings",
+        "count": 1
+       },
+       {
+        "id": "site_wlans",
+        "name": "Site Wlans",
+        "count": 3
+       },
+       {
+        "id": "sites",
+        "name": "Sites",
+        "count": 3
+       },
+       {
+        "id": "wlans",
+        "name": "Wlans",
+        "count": 1
+       }
+      ],
+      "sites": [
+       {
+        "id": "site-lyon",
+        "name": "lyon",
+        "count": 1
+       },
+       {
+        "id": "site-paris",
+        "name": "Paris",
+        "count": 1
+       },
+       {
+        "id": "site-gone",
+        "name": "site-gone",
+        "count": 1
+       },
+       {
+        "id": "site-echirolles",
+        "name": "Échirolles",
+        "count": 1
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "bool_parsing",
+        "loc": [
+         "query",
+         "include_deleted"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "organization_id"
+        ]
+       },
+       {
+        "type": "bool_parsing",
+        "loc": [
+         "query",
+         "include_deleted"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Organization not found"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "types": [
+       {
+        "id": "wlans",
+        "name": "Wlans",
+        "count": 1
+       }
+      ],
+      "sites": []
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Invalid or expired credentials"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id5",
+      "scope": "org",
+      "object_type": "wlans",
+      "current_mist_id": "mist-00d1",
+      "site_mist_id": null,
+      "name": "Guest Wi-Fi",
+      "is_deleted": false,
+      "current_version": 3,
+      "updated_at": "<iso -30m Z>"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id10",
+      "scope": "org",
+      "object_type": "networktemplates",
+      "current_mist_id": "mist-00d7",
+      "site_mist_id": null,
+      "name": "Old campus",
+      "is_deleted": true,
+      "current_version": 2,
+      "updated_at": "<iso -5m Z>"
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Object not found"
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Object not found"
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "logical_object_id"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "organization_id"
+        ]
+       },
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "logical_object_id"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Organization not found"
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Invalid or expired credentials"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id14",
+        "version": 3,
+        "event": "restored",
+        "configuration": {
+         "ssid": "Guest",
+         "enabled": true
+        },
+        "changed_fields": [
+         "enabled"
+        ],
+        "is_deleted": false,
+        "observed_at": "<iso -100m Z>",
+        "actor": "guardian",
+        "audit_id": null
+       },
+       {
+        "id": "id15",
+        "version": 2,
+        "event": "updated",
+        "configuration": {
+         "ssid": "Guest",
+         "enabled": false,
+         "auth": {
+          "type": "psk",
+          "psk": "********"
+         },
+         "radius": [
+          {
+           "host": "10.0.0.1",
+           "secret": "********"
+          },
+          {
+           "host": "10.0.0.2",
+           "secret": {
+            "$encrypted": 7,
+            "note": "not a marker"
+           }
+          }
+         ],
+         "tags": [
+          "a",
+          1,
+          null,
+          2.5
+         ],
+         "nested": {
+          "deeper": "********"
+         }
+        },
+        "changed_fields": [
+         "enabled",
+         "auth"
+        ],
+        "is_deleted": false,
+        "observed_at": "<iso -200m Z>",
+        "actor": "admin@example.net",
+        "audit_id": "audit-2"
+       },
+       {
+        "id": "id16",
+        "version": 1,
+        "event": "initial",
+        "configuration": {
+         "ssid": "Guest",
+         "enabled": true
+        },
+        "changed_fields": [],
+        "is_deleted": false,
+        "observed_at": "<iso -300m Z>",
+        "actor": null,
+        "audit_id": null
+       }
+      ],
+      "total": 3
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id17",
+        "version": 2,
+        "event": "deleted",
+        "configuration": {
+         "name": "x"
+        },
+        "changed_fields": [],
+        "is_deleted": true,
+        "observed_at": "<iso -5m Z>",
+        "actor": null,
+        "audit_id": null
+       },
+       {
+        "id": "id18",
+        "version": 1,
+        "event": "created",
+        "configuration": {
+         "name": "x"
+        },
+        "changed_fields": [],
+        "is_deleted": false,
+        "observed_at": "<iso -90m Z>",
+        "actor": null,
+        "audit_id": null
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [],
+      "total": 0
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Object not found"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [],
+      "total": 0
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "logical_object_id"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "organization_id"
+        ]
+       },
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "logical_object_id"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Organization not found"
+     }
+    }
+   ],
+   "dump": {
+    "users": [
+     {
+      "_id": "id19",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "administrator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id20",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id1",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "viewer@example.net",
+      "display_name": "Viewer",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "Europe/Paris",
+       "clock": "12h",
+       "landing_page": "changes"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id21",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "gone@example.net",
+      "display_name": "Gone",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": false,
+      "status": "deactivated",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     }
+    ],
+    "user_sessions": [
+     {
+      "_id": "id22",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "token_hash": "sha256(cg_session#1)",
+      "csrf_hash": "sha256(cg_csrf#1)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": null
+     }
+    ],
+    "throttle_buckets": [
+     {
+      "_id": "id23",
+      "key": "address:127.0.0.1",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 15m>",
+      "failures": 0,
+      "updated_at": "<date 0m>"
+     }
+    ],
+    "organizations": [
+     {
+      "_id": "id24",
+      "created_at": "<date -900m>",
+      "updated_at": "<date -900m>",
+      "mist_org_id": "mist-one",
+      "name": "Org mist-one",
+      "cloud_region": "global_01",
+      "status": "verified",
+      "encrypted_service_token": "<sealed mist-api-credential: service-token-1234>",
+      "service_token_last_four": "1234"
+     },
+     {
+      "_id": "id25",
+      "created_at": "<date -900m>",
+      "updated_at": "<date -900m>",
+      "mist_org_id": "mist-two",
+      "name": "Org mist-two",
+      "cloud_region": "global_01",
+      "status": "verified",
+      "encrypted_service_token": "<sealed mist-api-credential: service-token-1234>",
+      "service_token_last_four": "1234"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the client address a trusted proxy forwards",
+   "settings": {},
+   "steps": [
+    {
+     "op": "insert",
+     "collection": "users",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000001"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$IA2a2+P6Gf9lBHxF5pay7w$oSnzZwMgdguCU2OkaN9zHzzpCwBFBr8hzyPxeBCyXnU",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000002"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$I3zFIRaRxGdlPiAxXewZBA$krkaLqNiVgwrRUih/0ZmPjFFtEM1zZohgvH0ankKVG0",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000003"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$xKeztm2oBwcKA6ZsRZoysQ$sBWuDerQDrGDqPpXll4bGM07jhzmIt2hB7P08CHl5wQ",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000004"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "gone@example.net",
+       "display_name": "Gone",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+xxbevEDszOHct7pNHpvlg$3GeFShQJA50B6CM7e4UrxZJ/Vaekj4Ln6jsfREVgqa4",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -32645,7 +35826,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mdSXsnV4e211FOfZmJg/7g$rWpfwLdeASVOKVe0BwozizWW4U6J2AB2siJKUOLZntc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$IA2a2+P6Gf9lBHxF5pay7w$oSnzZwMgdguCU2OkaN9zHzzpCwBFBr8hzyPxeBCyXnU",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -32676,7 +35857,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$S5udj/RZa2a+KHVeVUt0YQ$5AEcwJn9GdslyqSWYpU/3bkCxhiRJ2lZdxCQa/wcy84",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$I3zFIRaRxGdlPiAxXewZBA$krkaLqNiVgwrRUih/0ZmPjFFtEM1zZohgvH0ankKVG0",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -32707,7 +35888,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$rYwzKVv9P8akjyivNSrRiQ$XJxs5GEh4ezQGnomHgW/XpQ8jgCHz6WO8BcAKDH2MoI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$xKeztm2oBwcKA6ZsRZoysQ$sBWuDerQDrGDqPpXll4bGM07jhzmIt2hB7P08CHl5wQ",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -32738,7 +35919,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Do02xz9EabARdIdkijcoOQ$ZflbY9HqESDUNyTcj7B3yzsVBVFpYQjb8i/sOqbkQbg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+xxbevEDszOHct7pNHpvlg$3GeFShQJA50B6CM7e4UrxZJ/Vaekj4Ln6jsfREVgqa4",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -33468,7 +36649,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mdSXsnV4e211FOfZmJg/7g$rWpfwLdeASVOKVe0BwozizWW4U6J2AB2siJKUOLZntc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$IA2a2+P6Gf9lBHxF5pay7w$oSnzZwMgdguCU2OkaN9zHzzpCwBFBr8hzyPxeBCyXnU",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -33499,7 +36680,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$S5udj/RZa2a+KHVeVUt0YQ$5AEcwJn9GdslyqSWYpU/3bkCxhiRJ2lZdxCQa/wcy84",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$I3zFIRaRxGdlPiAxXewZBA$krkaLqNiVgwrRUih/0ZmPjFFtEM1zZohgvH0ankKVG0",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -33530,7 +36711,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$rYwzKVv9P8akjyivNSrRiQ$XJxs5GEh4ezQGnomHgW/XpQ8jgCHz6WO8BcAKDH2MoI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$xKeztm2oBwcKA6ZsRZoysQ$sBWuDerQDrGDqPpXll4bGM07jhzmIt2hB7P08CHl5wQ",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -33561,7 +36742,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Do02xz9EabARdIdkijcoOQ$ZflbY9HqESDUNyTcj7B3yzsVBVFpYQjb8i/sOqbkQbg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+xxbevEDszOHct7pNHpvlg$3GeFShQJA50B6CM7e4UrxZJ/Vaekj4Ln6jsfREVgqa4",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -34321,7 +37502,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$UXnj6OogRrBDE6Dv2RLMHQ$3YWDCzOleCL8THcsdx0wBnta1cIjox/uG2HXrjoYUDo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$twBmayUD9Uc8xs58He8pbg$WSGMwQrLSFUqgJbUijDP+8qQ7YemwJIwIOm4wuMmDDA",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -34352,7 +37533,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ixmPgooOf3qtpsl2JH7TIw$3uLhjsbZnLGw3l8ddBWCEPcjXzN+gfCHaiyTJssthSY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Cucx1R5S4kuKO8PNnujMDg$tBi+xPv6EnErho5a9UcU2+uoTk7IntCoU2mfYUkobnA",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -34383,7 +37564,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jlh/6kjCdl6GKM8ANBAQJA$PhMXeDK5StgPMJ+2vWLBOfWHFo/AMBmocck5ynoM5Ak",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$l7GmphyxWixdlWXxJD4yAA$1GVv8lyrFL8BXmJ2LDPOgHG/mXg52wsm8ieRqttASzM",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -34414,7 +37595,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ihT1sHeq01I/V+4QUJtr1A$eLOj+JPIkIFP8RESBbStGmgatLyHLkZL5l/pOCWUw0w",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ugHcLugJJazjDoskVEWm9Q$zcGgT/EvqanuDPGBouyVp92fmWXJXy1O1SilSkBH0dM",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",

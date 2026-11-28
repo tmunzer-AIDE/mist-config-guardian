@@ -1484,7 +1484,130 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
     trusting_all = {"name": "the client address when every proxy is trusted",
                     "settings": {"FORWARDED_ALLOW_IPS": "*"}, "steps": proxy_steps}
 
+    # Configuration history: a catalogue of stable objects and their immutable versions.
+    def logical(oid: str, object_type: str, name: str, minutes: int, organization_id: str = org,
+                site: object = None, **fields: object) -> dict:
+        document = {"_id": {"$oid": oid}, "created_at": {"$now": minutes - 600}, "updated_at": {"$now": minutes},
+                    "organization_id": {"$oid": organization_id}, "scope": "site" if site else "org",
+                    "object_type": object_type, "source_key": f"{object_type}:{oid}",
+                    "current_mist_id": f"mist-{oid[-4:]}", "site_mist_id": site, "name": name,
+                    "is_deleted": False, "current_version": 1}
+        document.update(fields)
+        return document
+
+    def version(oid: str, logical_id: str, number: int, event: str, configuration: dict, minutes: int,
+                organization_id: str = org, **fields: object) -> dict:
+        document = {"_id": {"$oid": oid}, "organization_id": {"$oid": organization_id},
+                    "logical_object_id": {"$oid": logical_id}, "incarnation_id": {"$oid": "65a1f00000000000000000ee"},
+                    "snapshot_id": None, "version": number, "event": event, "configuration": configuration,
+                    "configuration_hash": hashlib.sha256(repr(configuration).encode()).hexdigest(),
+                    "changed_fields": [], "references": [], "is_deleted": False, "observed_at": {"$now": minutes},
+                    "actor": None, "audit_id": None}
+        document.update(fields)
+        return document
+
+    paris, lyon, nowhere = "site-paris", "site-lyon", "site-gone"
+    wlan = "65a1f00000000000000000d1"
+    catalogue = f"/organizations/{org}/objects"
+    history = {
+        "name": "configuration history: the catalogue, its facets, an object and its versions",
+        "steps": [
+            staff(hash_password),
+            {"op": "insert", "collection": "organizations",
+             "documents": [organization(org, "mist-one"), organization(other_org, "mist-two")]},
+            {"op": "insert", "collection": "logical_objects", "documents": [
+                logical(wlan, "wlans", "Guest Wi-Fi", -30, current_version=3),
+                logical("65a1f00000000000000000d2", "rftemplates", "a.b template", -30),
+                logical("65a1f00000000000000000d3", "rftemplates", "axb template", -45),
+                logical("65a1f00000000000000000d4", "site_wlans", "Lobby (5 GHz)", -10, site=paris),
+                logical("65a1f00000000000000000d5", "site_wlans", "Lobby", -20, site=lyon),
+                logical("65a1f00000000000000000d6", "site_settings", "Settings", -20, site=nowhere),
+                logical("65a1f00000000000000000d7", "networktemplates", "Old campus", -5, is_deleted=True,
+                        current_version=2),
+                logical("65a1f00000000000000000d8", "sites", "Paris", -60, current_mist_id=paris),
+                logical("65a1f00000000000000000d9", "sites", "lyon", -60, current_mist_id=lyon),
+                logical("65a1f00000000000000000da", "sites", "Échirolles", -60, current_mist_id="site-echirolles",
+                        is_deleted=True),
+                logical("65a1f00000000000000000db", "site_wlans", "Hall", -15, site="site-echirolles",
+                        is_deleted=True),
+                logical("65a1f00000000000000000dc", "wlans", "Other org", -1, organization_id=other_org),
+            ]},
+            {"op": "insert", "collection": "object_versions", "documents": [
+                version("65a1f00000000000000000e1", wlan, 1, "initial", {"ssid": "Guest", "enabled": True}, -300),
+                version("65a1f00000000000000000e2", wlan, 2, "updated",
+                        {"ssid": "Guest", "enabled": False,
+                         "auth": {"type": "psk", "psk": {"$encrypted": seal("guest-pass", "snapshot:auth.psk"),
+                                                         "$fingerprint": "f" * 64}},
+                         "radius": [{"host": "10.0.0.1", "secret": {"$encrypted": seal("r", "snapshot:radius.0")}},
+                                    {"host": "10.0.0.2", "secret": {"$encrypted": 7, "note": "not a marker"}}],
+                         "tags": ["a", 1, None, 2.5], "nested": {"deeper": {"$encrypted": "v1:x"}}},
+                        -200, changed_fields=["enabled", "auth"], actor="admin@example.net", audit_id="audit-2"),
+                version("65a1f00000000000000000e3", wlan, 3, "restored", {"ssid": "Guest", "enabled": True}, -100,
+                        changed_fields=["enabled"], actor="guardian"),
+                version("65a1f00000000000000000e4", "65a1f00000000000000000d7", 1, "created", {"name": "x"}, -90),
+                version("65a1f00000000000000000e5", "65a1f00000000000000000d7", 2, "deleted", {"name": "x"}, -5,
+                        is_deleted=True),
+                # A version filed under another organization does not belong to this object's timeline.
+                version("65a1f00000000000000000e6", wlan, 4, "updated", {}, -1, organization_id=other_org),
+            ]},
+            login("v", "viewer@example.net"),
+            get("n", catalogue),
+            get("v", catalogue),
+            get("v", catalogue, query={"include_deleted": "true"}),
+            get("v", catalogue, query={"include_deleted": "1", "sort": "name", "direction": "asc"}),
+            get("v", catalogue, query={"sort": "object_type", "direction": "asc", "skip": "1", "limit": "3"}),
+            get("v", catalogue, query={"sort": "site_mist_id"}),
+            get("v", catalogue, query={"sort": "current_version", "include_deleted": "yes"}),
+            get("v", catalogue, query={"sort": "updated_at", "direction": "asc"}),
+            get("v", catalogue, query={"scope": "site"}),
+            get("v", catalogue, query={"scope": "org", "object_type": "rftemplates"}),
+            get("v", catalogue, query={"site_id": paris}),
+            get("v", catalogue, query={"object_type": "", "site_id": "", "q": "   "}),
+            # Free text is searched for literally, in any case, in a name, a type or a Mist id.
+            get("v", catalogue, query={"q": "a.b"}),
+            get("v", catalogue, query={"q": " LOBBY (5 "}),
+            get("v", catalogue, query={"q": "mist-00d3"}),
+            get("v", catalogue, query={"q": "SITE-LY"}),
+            get("v", catalogue, query={"q": "templates"}),
+            get("v", catalogue, query={"q": "["}),
+            get("v", catalogue, query={"skip": "50"}),
+            get("v", catalogue, query={"limit": "500", "skip": "0"}),
+            get("v", catalogue, query={"scope": "global", "include_deleted": "maybe", "sort": "mist_id",
+                                       "direction": "up", "skip": "-1", "limit": "501"}),
+            get("v", catalogue, query={"limit": "0", "skip": "x"}),
+            get("v", "/organizations/not-an-id/objects", query={"limit": "x"}),
+            get("v", f"/organizations/{missing_org}/objects"),
+            get("v", f"/organizations/{missing_org}/objects", query={"limit": "0"}),
+            get("v", f"/organizations/{other_org}/objects"),
+            get("n", f"{catalogue}/facets"),
+            get("v", f"{catalogue}/facets"),
+            get("v", f"{catalogue}/facets", query={"include_deleted": "on"}),
+            get("v", f"{catalogue}/facets", query={"include_deleted": "perhaps"}),
+            get("v", "/organizations/nope/objects/facets", query={"include_deleted": "perhaps"}),
+            get("v", f"/organizations/{missing_org}/objects/facets"),
+            get("v", f"/organizations/{other_org}/objects/facets"),
+            get("n", f"{catalogue}/{wlan}"),
+            get("v", f"{catalogue}/{wlan}"),
+            get("v", f"{catalogue}/65a1f00000000000000000d7"),
+            get("v", f"{catalogue}/65a1f00000000000000000dc"),
+            get("v", f"{catalogue}/65a1f00000000000000000ff"),
+            get("v", f"{catalogue}/not-an-id"),
+            get("v", "/organizations/nope/objects/not-an-id"),
+            get("v", f"/organizations/{missing_org}/objects/{wlan}"),
+            get("n", f"{catalogue}/{wlan}/versions"),
+            get("v", f"{catalogue}/{wlan}/versions"),
+            get("v", f"{catalogue}/65a1f00000000000000000d7/versions"),
+            get("v", f"{catalogue}/65a1f00000000000000000d2/versions"),
+            get("v", f"{catalogue}/65a1f00000000000000000dc/versions"),
+            get("v", f"/organizations/{other_org}/objects/65a1f00000000000000000dc/versions"),
+            get("v", f"{catalogue}/not-an-id/versions"),
+            get("v", "/organizations/nope/objects/not-an-id/versions"),
+            get("v", f"/organizations/{missing_org}/objects/{wlan}/versions"),
+        ],
+    }
+
     return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, passkeys,
             passkey_sign_in, profile, email_change, password, sessions, administration, invitations, delivery,
             single_origin, ai_settings, smtp_settings, production_mail, refused_mail, notifications, onboarding, managing, mist_sign_in,
+            history,
             behind_proxy, trusted_network, trusting_all, guard, cors]
