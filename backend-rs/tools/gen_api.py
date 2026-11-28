@@ -608,7 +608,12 @@ async def run_scenario(app: object, database: object, scenario: dict, smtp: Fake
                 if "body" in step:
                     kwargs["content"] = step["body"].encode()
                 if "query" in step:
-                    kwargs["params"] = resolve(step["query"], variables)
+                    kwargs["params"] = {
+                        # {"$now": minutes} is an instant relative to the run, as text a client would send.
+                        key: (dt.datetime.now(dt.UTC) + dt.timedelta(minutes=item["$now"])).strftime("%Y-%m-%dT%H:%M:%SZ")
+                        if isinstance(item, dict) and set(item) == {"$now"} else item
+                        for key, item in resolve(step["query"], variables).items()
+                    }
                 delivered = len(smtp.received)
                 asked = len(MIST.log)
                 response = await http.request(step["method"], resolve(step["path"], variables), **kwargs)
