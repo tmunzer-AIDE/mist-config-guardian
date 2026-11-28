@@ -19,6 +19,7 @@ pub mod notifications;
 pub mod organizations;
 pub mod passkeys;
 pub mod passwords;
+pub mod search;
 pub mod sessions;
 pub mod throttle;
 pub mod tokens;
