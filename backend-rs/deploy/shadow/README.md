@@ -125,11 +125,49 @@ Some differences are not the port's fault, and the report's examples show which:
 
 Anything else is a finding to fix before cutover.
 
+## Phase 2 gate: sign in to the Rust service
+
+The same deployment serves the phase 2 gate: existing accounts sign in to the Rust service, and its routes answer as
+Python's do. It needs the image built from `main` with phase 2 merged.
+
+1. Copy the accounts, their passkeys and the application settings into the shadow database, and check each one as a
+   sign-in would read it (password hash, authenticator secret, every passkey's key). Nothing is printed but counts and
+   database ids. Run it again whenever you want a fresh copy; it replaces the previous one.
+
+   ```sh
+   kubectl -n mist exec deploy/guardian-shadow -- guardian gate-accounts --primary-db mist_config_guardian
+   ```
+
+2. Straight after, before anyone signs in on either side, ask both APIs the same read-only questions as every active
+   account (profile, passkeys, settings, the user list for administrators). Each difference is printed with both
+   answers.
+
+   ```sh
+   kubectl -n mist exec deploy/guardian-shadow -- guardian gate-compare \
+     --python-url http://config-guardian-mist-config-guardian-api:8000
+   ```
+
+3. Publish the shadow host's frontend and API, then sign in at `https://<shadow-host>/` with your password, then with
+   your authenticator code, and check your profile, sessions and the user list. Pages for configuration history and
+   restore are not ported yet and show errors.
+
+   ```sh
+   kubectl -n mist apply -f backend-rs/deploy/shadow/gate.yaml
+   ```
+
+   Passkeys are bound to the production host, so a browser does not offer them here; step 1 checked that Rust can
+   verify each one. Do not invite anyone from the shadow host: the copied mail settings would send a real invitation.
+
+4. When the gate is done: `kubectl -n mist delete -f backend-rs/deploy/shadow/gate.yaml`. The shadow run carries on.
+
+The gate passes when both commands report PASSED and every sign-in in step 3 works.
+
 ## 7. End the shadow run
 
 Delete the second webhook in Mist, then:
 
 ```sh
+kubectl -n mist delete -f backend-rs/deploy/shadow/gate.yaml --ignore-not-found
 kubectl -n mist delete -f backend-rs/deploy/shadow/shadow.yaml
 kubectl -n mist delete secret guardian-shadow
 ```

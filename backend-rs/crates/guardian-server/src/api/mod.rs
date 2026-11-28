@@ -155,21 +155,20 @@ pub fn iso_opt(moment: Option<DateTime>) -> Value {
     moment.map_or(Value::Null, |m| Value::String(iso(m)))
 }
 
-/// `request.client.host`: the peer address, or `"unknown"` without one.
+/// `request.client.host`: the client's address (behind a trusted proxy, the one it forwarded), or `"unknown"`
+/// without one.
 pub fn client_host(parts_extensions: &axum::http::Extensions) -> String {
-    parts_extensions
-        .get::<ConnectInfo<SocketAddr>>()
-        .map_or_else(
-            || "unknown".to_string(),
-            |ConnectInfo(addr)| addr.ip().to_string(),
-        )
+    client_ip(parts_extensions).unwrap_or_else(|| "unknown".to_string())
 }
 
-/// `request.client.host` when there is a peer, `None` otherwise (what sessions record).
+/// `request.client.host` when there is a client, `None` otherwise (what sessions record).
 pub fn client_ip(extensions: &axum::http::Extensions) -> Option<String> {
-    extensions
-        .get::<ConnectInfo<SocketAddr>>()
-        .map(|ConnectInfo(addr)| addr.ip().to_string())
+    match extensions.get::<crate::forwarded::ClientHost>() {
+        Some(crate::forwarded::ClientHost(host)) => host.clone(),
+        None => extensions
+            .get::<ConnectInfo<SocketAddr>>()
+            .map(|ConnectInfo(addr)| addr.ip().to_string()),
+    }
 }
 
 /// The request's cookies, as Starlette's parser reads the `Cookie` header.

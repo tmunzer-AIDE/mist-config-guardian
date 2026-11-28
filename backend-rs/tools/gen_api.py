@@ -42,7 +42,7 @@ ENVIRONMENT = {
 }
 os.environ.update(ENVIRONMENT)
 # The settings a scenario may override (its ``settings``); cleared before each scenario.
-SETTING_OVERRIDES = ["PUBLIC_BASE_URL", "CORS_ORIGINS", "APP_NAME", "ENVIRONMENT"]
+SETTING_OVERRIDES = ["PUBLIC_BASE_URL", "CORS_ORIGINS", "APP_NAME", "ENVIRONMENT", "FORWARDED_ALLOW_IPS"]
 
 import cbor2  # noqa: E402
 import httpx  # noqa: E402
@@ -53,6 +53,7 @@ from bson import ObjectId, json_util  # noqa: E402
 from cryptography.hazmat.primitives import hashes, serialization  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519, padding  # noqa: E402
 from pymongo import AsyncMongoClient  # noqa: E402
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware  # noqa: E402
 
 import mist_config_guardian_backend.integrations.mist as mist_integration  # noqa: E402
 from mist_config_guardian_backend.main import create_app  # noqa: E402
@@ -705,7 +706,9 @@ async def main(out_dir: Path) -> None:
             get_settings.cache_clear()
             smtp.received.clear()
             MIST.script({})
-            out.append(await run_scenario(create_app(), database, scenario, smtp, vault))
+            # Served by uvicorn, the API sees the client a trusted proxy forwards.
+            app = ProxyHeadersMiddleware(create_app(), trusted_hosts=os.environ.get("FORWARDED_ALLOW_IPS", "127.0.0.1"))
+            out.append(await run_scenario(app, database, scenario, smtp, vault))
             print(f"{scenario['name']}: {len(scenario['steps'])} steps", file=sys.stderr)
     finally:
         await client.admin.command({"setParameter": 1, "ttlMonitorEnabled": True})
