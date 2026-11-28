@@ -1,9 +1,10 @@
-//! The change-group read model and Pydantic's datetime reading, against values the Python backend computed itself
-//! (`tools/gen_read_model.py`).
+//! The change-group read model, the device impact projection and Pydantic's datetime reading, against values the
+//! Python backend computed itself (`tools/gen_read_model.py`).
 
 use bson::{Bson, Document};
 use guardian_server::api::validate::py_datetime;
 use guardian_server::change_groups::{summarize, validated_group};
+use guardian_server::device_impact::impact_from_session;
 use guardian_store::documents::monitoring::MonitoringSession;
 use guardian_store::documents::webhook::AuditChangeGroup;
 use serde::Serialize;
@@ -132,6 +133,33 @@ fn change_group_summaries_match_python() {
             &Value::Array(checked),
             &row["validated_sessions"],
             &format!("row {i}: validated sessions"),
+        );
+    }
+}
+
+#[test]
+fn device_impacts_match_python() {
+    let rows = rows("device_impacts.jsonl");
+    assert!(rows.len() >= 300);
+    let moment = |value: &Value| bson::DateTime::from_millis(value.as_i64().unwrap());
+    for (i, row) in rows.iter().enumerate() {
+        let session: MonitoringSession = stored(&row["session"]);
+        let snapshots: Vec<bson::DateTime> = row["snapshot_times"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(moment)
+            .collect();
+        let impact = impact_from_session(
+            &session,
+            &snapshots,
+            moment(&row["end"]),
+            row["historical"].as_bool().unwrap(),
+        );
+        same(
+            &serde_json::to_value(&impact).unwrap(),
+            &row["impact"],
+            &format!("row {i}: device impact"),
         );
     }
 }

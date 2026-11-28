@@ -1854,8 +1854,127 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
         ],
     }
 
+    # One change's detail: objects, devices read as monitoring left them, competing changes, and a past instant.
+    ap_live, sw_stalled, ap_recovering, ap_later = (
+        "65a1f00000000000000000e1", "65a1f00000000000000000e2", "65a1f00000000000000000e3",
+        "65a1f00000000000000000e4")
+    reverted = {"key": "r", "event_type": "AP_CONFIG_REVERTED", "occurred_at": {"$now": -75},
+                "received_at": {"$now": -74}}
+    lobby = touched("site_wlans", "Lobby", site=paris, scope="site")
+    detail_group, competitor, excluded_group = (
+        "65a1f00000000000000000f1", "65a1f00000000000000000f2", "65a1f00000000000000000f3")
+    one = f"{changes}/{detail_group}"
+    change_detail = {
+        "name": "one change's detail: evidence, devices, competing changes and past instants",
+        "steps": [
+            staff(hash_password),
+            {"op": "insert", "collection": "organizations",
+             "documents": [organization(org, "mist-one"), organization(other_org, "mist-two")]},
+            {"op": "insert", "collection": "logical_objects", "documents": [
+                logical("65a1f00000000000000000d8", "sites", "Paris", -60, current_mist_id=paris),
+                logical("65a1f00000000000000000d9", "sites", "", -60, current_mist_id=lyon),
+            ]},
+            {"op": "insert", "collection": "monitoring_sessions", "documents": [
+                # Configured before monitoring started, completed early, with device state captured twice.
+                monitoring(ap_live, "aabbccddee11", "ap", created_at={"$now": -125},
+                           audit_ids=["audit-0101", "audit-0199"], change_triggered_at={"$now": -110},
+                           config_applied_at={"$now": -115}, monitoring_started_at={"$now": -100},
+                           monitoring_ends_at={"$now": 20}, completed_at={"$now": -40},
+                           baseline=sle(-105, {"coverage": 96.0, "roaming": 95.0}, {"coverage": 80, "roaming": 30}),
+                           observations=[sle(-70, {"coverage": 84.0, "roaming": 95.5}, {"coverage": 80, "roaming": 30}),
+                                         sle(-50, {"coverage": 82.5, "roaming": 94.0}, {"coverage": 70, "roaming": 30})],
+                           impact_severity="warning", peak_impact_severity="warning", degraded_metrics=["coverage"],
+                           deterministic_summary="Coverage fell at Paris",
+                           device_comparisons=[
+                               {"triggered_at": {"$now": -104}, "due_at": {"$now": -90},
+                                "baseline": {"captured_at": {"$now": -102}, "clients": [{"mac": "x"}]},
+                                "followup": {"captured_at": {"$now": -88}}},
+                               {"triggered_at": {"$now": -104}, "due_at": {"$now": -90},
+                                "baseline": {"captured_at": {"$now": -104}, "radios": [{"band": "5"}]}}]),
+                # Monitoring past its end with nothing observed: stalled, its progress capped.
+                monitoring(sw_stalled, "AA:BB:CC:DD:EE:12", "switch", status="monitoring", device_name="",
+                           config_applied_at={"$now": -55}, monitoring_started_at={"$now": -50},
+                           monitoring_ends_at={"$now": -10}, updated_at={"$now": -12},
+                           baseline=sle(-52, {"coverage": 90.0}, {"coverage": 10})),
+                # Failed, then configured, then rolled back: the failure is closed and the revert is shown.
+                monitoring(ap_recovering, "aabbccddee13", "ap", site=lyon, status="failed", created_at={"$now": -100},
+                           timeline=[failed, configured, reverted],
+                           incidents=[{"event_type": "AP_CONFIG_FAILED", "occurred_at": {"$now": -89},
+                                       "severity": "warning", "resolved": False, "resolved_at": None}],
+                           impact_severity="warning", peak_impact_severity="warning"),
+                # Monitoring that has not reached its start yet, at a site only the session names.
+                monitoring(ap_later, "aabbccddee14", "ap", site="site-nice", status="awaiting_config",
+                           monitoring_started_at={"$now": 30}, change_triggered_at={"$now": 20}),
+            ]},
+            {"op": "insert", "collection": "audit_change_groups", "documents": [
+                change_group(detail_group, "audit-0101", -120, actor="Viewer", message="Update WLAN \"Guest\"",
+                             method="PUT", changed_objects=[psk, lobby], affected_site_ids=[paris, lyon],
+                             affected_devices=[
+                                 {"device_mac": "aa:bb:cc:dd:ee:11", "device_name": "ap-1", "device_type": "ap",
+                                  "site_mist_id": paris},
+                                 {"device_mac": "aabbccddee12", "device_name": "sw-1", "device_type": "switch",
+                                  "site_mist_id": paris},
+                                 {"device_mac": "aabbccddee99", "device_name": "ap-9", "device_type": "ap",
+                                  "site_mist_id": paris},
+                                 {"device_mac": "aabbccddee13", "device_type": "ap", "site_mist_id": lyon},
+                                 {"device_mac": "aabbccddee77", "device_type": "gateway", "site_mist_id": nowhere}],
+                             monitoring_session_ids=[{"$oid": sw_stalled}, {"$oid": ap_live}, {"$oid": ap_recovering},
+                                                     {"$oid": ap_later}, {"$oid": "65a1f00000000000000000ef"}],
+                             impact_severity="warning", recovery_state="unrecovered", baseline_confidence="medium",
+                             deterministic_assessment="Coverage fell after the change",
+                             degraded_metrics=["coverage"], summary="Coverage fell at Paris",
+                             evidence=[{"label": "Coverage fell 12 points", "severity": "warning"},
+                                       {"label": "One failure", "severity": "info"}]),
+                change_group(competitor, "audit-0102", -80, actor="admin", changed_objects=[lobby],
+                             affected_site_ids=[paris], summary="Another WLAN change"),
+                change_group("65a1f00000000000000000f5", "audit-0103", -110, changed_objects=[lobby],
+                             affected_site_ids=[paris, lyon], summary="Just before"),
+                change_group("65a1f00000000000000000f6", "audit-0104", -60, changed_objects=[psk],
+                             affected_site_ids=[lyon], summary="At Lyon, learned from monitoring"),
+                change_group("65a1f00000000000000000fc", "audit-0111", -105, changed_objects=[psk],
+                             affected_site_ids=[lyon], summary="At Lyon, before the past instant"),
+                change_group(excluded_group, "audit-0105", -70, message="Add Asset \"Badge\"",
+                             changed_objects=[touched("assets", "Badge", event="created", site=paris, scope="site")],
+                             affected_site_ids=[paris], affected_devices=[{"device_mac": "aabbccddee11"}],
+                             monitoring_session_ids=[{"$oid": ap_live}], impact_severity="critical",
+                             deterministic_assessment="stored", evidence=[{"label": "stored"}]),
+                change_group("65a1f00000000000000000f7", "audit-0106", -300, changed_objects=[lobby],
+                             affected_site_ids=[paris], summary="Long before"),
+                change_group("65a1f00000000000000000f8", "audit-0107", -5, changed_objects=[lobby],
+                             affected_site_ids=[paris], summary="After monitoring ended"),
+                change_group("65a1f00000000000000000f9", "audit-0108", -100, affected_site_ids=[paris],
+                             summary="A receipt only"),
+                change_group("65a1f00000000000000000fa", "audit-0109", -100, organization_id=other_org,
+                             changed_objects=[lobby], affected_site_ids=[paris], summary="Another organization"),
+                change_group("65a1f00000000000000000fb", "audit-0110", -30, changed_objects=[psk],
+                             summary="Nowhere in particular"),
+            ]},
+            login("v", "viewer@example.net"),
+            get("n", one),
+            get("v", one),
+            get("v", one, query={"as_of": {"$now": -100}}),
+            get("v", one, query={"as_of": {"$now": -119}}),
+            get("v", one, query={"as_of": {"$now": -130}}),
+            get("v", one, query={"as_of": "nope"}),
+            get("v", f"{changes}/{competitor}"),
+            get("v", f"{changes}/{excluded_group}"),
+            get("v", f"{changes}/{excluded_group}", query={"as_of": {"$now": -60}}),
+            get("v", f"{changes}/65a1f00000000000000000f9"),
+            get("v", f"{changes}/65a1f00000000000000000fb"),
+            get("v", f"{changes}/65a1f00000000000000000fa"),
+            get("v", f"/organizations/{other_org}/change-groups/65a1f00000000000000000fa"),
+            get("v", f"{changes}/65a1f00000000000000000ff"),
+            get("v", f"{changes}/x"),
+            get("v", f"{changes}/x", query={"as_of": "2026-13-01"}),
+            get("v", "/organizations/nope/change-groups/x", query={"as_of": "bad"}),
+            get("v", f"/organizations/nope/change-groups/{detail_group}"),
+            get("v", f"/organizations/{missing_org}/change-groups/x", query={"as_of": "bad"}),
+            get("v", f"/organizations/{missing_org}/change-groups/{detail_group}"),
+        ],
+    }
+
     return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, passkeys,
             passkey_sign_in, profile, email_change, password, sessions, administration, invitations, delivery,
             single_origin, ai_settings, smtp_settings, production_mail, refused_mail, notifications, onboarding, managing, mist_sign_in,
-            history, diffs, change_list,
+            history, diffs, change_list, change_detail,
             behind_proxy, trusted_network, trusting_all, guard, cors]
