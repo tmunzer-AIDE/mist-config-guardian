@@ -14,6 +14,7 @@ use super::{Administrator, ApiError, ApiResult, Authorized, Viewer, services};
 use crate::approvals::{APPROVAL_NOT_CARRIED, ApprovalError, Approvals, Carry};
 use crate::http::AppState;
 use crate::restore_authorization::{AuthError, Authorization, assert_plan_current};
+use crate::restore_compensation::{Compensation, CompensationError, NO_COMPENSATION};
 use crate::restore_executor::EXECUTE_JOB;
 use axum::Json;
 use axum::body::Bytes;
@@ -177,29 +178,7 @@ pub async fn prepare(
         .check_preparable(&draft)
         .await
         .map_err(refused)?;
-    let credential = match credential {
-        Credential::Token(token) => token,
-        Credential::Login {
-            email,
-            password,
-            two_factor,
-        } => {
-            let throttle = Throttle::new(store, &state.settings);
-            let account = throttle.account(&email);
-            throttle.reserve(std::slice::from_ref(&account)).await?;
-            let login = MistLogin {
-                email: &email,
-                password: &password,
-                two_factor: two_factor.as_deref(),
-            };
-            let (session, _identity) =
-                login_retained(&login, organization.cloud_region, &services.mist)
-                    .await
-                    .map_err(|error| refused(AuthError::Mist(error)))?;
-            throttle.succeeded(&[account]).await?;
-            session
-        }
-    };
+    let credential = signed_in(&state, &services, &organization, credential).await?;
     let plan = authorization
         .prepare(
             &organization,
@@ -297,19 +276,7 @@ pub async fn execute(
     }
     let services = services(&state)?;
     let store = &services.store;
-    assert_plan_current(store, &operation)
-        .await
-        .map_err(|error| match error {
-            AuthError::Refused(detail) => ApiError::conflict(detail),
-            other => refused(other),
-        })?;
-    Approvals::new(store)
-        .assert_execution_allowed(&organization, &operation)
-        .await
-        .map_err(|error| match error {
-            ApprovalError::Store(error) => ApiError::Internal(error),
-            other => ApiError::conflict(other.to_string()),
-        })?;
+    reviewed_and_approved(store, &organization, &operation).await?;
     let hash = HashKey::derive(&state.settings.credential_encryption_key);
     let authorization = authorization(&state, &services, &hash);
     authorization
@@ -319,9 +286,83 @@ pub async fn execute(
     let credential = authorization
         .prepared_credential(&operation)
         .map_err(refused)?;
+    reserve_and_queue(
+        &services,
+        &authorization,
+        &organization,
+        &operation,
+        &credential,
+        true,
+    )
+    .await
+}
+
+/// A Mist sign-in turned into the session credential it keeps, throttled per account as a password sign-in is; an
+/// API token as given.
+async fn signed_in(
+    state: &AppState,
+    services: &crate::http::Services,
+    organization: &Organization,
+    credential: Credential,
+) -> ApiResult<String> {
+    let (email, password, two_factor) = match credential {
+        Credential::Token(token) => return Ok(token),
+        Credential::Login {
+            email,
+            password,
+            two_factor,
+        } => (email, password, two_factor),
+    };
+    let throttle = Throttle::new(&services.store, &state.settings);
+    let account = throttle.account(&email);
+    throttle.reserve(std::slice::from_ref(&account)).await?;
+    let login = MistLogin {
+        email: &email,
+        password: &password,
+        two_factor: two_factor.as_deref(),
+    };
+    let (session, _identity) = login_retained(&login, organization.cloud_region, &services.mist)
+        .await
+        .map_err(|error| refused(AuthError::Mist(error)))?;
+    throttle.succeeded(&[account]).await?;
+    Ok(session)
+}
+
+/// `_assert_plan_current` then `_assert_approved`: both refusals are 409s.
+async fn reviewed_and_approved(
+    store: &guardian_store::Store,
+    organization: &Organization,
+    operation: &RestoreOperation,
+) -> ApiResult<()> {
+    assert_plan_current(store, operation)
+        .await
+        .map_err(|error| match error {
+            AuthError::Refused(detail) => ApiError::conflict(detail),
+            other => refused(other),
+        })?;
+    Approvals::new(store)
+        .assert_execution_allowed(organization, operation)
+        .await
+        .map_err(|error| match error {
+            ApprovalError::Store(error) => ApiError::Internal(error),
+            other => ApiError::conflict(other.to_string()),
+        })?;
+    Ok(())
+}
+
+/// `_authorize_and_queue` once the plan's checks passed: reserve it with the credential and hand it to the worker,
+/// releasing the reservation when the queue refuses it.
+async fn reserve_and_queue(
+    services: &crate::http::Services,
+    authorization: &Authorization<'_>,
+    organization: &Organization,
+    operation: &RestoreOperation,
+    credential: &str,
+    prepared: bool,
+) -> ApiResult<Response> {
     let task_id = uuid::Uuid::new_v4().to_string();
     let reserved = authorization
-        .reserve(&organization, &operation, &credential, &task_id, true)
+        .reserve(organization, operation, credential, &task_id, prepared)
         .await
         .map_err(refused)?;
     let job = NewJob::new(
@@ -339,7 +380,95 @@ pub async fn execute(
     }
     Ok((
         StatusCode::ACCEPTED,
-        Json(operation_response(store, &organization, &reserved).await?),
+        Json(operation_response(&services.store, organization, &reserved).await?),
     )
         .into_response())
+}
+
+/// `POST /organizations/{organization_id}/restores/{operation_id}/compensation`: plan the reversal of every action a
+/// failed restore applied. Administrators only; no second factor, since nothing is written yet.
+pub async fn create_compensation(
+    State(state): State<AppState>,
+    Path((organization_id, operation_id)): Path<(String, String)>,
+    mut parts: Parts,
+) -> ApiResult<Response> {
+    Viewer::from_request_parts(&mut parts, &state).await?;
+    let services = services(&state)?;
+    let store = &services.store;
+    let organization = organization(store, &organization_id).await?;
+    let Authorized(current) = Administrator::from_request_parts(&mut parts, &state).await?;
+    let operation_id = object_id("operation_id", &operation_id);
+    let organization = settle(
+        organization,
+        operation_id.clone().err().into_iter().collect(),
+    )?;
+    let Ok(operation_id) = operation_id else {
+        unreachable!("a valid path yields its restore");
+    };
+    let operation = load(&state, &organization, operation_id).await?;
+    let plan = Compensation {
+        store,
+        vault: &services.vault,
+    }
+    .create_plan(&operation, current.user.id)
+    .await
+    .map_err(|error| match error {
+        CompensationError::Refused(detail) => ApiError::conflict(detail),
+        CompensationError::Store(error) => ApiError::Internal(error),
+    })?;
+    Ok((
+        StatusCode::CREATED,
+        Json(operation_response(store, &organization, &plan).await?),
+    )
+        .into_response())
+}
+
+/// `POST /organizations/{organization_id}/restores/{operation_id}/compensation/execute`: verify a fresh Mist
+/// administrator and queue the compensating plan. It writes with a delegated identity as a restore does, never the
+/// read-only service token, and clears the same approval policy.
+pub async fn execute_compensation(
+    State(state): State<AppState>,
+    Path((organization_id, operation_id)): Path<(String, String)>,
+    mut parts: Parts,
+    body: Bytes,
+) -> ApiResult<Response> {
+    let body: Body = parse_body(&parts.headers, &body)?;
+    let (organization, _administrator) =
+        administrator(&state, &mut parts, &organization_id).await?;
+    let operation_id = object_id("operation_id", &operation_id);
+    let mut model = Model::body(&body);
+    let credential = credential(&mut model);
+    let mut errors: Vec<Value> = operation_id.clone().err().into_iter().collect();
+    errors.extend(errors_of(model));
+    let organization = settle(organization, errors)?;
+    let (Ok(operation_id), Some(credential)) = (operation_id, credential) else {
+        unreachable!("a valid request yields its restore and credential");
+    };
+    let operation = load(&state, &organization, operation_id).await?;
+    let services = services(&state)?;
+    let store = &services.store;
+    let plan = Compensation {
+        store,
+        vault: &services.vault,
+    }
+    .compensation_for(&operation)
+    .await?
+    .ok_or_else(|| ApiError::conflict(NO_COMPENSATION))?;
+    reviewed_and_approved(store, &organization, &plan).await?;
+    let hash = HashKey::derive(&state.settings.credential_encryption_key);
+    let authorization = authorization(&state, &services, &hash);
+    authorization
+        .check_authorizable(&plan)
+        .await
+        .map_err(refused)?;
+    let credential = signed_in(&state, &services, &organization, credential).await?;
+    reserve_and_queue(
+        &services,
+        &authorization,
+        &organization,
+        &plan,
+        &credential,
+        false,
+    )
+    .await
 }

@@ -19,6 +19,7 @@ pub mod processing;
 pub mod projection;
 pub mod reconciliation;
 pub mod restore_authorization;
+pub mod restore_compensation;
 pub mod restore_executor;
 pub mod restore_safety;
 pub mod restore_verification;

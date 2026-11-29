@@ -6,7 +6,7 @@ use axum::body::Body;
 use axum::http::{HeaderMap, Method, Request, StatusCode, Uri};
 use axum::response::IntoResponse;
 use bson::oid::ObjectId;
-use bson::{DateTime, doc};
+use bson::{Bson, DateTime, doc};
 use guardian_core::canonical::HashKey;
 use guardian_core::registry::get_definition;
 use guardian_core::vault::{Vault, restore_context};
@@ -1693,5 +1693,1051 @@ async fn every_masked_secret_of_an_action_is_named_in_order() {
             paths.join(", ")
         )]
     );
+    world.store.database().drop().await.unwrap();
+}
+
+// ------------------------------------------------------------------------------------------- compensation
+
+use guardian_store::documents::restore::{
+    RestoreAction, RestoreActionReason, RestoreActionStatus, RestoreActionType,
+    RestoreOperationStateRecord, SafetySnapshotEntry,
+};
+use guardian_store::documents::snapshot::ObjectScope;
+
+/// One action of a failed restore, as the executor left it.
+fn applied(
+    logical: &LogicalObject,
+    source: ObjectId,
+    order: i64,
+    action: RestoreActionType,
+    configuration: bson::Document,
+) -> RestoreAction {
+    RestoreAction {
+        logical_object_id: logical.id,
+        source_version_id: source,
+        baseline_version_id: None,
+        order,
+        action,
+        scope: ObjectScope::Org,
+        object_type: logical.object_type.clone(),
+        object_name: logical.name.clone(),
+        current_mist_id: logical.current_mist_id.clone(),
+        site_mist_id: None,
+        protected_configuration: configuration,
+        expected_current_hash: None,
+        depends_on: Vec::new(),
+        reference_remap: Default::default(),
+        reason: RestoreActionReason::Restore,
+        status: RestoreActionStatus::Completed,
+        resulting_mist_id: None,
+        error: None,
+        outcome_unknown: false,
+        compensates_action_order: None,
+        applied_hash: Some(format!("applied-{order}")),
+        written_configuration: None,
+        resulting_site_mist_id: None,
+    }
+}
+
+fn entry(
+    action: &RestoreAction,
+    existed: bool,
+    configuration: bson::Document,
+    pre_version_id: Option<ObjectId>,
+) -> SafetySnapshotEntry {
+    SafetySnapshotEntry {
+        logical_object_id: action.logical_object_id,
+        order: action.order,
+        action: action.action,
+        scope: action.scope,
+        object_type: action.object_type.clone(),
+        object_name: action.object_name.clone(),
+        mist_object_id: action.current_mist_id.clone(),
+        site_mist_id: None,
+        existed,
+        configuration,
+        configuration_hash: None,
+        pre_version_id,
+    }
+}
+
+impl World {
+    async fn version(&self, logical: &LogicalObject, version: i64) -> ObjectVersion {
+        self.store
+            .collection::<ObjectVersion>()
+            .find_one(doc! { "logical_object_id": logical.id, "version": version })
+            .await
+            .unwrap()
+            .unwrap()
+    }
+
+    /// A restore that failed after writing: it recreated a template under a new id, put a WLAN back on it and
+    /// deleted a device profile; its last action never ran.
+    async fn failed_restore(&self) -> (String, Vec<RestoreAction>) {
+        self.changed_wlan().await;
+        self.capture("templates", json!({ "id": id(5), "name": "Corp" }))
+            .await;
+        self.capture(
+            "deviceprofiles",
+            json!({ "id": id(6), "name": "AP", "type": "ap" }),
+        )
+        .await;
+        let (wlan, template, profile) = (
+            self.logical("wlans", &id(2)).await,
+            self.logical("templates", &id(5)).await,
+            self.logical("deviceprofiles", &id(6)).await,
+        );
+        let (wlan_v1, wlan_v2) = (self.version(&wlan, 1).await, self.version(&wlan, 2).await);
+        let profile_v1 = self.version(&profile, 1).await;
+        let template_v1 = self.version(&template, 1).await;
+        let mut created = applied(
+            &template,
+            template_v1.id,
+            0,
+            RestoreActionType::Create,
+            doc! { "name": "Corp" },
+        );
+        created.resulting_mist_id = Some("new-template".into());
+        let updated = applied(
+            &wlan,
+            wlan_v1.id,
+            1,
+            RestoreActionType::Update,
+            doc! { "id": id(2), "ssid": "Corp", "vlan_id": 1, "template_id": id(5) },
+        );
+        let deleted = applied(
+            &profile,
+            profile_v1.id,
+            2,
+            RestoreActionType::Delete,
+            doc! {},
+        );
+        let mut never = applied(&wlan, wlan_v1.id, 3, RestoreActionType::Update, doc! {});
+        never.status = RestoreActionStatus::Failed;
+        never.applied_hash = None;
+        let actions = vec![created, updated, deleted, never];
+        let snapshot = vec![
+            entry(&actions[0], false, doc! { "name": "Corp" }, None),
+            entry(
+                &actions[1],
+                true,
+                doc! { "id": id(2), "ssid": "Corp", "vlan_id": 2 },
+                Some(wlan_v2.id),
+            ),
+            entry(
+                &actions[2],
+                true,
+                doc! { "id": id(6), "name": "AP", "type": "ap" },
+                Some(profile_v1.id),
+            ),
+        ];
+        self.store_failed(actions, snapshot).await
+    }
+
+    async fn store_failed(
+        &self,
+        actions: Vec<RestoreAction>,
+        snapshot: Vec<SafetySnapshotEntry>,
+    ) -> (String, Vec<RestoreAction>) {
+        let now = DateTime::now();
+        let operation = RestoreOperation {
+            id: ObjectId::new(),
+            created_at: now,
+            updated_at: now,
+            organization_id: self.organization,
+            requested_by: ObjectId::parse_str(OTHER_ADMIN).unwrap(),
+            mode: guardian_store::documents::restore::RestoreMode::NonDestructive,
+            include_dependencies: true,
+            requested_version_ids: Vec::new(),
+            baseline_snapshot_id: Some(ObjectId::new()),
+            superseded_by: None,
+            target_at: now,
+            status: RestoreStatus::CompensationAvailable,
+            actions: actions.clone(),
+            warnings: Vec::new(),
+            preflight_errors: Vec::new(),
+            credential_actor: None,
+            encrypted_delegated_credential: None,
+            delegated_credential_expires_at: None,
+            started_at: Some(now),
+            completed_at: Some(now),
+            failure_action_order: Some(3),
+            task_id: None,
+        };
+        self.store
+            .collection::<RestoreOperation>()
+            .insert_one(&operation)
+            .await
+            .unwrap();
+        self.store
+            .collection::<RestoreOperationStateRecord>()
+            .insert_one(&RestoreOperationStateRecord {
+                id: ObjectId::new(),
+                created_at: now,
+                updated_at: now,
+                organization_id: self.organization,
+                operation_id: operation.id,
+                plan_hash: guardian_server::approvals::plan_hash(&actions).unwrap(),
+                triggered_rules: Vec::new(),
+                safety_snapshot: snapshot
+                    .iter()
+                    .map(|e| bson::to_document(e).unwrap())
+                    .collect(),
+                verification: None,
+                compensates_operation_id: None,
+                compensation_operation_id: None,
+                bundle: None,
+            })
+            .await
+            .unwrap();
+        (operation.id.to_hex(), actions)
+    }
+
+    async fn compensate(&self, restore: &str) -> (u16, Value) {
+        self.call(
+            "POST",
+            &format!("/restores/{restore}/compensation"),
+            ADMIN,
+            None,
+        )
+        .await
+    }
+
+    async fn record_of(&self, operation: &str) -> RestoreOperationStateRecord {
+        self.store
+            .collection::<RestoreOperationStateRecord>()
+            .find_one(doc! { "operation_id": ObjectId::parse_str(operation).unwrap() })
+            .await
+            .unwrap()
+            .unwrap()
+    }
+}
+
+#[tokio::test]
+async fn a_compensation_reverses_every_applied_write_newest_first() {
+    let Some(world) = world().await else {
+        return;
+    };
+    let (restore, original) = world.failed_restore().await;
+    let (status, _) = world
+        .call(
+            "POST",
+            &format!("/restores/{restore}/compensation"),
+            OPERATOR,
+            None,
+        )
+        .await;
+    assert_eq!(status, 403);
+    let (status, missing) = world.compensate(&ObjectId::new().to_hex()).await;
+    assert_eq!(
+        (status, missing["detail"].as_str()),
+        (404, Some("Restore not found"))
+    );
+
+    let (status, plan) = world.compensate(&restore).await;
+    assert_eq!(status, 201, "{plan}");
+    assert_eq!(plan["status"], "planned");
+    assert_eq!(plan["include_dependencies"], false);
+    assert_eq!(plan["compensation_available"], false);
+    assert_eq!(
+        plan["warnings"],
+        json!([format!(
+            "Compensating plan for restore {restore}: reverses 3 applied actions in reverse dependency order"
+        )])
+    );
+    let compensation = world.operation(plan["id"].as_str().unwrap()).await;
+    assert_eq!(
+        compensation.requested_by,
+        ObjectId::parse_str(ADMIN).unwrap()
+    );
+    // Order, action, target, the action it reverses, and the hash it expects to find.
+    type Step<'a> = (
+        i64,
+        RestoreActionType,
+        &'a str,
+        Option<i64>,
+        Option<&'a str>,
+    );
+    let steps: Vec<Step> = compensation
+        .actions
+        .iter()
+        .map(|a| {
+            (
+                a.order,
+                a.action,
+                a.current_mist_id.as_str(),
+                a.compensates_action_order,
+                a.expected_current_hash.as_deref(),
+            )
+        })
+        .collect();
+    let (wlan_id, profile_id) = (id(2), id(6));
+    assert_eq!(
+        steps,
+        vec![
+            (
+                0,
+                RestoreActionType::Create,
+                profile_id.as_str(),
+                Some(2),
+                None
+            ),
+            (
+                1,
+                RestoreActionType::Update,
+                wlan_id.as_str(),
+                Some(1),
+                Some("applied-1")
+            ),
+            (
+                2,
+                RestoreActionType::Delete,
+                "new-template",
+                Some(0),
+                Some("applied-0")
+            ),
+        ]
+    );
+    // The WLAN goes back to the version the snapshot describes, the profile is recreated as it was, and the
+    // recreated template is deleted with nothing to send.
+    let wlan = world.logical("wlans", &id(2)).await;
+    let wlan_v2 = world.version(&wlan, 2).await;
+    assert_eq!(compensation.actions[1].source_version_id, wlan_v2.id);
+    assert_eq!(
+        compensation.actions[1].protected_configuration,
+        wlan_v2.configuration
+    );
+    assert_eq!(compensation.actions[2].protected_configuration, doc! {});
+    assert_eq!(
+        compensation.actions[2].source_version_id,
+        original[0].source_version_id
+    );
+    assert!(
+        compensation
+            .actions
+            .iter()
+            .all(|a| !a.outcome_unknown && a.depends_on.is_empty())
+    );
+    assert!(compensation.preflight_errors.is_empty());
+    // Both plans name each other, and the plan is reviewed like any other.
+    let record = world.record_of(&compensation.id.to_hex()).await;
+    assert_eq!(
+        record.compensates_operation_id.map(|id| id.to_hex()),
+        Some(restore.clone())
+    );
+    assert_eq!(
+        record.plan_hash,
+        guardian_server::approvals::plan_hash(&compensation.actions).unwrap()
+    );
+    assert_eq!(
+        world.record_of(&restore).await.compensation_operation_id,
+        Some(compensation.id)
+    );
+
+    // Asked again, the plan still awaiting review is returned rather than planned twice.
+    let (status, again) = world.compensate(&restore).await;
+    assert_eq!(status, 201);
+    assert_eq!(again["id"], plan["id"]);
+    assert_eq!(
+        world
+            .store
+            .collection::<RestoreOperation>()
+            .count_documents(doc! { "organization_id": world.organization })
+            .await
+            .unwrap(),
+        2
+    );
+    world.store.database().drop().await.unwrap();
+}
+
+#[tokio::test]
+async fn only_a_restore_with_applied_writes_and_a_snapshot_is_compensated() {
+    let Some(world) = world().await else {
+        return;
+    };
+    let (restore, mut actions) = world.failed_restore().await;
+    let id_of = |text: &str| ObjectId::parse_str(text).unwrap();
+    world
+        .store
+        .raw("restore_operations")
+        .update_one(
+            doc! { "_id": id_of(&restore) },
+            doc! { "$set": { "status": "completed" } },
+        )
+        .await
+        .unwrap();
+    let (status, refused) = world.compensate(&restore).await;
+    assert_eq!(
+        (status, refused["detail"].as_str()),
+        (409, Some("This restore has nothing to compensate"))
+    );
+
+    let entries = world.record_of(&restore).await.safety_snapshot;
+    for action in &mut actions {
+        action.status = RestoreActionStatus::Failed;
+    }
+    let (nothing, _) = world
+        .store_failed(
+            actions.clone(),
+            entries
+                .iter()
+                .map(|e| bson::from_document(e.clone()).unwrap())
+                .collect(),
+        )
+        .await;
+    let (status, refused) = world.compensate(&nothing).await;
+    assert_eq!(
+        (status, refused["detail"].as_str()),
+        (
+            409,
+            Some("This restore applied no changes, so there is nothing to reverse")
+        )
+    );
+    let (unsnapshotted, _) = world.store_failed(actions, Vec::new()).await;
+    let (status, refused) = world.compensate(&unsnapshotted).await;
+    assert_eq!(
+        (status, refused["detail"].as_str()),
+        (
+            409,
+            Some(
+                "No safety snapshot was captured for this restore, so it cannot be reversed automatically"
+            )
+        )
+    );
+    world.store.database().drop().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_write_mist_never_confirmed_is_reversed_with_care_or_left_to_a_person() {
+    let Some(world) = world().await else {
+        return;
+    };
+    let (restore, mut actions) = world.failed_restore().await;
+    let snapshot: Vec<SafetySnapshotEntry> = world
+        .record_of(&restore)
+        .await
+        .safety_snapshot
+        .iter()
+        .map(|e| bson::from_document(e.clone()).unwrap())
+        .collect();
+    // The template create and the WLAN update may have reached Mist without an answer.
+    for index in [0, 1] {
+        actions[index].status = RestoreActionStatus::Failed;
+        actions[index].outcome_unknown = true;
+        actions[index].resulting_mist_id = None;
+    }
+    let (unsure, _) = world.store_failed(actions.clone(), snapshot.clone()).await;
+    let (status, plan) = world.compensate(&unsure).await;
+    assert_eq!(status, 201, "{plan}");
+    assert_eq!(
+        plan["warnings"],
+        json!([
+            format!(
+                "Compensating plan for restore {unsure}: reverses 2 actions in reverse dependency order; 1 of them may never have been applied"
+            ),
+            "Corp was not confirmed, so its reversal cannot check for changes made since",
+            "Corp may have been created in Mist before the worker lost contact; check for it and delete it manually if it exists",
+        ])
+    );
+    let compensation = world.operation(plan["id"].as_str().unwrap()).await;
+    let update = &compensation.actions[1];
+    assert_eq!(
+        (
+            update.action,
+            update.outcome_unknown,
+            update.expected_current_hash.as_deref()
+        ),
+        (RestoreActionType::Update, true, None)
+    );
+
+    // A restore whose only write is an unconfirmed create leaves nothing to plan, only the follow-up.
+    let mut lone = actions[0].clone();
+    lone.order = 0;
+    let (only, _) = world
+        .store_failed(vec![lone], vec![snapshot[0].clone()])
+        .await;
+    let (status, refused) = world.compensate(&only).await;
+    assert_eq!(
+        (status, refused["detail"].as_str()),
+        (
+            409,
+            Some(
+                "Corp may have been created in Mist before the worker lost contact; check for it and delete it manually if it exists"
+            )
+        )
+    );
+    // An applied write without its snapshot entry cannot be reversed.
+    let (unrecorded, _) = world
+        .store_failed(vec![actions[2].clone()], vec![snapshot[0].clone()])
+        .await;
+    let (status, refused) = world.compensate(&unrecorded).await;
+    assert_eq!(
+        (status, refused["detail"].as_str()),
+        (
+            409,
+            Some("AP has no safety snapshot entry, so it cannot be reversed")
+        )
+    );
+    world.store.database().drop().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_write_never_read_back_is_held_to_the_payload_it_sent() {
+    let Some(world) = world().await else {
+        return;
+    };
+    let (restore, mut actions) = world.failed_restore().await;
+    let snapshot: Vec<SafetySnapshotEntry> = world
+        .record_of(&restore)
+        .await
+        .safety_snapshot
+        .iter()
+        .map(|e| bson::from_document(e.clone()).unwrap())
+        .collect();
+    actions[1].applied_hash = None;
+    actions[1]
+        .reference_remap
+        .insert("old-profile".into(), id(6));
+    actions[1]
+        .protected_configuration
+        .insert("profile", "old-profile");
+    actions[1].protected_configuration.insert(
+        "auth",
+        doc! { "psk": { "$encrypted": id(5), "$fingerprint": "f" }, "note": id(5) },
+    );
+    actions[1].protected_configuration.insert(
+        "tags",
+        vec![Bson::String(id(5)), Bson::String("later-id".into())],
+    );
+    // A create later in the plan had not happened when this write was sent, and a delete sends nothing.
+    let mut later = actions[3].clone();
+    later.order = 4;
+    later.action = RestoreActionType::Create;
+    later.current_mist_id = "later-id".into();
+    later.resulting_mist_id = Some("later-new".into());
+    actions.push(later);
+    actions[2].applied_hash = None;
+    let (unread, _) = world.store_failed(actions, snapshot).await;
+    let (status, plan) = world.compensate(&unread).await;
+    assert_eq!(status, 201, "{plan}");
+    let compensation = world.operation(plan["id"].as_str().unwrap()).await;
+    // The executor dropped Mist's own fields and rewrote the recreated template's id and the remapped one; a
+    // protected secret is kept as stored.
+    assert_eq!(
+        compensation.actions[1].written_configuration,
+        Some(doc! {
+            "ssid": "Corp", "vlan_id": 1, "template_id": "new-template", "profile": id(6),
+            "auth": { "psk": { "$encrypted": id(5), "$fingerprint": "f" }, "note": "new-template" },
+            "tags": ["new-template", "later-id"],
+        })
+    );
+    assert_eq!(compensation.actions[1].expected_current_hash, None);
+    assert!(
+        compensation
+            .actions
+            .iter()
+            .filter(|a| a.order != 1)
+            .all(|a| a.written_configuration.is_none())
+    );
+    world.store.database().drop().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_masked_secret_comes_from_the_stored_version_only_when_it_holds_one() {
+    let Some(world) = world().await else {
+        return;
+    };
+    let (restore, actions) = world.failed_restore().await;
+    world
+        .capture("wlans", json!({ "id": id(2), "ssid": "Corp", "vlan_id": 2, "auth": { "type": "psk", "psk": "real-key" } }))
+        .await;
+    let wlan = world.logical("wlans", &id(2)).await;
+    let keyed = world.version(&wlan, 3).await;
+    let mut snapshot: Vec<SafetySnapshotEntry> = world
+        .record_of(&restore)
+        .await
+        .safety_snapshot
+        .iter()
+        .map(|e| bson::from_document(e.clone()).unwrap())
+        .collect();
+    snapshot[1].configuration = doc! { "id": id(2), "ssid": "Corp", "vlan_id": 2, "auth": { "type": "psk", "psk": "********" } };
+    snapshot[1].pre_version_id = Some(keyed.id);
+    let (masked, _) = world.store_failed(actions.clone(), snapshot.clone()).await;
+    let (status, plan) = world.compensate(&masked).await;
+    assert_eq!(status, 201, "{plan}");
+    let compensation = world.operation(plan["id"].as_str().unwrap()).await;
+    assert_eq!(
+        compensation.actions[1].protected_configuration,
+        keyed.configuration
+    );
+    assert!(
+        compensation.preflight_errors.is_empty(),
+        "{:?}",
+        compensation.preflight_errors
+    );
+
+    // A stored version without that secret, one holding an empty, masked or null one, or one that differs
+    // elsewhere, is not the object the snapshot saw: the mask is kept, and the plan says it cannot run.
+    let variant = |number: i64, change: fn(&mut bson::Document)| {
+        let mut version = keyed.clone();
+        version.id = ObjectId::new();
+        version.version = number;
+        change(&mut version.configuration);
+        version
+    };
+    let variants = [
+        variant(10, |c| {
+            c.get_document_mut("auth").unwrap().insert("psk", "");
+        }),
+        variant(11, |c| {
+            c.get_document_mut("auth").unwrap().insert("psk", "****");
+        }),
+        variant(12, |c| {
+            c.get_document_mut("auth")
+                .unwrap()
+                .insert("psk", Bson::Null);
+        }),
+        variant(13, |c| {
+            c.insert("vlan_id", 3);
+        }),
+    ];
+    world
+        .store
+        .collection::<ObjectVersion>()
+        .insert_many(&variants)
+        .await
+        .unwrap();
+    let mut stored: Vec<ObjectId> = vec![
+        world.version(&wlan, 2).await.id,
+        world.version(&wlan, 1).await.id,
+    ];
+    stored.extend(variants.iter().map(|v| v.id));
+    for stored in stored {
+        snapshot[1].pre_version_id = Some(stored);
+        let (kept, _) = world.store_failed(actions.clone(), snapshot.clone()).await;
+        let (_, plan) = world.compensate(&kept).await;
+        let compensation = world.operation(plan["id"].as_str().unwrap()).await;
+        assert_eq!(
+            compensation.actions[1].protected_configuration,
+            snapshot[1].configuration
+        );
+        assert_eq!(
+            compensation.preflight_errors,
+            vec!["Corp requires unavailable secret values: auth.psk".to_string()]
+        );
+    }
+    world.store.database().drop().await.unwrap();
+}
+
+#[tokio::test]
+async fn earlier_compensations_are_reused_retired_or_built_upon() {
+    let Some(world) = world().await else {
+        return;
+    };
+    let (restore, _) = world.failed_restore().await;
+    let (_, first) = world.compensate(&restore).await;
+    let first = first["id"].as_str().unwrap().to_string();
+    let set = |id: String, fields: bson::Document| {
+        let world = &world;
+        async move {
+            world
+                .store
+                .raw("restore_operations")
+                .update_one(
+                    doc! { "_id": ObjectId::parse_str(&id).unwrap() },
+                    doc! { "$set": fields },
+                )
+                .await
+                .unwrap();
+        }
+    };
+    set(first.clone(), doc! { "status": "queued" }).await;
+    let (status, refused) = world.compensate(&restore).await;
+    assert_eq!(
+        (status, refused["detail"].as_str()),
+        (
+            409,
+            Some("A compensation of this restore is already queued or running")
+        )
+    );
+    // The first compensation failed after recreating the profile: only the other two reversals are planned again.
+    set(
+        first.clone(),
+        doc! { "status": "failed", "actions.0.status": "completed" },
+    )
+    .await;
+    let (status, second) = world.compensate(&restore).await;
+    assert_eq!(status, 201, "{second}");
+    let second = world.operation(second["id"].as_str().unwrap()).await;
+    let reversed: Vec<Option<i64>> = second
+        .actions
+        .iter()
+        .map(|a| a.compensates_action_order)
+        .collect();
+    assert_eq!(reversed, vec![Some(1), Some(0)]);
+    assert_eq!(world.operation(&first).await.status, RestoreStatus::Failed);
+
+    // A planned one that no longer hashes as reviewed is stale: it is retired, with its approval, for a new plan.
+    world
+        .store
+        .raw("restore_approvals")
+        .insert_one(doc! {
+            "_id": ObjectId::new(), "created_at": DateTime::now(), "updated_at": DateTime::now(),
+            "organization_id": world.organization, "restore_operation_id": second.id, "status": "approved",
+            "requested_by": ObjectId::parse_str(OTHER_ADMIN).unwrap(), "requested_by_email": "other@example.net",
+            "triggered_rules": [], "plan_hash": "x", "summary": "s", "object_count": 2, "delete_count": 1,
+            "expires_at": DateTime::from_millis(DateTime::now().timestamp_millis() + 3_600_000),
+        })
+        .await
+        .unwrap();
+    set(
+        second.id.to_hex(),
+        doc! { "actions.0.object_name": "Changed", "actions.0.protected_configuration.vlan_id": 9 },
+    )
+    .await;
+    let (status, third) = world.compensate(&restore).await;
+    assert_eq!(status, 201, "{third}");
+    let third = third["id"].as_str().unwrap();
+    let retired = world.operation(&second.id.to_hex()).await;
+    assert_eq!(retired.status, RestoreStatus::Superseded);
+    assert_eq!(
+        retired.superseded_by.map(|id| id.to_hex()).as_deref(),
+        Some(third)
+    );
+    let approval = world
+        .store
+        .collection::<RestoreApproval>()
+        .find_one(doc! { "restore_operation_id": second.id })
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(approval.status, ApprovalStatus::Invalidated);
+    assert_eq!(
+        world
+            .record_of(&restore)
+            .await
+            .compensation_operation_id
+            .map(|id| id.to_hex())
+            .as_deref(),
+        Some(third)
+    );
+
+    // Once every applied write was reversed there is nothing left to plan.
+    set(third.to_string(), doc! { "status": "failed", "actions.0.status": "completed", "actions.1.status": "completed" }).await;
+    let (status, refused) = world.compensate(&restore).await;
+    assert_eq!(
+        (status, refused["detail"].as_str()),
+        (
+            409,
+            Some("Every change this restore applied has already been reversed")
+        )
+    );
+    world.store.database().drop().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_compensation_executes_with_a_fresh_administrator_credential() {
+    let Some(world) = world().await else {
+        return;
+    };
+    let (restore, _) = world.failed_restore().await;
+    let execute = |body: Value| {
+        let world = &world;
+        let restore = restore.clone();
+        async move {
+            world
+                .call(
+                    "POST",
+                    &format!("/restores/{restore}/compensation/execute"),
+                    ADMIN,
+                    Some(body),
+                )
+                .await
+        }
+    };
+    let (status, refused) = execute(json!({ "administrator_token": GOOD_TOKEN })).await;
+    assert_eq!(
+        (status, refused["detail"].as_str()),
+        (
+            409,
+            Some("No compensating plan has been created for this restore")
+        )
+    );
+    let (_, plan) = world.compensate(&restore).await;
+    let plan = plan["id"].as_str().unwrap().to_string();
+    let (status, refused) = execute(json!({})).await;
+    assert_eq!(status, 422, "{refused}");
+    // A refused credential, and a sign-in that cannot be kept, change nothing; a session it opened is signed out.
+    let (status, refused) = execute(json!({ "administrator_token": READ_TOKEN })).await;
+    assert_eq!(
+        (status, refused["detail"].as_str()),
+        (
+            422,
+            Some("A Mist administrator credential with write access is required")
+        )
+    );
+    assert_eq!(world.operation(&plan).await.status, RestoreStatus::Planned);
+
+    let (status, queued) =
+        execute(json!({ "mist_login": { "email": MIST_EMAIL, "password": "right" } })).await;
+    assert_eq!(status, 202, "{queued}");
+    assert_eq!(queued["id"], plan);
+    let reserved = world.operation(&plan).await;
+    assert_eq!(reserved.status, RestoreStatus::Queued);
+    assert_eq!(reserved.credential_actor.as_deref(), Some(MIST_EMAIL));
+    let ttl = reserved
+        .delegated_credential_expires_at
+        .unwrap()
+        .timestamp_millis()
+        - DateTime::now().timestamp_millis();
+    assert!((14 * 60_000..=15 * 60_000).contains(&ttl), "{ttl}");
+    assert!(
+        world
+            .vault
+            .decrypt_for_context(
+                reserved.encrypted_delegated_credential.as_deref().unwrap(),
+                &restore_context(&plan)
+            )
+            .unwrap()
+            .starts_with("mist-session:")
+    );
+    assert_eq!(world.mist.logouts.load(Ordering::SeqCst), 0);
+    let job = world
+        .store
+        .raw(guardian_jobs::queue::COLLECTION)
+        .find_one(doc! { "kind": "restores.execute" })
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        job.get_document("payload")
+            .unwrap()
+            .get_str("operation_id")
+            .unwrap(),
+        plan
+    );
+
+    // Queued once: asking again opens a session only to sign it out.
+    let (status, refused) =
+        execute(json!({ "mist_login": { "email": MIST_EMAIL, "password": "right" } })).await;
+    assert_eq!(
+        (status, refused["detail"].as_str()),
+        (422, Some("Restore operation is not awaiting execution"))
+    );
+    assert_eq!(
+        world.mist.logouts.load(Ordering::SeqCst),
+        0,
+        "refused before any sign-in"
+    );
+    world.store.database().drop().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_compensation_clears_the_same_approval_policy_and_secret_checks() {
+    let Some(world) = world_with(true).await else {
+        return;
+    };
+    let (restore, _) = world.failed_restore().await;
+    let (_, plan) = world.compensate(&restore).await;
+    let plan = plan["id"].as_str().unwrap().to_string();
+    let path = format!("/restores/{restore}/compensation/execute");
+    let token = json!({ "administrator_token": GOOD_TOKEN });
+    let (status, refused) = world.call("POST", &path, ADMIN, Some(token.clone())).await;
+    assert_eq!(
+        (status, refused["detail"].as_str()),
+        (
+            409,
+            Some("This restore requires approval by a second administrator before execution")
+        )
+    );
+    world
+        .store
+        .raw("organizations")
+        .update_one(
+            doc! { "_id": world.organization },
+            doc! { "$set": { "approval_policy.enabled": false } },
+        )
+        .await
+        .unwrap();
+    // A reversal whose plan changed since review, or that still carries an error, never runs.
+    world
+        .store
+        .raw("restore_operations")
+        .update_one(
+            doc! { "_id": ObjectId::parse_str(&plan).unwrap() },
+            doc! { "$set": { "preflight_errors": ["AP: something"] } },
+        )
+        .await
+        .unwrap();
+    let (status, refused) = world.call("POST", &path, ADMIN, Some(token.clone())).await;
+    assert_eq!(
+        (status, refused["detail"].as_str()),
+        (422, Some("Restore plan has unresolved preflight errors"))
+    );
+    world
+        .store
+        .raw("restore_operations")
+        .update_one(
+            doc! { "_id": ObjectId::parse_str(&plan).unwrap() },
+            doc! { "$set": { "actions.0.order": 7 } },
+        )
+        .await
+        .unwrap();
+    let (status, refused) = world.call("POST", &path, ADMIN, Some(token)).await;
+    assert_eq!(
+        (status, refused["detail"].as_str()),
+        (
+            409,
+            Some("This restore plan changed after it was reviewed; create a new plan")
+        )
+    );
+    assert!(
+        world.requests().iter().all(|r| !r.contains("/self")),
+        "{:?}",
+        world.requests()
+    );
+    world.store.database().drop().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_reversal_the_registry_cannot_write_is_a_preflight_error() {
+    let Some(world) = world().await else {
+        return;
+    };
+    let (restore, mut actions) = world.failed_restore().await;
+    let snapshot: Vec<SafetySnapshotEntry> = world
+        .record_of(&restore)
+        .await
+        .safety_snapshot
+        .iter()
+        .map(|e| bson::from_document(e.clone()).unwrap())
+        .collect();
+    // Organization settings are only ever updated: a create of them cannot be undone by a delete.
+    actions[0].object_type = "settings".into();
+    let mut entries = snapshot.clone();
+    entries[0].object_type = "settings".into();
+    let (settings, _) = world.store_failed(actions, entries).await;
+    let (status, plan) = world.compensate(&settings).await;
+    assert_eq!(status, 201, "{plan}");
+    let compensation = world.operation(plan["id"].as_str().unwrap()).await;
+    assert_eq!(
+        compensation.preflight_errors,
+        vec!["Corp: delete is not supported for org:settings".to_string()]
+    );
+    world.store.database().drop().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_reused_compensation_still_retires_the_stale_ones_not_yet_started() {
+    let Some(world) = world().await else {
+        return;
+    };
+    let (restore, _) = world.failed_restore().await;
+    let (_, first) = world.compensate(&restore).await;
+    let first = ObjectId::parse_str(first["id"].as_str().unwrap()).unwrap();
+    let operations = world.store.raw("restore_operations");
+    operations
+        .update_one(
+            doc! { "_id": first },
+            doc! { "$set": { "actions.0.protected_configuration.vlan_id": 9 } },
+        )
+        .await
+        .unwrap();
+    let (_, second) = world.compensate(&restore).await;
+    let second = second["id"].as_str().unwrap().to_string();
+    // The stale one is back awaiting review, but a worker already started it: it is left alone.
+    operations
+        .update_one(
+            doc! { "_id": first },
+            doc! { "$set": { "status": "planned", "superseded_by": Bson::Null, "started_at": DateTime::now() } },
+        )
+        .await
+        .unwrap();
+    let (status, again) = world.compensate(&restore).await;
+    assert_eq!((status, again["id"].as_str()), (201, Some(second.as_str())));
+    assert_eq!(
+        world.operation(&first.to_hex()).await.status,
+        RestoreStatus::Planned
+    );
+    // Not started, it is retired in favour of the plan returned.
+    operations
+        .update_one(
+            doc! { "_id": first },
+            doc! { "$set": { "started_at": Bson::Null } },
+        )
+        .await
+        .unwrap();
+    let (status, again) = world.compensate(&restore).await;
+    assert_eq!((status, again["id"].as_str()), (201, Some(second.as_str())));
+    let retired = world.operation(&first.to_hex()).await;
+    assert_eq!(retired.status, RestoreStatus::Superseded);
+    assert_eq!(retired.superseded_by.map(|id| id.to_hex()), Some(second));
+    world.store.database().drop().await.unwrap();
+}
+
+#[tokio::test]
+async fn the_linked_compensation_runs_else_the_newest_one() {
+    let Some(world) = world().await else {
+        return;
+    };
+    let (restore, _) = world.failed_restore().await;
+    let (_, linked) = world.compensate(&restore).await;
+    let linked = linked["id"].as_str().unwrap().to_string();
+    // Another compensation of the same restore, planned later and never linked.
+    let mut other = world.operation(&linked).await;
+    other.id = ObjectId::new();
+    world
+        .store
+        .collection::<RestoreOperation>()
+        .insert_one(&other)
+        .await
+        .unwrap();
+    let mut record = world.record_of(&linked).await;
+    record.id = ObjectId::new();
+    record.operation_id = other.id;
+    record.created_at = DateTime::from_millis(DateTime::now().timestamp_millis() + 3_600_000);
+    world
+        .store
+        .collection::<RestoreOperationStateRecord>()
+        .insert_one(&record)
+        .await
+        .unwrap();
+    let path = format!("/restores/{restore}/compensation/execute");
+    let execute = || {
+        world.call(
+            "POST",
+            &path,
+            ADMIN,
+            Some(json!({ "administrator_token": GOOD_TOKEN })),
+        )
+    };
+    let (status, queued) = execute().await;
+    assert_eq!(
+        (status, queued["id"].as_str()),
+        (202, Some(linked.as_str()))
+    );
+    // Without a link, the newest one is taken.
+    let id_of = |text: &str| ObjectId::parse_str(text).unwrap();
+    world
+        .store
+        .raw("restore_operations")
+        .update_one(
+            doc! { "_id": id_of(&linked) },
+            doc! { "$set": { "status": "failed" } },
+        )
+        .await
+        .unwrap();
+    world
+        .store
+        .raw("restore_operation_state")
+        .update_one(
+            doc! { "operation_id": id_of(&restore) },
+            doc! { "$set": { "compensation_operation_id": Bson::Null } },
+        )
+        .await
+        .unwrap();
+    let (status, queued) = execute().await;
+    let other = other.id.to_hex();
+    assert_eq!((status, queued["id"].as_str()), (202, Some(other.as_str())));
     world.store.database().drop().await.unwrap();
 }

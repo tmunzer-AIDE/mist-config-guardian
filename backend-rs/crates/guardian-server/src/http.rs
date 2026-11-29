@@ -223,6 +223,14 @@ pub fn router(state: AppState) -> Router {
             post(restore_execution::prepare),
         )
         .route(
+            "/organizations/{organization_id}/restores/{operation_id}/compensation",
+            post(restore_execution::create_compensation),
+        )
+        .route(
+            "/organizations/{organization_id}/restores/{operation_id}/compensation/execute",
+            post(restore_execution::execute_compensation),
+        )
+        .route(
             "/organizations/{organization_id}/point-in-time/markers",
             get(point_in_time::markers),
         )

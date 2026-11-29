@@ -128,6 +128,17 @@ It is reserved in one conditional update and queued as a `restores.execute` job,
 reservation the queue refused is released. Python prepares any plan with its own planner; here only a plan built
 from a bundle can be prepared, and any other is refused with a message saying so.
 
+A restore that failed after writing offers a compensating plan (`src/restore_compensation.rs`). It inverts every
+write that reached Mist, or may have, newest first, from the pre-restore safety snapshot: a created object is
+deleted, an update is put back to what the snapshot saw, and a deleted object is created again. Each reversal may
+only replace what the restore wrote (its hash), takes a masked secret from the stored version only when that version
+is otherwise the object the snapshot recorded, and is held to the payload the executor sent when Mist accepted a write
+but it was never read back. A create Mist never confirmed has no id to target, so it becomes a warning for a person
+to check by hand. Asking again returns the compensation still awaiting review; one queued or running refuses; a
+planned one whose actions changed is retired with its approval; and reversals an earlier compensation completed are
+left out. The compensation is reviewed, approved and reserved like any plan, with a fresh administrator credential
+given at execution.
+
 ## The shadow run
 
 Phase 1 ends with 14 days of the Rust service fed by a second webhook of the lab organization, writing to its own
@@ -259,6 +270,8 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `GET /organizations/{organization_id}/restores/{operation_id}/verification` | operators: the post-restore checks an operation recorded, or a skipped placeholder before it ran |
 | `POST /organizations/{organization_id}/restores/{operation_id}/prepare` | administrators, after a fresh second factor: back up live state with exactly one of `administrator_token` or `mist_login` and return the new plan for review (201), never queueing writes; a Mist account that still owes a second factor is a 409 with `mist_mfa_required` |
 | `POST /organizations/{organization_id}/restores/{operation_id}/execute` | administrators, after a fresh second factor: queue a prepared plan with the session its backup retained (202), only for the administrator who prepared it |
+| `POST /organizations/{organization_id}/restores/{operation_id}/compensation` | administrators: plan the reversal of what a failed restore applied (201), or return the compensation still awaiting review; refusals are 409 |
+| `POST /organizations/{organization_id}/restores/{operation_id}/compensation/execute` | administrators, after a fresh second factor: queue the compensating plan with exactly one of `administrator_token` or `mist_login` (202) once it is reviewed, approved where policy needs it and free of errors |
 | `POST /organizations/{organization_id}/restores/bundles/preview`, `POST /organizations/{organization_id}/restores/bundles` | operators, this backend's own: the dependency-aware restore of one object at one instant (`logical_object_id`, optional `at`, the Optional objects to `include` and the Recommended ones to `exclude`), previewed group by group with the actions it plans, or stored as a planned operation with the bundle it came from, which the restore reads then show under `bundle` |
 | `GET /system/health` | the service health tab (its rows are Rust's own, below) |
 
@@ -368,7 +381,8 @@ heartbeat, identities, recreated sites and remapped ids. `tests/restore_verifica
 check, the reconciling snapshot (queued, skipped while another runs, closed when the queue refuses it) and the
 monitoring windows. `tests/restore_execution.rs` drives prepare and execute through the router against MongoDB and a
 scripted Mist over HTTP: the credential's validation, the backup and the plan built over it, refusals that sign the
-session out, the approval that follows or does not, the reservation and its release, and the job running the plan.
+session out, the approval that follows or does not, the reservation and its release, the job running the plan, and compensation: what is reversed and how, unconfirmed
+writes, masked secrets, earlier compensations and execution with a fresh credential.
 
 ## Image
 

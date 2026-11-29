@@ -243,7 +243,8 @@ pub trait Verify: Sync {
 pub struct PlanState {
     pub record: RestoreOperationStateRecord,
     pub safety_snapshot: Vec<SafetySnapshotEntry>,
-    stored: bool,
+    /// The record exists in the store; a fresh one is inserted on its first save.
+    pub stored: bool,
 }
 
 impl PlanState {
