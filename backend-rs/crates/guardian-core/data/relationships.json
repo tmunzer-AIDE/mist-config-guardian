@@ -51,7 +51,14 @@
     "site:vbeacons": ["vbeacon"],
     "site:wxrules": ["wxlan_rule"],
     "site:wxtags": ["wxlan_tag"],
-    "site:webhooks": ["webhook"]
+    "site:webhooks": ["webhook"],
+    "org:wxtags": ["wxlan_tag"],
+    "org:wxtunnels": ["wxlan_tunnel"],
+    "org:evpn_topologies": ["evpn_topology"],
+    "org:aamwprofiles": ["aamw_profile"],
+    "site:assetfilters": ["asset_filter"],
+    "site:wxtunnels": ["wxlan_tunnel"],
+    "site:evpn_topologies": ["evpn_topology"]
   },
   "site": {
     "about": "Every site-scoped object belongs to its site and is deleted with it, except the types listed here: Mist unassigns them to the inventory instead.",
@@ -120,16 +127,18 @@
     {"from": ["org:ssos"], "path": "mxedge_proxy.mxcluster_id", "to": ["org:mxclusters"], "kind": "requires"},
     {"from": ["org:ssoroles"], "path": "privileges[].site_id", "to": ["org:sites"], "kind": "assigned", "confirm": "After a site is deleted, do SSO roles keep its id?"},
     {"from": ["org:ssoroles"], "path": "privileges[].sitegroup_id", "to": ["org:sitegroups"], "kind": "assigned"},
-    {"from": ["org:webhooks", "site:webhooks"], "path": "assetfilter_ids[]", "to": ["org:assetfilters"], "kind": "requires"}
+    {"from": ["org:webhooks"], "path": "assetfilter_ids[]", "to": ["org:assetfilters"], "kind": "requires"},
+    {"from": ["site:webhooks"], "path": "assetfilter_ids[]", "to": ["org:assetfilters", "site:assetfilters"], "kind": "requires"},
+    {"from": ["org:wlans"], "path": "wxtunnel_id", "to": ["org:wxtunnels"], "kind": "requires"},
+    {"from": ["site:wlans"], "path": "wxtunnel_id", "to": ["org:wxtunnels", "site:wxtunnels"], "kind": "requires"},
+    {"from": ["org:wlans"], "path": "wxtag_ids[]", "to": ["org:wxtags"], "kind": "requires"},
+    {"from": ["org:wxrules"], "path": "src_wxtags[]", "to": ["org:wxtags"], "kind": "requires"},
+    {"from": ["org:wxrules"], "path": "dst_allow_wxtags[]", "to": ["org:wxtags"], "kind": "requires"},
+    {"from": ["org:wxrules"], "path": "dst_deny_wxtags[]", "to": ["org:wxtags"], "kind": "requires"},
+    {"from": ["org:deviceprofiles"], "path": "port_config.*.wxtunnel_id", "to": ["org:wxtunnels"], "kind": "requires"},
+    {"from": ["site:devices"], "path": "port_config.*.wxtunnel_id", "to": ["org:wxtunnels", "site:wxtunnels"], "kind": "requires"},
+    {"from": ["org:aptemplates"], "path": "ap_matching.rules[].port_config.*.wxtunnel_id", "to": ["org:wxtunnels"], "kind": "requires"},
+    {"from": ["site:settings"], "path": "ap_port_config.model_specific.*.*.wxtunnel_id", "to": ["org:wxtunnels", "site:wxtunnels"], "kind": "requires"}
   ],
-  "uncovered": [
-    {"from": ["org:wlans", "site:wlans"], "path": "wxtunnel_id", "type": "wxtunnels", "note": "WxLAN tunnels are not backed up yet (gap C1)."},
-    {"from": ["org:wlans"], "path": "wxtag_ids[]", "type": "org wxtags", "note": "Organization WxLAN tags are not backed up yet (gap C1)."},
-    {"from": ["org:wxrules"], "path": "src_wxtags[]", "type": "org wxtags", "note": "Organization WxLAN tags are not backed up yet (gap C1)."},
-    {"from": ["org:wxrules"], "path": "dst_allow_wxtags[]", "type": "org wxtags", "note": "Organization WxLAN tags are not backed up yet (gap C1)."},
-    {"from": ["org:wxrules"], "path": "dst_deny_wxtags[]", "type": "org wxtags", "note": "Organization WxLAN tags are not backed up yet (gap C1)."},
-    {"from": ["org:deviceprofiles", "site:devices"], "path": "port_config.*.wxtunnel_id", "type": "wxtunnels", "note": "WxLAN tunnels are not backed up yet (gap C1)."},
-    {"from": ["org:aptemplates"], "path": "ap_matching.rules[].port_config.*.wxtunnel_id", "type": "wxtunnels", "note": "WxLAN tunnels are not backed up yet (gap C1)."},
-    {"from": ["site:settings"], "path": "ap_port_config.model_specific.*.*.wxtunnel_id", "type": "wxtunnels", "note": "WxLAN tunnels are not backed up yet (gap C1)."}
-  ]
+  "uncovered": []
 }

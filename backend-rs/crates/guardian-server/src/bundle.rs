@@ -302,7 +302,8 @@ pub fn tier(scope: ObjectScope, object_type: &str, reason: RestoreActionReason) 
         (ObjectScope::Org, "sitegroups" | "alarmtemplates" | "rftemplates" | "aptemplates")
         | (ObjectScope::Org, "networktemplates" | "secpolicies" | "avprofiles" | "idpprofiles")
         | (ObjectScope::Org, "secintelprofiles" | "networks" | "services" | "vpns")
-        | (ObjectScope::Org, "mxclusters" | "assetfilters" | "nacportals" | "settings") => (1, 0),
+        | (ObjectScope::Org, "mxclusters" | "assetfilters" | "nacportals" | "settings")
+        | (ObjectScope::Org, "aamwprofiles") => (1, 0),
         (
             ObjectScope::Org,
             "servicepolicies" | "mxtunnels" | "deviceprofiles" | "switchprofiles",
@@ -313,11 +314,13 @@ pub fn tier(scope: ObjectScope, object_type: &str, reason: RestoreActionReason) 
         (ObjectScope::Site, "info" | "settings") => (4, 1),
         (ObjectScope::Site, "maps") => (4, 2),
         (ObjectScope::Site, "zones" | "rssizones" | "beacons" | "vbeacons") => (4, 3),
-        (ObjectScope::Site, "wxtags") => (4, 4),
+        (ObjectScope::Site, "wxtags" | "wxtunnels" | "assetfilters") => (4, 4),
         (ObjectScope::Site, "wlans") => (4, 5),
         (ObjectScope::Site, "devices") => (8, 0),
+        // A topology names its switches, which come back with their site first.
+        (_, "evpn_topologies") => (8, 1),
         (ObjectScope::Site, _) => (4, 6),
-        (ObjectScope::Org, "templates") => (5, 0),
+        (ObjectScope::Org, "templates" | "wxtags" | "wxtunnels") => (5, 0),
         (ObjectScope::Org, "wlans") => (6, 0),
         (ObjectScope::Org, "wxrules" | "psks" | "pskportals" | "nacrules") => (7, 0),
         (ObjectScope::Org, _) => (9, 0),
@@ -1722,6 +1725,27 @@ mod tests {
         ];
         assert!(order.windows(2).all(|pair| pair[0] < pair[1]), "{order:?}");
         assert_eq!(tier(ObjectScope::Org, "sitegroups", rewrite), (9, 0));
+        // The types only extended coverage backs up: anti-malware profiles with the other security profiles,
+        // organization tags and tunnels before the WLANs that name them, site ones with the site's content, and
+        // topologies after the switches they name.
+        let extended = [
+            tier(ObjectScope::Org, "aamwprofiles", restore),
+            tier(ObjectScope::Site, "wxtunnels", restore),
+            tier(ObjectScope::Org, "wxtunnels", restore),
+            tier(ObjectScope::Org, "wlans", restore),
+            tier(ObjectScope::Site, "devices", restore),
+            tier(ObjectScope::Site, "evpn_topologies", restore),
+            tier(ObjectScope::Org, "ssoroles", restore),
+        ];
+        assert!(
+            extended.windows(2).all(|pair| pair[0] < pair[1]),
+            "{extended:?}"
+        );
+        assert_eq!(tier(ObjectScope::Org, "aamwprofiles", restore), (1, 0));
+        assert_eq!(tier(ObjectScope::Org, "wxtags", restore), (5, 0));
+        assert_eq!(tier(ObjectScope::Site, "assetfilters", restore), (4, 4));
+        assert_eq!(tier(ObjectScope::Site, "wxtunnels", restore), (4, 4));
+        assert_eq!(tier(ObjectScope::Org, "evpn_topologies", restore), (8, 1));
     }
 
     fn action(

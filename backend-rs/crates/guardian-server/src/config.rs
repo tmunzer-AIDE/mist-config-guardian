@@ -45,6 +45,9 @@ pub struct Settings {
     /// `DELETION_TRACKING`, default off: record deletions beyond Python's site cascade (see
     /// `capture::Recorder::track_deletions`). Turned on once this backend replaces Python's capture.
     pub deletion_tracking: bool,
+    /// `EXTENDED_COVERAGE`, default off: snapshots also collect the types Python never backed up
+    /// (`guardian_core::registry::extended_definitions`). Turned on once this backend replaces Python's capture.
+    pub extended_coverage: bool,
     /// `GUARDIAN_LISTEN`, default `0.0.0.0:8000`.
     pub listen: SocketAddr,
     /// `GUARDIAN_STATIC_DIR`: the built Angular application to serve, if any.
@@ -155,6 +158,8 @@ impl Settings {
                 .context("GUARDIAN_ENABLED")?,
             deletion_tracking: parse_bool(&get("DELETION_TRACKING", "false"))
                 .context("DELETION_TRACKING")?,
+            extended_coverage: parse_bool(&get("EXTENDED_COVERAGE", "false"))
+                .context("EXTENDED_COVERAGE")?,
             listen: get("GUARDIAN_LISTEN", "0.0.0.0:8000")
                 .parse()
                 .context("GUARDIAN_LISTEN must be host:port")?,
@@ -356,6 +361,10 @@ mod tests {
         assert_eq!(s.api_v1_prefix, "/api/v1");
         assert_eq!(s.listen.port(), 8000);
         assert!(!s.guardian_enabled);
+        // This backend's own capture changes stay off until it replaces Python's capture.
+        assert!(!s.deletion_tracking && !s.extended_coverage);
+        let on = settings(&[("EXTENDED_COVERAGE", "true")]).unwrap();
+        assert!(on.extended_coverage && !on.deletion_tracking);
     }
 
     #[test]

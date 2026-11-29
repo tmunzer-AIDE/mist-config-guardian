@@ -45,6 +45,8 @@ pub struct Processor {
     pub mist: MistEndpoint,
     /// `DELETION_TRACKING` (see `Recorder::track_deletions`).
     pub track_deletions: bool,
+    /// `EXTENDED_COVERAGE`: snapshots collect the types Python never backed up too.
+    pub extended_coverage: bool,
 }
 
 fn receipt_not_found(message: &str) -> PyError {

@@ -365,7 +365,7 @@ pub fn is_object_id(id: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::registry::definitions;
+    use crate::registry::collected;
     use serde_json::json;
 
     fn config(value: Value) -> Map<String, Value> {
@@ -379,7 +379,7 @@ mod tests {
     fn every_catalogued_type_is_in_the_registry_and_every_registry_type_is_catalogued() {
         let catalog = catalog();
         assert!(catalog.links.len() >= 50);
-        for definition in definitions() {
+        for definition in collected(true) {
             assert!(
                 catalog
                     .schemas
@@ -525,8 +525,18 @@ mod tests {
             catalog().unclassified("org", "ssoroles", &role),
             vec![(stray.to_string(), "notes.copied_from".to_string())]
         );
+        // A tunnel is backed up under extended coverage, so its id is a link like any other.
         let wlan = config(json!({ "wxtunnel_id": stray }));
-        assert_eq!(catalog().uncovered_in("org", "wlans", &wlan).len(), 1);
+        let found = catalog().extract("org", "wlans", &wlan);
+        assert_eq!(found.len(), 1);
+        assert!(
+            found[0]
+                .link
+                .to
+                .iter()
+                .any(|t| t.matches("org", "wxtunnels"))
+        );
+        assert!(catalog().uncovered_in("org", "wlans", &wlan).is_empty());
         assert!(catalog().unclassified("org", "wlans", &wlan).is_empty());
     }
 }

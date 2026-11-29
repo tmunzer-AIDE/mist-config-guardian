@@ -513,6 +513,7 @@ async fn processing_records_what_python_records() {
         },
         // What Python records: its deletions only.
         track_deletions: false,
+        extended_coverage: false,
     };
     let rows = rows();
     assert!(rows.len() >= 60, "{} scenarios", rows.len());
@@ -666,6 +667,7 @@ async fn retry_sweep_claims_what_python_claims() {
         hash_key: HashKey::derive(TEST_KEY),
         mist: MistEndpoint::default(),
         track_deletions: false,
+        extended_coverage: false,
     };
     let collection = store.raw(WebhookReceipt::COLLECTION);
     let (mut claimed_total, mut differ) = (0, Vec::new());

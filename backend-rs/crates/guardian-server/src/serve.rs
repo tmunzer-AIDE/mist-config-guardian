@@ -61,6 +61,7 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             hash_key: HashKey::derive(&settings.credential_encryption_key),
             mist: MistEndpoint::default(),
             track_deletions: settings.deletion_tracking,
+            extended_coverage: settings.extended_coverage,
         });
         runner.handle(PROCESS_JOB, processing::process_handler(processor.clone()));
         runner.handle(

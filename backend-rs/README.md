@@ -39,6 +39,7 @@ variables (`MONGODB_URL`, `MONGODB_DB_NAME`, `CREDENTIAL_ENCRYPTION_KEY`, `SECRE
 | `GUARDIAN_LOG`, `GUARDIAN_LOG_FORMAT=json` | `info` | Log filter and format |
 | `WEBHOOK_MAX_BODY_BYTES` | `1048576` | Larger webhook deliveries are refused with 413, as in Python |
 | `DELETION_TRACKING` | `false` | Record deletions beyond Python's site cascade, for dependency-aware restore (below) |
+| `EXTENDED_COVERAGE` | `false` | Snapshots also back up the object types Python never did (below) |
 
 Under the API prefix it serves `/health`, `/ready` and the Mist webhook receiver
 `POST /webhooks/mist/{organization_id}`, which stores receipts exactly as Python does and queues a `webhooks.process`
@@ -71,6 +72,15 @@ and the mandatory failure alert raised, unless its worker wrote progress since i
 Mist session, best effort. The organization lease itself (one restore writing to an organization at a time, a lapsed
 lease taken over by timestamp) is in the same file, for the executor. `src/schedules.rs` lists each beat entry with the
 phase that ports it.
+
+`EXTENDED_COVERAGE=true` makes every snapshot also collect the types Python never backed up (design gap C1), kept in
+`guardian-core/data/extended_registry.json` so `registry.json` stays Python's export: organization WxLAN tags and
+tunnels, EVPN topologies and anti-malware profiles, and site asset filters, tunnels and EVPN topologies. They are
+captured, protected, hashed and reconciled like any other type, the catalog links the WLANs, rules, profiles and
+settings that name them, and a restore brings a deleted one back before what needs it. Audit events do not refresh
+them: Python resolves an audit to its own types, and so does this backend, so they change at the next snapshot. Off,
+a snapshot reads exactly what Python reads. Organization user MACs are not included: Mist lists them only through a
+search that can return a very large set.
 
 `DELETION_TRACKING=true` records deletions Python misses, which the dependency-aware restore needs to know what to
 recreate (`src/capture.rs`). Deleting an object that the relationship catalog names as a parent

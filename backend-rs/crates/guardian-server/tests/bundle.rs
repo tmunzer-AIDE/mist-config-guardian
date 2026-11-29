@@ -1014,3 +1014,60 @@ async fn only_children_of_a_deleted_parent_in_its_own_site_come_back() {
     );
     world.drop().await;
 }
+
+#[tokio::test]
+async fn a_tag_and_tunnel_only_extended_coverage_backs_up_come_back_before_the_wlan_that_names_them()
+ {
+    let Some(world) = World::new("extended").await else {
+        return;
+    };
+    let (tag, tunnel, wlan) = (id(80), id(81), id(82));
+    world
+        .capture(
+            "org",
+            "wxtags",
+            None,
+            json!({ "id": tag, "name": "Printers", "type": "match" }),
+        )
+        .await;
+    world
+        .capture(
+            "org",
+            "wxtunnels",
+            None,
+            json!({ "id": tunnel, "name": "Guest tunnel" }),
+        )
+        .await;
+    world
+        .capture(
+            "org",
+            "wlans",
+            None,
+            json!({ "id": wlan, "ssid": "Guest", "wxtag_ids": [tag], "wxtunnel_id": tunnel }),
+        )
+        .await;
+    later().await;
+    world.read("org", "wlans", None, json!([])).await;
+    world.read("org", "wxtags", None, json!([])).await;
+    world.read("org", "wxtunnels", None, json!([])).await;
+    let bundle = world.bundle("wlans", &wlan).await;
+    assert_eq!(
+        group(&bundle, Group::Required),
+        vec!["wlans:Guest", "wxtags:Printers", "wxtunnels:Guest tunnel"]
+    );
+    let plan = bundle.plan(&Selection::default(), &world.vault).unwrap();
+    assert_eq!(
+        steps(&plan),
+        vec![
+            "create wxtags:Printers",
+            "create wxtunnels:Guest tunnel",
+            "create wlans:Guest",
+        ]
+    );
+    assert!(
+        plan.preflight_errors.is_empty(),
+        "{:?}",
+        plan.preflight_errors
+    );
+    world.drop().await;
+}

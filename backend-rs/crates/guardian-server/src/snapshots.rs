@@ -13,7 +13,7 @@ use bson::oid::ObjectId;
 use bson::{Bson, DateTime, doc};
 use futures_util::FutureExt;
 use guardian_core::capture::PyError;
-use guardian_core::registry::{ObjectDefinition, Scope, definitions};
+use guardian_core::registry::{ObjectDefinition, Scope, collected};
 use guardian_jobs::{Handler, HandlerError};
 use guardian_store::common::now;
 use guardian_store::documents::organization::Organization;
@@ -219,8 +219,7 @@ impl Processor {
         let token = service_token(&self.store, &self.vault, organization).await?;
         let client = MistClient::new(&token, organization.cloud_region, &self.mist)?;
         let scope = |scope: Scope| {
-            definitions()
-                .iter()
+            collected(self.extended_coverage)
                 .filter(move |d| d.scope == scope)
                 .collect::<Vec<_>>()
         };

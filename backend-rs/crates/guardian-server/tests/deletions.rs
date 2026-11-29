@@ -10,14 +10,16 @@ use bson::doc;
 use bson::oid::ObjectId;
 use futures_util::TryStreamExt;
 use guardian_core::canonical::HashKey;
-use guardian_core::registry::get_definition;
+use guardian_core::registry::{Scope, get_definition};
 use guardian_core::vault::{MIST_CREDENTIAL_CONTEXT, Vault};
 use guardian_server::capture::{CaptureContext, Recorder};
 use guardian_server::mist::MistEndpoint;
 use guardian_server::processing::Processor;
 use guardian_store::Store;
 use guardian_store::documents::organization::Organization;
-use guardian_store::documents::snapshot::{LogicalObject, SnapshotKind, VersionEvent};
+use guardian_store::documents::snapshot::{
+    LogicalObject, ObjectVersion, SnapshotKind, VersionEvent,
+};
 use guardian_store::documents::webhook::WebhookReceipt;
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
@@ -596,6 +598,7 @@ async fn a_snapshot_tombstones_what_a_complete_read_no_longer_returns() {
         hash_key: HashKey::derive(KEY),
         mist: world.endpoint.clone(),
         track_deletions,
+        extended_coverage: false,
     };
     processor(false)
         .run_snapshot(world.organization.id, SnapshotKind::Manual, None)
@@ -613,6 +616,96 @@ async fn a_snapshot_tombstones_what_a_complete_read_no_longer_returns() {
             format!("sites:{SITE_A}"),
             format!("wlans:{}", id(62)),
         ]
+    );
+    world.drop().await;
+}
+
+#[tokio::test]
+async fn extended_coverage_collects_the_types_python_never_backed_up() {
+    let Some(world) = World::new("extended").await else {
+        return;
+    };
+    {
+        let mut answers = world.answers.lock().unwrap();
+        answers.insert(
+            format!("/api/v1/orgs/{ORG}/sites"),
+            json!([{ "id": SITE_A, "name": "A" }]),
+        );
+        answers.insert(
+            format!("/api/v1/orgs/{ORG}/wxtags"),
+            json!([{ "id": id(70), "name": "Printers", "type": "match" }]),
+        );
+        answers.insert(
+            format!("/api/v1/orgs/{ORG}/wxtunnels"),
+            json!([{ "id": id(71), "name": "Guest tunnel", "secret": "tunnel-secret" }]),
+        );
+        answers.insert(
+            format!("/api/v1/sites/{SITE_A}/assetfilters"),
+            json!([{ "id": id(72), "name": "Badges" }]),
+        );
+    }
+    let processor = |extended_coverage| Processor {
+        store: world.store.clone(),
+        vault: Vault::new(KEY),
+        hash_key: HashKey::derive(KEY),
+        mist: world.endpoint.clone(),
+        track_deletions: false,
+        extended_coverage,
+    };
+    // Off, a snapshot reads what Python reads, and nothing else: no error even names the other types.
+    let manifest = processor(false)
+        .run_snapshot(world.organization.id, SnapshotKind::Manual, None)
+        .await
+        .unwrap();
+    assert_eq!(world.live().await, vec![format!("sites:{SITE_A}")]);
+    let extended = |object_type: &str, site: bool| {
+        guardian_core::registry::extended_definitions()
+            .iter()
+            .any(|d| d.key == object_type && (d.scope == Scope::Site) == site)
+    };
+    assert!(
+        manifest
+            .errors
+            .iter()
+            .all(|error| !extended(&error.object_type, error.scope_id.is_some())),
+        "{:?}",
+        manifest.errors
+    );
+    // On, they are collected like any other, their secrets protected.
+    let manifest = processor(true)
+        .run_snapshot(world.organization.id, SnapshotKind::Manual, None)
+        .await
+        .unwrap();
+    assert_eq!(
+        world.live().await,
+        vec![
+            format!("assetfilters:{}", id(72)),
+            format!("sites:{SITE_A}"),
+            format!("wxtags:{}", id(70)),
+            format!("wxtunnels:{}", id(71)),
+        ]
+    );
+    // A type Mist would not read is an error of the snapshot, as any.
+    assert!(
+        manifest
+            .errors
+            .iter()
+            .any(|error| error.object_type == "evpn_topologies"
+                && error.scope_id.as_deref() == Some(SITE_A)),
+        "{:?}",
+        manifest.errors
+    );
+    let tunnel = world
+        .store
+        .collection::<ObjectVersion>()
+        .find_one(doc! { "configuration.name": "Guest tunnel" })
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(
+        tunnel.configuration.get_document("secret").is_ok(),
+        "{:?}",
+        tunnel.configuration
     );
     world.drop().await;
 }
