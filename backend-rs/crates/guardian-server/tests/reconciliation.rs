@@ -45,6 +45,9 @@ async fn each_owed_occurrence_is_queued_once() {
         vault: Vault::new(KEY),
         hash_key: HashKey::derive(KEY),
         mist: MistEndpoint::default(),
+        track_deletions: false,
+        extended_coverage: false,
+        side_content: None,
     };
 
     let now = DateTime::now();

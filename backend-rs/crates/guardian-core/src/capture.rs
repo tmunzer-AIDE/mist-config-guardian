@@ -304,7 +304,7 @@ fn join(path: &str, step: &str) -> String {
 }
 
 /// 8-4-4-4-12 hexadecimal digits, either case, and nothing else.
-fn is_uuid(s: &str) -> bool {
+pub fn is_uuid(s: &str) -> bool {
     let bytes = s.as_bytes();
     bytes.len() == 36
         && bytes.iter().enumerate().all(|(i, b)| match i {

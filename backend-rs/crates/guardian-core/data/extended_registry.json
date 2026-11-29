@@ -1,0 +1,275 @@
+[
+  {
+    "create_supported": true,
+    "delete_supported": true,
+    "endpoint": "/api/v1/orgs/{org_id}/wxtags",
+    "family": null,
+    "ignored_fields": [
+      "created_time",
+      "last_seen",
+      "modified_time"
+    ],
+    "is_list": true,
+    "key": "wxtags",
+    "label": "WxLAN Tags",
+    "name_fields": [
+      "name"
+    ],
+    "read_only_fields": [],
+    "request_params": [],
+    "response_items_key": null,
+    "restore_excluded_fields": [
+      "created_time",
+      "id",
+      "modified_time",
+      "org_id",
+      "site_id"
+    ],
+    "scope": "org",
+    "sensitive_fields": [
+      "api_secret",
+      "client_secret",
+      "passphrase",
+      "password",
+      "private_key",
+      "psk",
+      "root_password",
+      "secret"
+    ],
+    "update_supported": true
+  },
+  {
+    "create_supported": true,
+    "delete_supported": true,
+    "endpoint": "/api/v1/orgs/{org_id}/wxtunnels",
+    "family": null,
+    "ignored_fields": [
+      "created_time",
+      "last_seen",
+      "modified_time"
+    ],
+    "is_list": true,
+    "key": "wxtunnels",
+    "label": "WxLAN Tunnels",
+    "name_fields": [
+      "name"
+    ],
+    "read_only_fields": [],
+    "request_params": [],
+    "response_items_key": null,
+    "restore_excluded_fields": [
+      "created_time",
+      "id",
+      "modified_time",
+      "org_id",
+      "site_id"
+    ],
+    "scope": "org",
+    "sensitive_fields": [
+      "api_secret",
+      "client_secret",
+      "passphrase",
+      "password",
+      "private_key",
+      "psk",
+      "root_password",
+      "secret"
+    ],
+    "update_supported": true
+  },
+  {
+    "create_supported": true,
+    "delete_supported": true,
+    "endpoint": "/api/v1/orgs/{org_id}/evpn_topologies",
+    "family": null,
+    "ignored_fields": [
+      "created_time",
+      "last_seen",
+      "modified_time"
+    ],
+    "is_list": true,
+    "key": "evpn_topologies",
+    "label": "EVPN Topologies",
+    "name_fields": [
+      "name"
+    ],
+    "read_only_fields": [],
+    "request_params": [],
+    "response_items_key": null,
+    "restore_excluded_fields": [
+      "created_time",
+      "id",
+      "modified_time",
+      "org_id",
+      "site_id"
+    ],
+    "scope": "org",
+    "sensitive_fields": [
+      "api_secret",
+      "client_secret",
+      "passphrase",
+      "password",
+      "private_key",
+      "psk",
+      "root_password",
+      "secret"
+    ],
+    "update_supported": true
+  },
+  {
+    "create_supported": true,
+    "delete_supported": true,
+    "endpoint": "/api/v1/orgs/{org_id}/aamwprofiles",
+    "family": null,
+    "ignored_fields": [
+      "created_time",
+      "last_seen",
+      "modified_time"
+    ],
+    "is_list": true,
+    "key": "aamwprofiles",
+    "label": "Advanced Anti-Malware Profiles",
+    "name_fields": [
+      "name"
+    ],
+    "read_only_fields": [],
+    "request_params": [],
+    "response_items_key": null,
+    "restore_excluded_fields": [
+      "created_time",
+      "id",
+      "modified_time",
+      "org_id",
+      "site_id"
+    ],
+    "scope": "org",
+    "sensitive_fields": [
+      "api_secret",
+      "client_secret",
+      "passphrase",
+      "password",
+      "private_key",
+      "psk",
+      "root_password",
+      "secret"
+    ],
+    "update_supported": true
+  },
+  {
+    "create_supported": true,
+    "delete_supported": true,
+    "endpoint": "/api/v1/sites/{site_id}/assetfilters",
+    "family": null,
+    "ignored_fields": [
+      "created_time",
+      "last_seen",
+      "modified_time"
+    ],
+    "is_list": true,
+    "key": "assetfilters",
+    "label": "Asset Filters",
+    "name_fields": [
+      "name"
+    ],
+    "read_only_fields": [],
+    "request_params": [],
+    "response_items_key": null,
+    "restore_excluded_fields": [
+      "created_time",
+      "id",
+      "modified_time",
+      "org_id",
+      "site_id"
+    ],
+    "scope": "site",
+    "sensitive_fields": [
+      "api_secret",
+      "client_secret",
+      "passphrase",
+      "password",
+      "private_key",
+      "psk",
+      "root_password",
+      "secret"
+    ],
+    "update_supported": true
+  },
+  {
+    "create_supported": true,
+    "delete_supported": true,
+    "endpoint": "/api/v1/sites/{site_id}/wxtunnels",
+    "family": null,
+    "ignored_fields": [
+      "created_time",
+      "last_seen",
+      "modified_time"
+    ],
+    "is_list": true,
+    "key": "wxtunnels",
+    "label": "WxLAN Tunnels",
+    "name_fields": [
+      "name"
+    ],
+    "read_only_fields": [],
+    "request_params": [],
+    "response_items_key": null,
+    "restore_excluded_fields": [
+      "created_time",
+      "id",
+      "modified_time",
+      "org_id",
+      "site_id"
+    ],
+    "scope": "site",
+    "sensitive_fields": [
+      "api_secret",
+      "client_secret",
+      "passphrase",
+      "password",
+      "private_key",
+      "psk",
+      "root_password",
+      "secret"
+    ],
+    "update_supported": true
+  },
+  {
+    "create_supported": true,
+    "delete_supported": true,
+    "endpoint": "/api/v1/sites/{site_id}/evpn_topologies",
+    "family": null,
+    "ignored_fields": [
+      "created_time",
+      "last_seen",
+      "modified_time"
+    ],
+    "is_list": true,
+    "key": "evpn_topologies",
+    "label": "EVPN Topologies",
+    "name_fields": [
+      "name"
+    ],
+    "read_only_fields": [],
+    "request_params": [],
+    "response_items_key": null,
+    "restore_excluded_fields": [
+      "created_time",
+      "id",
+      "modified_time",
+      "org_id",
+      "site_id"
+    ],
+    "scope": "site",
+    "sensitive_fields": [
+      "api_secret",
+      "client_secret",
+      "passphrase",
+      "password",
+      "private_key",
+      "psk",
+      "root_password",
+      "secret"
+    ],
+    "update_supported": true
+  }
+]

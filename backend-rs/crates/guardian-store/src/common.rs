@@ -124,3 +124,56 @@ impl IndexSpec {
         IndexModel::builder().keys(keys).options(options).build()
     }
 }
+
+/// An id Python stores in JSON mode, as its hex string; either form is read back.
+pub mod hex_id {
+    use bson::oid::ObjectId;
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Stored {
+        Id(ObjectId),
+        Hex(String),
+    }
+
+    fn parse<E: serde::de::Error>(stored: Stored) -> Result<ObjectId, E> {
+        match stored {
+            Stored::Id(id) => Ok(id),
+            Stored::Hex(hex) => ObjectId::parse_str(&hex).map_err(E::custom),
+        }
+    }
+
+    pub fn serialize<S: Serializer>(id: &ObjectId, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&id.to_hex())
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<ObjectId, D::Error> {
+        parse(Stored::deserialize(deserializer)?)
+    }
+
+    /// The same for an optional id, stored as `null` when absent.
+    pub mod option {
+        use super::{Stored, parse};
+        use bson::oid::ObjectId;
+        use serde::{Deserialize, Deserializer, Serializer};
+
+        pub fn serialize<S: Serializer>(
+            id: &Option<ObjectId>,
+            serializer: S,
+        ) -> Result<S::Ok, S::Error> {
+            match id {
+                Some(id) => serializer.serialize_str(&id.to_hex()),
+                None => serializer.serialize_none(),
+            }
+        }
+
+        pub fn deserialize<'de, D: Deserializer<'de>>(
+            deserializer: D,
+        ) -> Result<Option<ObjectId>, D::Error> {
+            Option::<Stored>::deserialize(deserializer)?
+                .map(parse)
+                .transpose()
+        }
+    }
+}

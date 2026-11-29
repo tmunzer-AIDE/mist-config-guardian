@@ -221,6 +221,11 @@ pub struct SnapshotManifest {
     pub deleted_objects: i64,
     #[serde(default)]
     pub errors: Vec<SnapshotError>,
+    /// Side content this backend could not read (`SIDE_CONTENT`). Kept apart from `errors`: the configuration
+    /// itself was read, so the snapshot's status says so. Never written while empty, so Python's documents
+    /// round-trip unchanged.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub side_content_errors: Vec<SnapshotError>,
 }
 
 impl StoredDocument for SnapshotManifest {

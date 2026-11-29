@@ -77,6 +77,31 @@ pub struct RestoreAction {
     pub resulting_site_mist_id: Option<String>,
 }
 
+/// The pre-restore state of one object a plan may modify (`SafetySnapshotEntry`), one element of
+/// [`RestoreOperationStateRecord::safety_snapshot`]. Python stores the state in JSON mode, so ids are hex strings.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SafetySnapshotEntry {
+    #[serde(with = "crate::common::hex_id")]
+    pub logical_object_id: ObjectId,
+    #[serde(serialize_with = "py_int")]
+    pub order: i64,
+    pub action: RestoreActionType,
+    pub scope: ObjectScope,
+    pub object_type: String,
+    pub object_name: String,
+    pub mist_object_id: String,
+    #[serde(default)]
+    pub site_mist_id: Option<String>,
+    #[serde(default)]
+    pub existed: bool,
+    #[serde(default)]
+    pub configuration: Document,
+    #[serde(default)]
+    pub configuration_hash: Option<String>,
+    #[serde(default, with = "crate::common::hex_id::option")]
+    pub pre_version_id: Option<ObjectId>,
+}
+
 /// Plan-lifecycle state kept beside a restore operation, so progress writes never erase it.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RestoreOperationStateRecord {
@@ -96,6 +121,40 @@ pub struct RestoreOperationStateRecord {
     pub verification: Option<Document>,
     pub compensates_operation_id: Option<ObjectId>,
     pub compensation_operation_id: Option<ObjectId>,
+    /// This backend's own: the dependency-aware restore a plan was built from. Absent from every plan Python wrote,
+    /// and then not written back either.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bundle: Option<RestoreBundleRecord>,
+}
+
+/// What a dependency-aware restore was asked for, and the bundle it was planned from.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RestoreBundleRecord {
+    pub logical_object_id: ObjectId,
+    /// The instant asked for; `None` for "just before its deletion".
+    pub at: Option<DateTime>,
+    /// The instant every object was judged at.
+    pub instant: DateTime,
+    #[serde(default)]
+    pub include: Vec<ObjectId>,
+    #[serde(default)]
+    pub exclude: Vec<ObjectId>,
+    /// Each object of the bundle as it was shown for review.
+    #[serde(default)]
+    pub items: Vec<Document>,
+    #[serde(default)]
+    pub notes: Vec<String>,
+    /// Secrets the administrator typed at review for values Mist masked, each encrypted for its object and path.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub secrets: Vec<TypedSecretRecord>,
+}
+
+/// One secret typed at review, encrypted for `restore-secret:{logical_object_id}:{path}`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TypedSecretRecord {
+    pub logical_object_id: ObjectId,
+    pub path: String,
+    pub encrypted: String,
 }
 
 impl StoredDocument for RestoreOperationStateRecord {

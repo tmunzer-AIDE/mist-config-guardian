@@ -9,6 +9,7 @@ pub mod notification;
 pub mod organization;
 pub mod restore;
 pub mod session;
+pub mod side_content;
 pub mod snapshot;
 pub mod user;
 pub mod webhook;
@@ -40,3 +41,6 @@ pub const COLLECTIONS: [&str; 24] = [
     "guardian_runs",
     "notifications",
 ];
+
+/// The collections only this backend writes, which Python neither creates nor reads.
+pub const RUST_COLLECTIONS: [&str; 2] = ["side_content_blobs", "side_content_captures"];

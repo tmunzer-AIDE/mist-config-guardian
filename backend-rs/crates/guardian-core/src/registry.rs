@@ -2,12 +2,16 @@
 //!
 //! The definitions are data exported from the Python registry by `tools/export_registry.py`. CI exports them again and
 //! fails on any difference, so both backends hash and protect the same fields while they coexist.
+//!
+//! The types Python never backed up (design gap C1) are this backend's own, in `data/extended_registry.json`. They are
+//! looked up like any other, so what was captured of them reads and restores, but they are collected only when
+//! `EXTENDED_COVERAGE` is on: off, every capture matches Python's for the shadow run.
 
 use serde::Deserialize;
 use std::sync::OnceLock;
 
 /// Object scope.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Scope {
     Org,
@@ -75,16 +79,33 @@ pub fn definitions() -> &'static [ObjectDefinition] {
     })
 }
 
-/// Look up a definition by stored scope and type. An unknown scope is read as `org`, as in Python.
+/// The types Python never backed up, organization objects first.
+pub fn extended_definitions() -> &'static [ObjectDefinition] {
+    static EXTENDED: OnceLock<Vec<ObjectDefinition>> = OnceLock::new();
+    EXTENDED.get_or_init(|| {
+        serde_json::from_str(include_str!("../data/extended_registry.json"))
+            .expect("the embedded extended registry is valid")
+    })
+}
+
+/// The types a snapshot collects: Python's, then this backend's own when extended coverage is on.
+pub fn collected(extended: bool) -> impl Iterator<Item = &'static ObjectDefinition> {
+    definitions().iter().chain(
+        extended
+            .then(extended_definitions)
+            .unwrap_or_default()
+            .iter(),
+    )
+}
+
+/// Look up a definition by stored scope and type, Python's first. An unknown scope is read as `org`, as in Python.
 pub fn get_definition(scope: &str, object_type: &str) -> Option<&'static ObjectDefinition> {
     let scope = if scope == "site" {
         Scope::Site
     } else {
         Scope::Org
     };
-    definitions()
-        .iter()
-        .find(|d| d.scope == scope && d.key == object_type)
+    collected(true).find(|d| d.scope == scope && d.key == object_type)
 }
 
 /// Resolve impact vocabulary, including the historical singular `wlan`.
@@ -105,6 +126,32 @@ pub fn impact_definition(scope: &str, object_type: &str) -> Option<&'static Obje
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_extended_types_are_new_and_found_like_the_others() {
+        for extended in extended_definitions() {
+            assert!(
+                !definitions()
+                    .iter()
+                    .any(|d| d.scope == extended.scope && d.key == extended.key),
+                "{} is already in Python's registry",
+                extended.key
+            );
+            assert!(std::ptr::eq(
+                get_definition(extended.scope.as_str(), &extended.key).unwrap(),
+                extended
+            ));
+        }
+        assert_eq!(collected(false).count(), definitions().len());
+        assert_eq!(
+            collected(true).count(),
+            definitions().len() + extended_definitions().len()
+        );
+        assert_eq!(
+            get_definition("org", "wxtunnels").unwrap().endpoint,
+            "/api/v1/orgs/{org_id}/wxtunnels"
+        );
+    }
 
     #[test]
     fn registry_loads() {

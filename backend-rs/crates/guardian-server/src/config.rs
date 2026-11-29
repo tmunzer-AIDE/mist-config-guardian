@@ -42,6 +42,17 @@ pub struct Settings {
     pub secret_key: String,
     pub bootstrap_admin_token: String,
     pub guardian_enabled: bool,
+    /// `DELETION_TRACKING`, default off: record deletions beyond Python's site cascade (see
+    /// `capture::Recorder::track_deletions`). Turned on once this backend replaces Python's capture.
+    pub deletion_tracking: bool,
+    /// `EXTENDED_COVERAGE`, default off: snapshots also collect the types Python never backed up
+    /// (`guardian_core::registry::extended_definitions`). Turned on once this backend replaces Python's capture.
+    pub extended_coverage: bool,
+    /// `SIDE_CONTENT`, default off: snapshots also back up what objects keep behind a URL (floorplans, portal
+    /// templates and images, device photos; `side_content`). Turned on once this backend replaces Python's capture.
+    pub side_content: bool,
+    /// `SIDE_CONTENT_HOSTS`, comma separated, default empty: when set, the only hosts side content is read from.
+    pub side_content_hosts: Vec<String>,
     /// `GUARDIAN_LISTEN`, default `0.0.0.0:8000`.
     pub listen: SocketAddr,
     /// `GUARDIAN_STATIC_DIR`: the built Angular application to serve, if any.
@@ -73,6 +84,8 @@ pub struct Settings {
     pub sign_in_throttle_window_minutes: i64,
     /// A running restore silent this long has no worker left, and its organization lease lasts exactly as long.
     pub restore_worker_heartbeat_timeout_minutes: i64,
+    /// How long a delegated Mist administrator credential is kept for a restore before it is cleared.
+    pub delegated_credential_ttl_minutes: i64,
     pub sign_in_failures_per_account: i64,
     pub sign_in_failures_per_address: i64,
     pub invitation_sends_per_target_per_minute: i64,
@@ -148,6 +161,17 @@ impl Settings {
             bootstrap_admin_token: get("BOOTSTRAP_ADMIN_TOKEN", ""),
             guardian_enabled: parse_bool(&get("GUARDIAN_ENABLED", "false"))
                 .context("GUARDIAN_ENABLED")?,
+            deletion_tracking: parse_bool(&get("DELETION_TRACKING", "false"))
+                .context("DELETION_TRACKING")?,
+            extended_coverage: parse_bool(&get("EXTENDED_COVERAGE", "false"))
+                .context("EXTENDED_COVERAGE")?,
+            side_content: parse_bool(&get("SIDE_CONTENT", "false")).context("SIDE_CONTENT")?,
+            side_content_hosts: get("SIDE_CONTENT_HOSTS", "")
+                .split(',')
+                .map(str::trim)
+                .filter(|h| !h.is_empty())
+                .map(str::to_string)
+                .collect(),
             listen: get("GUARDIAN_LISTEN", "0.0.0.0:8000")
                 .parse()
                 .context("GUARDIAN_LISTEN must be host:port")?,
@@ -195,6 +219,11 @@ impl Settings {
             restore_worker_heartbeat_timeout_minutes: integer(
                 &get,
                 "RESTORE_WORKER_HEARTBEAT_TIMEOUT_MINUTES",
+                "15",
+            )?,
+            delegated_credential_ttl_minutes: integer(
+                &get,
+                "DELEGATED_CREDENTIAL_TTL_MINUTES",
                 "15",
             )?,
             sign_in_failures_per_account: integer(&get, "SIGN_IN_FAILURES_PER_ACCOUNT", "10")?,
@@ -344,6 +373,18 @@ mod tests {
         assert_eq!(s.api_v1_prefix, "/api/v1");
         assert_eq!(s.listen.port(), 8000);
         assert!(!s.guardian_enabled);
+        // This backend's own capture changes stay off until it replaces Python's capture.
+        assert!(!s.deletion_tracking && !s.extended_coverage && !s.side_content);
+        assert!(s.side_content_hosts.is_empty());
+        let on = settings(&[("EXTENDED_COVERAGE", "true")]).unwrap();
+        assert!(on.extended_coverage && !on.deletion_tracking && !on.side_content);
+        let on = settings(&[
+            ("SIDE_CONTENT", "true"),
+            ("SIDE_CONTENT_HOSTS", " mist.com, ,s3.amazonaws.com "),
+        ])
+        .unwrap();
+        assert!(on.side_content && !on.extended_coverage);
+        assert_eq!(on.side_content_hosts, ["mist.com", "s3.amazonaws.com"]);
     }
 
     #[test]

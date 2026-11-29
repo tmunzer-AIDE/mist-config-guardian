@@ -229,7 +229,11 @@ fn response_json(page: &Page, what: &str) -> Result<Value, PyError> {
 
 /// `is_last_page`: an empty page or a missing total ends the listing; without a usable limit the page's own length
 /// stands in.
-fn is_last_page(headers: &reqwest::header::HeaderMap, page: u64, page_items: u64) -> bool {
+pub(crate) fn is_last_page(
+    headers: &reqwest::header::HeaderMap,
+    page: u64,
+    page_items: u64,
+) -> bool {
     let total = integer_header(headers, "X-Page-Total");
     let limit = integer_header(headers, "X-Page-Limit")
         .filter(|l| *l != 0)

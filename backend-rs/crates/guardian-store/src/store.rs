@@ -3,7 +3,7 @@
 use crate::common::StoredDocument;
 use crate::documents::{
     application, approval, challenge, guardian, monitoring, notification, organization, restore,
-    session, snapshot, user, webhook,
+    session, side_content, snapshot, user, webhook,
 };
 use bson::{Document, doc};
 use mongodb::options::ClientOptions;
@@ -61,6 +61,7 @@ impl Store {
     ) -> mongodb::error::Result<()> {
         for (collection, indexes) in declared_indexes()
             .into_iter()
+            .chain(rust_only_indexes())
             .chain(extra.iter().map(|(c, i)| (*c, i.clone())))
         {
             if !indexes.is_empty() {
@@ -69,6 +70,21 @@ impl Store {
         }
         Ok(())
     }
+}
+
+/// The indexes of the collections only this backend writes (`documents::RUST_COLLECTIONS`). Kept apart from
+/// [`declared_indexes`], which `verify-db` compares with what Python created.
+pub fn rust_only_indexes() -> Vec<(&'static str, Vec<IndexModel>)> {
+    vec![
+        (
+            side_content::SideContentBlob::COLLECTION,
+            side_content::SideContentBlob::indexes(),
+        ),
+        (
+            side_content::SideContentCapture::COLLECTION,
+            side_content::SideContentCapture::indexes(),
+        ),
+    ]
 }
 
 /// The indexes of every collection, as the Python models declare them.

@@ -12,6 +12,7 @@ base64.workspace = true
 bson.workspace = true
 hex.workspace = true
 hmac.workspace = true
+indexmap.workspace = true
 rand.workspace = true
 regex.workspace = true
 ryu.workspace = true

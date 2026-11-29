@@ -40,9 +40,9 @@ pub fn router(state: AppState) -> Router {
         .trim_end_matches('/')
         .to_string();
     use crate::api::{
-        account, approvals, auth, change_groups, configuration, diff, health, history,
-        notifications, organizations, overview, passkeys, point_in_time, restores, search,
-        snapshots, user_admin,
+        account, approvals, auth, bundles, change_groups, configuration, diff, health, history,
+        notifications, organizations, overview, passkeys, point_in_time, restore_execution,
+        restores, search, snapshots, user_admin,
     };
     let api = Router::new()
         .route("/health", get(health))
@@ -199,12 +199,36 @@ pub fn router(state: AppState) -> Router {
             get(restores::targets),
         )
         .route(
+            "/organizations/{organization_id}/restores/bundles",
+            post(bundles::create).get(bundles::named_detail),
+        )
+        .route(
+            "/organizations/{organization_id}/restores/bundles/preview",
+            post(bundles::preview),
+        )
+        .route(
             "/organizations/{organization_id}/restores/{operation_id}",
             get(restores::detail),
         )
         .route(
             "/organizations/{organization_id}/restores/{operation_id}/verification",
             get(restores::verification),
+        )
+        .route(
+            "/organizations/{organization_id}/restores/{operation_id}/execute",
+            post(restore_execution::execute),
+        )
+        .route(
+            "/organizations/{organization_id}/restores/{operation_id}/prepare",
+            post(restore_execution::prepare),
+        )
+        .route(
+            "/organizations/{organization_id}/restores/{operation_id}/compensation",
+            post(restore_execution::create_compensation),
+        )
+        .route(
+            "/organizations/{organization_id}/restores/{operation_id}/compensation/execute",
+            post(restore_execution::execute_compensation),
         )
         .route(
             "/organizations/{organization_id}/point-in-time/markers",

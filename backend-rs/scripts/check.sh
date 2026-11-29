@@ -30,6 +30,11 @@ step "registry matches the Python backend"
 "${PY[@]}" tools/export_registry.py | diff -u crates/guardian-core/data/registry.json - \
   || { echo "registry.json is stale: regenerate it with tools/export_registry.py" >&2; exit 1; }
 
+if [[ -n "${GUARDIAN_MIST_OPENAPI:-}" ]]; then
+  step "relationship catalog matches the Mist OpenAPI specification"
+  python3 -I tools/check_catalog.py "$GUARDIAN_MIST_OPENAPI"
+fi
+
 step "time zones match the Python backend"
 "${PY[@]}" tools/export_timezones.py | diff -u crates/guardian-server/data/timezones.txt - \
   || { echo "timezones.txt is stale: regenerate it with tools/export_timezones.py" >&2; exit 1; }

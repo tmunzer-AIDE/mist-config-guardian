@@ -60,6 +60,11 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             vault: Vault::new(&settings.credential_encryption_key),
             hash_key: HashKey::derive(&settings.credential_encryption_key),
             mist: MistEndpoint::default(),
+            track_deletions: settings.deletion_tracking,
+            extended_coverage: settings.extended_coverage,
+            side_content: settings.side_content.then(|| {
+                crate::side_content::SideContentSettings::new(settings.side_content_hosts.clone())
+            }),
         });
         runner.handle(PROCESS_JOB, processing::process_handler(processor.clone()));
         runner.handle(
@@ -99,6 +104,17 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             crate::restores::expire_credentials_handler(janitor.clone()),
         );
         runner.handle(
+            crate::restore_executor::EXECUTE_JOB,
+            crate::restore_executor::execute_handler(crate::restore_executor::ExecuteJob {
+                store: store.clone(),
+                vault: Vault::new(&settings.credential_encryption_key),
+                hash: HashKey::derive(&settings.credential_encryption_key),
+                endpoint: MistEndpoint::default(),
+                queue: queue.clone(),
+                lease_ttl: janitor.heartbeat_timeout,
+            }),
+        );
+        runner.handle(
             crate::restores::RECOVER_JOB,
             crate::restores::recover_handler(janitor),
         );
@@ -107,6 +123,7 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             crate::approvals::EXPIRE_JOB.to_string(),
             crate::restores::EXPIRE_CREDENTIALS_JOB.to_string(),
             crate::restores::RECOVER_JOB.to_string(),
+            crate::restore_executor::EXECUTE_JOB.to_string(),
             processing::RETRY_JOB.to_string(),
             projection::BACKFILL_JOB.to_string(),
             hashes::BACKFILL_JOB.to_string(),

@@ -287,7 +287,7 @@ fn pipeline(query: &TargetQuery) -> Vec<Document> {
 // ---------------------------------------------------------------------------------------------- operations
 
 /// `RestoreActionResponse.from_model`: one planned action with its protected fields redacted.
-fn action_response(action: &RestoreAction) -> Value {
+pub(super) fn action_response(action: &RestoreAction) -> Value {
     json!({
         "logical_object_id": action.logical_object_id.to_hex(),
         "source_version_id": action.source_version_id.to_hex(),
@@ -311,7 +311,7 @@ fn action_response(action: &RestoreAction) -> Value {
 
 /// `_operation_response`: one operation with its approval, whether policy needs one, and whether its writes can
 /// be compensated. No credential material.
-async fn operation_response(
+pub(super) async fn operation_response(
     store: &Store,
     organization: &Organization,
     operation: &RestoreOperation,
@@ -326,7 +326,7 @@ async fn operation_response(
         operation.mode,
     )
     .is_empty();
-    Ok(json!({
+    let mut response = json!({
         "id": operation.id.to_hex(),
         "mode": operation.mode.as_str(),
         "include_dependencies": operation.include_dependencies,
@@ -348,7 +348,27 @@ async fn operation_response(
         "approval": approval.as_ref().map(approval_response),
         "approval_required": approval_required,
         "compensation_available": operation.status == RestoreStatus::CompensationAvailable,
-    }))
+    });
+    // This backend's own: a dependency-aware plan shows the bundle it came from. Python's plans have none.
+    if let Some(bundle) = store
+        .collection::<RestoreOperationStateRecord>()
+        .find_one(
+            doc! { "organization_id": operation.organization_id, "operation_id": operation.id },
+        )
+        .await?
+        .and_then(|state| state.bundle)
+    {
+        response["bundle"] = json!({
+            "logical_object_id": bundle.logical_object_id.to_hex(),
+            "at": iso_opt(bundle.at),
+            "instant": iso(bundle.instant),
+            "include": bundle.include.iter().map(|id| id.to_hex()).collect::<Vec<_>>(),
+            "exclude": bundle.exclude.iter().map(|id| id.to_hex()).collect::<Vec<_>>(),
+            "items": bundle.items.iter().map(|item| Value::Object(bson_to_json(item))).collect::<Vec<_>>(),
+            "notes": bundle.notes,
+        });
+    }
+    Ok(response)
 }
 
 /// `_load`: one operation of this organization, or 404.

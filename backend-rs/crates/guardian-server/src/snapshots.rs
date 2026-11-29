@@ -9,11 +9,12 @@
 use crate::capture::{CaptureContext, Recorder, db_error, is_duplicate_key, service_token};
 use crate::mist::MistClient;
 use crate::processing::Processor;
+use crate::side_content::SideContentRecorder;
 use bson::oid::ObjectId;
 use bson::{Bson, DateTime, doc};
 use futures_util::FutureExt;
 use guardian_core::capture::PyError;
-use guardian_core::registry::{ObjectDefinition, Scope, definitions};
+use guardian_core::registry::{ObjectDefinition, Scope, collected};
 use guardian_jobs::{Handler, HandlerError};
 use guardian_store::common::now;
 use guardian_store::documents::organization::Organization;
@@ -35,6 +36,7 @@ struct Counts {
     discovered: i64,
     created: i64,
     unchanged: i64,
+    side_content_errors: Vec<SnapshotError>,
 }
 
 /// A new pending manifest, as `SnapshotManifest(organization_id=..., kind=...)` builds it.
@@ -54,6 +56,7 @@ pub fn new_manifest(organization_id: ObjectId, kind: SnapshotKind) -> SnapshotMa
         unchanged_objects: 0,
         deleted_objects: 0,
         errors: Vec::new(),
+        side_content_errors: Vec::new(),
     }
 }
 
@@ -219,8 +222,7 @@ impl Processor {
         let token = service_token(&self.store, &self.vault, organization).await?;
         let client = MistClient::new(&token, organization.cloud_region, &self.mist)?;
         let scope = |scope: Scope| {
-            definitions()
-                .iter()
+            collected(self.extended_coverage)
                 .filter(move |d| d.scope == scope)
                 .collect::<Vec<_>>()
         };
@@ -277,6 +279,7 @@ impl Processor {
             store: &self.store,
             vault: &self.vault,
             hash_key: &self.hash_key,
+            track_deletions: self.track_deletions,
         };
         let context = CaptureContext {
             snapshot_id: Some(snapshot_id),
@@ -285,6 +288,15 @@ impl Processor {
             actor: None,
             audit_id: None,
         };
+        let side_content = self
+            .side_content
+            .as_ref()
+            .map(|settings| SideContentRecorder {
+                store: &self.store,
+                settings,
+                organization_id: organization.id,
+                snapshot_id: Some(snapshot_id),
+            });
         let mut sites = Vec::new();
         for definition in definitions {
             let objects = match client
@@ -313,7 +325,21 @@ impl Processor {
                 } else {
                     counts.unchanged += 1;
                 }
+                if let Some(side_content) = &side_content {
+                    side_content
+                        .capture_object(
+                            definition,
+                            configuration,
+                            site_id,
+                            &mut counts.side_content_errors,
+                        )
+                        .await?;
+                }
             }
+            // Only a complete read says what is gone: a failed one was skipped above.
+            recorder
+                .tombstone_missing(organization.id, definition, site_id, &objects, None, None)
+                .await?;
             if definition.scope == Scope::Org && definition.key == "sites" {
                 sites = objects;
             }
@@ -335,6 +361,7 @@ impl Processor {
         manifest.created_versions = counts.created;
         manifest.unchanged_objects = counts.unchanged;
         manifest.errors = errors;
+        manifest.side_content_errors = counts.side_content_errors;
         manifest.updated_at = now();
         self.save_manifest(manifest).await
     }

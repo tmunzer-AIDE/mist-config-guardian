@@ -27,6 +27,8 @@ use sha2::{Digest, Sha256};
 const MAX_SUMMARY_TYPES: usize = 4;
 
 pub const APPROVAL_NOT_FOUND: &str = "Approval request not found";
+/// The warning a prepared plan carries when its draft's approval did not follow it.
+pub const APPROVAL_NOT_CARRIED: &str = "The fresh backup changed what this restore would do, so the approval of the earlier plan does not apply; request approval for this plan";
 pub const SELF_APPROVAL: &str = "The requester cannot approve or reject their own restore request";
 pub const NOT_AWAITING: &str = "This restore plan is no longer awaiting approval";
 pub const REJECTED_PLAN: &str =
@@ -52,6 +54,14 @@ impl From<mongodb::error::Error> for ApprovalError {
 }
 
 type Result<T, E = ApprovalError> = std::result::Result<T, E>;
+
+/// `CarryOutcome`: what became of a draft's approval when its plan was prepared.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Carry {
+    Carried,
+    NotCarried,
+    NoApproval,
+}
 
 /// `_digest`: SHA-256 over `json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
 /// default=str)`.
@@ -627,6 +637,110 @@ impl<'a> Approvals<'a> {
         approval.status = resolved;
         self.save(&mut approval).await?;
         Ok(approval)
+    }
+
+    /// `carry_to_prepared`: move a draft's approval onto the plan its fresh backup produced, when what was asked
+    /// for and the set of changes are the same. The plan hash is rebound, since baseline hashes necessarily differ;
+    /// the requester, decision and expiry travel unchanged.
+    pub async fn carry_to_prepared(
+        &self,
+        source: &RestoreOperation,
+        prepared: &RestoreOperation,
+    ) -> Result<Carry> {
+        let Some(mut approval) = self.for_operation(source).await? else {
+            return Ok(Carry::NoApproval);
+        };
+        if !matches!(
+            approval.status,
+            ApprovalStatus::Pending | ApprovalStatus::Approved
+        ) {
+            return Ok(Carry::NoApproval);
+        }
+        if approval.intent_hash.as_deref() != Some(intent_hash(prepared)?.as_str())
+            || approval.action_signature.as_deref()
+                != Some(action_signature(&prepared.actions)?.as_str())
+        {
+            self.invalidate_if_superseded(&mut approval, source.organization_id, source.id)
+                .await?;
+            return Ok(Carry::NotCarried);
+        }
+        approval.restore_operation_id = prepared.id;
+        approval.plan_hash = plan_hash(&prepared.actions)?;
+        approval.summary = plan_summary(prepared);
+        approval.object_count = prepared.actions.len() as i64;
+        approval.delete_count = delete_count(prepared);
+        self.save(&mut approval).await?;
+        Ok(Carry::Carried)
+    }
+
+    /// `invalidate_superseded`: retire the pending or granted approval left on a plan another plan superseded.
+    pub async fn invalidate_superseded(
+        &self,
+        organization_id: ObjectId,
+        operation_id: ObjectId,
+    ) -> Result<()> {
+        let Some(mut approval) = self.find_for(organization_id, operation_id).await? else {
+            return Ok(());
+        };
+        if !matches!(
+            approval.status,
+            ApprovalStatus::Pending | ApprovalStatus::Approved
+        ) {
+            return Ok(());
+        }
+        self.invalidate_if_superseded(&mut approval, organization_id, operation_id)
+            .await
+    }
+
+    /// `_invalidate_if_superseded`: the stored plan is read again, so a plan another writer kept keeps its approval.
+    async fn invalidate_if_superseded(
+        &self,
+        approval: &mut RestoreApproval,
+        organization_id: ObjectId,
+        operation_id: ObjectId,
+    ) -> Result<()> {
+        let stored = self.load_plan(organization_id, operation_id).await?;
+        if stored.is_none_or(|stored| stored.status != RestoreStatus::Superseded) {
+            return Ok(());
+        }
+        approval.status = ApprovalStatus::Invalidated;
+        self.save(approval).await
+    }
+
+    /// `assert_execution_allowed`: execution is refused, with Python's text, unless a required approval is in force.
+    pub async fn assert_execution_allowed(
+        &self,
+        organization: &Organization,
+        operation: &RestoreOperation,
+    ) -> Result<Option<RestoreApproval>> {
+        let approval = self.for_operation(operation).await?;
+        let required = !evaluate_policy(
+            &organization.approval_policy,
+            &operation.actions,
+            operation.mode,
+        )
+        .is_empty();
+        let Some(approval) = approval else {
+            if required {
+                return Err(ApprovalError::Refused(
+                    "This restore requires approval by a second administrator before execution"
+                        .into(),
+                ));
+            }
+            return Ok(None);
+        };
+        let blocked = match approval.status {
+            ApprovalStatus::Approved => return Ok(Some(approval)),
+            ApprovalStatus::Pending => {
+                "This restore is waiting for approval by a second administrator"
+            }
+            ApprovalStatus::Rejected => "This restore was rejected by an administrator",
+            ApprovalStatus::Expired => "This restore approval expired; request approval again",
+            ApprovalStatus::Invalidated => {
+                "The plan changed after it was approved; request approval again"
+            }
+        };
+        Err(ApprovalError::Refused(blocked.into()))
     }
 
     /// `_announce`: ask an approver to review the pending restore.

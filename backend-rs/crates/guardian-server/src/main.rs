@@ -303,6 +303,13 @@ async fn run() -> Result<ExitCode> {
                 vault: Vault::new(&settings.credential_encryption_key),
                 hash_key: HashKey::derive(&settings.credential_encryption_key),
                 mist: MistEndpoint::default(),
+                track_deletions: settings.deletion_tracking,
+                extended_coverage: settings.extended_coverage,
+                side_content: settings.side_content.then(|| {
+                    guardian_server::side_content::SideContentSettings::new(
+                        settings.side_content_hosts.clone(),
+                    )
+                }),
             };
             let manifest = processor
                 .run_snapshot(organization, kind, None)
