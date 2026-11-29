@@ -212,6 +212,17 @@ that could not be read completely within five pages, is an error rather than an 
 reads it as removed. Error texts carry the HTTP status and the path, never the provider's body. Python records the
 sources it read and their errors in the order its concurrent reads finish; here they follow reading order.
 
+`src/monitoring.rs` (`MonitoringEventService` in `services/monitoring.py`) turns device events into monitoring
+sessions. A change event such as `AP_CONFIG_CHANGED_BY_USER` opens a session for that device: it takes an SLE baseline
+over the previous day, anchored on its final hour, and a device snapshot, then watches for an hour. A second change
+while one is open joins it with its own device comparison, and a warning that the SLE readings and incidents then span
+both changes. The `*_CONFIGURED` event that follows records when the device applied the change and schedules its
+comparison five minutes later; one that arrives with no session open still opens one, with a warning that the change
+event itself was missed and the baseline may already include its effects. Incidents such as a disconnect or a failed
+configuration raise the session's severity and resolve when the matching recovery event arrives. A failure before the
+device applied the change, or a revert, ends the session. The same receipt handled twice changes nothing. Nothing
+calls it yet: wiring it into webhook processing waits on the verdicts and rollups that later phase 5 steps build.
+
 ## The shadow run
 
 Phase 1 ends with 14 days of the Rust service fed by a second webhook of the lab organization, writing to its own
@@ -454,6 +465,11 @@ created or deleted templates, and fields every diff ignores.
 `tests/mist_stats.rs` ports Python's SLE and telemetry client tests against a scripted HTTP server: discovery and
 its failures, spellings and scopes, quiet and malformed answers, the anchored baseline and its sample counts, the
 allowlist and how values are stored, every pagination branch, foreign cursors, and selected or unsupported sources.
+`tests/monitoring_events.rs` replays scenarios that `tools/gen_monitoring.py` ran through Python's own event service
+against MongoDB and a scripted Mist: change, configured, incident, recovery and revert events in random orders,
+recoveries delivered before their outage, overlaps, repeats, event times out of bounds, and SLE or device reads that
+fail. Each must leave the same sessions, field by field and in Python's field order, from the same Mist requests.
+`scripts/check.sh` reruns Python for it.
 
 `tests/mist_write.rs` drives the write client against a scripted HTTP server: every method and scope, retries and
 their delays, unconfirmed outcomes, a session's headers and sign-out. `tests/restore_safety.rs` ports Python's capture

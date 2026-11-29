@@ -16,6 +16,7 @@ pub mod mist;
 pub mod mist_sle;
 pub mod mist_telemetry;
 pub mod mist_write;
+pub mod monitoring;
 pub mod notifications;
 pub mod processing;
 pub mod projection;
