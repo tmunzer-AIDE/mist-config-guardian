@@ -260,6 +260,18 @@ impl Write for Logs {
 }
 
 fn record_logs() -> (Arc<Mutex<Vec<u8>>>, tracing::subscriber::DefaultGuard) {
+    // Tests run on parallel threads. A thread that first reaches a log line while no subscriber is in scope can cache
+    // "never" for it just as another thread installs its capture below, and that capture then misses the line. A
+    // global subscriber that discards everything keeps every line's interest above "never"; the capture in scope
+    // still receives the events of its own thread.
+    static GLOBAL: std::sync::Once = std::sync::Once::new();
+    GLOBAL.call_once(|| {
+        let _ = tracing::subscriber::set_global_default(
+            tracing_subscriber::fmt()
+                .with_writer(std::io::sink)
+                .finish(),
+        );
+    });
     let buffer: Arc<Mutex<Vec<u8>>> = Arc::default();
     let writer = buffer.clone();
     let subscriber = tracing_subscriber::fmt()

@@ -11,6 +11,7 @@ pub mod change_scope;
 pub mod deployment;
 pub mod diffing;
 pub mod fingerprint;
+pub mod outage_verdict;
 pub mod pyjson;
 pub mod registry;
 pub mod relationships;
