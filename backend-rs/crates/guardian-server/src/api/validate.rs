@@ -557,6 +557,59 @@ impl<'a> Model<'a> {
         }
     }
 
+    /// An optional `list[Model]` with at most `max` entries, empty when absent. An entry that is not an object is
+    /// reported here; each other one is returned for its own fields, its errors to be absorbed.
+    pub fn nested_list(
+        &mut self,
+        name: &str,
+        max: usize,
+        class_name: &str,
+    ) -> Option<Vec<Model<'a>>> {
+        let Some(value) = self.present(name, false) else {
+            return self.fields.map(|_| Vec::new());
+        };
+        let Some(items) = value.as_array() else {
+            self.push(
+                "list_type",
+                name,
+                "Input should be a valid list",
+                value.clone(),
+                None,
+            );
+            return None;
+        };
+        if items.len() > max {
+            self.push(
+                "too_long",
+                name,
+                &format!(
+                    "List should have at most {max} items after validation, not {}",
+                    items.len()
+                ),
+                value.clone(),
+                Some(json!({ "field_type": "List", "max_length": max, "actual_length": items.len() })),
+            );
+            return None;
+        }
+        let mut models = Vec::with_capacity(items.len());
+        for (position, item) in items.iter().enumerate() {
+            let mut location = self.location.clone();
+            location.extend([json!(name), json!(position)]);
+            if item.is_object() {
+                models.push(Self::located(location, item));
+            } else {
+                self.errors.push(error(
+                    "model_type",
+                    Value::Array(location),
+                    &format!("Input should be a valid dictionary or instance of {class_name}"),
+                    item.clone(),
+                    Some(json!({ "class_name": class_name })),
+                ));
+            }
+        }
+        Some(models)
+    }
+
     /// Take a nested model's errors as this model's own.
     pub fn absorb(&mut self, nested: Model<'a>) {
         self.errors.extend(nested.errors);

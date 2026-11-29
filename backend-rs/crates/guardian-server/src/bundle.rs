@@ -36,7 +36,7 @@ use guardian_store::documents::snapshot::{
 use indexmap::IndexMap;
 use mongodb::options::FindOneOptions;
 use serde::Serialize;
-use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 
 /// What to restore: one object, at one instant. Without an instant a deleted object is restored as it was just
 /// before its deletion; a live object needs one.
@@ -148,13 +148,38 @@ impl From<PyError> for BundleError {
     }
 }
 
-/// The administrator's changes to the default ticks.
+/// The administrator's changes to the default ticks, and the secrets they typed for values Mist masked.
 #[derive(Debug, Clone, Default)]
 pub struct Selection {
     /// Optional objects ticked.
     pub include: HashSet<ObjectId>,
     /// Recommended objects unticked.
     pub exclude: HashSet<ObjectId>,
+    /// By object and the masked value's path, as a plan's preflight error names it.
+    pub secrets: BTreeMap<(ObjectId, String), TypedSecret>,
+}
+
+/// A secret typed at review. It never shows in a debug print.
+#[derive(Clone, PartialEq, Eq)]
+pub struct TypedSecret(pub String);
+
+impl std::fmt::Debug for TypedSecret {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("TypedSecret(**********)")
+    }
+}
+
+/// The storage context a typed secret is encrypted for.
+pub fn typed_secret_context(logical_object_id: ObjectId, path: &str) -> String {
+    format!("restore-secret:{}:{path}", logical_object_id.to_hex())
+}
+
+/// A masked value the plan still needs typed, as review shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SecretNeeded {
+    pub logical_object_id: ObjectId,
+    pub name: String,
+    pub path: String,
 }
 
 /// Ordered actions, ready to store on a restore operation.
@@ -163,6 +188,10 @@ pub struct Plan {
     pub actions: Vec<RestoreAction>,
     pub warnings: Vec<String>,
     pub preflight_errors: Vec<String>,
+    /// Masked values no typed secret replaced.
+    pub secrets_needed: Vec<SecretNeeded>,
+    /// Typed secrets no masked value of a written object took, by object and path.
+    pub secrets_unused: Vec<(ObjectId, String)>,
 }
 
 /// The plan for one selection, with the warning the organization's approval policy adds when it applies.
@@ -200,6 +229,7 @@ pub async fn store_plan(
     request: &BundleRequest,
     selection: &Selection,
     baseline_snapshot_id: Option<ObjectId>,
+    vault: &Vault,
 ) -> anyhow::Result<RestoreOperation> {
     let triggered = evaluate_policy(
         &organization.approval_policy,
@@ -254,7 +284,7 @@ pub async fn store_plan(
         verification: None,
         compensates_operation_id: None,
         compensation_operation_id: None,
-        bundle: Some(bundle.record(request.at, selection)),
+        bundle: Some(bundle.record(request.at, selection, vault)?),
     };
     store
         .collection::<RestoreOperationStateRecord>()
@@ -1016,6 +1046,47 @@ fn remove_one(configuration: &mut Document, path: &[&str]) {
     in_document(configuration, path);
 }
 
+/// Replace each masked secret `typed` has a value for, at the same dotted path `masked_secrets` names it by.
+fn fill_masked(
+    value: &mut Bson,
+    sensitive: &[String],
+    path: &str,
+    typed: &mut impl FnMut(&str) -> Option<String>,
+) {
+    let join = |step: &str| {
+        if path.is_empty() {
+            step.to_string()
+        } else {
+            format!("{path}.{step}")
+        }
+    };
+    match value {
+        Bson::Document(document) => {
+            for (key, child) in document.iter_mut() {
+                let child_path = join(key);
+                match child {
+                    Bson::String(s)
+                        if sensitive.contains(&key.to_lowercase())
+                            && !s.is_empty()
+                            && s.chars().all(|c| c == '*') =>
+                    {
+                        if let Some(secret) = typed(&child_path) {
+                            *child = Bson::String(secret);
+                        }
+                    }
+                    _ => fill_masked(child, sensitive, &child_path, typed),
+                }
+            }
+        }
+        Bson::Array(items) => {
+            for (position, child) in items.iter_mut().enumerate() {
+                fill_masked(child, sensitive, &join(&position.to_string()), typed);
+            }
+        }
+        _ => {}
+    }
+}
+
 /// Masked secrets (`****`) that the configuration would replay, as dotted paths.
 fn masked_secrets(value: &Bson, sensitive: &[String], path: &str, out: &mut Vec<String>) {
     let join = |step: &str| {
@@ -1143,13 +1214,14 @@ impl Bundle {
         &self,
         at: Option<DateTime>,
         selection: &Selection,
-    ) -> guardian_store::documents::restore::RestoreBundleRecord {
+        vault: &Vault,
+    ) -> anyhow::Result<guardian_store::documents::restore::RestoreBundleRecord> {
         let sorted = |ids: &HashSet<ObjectId>| {
             let mut ids: Vec<ObjectId> = ids.iter().copied().collect();
             ids.sort();
             ids
         };
-        guardian_store::documents::restore::RestoreBundleRecord {
+        Ok(guardian_store::documents::restore::RestoreBundleRecord {
             logical_object_id: self.target,
             at,
             instant: self.instant,
@@ -1163,7 +1235,23 @@ impl Bundle {
                 })
                 .collect(),
             notes: self.notes.clone(),
-        }
+            secrets: selection
+                .secrets
+                .iter()
+                .map(|((logical_object_id, path), TypedSecret(value))| {
+                    Ok(guardian_store::documents::restore::TypedSecretRecord {
+                        logical_object_id: *logical_object_id,
+                        path: path.clone(),
+                        encrypted: vault
+                            .encrypt_for_context(
+                                value,
+                                &typed_secret_context(*logical_object_id, path),
+                            )
+                            .map_err(|_| anyhow::anyhow!("a typed secret is empty"))?,
+                    })
+                })
+                .collect::<anyhow::Result<_>>()?,
+        })
     }
 
     pub fn item(&self, logical_id: ObjectId) -> Option<&Item> {
@@ -1221,6 +1309,8 @@ impl Bundle {
             .collect();
         let mut warnings: Vec<String> = Vec::new();
         let mut preflight_errors: Vec<String> = Vec::new();
+        let mut secrets_needed: Vec<SecretNeeded> = Vec::new();
+        let mut secrets_used: HashSet<(ObjectId, String)> = HashSet::new();
         let mut actions: Vec<RestoreAction> = Vec::new();
         let mut assigned_to_recreated: Vec<(ObjectId, ObjectId)> = Vec::new();
         for item in &chosen {
@@ -1304,15 +1394,34 @@ impl Bundle {
             if let Some(definition) = definition {
                 match reveal_configuration(&payload, vault) {
                     Ok(revealed) => {
-                        let mut masked = Vec::new();
-                        masked_secrets(
-                            &Bson::Document(revealed),
+                        // A value Mist masked takes the secret the administrator typed for it; the payload is then
+                        // protected again below, as any.
+                        let mut revealed = Bson::Document(revealed);
+                        let mut typed_any = false;
+                        fill_masked(
+                            &mut revealed,
                             &definition.sensitive_fields,
                             "",
-                            &mut masked,
+                            &mut |path| {
+                                let key = (item.logical.id, path.to_string());
+                                let typed = selection.secrets.get(&key)?.0.clone();
+                                secrets_used.insert(key);
+                                typed_any = true;
+                                Some(typed)
+                            },
                         );
+                        if typed_any && let Bson::Document(filled) = &revealed {
+                            payload = filled.clone();
+                        }
+                        let mut masked = Vec::new();
+                        masked_secrets(&revealed, &definition.sensitive_fields, "", &mut masked);
                         if !masked.is_empty() {
                             masked.sort();
+                            secrets_needed.extend(masked.iter().map(|path| SecretNeeded {
+                                logical_object_id: item.logical.id,
+                                name: item.logical.name.clone(),
+                                path: path.clone(),
+                            }));
                             preflight_errors.push(format!(
                                 "{} requires unavailable secret values: {}",
                                 item.logical.name,
@@ -1376,10 +1485,18 @@ impl Bundle {
             warnings.push("The chosen versions already match the recorded current state".into());
         }
         warnings.extend(self.notes.iter().cloned());
+        let secrets_unused = selection
+            .secrets
+            .keys()
+            .filter(|key| !secrets_used.contains(*key))
+            .cloned()
+            .collect();
         Ok(Plan {
             actions,
             warnings,
             preflight_errors,
+            secrets_needed,
+            secrets_unused,
         })
     }
 

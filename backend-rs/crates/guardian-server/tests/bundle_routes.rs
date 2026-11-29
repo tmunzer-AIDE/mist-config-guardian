@@ -18,7 +18,9 @@ use guardian_store::documents::snapshot::{LogicalObject, VersionEvent};
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+static WORLDS: AtomicUsize = AtomicUsize::new(0);
 use std::time::Duration;
 use tower::ServiceExt;
 
@@ -157,7 +159,12 @@ async fn world() -> Option<World> {
         .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string()))
         .collect();
     let settings = Settings::from_lookup(|name| environment.get(name).cloned()).unwrap();
-    let name = format!("guardian_bundle_routes_{}", std::process::id());
+    // One database per test, as they run at once.
+    let name = format!(
+        "guardian_bundle_routes_{}_{}",
+        std::process::id(),
+        WORLDS.fetch_add(1, Ordering::SeqCst)
+    );
     let store = Store::connect(&url, &name, Duration::from_secs(5))
         .await
         .unwrap();
@@ -453,5 +460,219 @@ async fn a_bundle_is_previewed_planned_and_read_back() {
         .call("GET", "/restores/bundles/verification", &operator, None)
         .await;
     assert_eq!(status, 422, "{body}");
+    world.store.database().drop().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_secret_mist_masked_is_typed_at_review_and_kept_encrypted() {
+    let Some(world) = world().await else {
+        return;
+    };
+    let operator = world.token(OPERATOR);
+    world
+        .capture(
+            "org",
+            "wlans",
+            json!({
+                "id": id(7), "ssid": "Guest",
+                "auth": { "type": "psk", "psk": "********" },
+                "auth_servers": [{ "host": "10.0.0.1", "secret": "real" }, { "host": "10.0.0.2", "Secret": "***" }],
+            }),
+        )
+        .await;
+    tokio::time::sleep(Duration::from_millis(5)).await;
+    world.delete_all("wlans").await;
+    let wlan = world.logical("wlans", &id(7)).await;
+    let preview = |secrets: Value| {
+        world.call(
+            "POST",
+            "/restores/bundles/preview",
+            &operator,
+            Some(json!({ "logical_object_id": wlan, "secrets": secrets })),
+        )
+    };
+
+    // Review names each masked value, by the path a secret is typed for.
+    let (status, body) = preview(json!([])).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        body["preflight_errors"],
+        json!(["Guest requires unavailable secret values: auth.psk, auth_servers.1.Secret"])
+    );
+    assert_eq!(
+        body["secrets_needed"],
+        json!([
+            { "logical_object_id": wlan, "name": "Guest", "path": "auth.psk" },
+            { "logical_object_id": wlan, "name": "Guest", "path": "auth_servers.1.Secret" },
+        ])
+    );
+
+    // One typed leaves the other needed; both typed clear the plan, and the values are never shown back.
+    let psk = json!({ "logical_object_id": wlan, "path": "auth.psk", "value": "typed-psk" });
+    let radius = json!({ "logical_object_id": wlan, "path": "auth_servers.1.Secret", "value": "typed-radius" });
+    let (status, body) = preview(json!([psk])).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        body["preflight_errors"],
+        json!(["Guest requires unavailable secret values: auth_servers.1.Secret"])
+    );
+    let (status, body) = preview(json!([psk, radius])).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["preflight_errors"], json!([]));
+    assert_eq!(body["secrets_needed"], json!([]));
+    assert_eq!(
+        body["secrets_typed"],
+        json!([
+            { "logical_object_id": wlan, "path": "auth.psk" },
+            { "logical_object_id": wlan, "path": "auth_servers.1.Secret" },
+        ])
+    );
+    assert!(!body.to_string().contains("typed-"), "{body}");
+
+    // A secret for a value that is not masked, or for an object the plan does not write, is refused.
+    for (path, object) in [
+        ("auth_servers.0.secret", wlan.clone()),
+        ("auth.psk", ObjectId::new().to_hex()),
+    ] {
+        let (status, body) =
+            preview(json!([{ "logical_object_id": object, "path": path, "value": "x" }])).await;
+        assert_eq!(status, 422, "{body}");
+        let name = if object == wlan {
+            "Guest"
+        } else {
+            "an object not in this restore"
+        };
+        assert_eq!(
+            body["detail"],
+            format!(
+                "A secret was typed for {path} of {name}, which this plan does not write masked"
+            )
+        );
+    }
+    // Each entry is validated as a model, and a value is never echoed.
+    let (status, body) = preview(json!("auth.psk")).await;
+    assert_eq!(
+        (status, body["detail"][0]["type"].as_str()),
+        (422, Some("list_type"))
+    );
+    let (status, body) =
+        preview(json!(["auth.psk", { "logical_object_id": wlan, "path": "", "value": "" }])).await;
+    assert_eq!(status, 422);
+    let errors: Vec<(String, Value, Value)> = body["detail"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| {
+            (
+                e["type"].as_str().unwrap().to_string(),
+                e["loc"].clone(),
+                e["input"].clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        errors,
+        vec![
+            (
+                "model_type".into(),
+                json!(["body", "secrets", 0]),
+                json!("auth.psk")
+            ),
+            (
+                "string_too_short".into(),
+                json!(["body", "secrets", 1, "path"]),
+                json!("")
+            ),
+            (
+                "too_short".into(),
+                json!(["body", "secrets", 1, "value"]),
+                json!("**********")
+            ),
+        ]
+    );
+    let many: Vec<Value> = (0..201).map(|_| psk.clone()).collect();
+    let (status, body) = preview(json!(many)).await;
+    assert_eq!(
+        (status, body["detail"][0]["type"].as_str()),
+        (422, Some("too_long"))
+    );
+
+    // The plan replays them protected, and keeps them encrypted beside it for the plan prepared from it.
+    let (status, body) = world
+        .call(
+            "POST",
+            "/restores/bundles",
+            &operator,
+            Some(json!({ "logical_object_id": wlan, "secrets": [psk, radius] })),
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(body["preflight_errors"], json!([]));
+    let operation = ObjectId::parse_str(body["id"].as_str().unwrap()).unwrap();
+    let vault = Vault::new(&world.settings.credential_encryption_key);
+    let stored = world
+        .store
+        .collection::<RestoreOperation>()
+        .find_one(doc! { "_id": operation })
+        .await
+        .unwrap()
+        .unwrap();
+    let configuration = &stored.actions[0].protected_configuration;
+    let auth = configuration.get_document("auth").unwrap();
+    assert!(auth.get_document("psk").is_ok(), "{configuration}");
+    let revealed = guardian_core::secrets::reveal_configuration(configuration, &vault).unwrap();
+    assert_eq!(
+        revealed
+            .get_document("auth")
+            .unwrap()
+            .get_str("psk")
+            .unwrap(),
+        "typed-psk"
+    );
+    let servers = revealed.get_array("auth_servers").unwrap();
+    let secret = |n: usize, key: &str| {
+        servers[n]
+            .as_document()
+            .unwrap()
+            .get_str(key)
+            .unwrap()
+            .to_string()
+    };
+    // A sensitive field is matched whatever its case, as Mist's masks are.
+    assert_eq!(
+        (secret(0, "secret"), secret(1, "Secret")),
+        ("real".to_string(), "typed-radius".to_string())
+    );
+    let record = world
+        .store
+        .collection::<RestoreOperationStateRecord>()
+        .find_one(doc! { "operation_id": operation })
+        .await
+        .unwrap()
+        .unwrap();
+    let typed: Vec<(String, String)> = record
+        .bundle
+        .unwrap()
+        .secrets
+        .iter()
+        .map(|typed| {
+            assert!(!typed.encrypted.contains("typed-"));
+            // Each is bound to its object and path.
+            let context = format!("restore-secret:{wlan}:{}", typed.path);
+            (
+                typed.path.clone(),
+                vault
+                    .decrypt_for_context(&typed.encrypted, &context)
+                    .unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        typed,
+        vec![
+            ("auth.psk".into(), "typed-psk".into()),
+            ("auth_servers.1.Secret".into(), "typed-radius".into()),
+        ]
+    );
     world.store.database().drop().await.unwrap();
 }

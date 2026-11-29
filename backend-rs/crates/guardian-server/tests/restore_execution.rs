@@ -2741,3 +2741,110 @@ async fn the_linked_compensation_runs_else_the_newest_one() {
     assert_eq!((status, queued["id"].as_str()), (202, Some(other.as_str())));
     world.store.database().drop().await.unwrap();
 }
+
+#[tokio::test]
+async fn secrets_typed_at_review_follow_the_plan_through_preparation() {
+    let Some(world) = world().await else {
+        return;
+    };
+    world
+        .capture(
+            "wlans",
+            json!({ "id": id(8), "ssid": "Guest", "auth": { "type": "psk", "psk": "********" } }),
+        )
+        .await;
+    tokio::time::sleep(Duration::from_millis(5)).await;
+    world.delete_all("wlans").await;
+    let wlan = world.logical("wlans", &id(8)).await.id.to_hex();
+    let draft = |secrets: Value| {
+        let world = &world;
+        let wlan = wlan.clone();
+        async move {
+            let (status, created) = world
+                .call(
+                    "POST",
+                    "/restores/bundles",
+                    ADMIN,
+                    Some(json!({ "logical_object_id": wlan, "secrets": secrets })),
+                )
+                .await;
+            assert_eq!(status, 201, "{created}");
+            created["id"].as_str().unwrap().to_string()
+        }
+    };
+    let typed = json!([{ "logical_object_id": wlan, "path": "auth.psk", "value": "typed-psk" }]);
+    let first = draft(typed.clone()).await;
+    let (status, plan) = world
+        .prepare(&first, json!({ "administrator_token": GOOD_TOKEN }))
+        .await;
+    assert_eq!(status, 201, "{plan}");
+    assert_eq!(plan["preflight_errors"], json!([]));
+    let prepared = world.operation(plan["id"].as_str().unwrap()).await;
+    let revealed = guardian_core::secrets::reveal_configuration(
+        &prepared.actions[0].protected_configuration,
+        &world.vault,
+    )
+    .unwrap();
+    assert_eq!(
+        revealed
+            .get_document("auth")
+            .unwrap()
+            .get_str("psk")
+            .unwrap(),
+        "typed-psk"
+    );
+    // The prepared plan keeps them too, for a later preparation, and runs.
+    let carried = world
+        .record_of(&prepared.id.to_hex())
+        .await
+        .bundle
+        .unwrap()
+        .secrets;
+    assert_eq!(carried.len(), 1);
+    assert_eq!(carried[0].path, "auth.psk");
+    let (status, queued) = world
+        .call(
+            "POST",
+            &format!("/restores/{}/execute", prepared.id.to_hex()),
+            ADMIN,
+            Some(json!({})),
+        )
+        .await;
+    assert_eq!(status, 202, "{queued}");
+
+    // Secrets that no longer decrypt refuse the preparation before any sign-in.
+    world
+        .store
+        .raw("restore_operations")
+        .update_one(
+            doc! { "_id": prepared.id },
+            doc! { "$set": { "status": "failed" } },
+        )
+        .await
+        .unwrap();
+    let second = draft(typed).await;
+    world
+        .store
+        .raw("restore_operation_state")
+        .update_one(
+            doc! { "operation_id": ObjectId::parse_str(&second).unwrap() },
+            doc! { "$set": { "bundle.secrets.0.encrypted": "v2:broken" } },
+        )
+        .await
+        .unwrap();
+    let before = world.requests().len();
+    let (status, refused) = world
+        .prepare(&second, json!({ "administrator_token": GOOD_TOKEN }))
+        .await;
+    assert_eq!(
+        (status, refused["detail"].as_str()),
+        (
+            422,
+            Some(
+                "The secrets typed for this plan cannot be decrypted with the current key; plan the restore again"
+            )
+        )
+    );
+    assert_eq!(world.requests().len(), before);
+    world.store.database().drop().await.unwrap();
+}

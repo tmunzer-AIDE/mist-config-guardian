@@ -144,6 +144,17 @@ pub struct RestoreBundleRecord {
     pub items: Vec<Document>,
     #[serde(default)]
     pub notes: Vec<String>,
+    /// Secrets the administrator typed at review for values Mist masked, each encrypted for its object and path.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub secrets: Vec<TypedSecretRecord>,
+}
+
+/// One secret typed at review, encrypted for `restore-secret:{logical_object_id}:{path}`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TypedSecretRecord {
+    pub logical_object_id: ObjectId,
+    pub path: String,
+    pub encrypted: String,
 }
 
 impl StoredDocument for RestoreOperationStateRecord {

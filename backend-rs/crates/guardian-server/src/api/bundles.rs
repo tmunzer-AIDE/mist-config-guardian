@@ -11,7 +11,8 @@ use super::validate::{Model, parse_body};
 use super::{ApiError, ApiResult, Authorized, Operator, Viewer, services};
 use crate::approvals::evaluate_policy;
 use crate::bundle::{
-    Bundle, BundleError, BundleRequest, Plan, Selection, build, reviewed_plan, store_plan,
+    Bundle, BundleError, BundleRequest, Plan, Selection, TypedSecret, build, reviewed_plan,
+    store_plan,
 };
 use crate::http::AppState;
 use axum::Json;
@@ -25,11 +26,13 @@ use guardian_store::Store;
 use guardian_store::documents::organization::Organization;
 use guardian_store::documents::restore::RestoreMode;
 use serde_json::{Value, json};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 pub const TARGET_NOT_FOUND: &str = "Restore target not found";
 /// The most objects one selection may tick or untick.
 const MAX_SELECTION: usize = 500;
+/// The most secrets one plan may be given.
+const MAX_SECRETS: usize = 200;
 
 struct Asked {
     organization: Organization,
@@ -54,6 +57,19 @@ async fn asked(
     let at = model.optional_datetime("at");
     let include = model.object_ids("include", MAX_SELECTION);
     let exclude = model.object_ids("exclude", MAX_SELECTION);
+    let mut secrets = BTreeMap::new();
+    for mut entry in model
+        .nested_list("secrets", MAX_SECRETS, "TypedSecret")
+        .unwrap_or_default()
+    {
+        let object = entry.object_id("logical_object_id");
+        let path = entry.string("path", 1, 512);
+        let value = entry.secret("value", 1, 4096);
+        if let (Some(object), Some(path), Some(value)) = (object, path, value) {
+            secrets.insert((object, path), TypedSecret(value));
+        }
+        model.absorb(entry);
+    }
     let organization = settle(organization, errors_of(model))?;
     let (Some(target), Some(at), Some(include), Some(exclude)) = (target, at, include, exclude)
     else {
@@ -69,6 +85,7 @@ async fn asked(
         selection: Selection {
             include: include.into_iter().collect::<HashSet<_>>(),
             exclude: exclude.into_iter().collect::<HashSet<_>>(),
+            secrets,
         },
     })
 }
@@ -93,6 +110,20 @@ async fn planned(
         .map_err(refused)?;
     let plan =
         reviewed_plan(&asked.organization, &bundle, &asked.selection, vault).map_err(refused)?;
+    // A secret typed for a value the plan does not replay was meant for another object or path.
+    if let Some((object, path)) = plan.secrets_unused.first() {
+        let name = bundle
+            .item(*object)
+            .map_or("an object not in this restore", |item| {
+                item.logical.name.as_str()
+            });
+        return Err(ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            format!(
+                "A secret was typed for {path} of {name}, which this plan does not write masked"
+            ),
+        ));
+    }
     Ok((bundle, plan))
 }
 
@@ -121,6 +152,24 @@ pub async fn preview(
         .collect();
     view["warnings"] = json!(plan.warnings);
     view["preflight_errors"] = json!(plan.preflight_errors);
+    view["secrets_needed"] = plan
+        .secrets_needed
+        .iter()
+        .map(|needed| {
+            json!({
+                "logical_object_id": needed.logical_object_id.to_hex(),
+                "name": needed.name,
+                "path": needed.path,
+            })
+        })
+        .collect();
+    // Which secrets were typed, never their values.
+    view["secrets_typed"] = asked
+        .selection
+        .secrets
+        .keys()
+        .map(|(object, path)| json!({ "logical_object_id": object.to_hex(), "path": path }))
+        .collect();
     view["approval_required"] = json!(approval_required);
     Ok(Json(view))
 }
@@ -146,6 +195,7 @@ pub async fn create(
         &asked.request,
         &asked.selection,
         None,
+        &services.vault,
     )
     .await?;
     Ok((

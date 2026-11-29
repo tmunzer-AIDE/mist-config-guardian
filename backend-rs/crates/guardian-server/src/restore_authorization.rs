@@ -11,7 +11,10 @@
 //! object in it by `_capture`'s rules, then builds and plans the bundle again over the versions just captured.
 
 use crate::api::mist_identity::{Access, MistError, verify_write_token};
-use crate::bundle::{BundleError, BundleRequest, Selection, build, reviewed_plan, store_plan};
+use crate::bundle::{
+    BundleError, BundleRequest, Selection, TypedSecret, build, reviewed_plan, store_plan,
+    typed_secret_context,
+};
 use crate::capture::is_duplicate_key;
 use crate::mist::MistEndpoint;
 use crate::mist_write::{MistWriteError, MistWriter};
@@ -49,6 +52,7 @@ pub const AUTHORIZED_ELSEWHERE: &str = "Restore operation was authorized by anot
 pub const FRESH_BACKUP_WARNING: &str =
     "A fresh pre-restore backup was captured. Review this new plan before executing it.";
 pub const HISTORY_CHANGED: &str = "Another backup changed history; please prepare the plan again";
+pub const TYPED_SECRETS_UNREADABLE: &str = "The secrets typed for this plan cannot be decrypted with the current key; plan the restore again";
 pub const NOT_A_BUNDLE_PLAN: &str =
     "This plan was not built from a restore bundle; plan the restore again to prepare it here";
 
@@ -405,6 +409,18 @@ impl Authorization<'_> {
             selection: Selection {
                 include: bundle.include.into_iter().collect(),
                 exclude: bundle.exclude.into_iter().collect(),
+                secrets: bundle
+                    .secrets
+                    .into_iter()
+                    .map(|typed| {
+                        let context = typed_secret_context(typed.logical_object_id, &typed.path);
+                        let value = self
+                            .vault
+                            .decrypt_for_context(&typed.encrypted, &context)
+                            .map_err(|_| refused(TYPED_SECRETS_UNREADABLE))?;
+                        Ok(((typed.logical_object_id, typed.path), TypedSecret(value)))
+                    })
+                    .collect::<Result<_, AuthError>>()?,
             },
         })
     }
@@ -572,6 +588,7 @@ impl Authorization<'_> {
             &preparable.request,
             &preparable.selection,
             Some(manifest.id),
+            self.vault,
         )
         .await?)
     }

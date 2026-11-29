@@ -92,6 +92,13 @@ the ordered actions an operation stores, tier by tier (design section 6) with de
 deleted is dropped where it is only assigned and blocks the plan where it is required. `src/api/bundles.rs` serves
 it (below), and the routes in `src/api/restore_execution.rs` prepare and execute it.
 
+A secret Mist masked when it was backed up cannot be replayed, so review lists each one under `secrets_needed` by
+object and dotted path (`auth.psk`, `auth_servers.1.secret`), and the administrator types it in the request's
+`secrets`. A typed secret replaces only that masked value, is protected in the plan like any secret, and is kept
+encrypted for its object and path on the bundle record, so the plan prepared from the draft takes it too. Review
+names which secrets were typed, never their values, and a secret typed for a value the plan does not replay masked is
+refused.
+
 The restore's writes go through `src/mist_write.rs`, the port of Python's mutation client: create, read, list, update
 and delete for every registry type, Python's retries (GET, PUT and DELETE
 on 429, 502, 503, 504 and transport failures, POST only on 429, three attempts, a numeric `Retry-After` honoured up
@@ -272,7 +279,7 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `POST /organizations/{organization_id}/restores/{operation_id}/execute` | administrators, after a fresh second factor: queue a prepared plan with the session its backup retained (202), only for the administrator who prepared it |
 | `POST /organizations/{organization_id}/restores/{operation_id}/compensation` | administrators: plan the reversal of what a failed restore applied (201), or return the compensation still awaiting review; refusals are 409 |
 | `POST /organizations/{organization_id}/restores/{operation_id}/compensation/execute` | administrators, after a fresh second factor: queue the compensating plan with exactly one of `administrator_token` or `mist_login` (202) once it is reviewed, approved where policy needs it and free of errors |
-| `POST /organizations/{organization_id}/restores/bundles/preview`, `POST /organizations/{organization_id}/restores/bundles` | operators, this backend's own: the dependency-aware restore of one object at one instant (`logical_object_id`, optional `at`, the Optional objects to `include` and the Recommended ones to `exclude`), previewed group by group with the actions it plans, or stored as a planned operation with the bundle it came from, which the restore reads then show under `bundle` |
+| `POST /organizations/{organization_id}/restores/bundles/preview`, `POST /organizations/{organization_id}/restores/bundles` | operators, this backend's own: the dependency-aware restore of one object at one instant (`logical_object_id`, optional `at`, the Optional objects to `include`, the Recommended ones to `exclude`, and the `secrets` typed for masked values), previewed group by group with the actions it plans, or stored as a planned operation with the bundle it came from, which the restore reads then show under `bundle` |
 | `GET /system/health` | the service health tab (its rows are Rust's own, below) |
 
 Around every route, as in Python: the client address a trusted proxy forwards, read as uvicorn reads it
@@ -369,7 +376,7 @@ Python's site cascade while it is off.
 WLANs, rules and tunnel, a deleted site with its content and assignments, children kept to their own site and parent,
 live objects, instants, ticks that are refused, masked secrets and the order the actions run in.
 `tests/bundle_routes.rs` drives its routes through the router: roles, validation, a preview that stores nothing,
-the stored plan with its approval rules and digest, and the plan read back.
+the stored plan with its approval rules and digest, the plan read back, and secrets typed at review.
 
 `tests/mist_write.rs` drives the write client against a scripted HTTP server: every method and scope, retries and
 their delays, unconfirmed outcomes, a session's headers and sign-out. `tests/restore_safety.rs` ports Python's capture

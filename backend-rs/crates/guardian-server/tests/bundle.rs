@@ -441,6 +441,7 @@ async fn a_deleted_wlan_template_comes_back_with_its_wlans_rules_and_what_they_r
             &Selection {
                 include: HashSet::from([profile_logical.id]),
                 exclude: HashSet::new(),
+                ..Default::default()
             },
             &world.vault,
         )
@@ -454,6 +455,7 @@ async fn a_deleted_wlan_template_comes_back_with_its_wlans_rules_and_what_they_r
             &Selection {
                 include: HashSet::new(),
                 exclude: HashSet::from([wlan.id]),
+                ..Default::default()
             },
             &world.vault,
         )),
@@ -465,6 +467,7 @@ async fn a_deleted_wlan_template_comes_back_with_its_wlans_rules_and_what_they_r
             &Selection {
                 include: HashSet::from([loose.id]),
                 exclude: HashSet::new(),
+                ..Default::default()
             },
             &world.vault,
         )),
@@ -482,6 +485,7 @@ async fn a_deleted_wlan_template_comes_back_with_its_wlans_rules_and_what_they_r
             &Selection {
                 include: HashSet::from([profile_logical.id]),
                 exclude: HashSet::new(),
+                ..Default::default()
             },
             &world.vault,
         )
@@ -746,6 +750,7 @@ async fn a_deleted_site_comes_back_with_its_content_and_its_assignments() {
             &Selection {
                 include: HashSet::new(),
                 exclude: HashSet::from([template_logical.id]),
+                ..Default::default()
             },
             &world.vault,
         )
@@ -758,6 +763,7 @@ async fn a_deleted_site_comes_back_with_its_content_and_its_assignments() {
             &Selection {
                 include: HashSet::from([device.id]),
                 exclude: HashSet::new(),
+                ..Default::default()
             },
             &world.vault,
         )),
