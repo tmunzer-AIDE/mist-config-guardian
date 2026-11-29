@@ -949,7 +949,122 @@ fn masked_secrets(value: &Bson, sensitive: &[String], path: &str, out: &mut Vec<
     }
 }
 
+impl Group {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Required => "required",
+            Self::Recommended => "recommended",
+            Self::Optional => "optional",
+            Self::NotRestorable => "not_restorable",
+        }
+    }
+}
+
+impl Why {
+    /// As the API shows it.
+    pub fn view(&self) -> serde_json::Value {
+        use serde_json::json;
+        match self {
+            Self::Target => json!({ "kind": "target" }),
+            Self::ChildOf { parent } => json!({ "kind": "child_of", "parent": parent.to_hex() }),
+            Self::RequiredBy { by, path } => {
+                json!({ "kind": "required_by", "by": by.to_hex(), "path": path })
+            }
+            Self::ChangedSince { by, path } => {
+                json!({ "kind": "changed_since", "by": by.to_hex(), "path": path })
+            }
+            Self::AssignedAtDeletion { to, path } => {
+                json!({ "kind": "assigned_at_deletion", "to": to.to_hex(), "path": path })
+            }
+        }
+    }
+}
+
+impl Item {
+    /// Whether a selection writes it.
+    pub fn ticked(&self, selection: &Selection) -> bool {
+        match self.group {
+            Group::Required => true,
+            Group::Recommended => !selection.exclude.contains(&self.logical.id),
+            Group::Optional => selection.include.contains(&self.logical.id),
+            Group::NotRestorable => false,
+        }
+    }
+
+    /// As the API shows it for review.
+    pub fn view(&self, selection: &Selection) -> serde_json::Value {
+        serde_json::json!({
+            "logical_object_id": self.logical.id.to_hex(),
+            "scope": self.logical.scope.as_str(),
+            "object_type": self.logical.object_type,
+            "name": self.logical.name,
+            "site_mist_id": self.logical.site_mist_id,
+            "group": self.group.as_str(),
+            "selected_by_default": self.selected,
+            "selected": self.action.is_some() && self.ticked(selection),
+            "action": self.action.map(RestoreActionType::as_str),
+            "source_version_id": self.source.id.to_hex(),
+            "why": self.why.view(),
+            "notes": self.notes,
+        })
+    }
+}
+
 impl Bundle {
+    /// The bundle's objects for review, group by group.
+    pub fn view(&self, selection: &Selection) -> serde_json::Value {
+        let mut groups = serde_json::Map::new();
+        for group in [
+            Group::Required,
+            Group::Recommended,
+            Group::Optional,
+            Group::NotRestorable,
+        ] {
+            groups.insert(
+                group.as_str().to_string(),
+                self.items
+                    .iter()
+                    .filter(|item| item.group == group)
+                    .map(|item| item.view(selection))
+                    .collect(),
+            );
+        }
+        serde_json::json!({
+            "target": self.target.to_hex(),
+            "instant": crate::api::iso(self.instant),
+            "groups": groups,
+            "notes": self.notes,
+        })
+    }
+
+    /// What to keep beside a plan built from this bundle.
+    pub fn record(
+        &self,
+        at: Option<DateTime>,
+        selection: &Selection,
+    ) -> guardian_store::documents::restore::RestoreBundleRecord {
+        let sorted = |ids: &HashSet<ObjectId>| {
+            let mut ids: Vec<ObjectId> = ids.iter().copied().collect();
+            ids.sort();
+            ids
+        };
+        guardian_store::documents::restore::RestoreBundleRecord {
+            logical_object_id: self.target,
+            at,
+            instant: self.instant,
+            include: sorted(&selection.include),
+            exclude: sorted(&selection.exclude),
+            items: self
+                .items
+                .iter()
+                .map(|item| {
+                    bson::to_document(&item.view(selection)).expect("a JSON object is a document")
+                })
+                .collect(),
+            notes: self.notes.clone(),
+        }
+    }
+
     pub fn item(&self, logical_id: ObjectId) -> Option<&Item> {
         self.items.iter().find(|item| item.logical.id == logical_id)
     }
@@ -996,13 +1111,7 @@ impl Bundle {
         let chosen: Vec<&Item> = self
             .items
             .iter()
-            .filter(|item| item.action.is_some())
-            .filter(|item| match item.group {
-                Group::Required => true,
-                Group::Recommended => !selection.exclude.contains(&item.logical.id),
-                Group::Optional => selection.include.contains(&item.logical.id),
-                Group::NotRestorable => false,
-            })
+            .filter(|item| item.action.is_some() && item.ticked(selection))
             .collect();
         let recreated: HashMap<ObjectId, &Item> = chosen
             .iter()

@@ -558,6 +558,63 @@ impl<'a> Model<'a> {
         }
     }
 
+    /// An optional `list[PydanticObjectId]` with at most `max` entries, empty when absent.
+    pub fn object_ids(&mut self, name: &str, max: usize) -> Option<Vec<bson::oid::ObjectId>> {
+        let Some(value) = self.present(name, false) else {
+            return self.fields.map(|_| Vec::new());
+        };
+        let Some(items) = value.as_array() else {
+            self.push(
+                "list_type",
+                name,
+                "Input should be a valid list",
+                value.clone(),
+                None,
+            );
+            return None;
+        };
+        if items.len() > max {
+            self.push(
+                "too_long",
+                name,
+                &format!(
+                    "List should have at most {max} items after validation, not {}",
+                    items.len()
+                ),
+                value.clone(),
+                Some(json!({ "field_type": "List", "max_length": max, "actual_length": items.len() })),
+            );
+            return None;
+        }
+        let mut ids = Vec::with_capacity(items.len());
+        for (position, item) in items.iter().enumerate() {
+            let loc = json!([self.location, name, position]);
+            match item.as_str().map(bson::oid::ObjectId::parse_str) {
+                Some(Ok(id)) => ids.push(id),
+                Some(Err(_)) => {
+                    self.errors.push(error(
+                        "value_error",
+                        loc,
+                        "Value error, Id must be of type PydanticObjectId",
+                        item.clone(),
+                        Some(json!({ "error": {} })),
+                    ));
+                }
+                None => {
+                    self.errors.push(error(
+                        "string_type",
+                        loc,
+                        "Input should be a valid string",
+                        item.clone(),
+                        None,
+                    ));
+                }
+            }
+        }
+        // An invalid entry has been reported, and the request fails with it.
+        Some(ids)
+    }
+
     /// An optional `datetime | None`, read as Pydantic reads one in lax mode. Naive values are taken as UTC, as
     /// `as_utc` takes them; MongoDB keeps milliseconds, so finer precision is dropped as PyMongo drops it.
     pub fn optional_datetime(&mut self, name: &str) -> Option<Option<bson::DateTime>> {

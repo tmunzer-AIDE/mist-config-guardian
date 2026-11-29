@@ -7,6 +7,7 @@
 pub mod account;
 pub mod approvals;
 pub mod auth;
+pub mod bundles;
 pub mod change_groups;
 pub mod configuration;
 pub mod cors;

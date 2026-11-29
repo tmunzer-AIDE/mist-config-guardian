@@ -40,7 +40,7 @@ pub fn router(state: AppState) -> Router {
         .trim_end_matches('/')
         .to_string();
     use crate::api::{
-        account, approvals, auth, change_groups, configuration, diff, health, history,
+        account, approvals, auth, bundles, change_groups, configuration, diff, health, history,
         notifications, organizations, overview, passkeys, point_in_time, restores, search,
         snapshots, user_admin,
     };
@@ -197,6 +197,14 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/organizations/{organization_id}/restores/targets",
             get(restores::targets),
+        )
+        .route(
+            "/organizations/{organization_id}/restores/bundles",
+            post(bundles::create).get(bundles::named_detail),
+        )
+        .route(
+            "/organizations/{organization_id}/restores/bundles/preview",
+            post(bundles::preview),
         )
         .route(
             "/organizations/{organization_id}/restores/{operation_id}",

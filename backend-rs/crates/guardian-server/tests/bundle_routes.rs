@@ -1,0 +1,457 @@
+//! The dependency-aware restore routes against a real database: preview, plan, and the plan read back. They are
+//! this backend's own, so there is no Python recording to replay. Set `GUARDIAN_TEST_MONGODB_URL` to run it.
+
+use axum::body::Body;
+use axum::http::Request;
+use bson::oid::ObjectId;
+use bson::{DateTime, doc};
+use guardian_core::canonical::HashKey;
+use guardian_core::registry::get_definition;
+use guardian_core::vault::Vault;
+use guardian_server::api::tokens;
+use guardian_server::capture::{CaptureContext, Recorder};
+use guardian_server::config::Settings;
+use guardian_server::http::{AppState, Services, router};
+use guardian_store::Store;
+use guardian_store::documents::restore::{RestoreOperation, RestoreOperationStateRecord};
+use guardian_store::documents::snapshot::{LogicalObject, VersionEvent};
+use serde_json::{Map, Value, json};
+use std::collections::HashMap;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use std::time::Duration;
+use tower::ServiceExt;
+
+const OPERATOR: &str = "65a1f0000000000000000011";
+const VIEWER: &str = "65a1f0000000000000000012";
+
+fn id(n: u32) -> String {
+    format!("3c8d1e2f-0000-4000-8000-{n:012x}")
+}
+
+struct World {
+    app: axum::Router,
+    store: Store,
+    settings: Settings,
+    organization: ObjectId,
+}
+
+impl World {
+    async fn call(
+        &self,
+        method: &str,
+        path: &str,
+        token: &str,
+        body: Option<Value>,
+    ) -> (u16, Value) {
+        let mut request = Request::builder()
+            .method(method)
+            .uri(format!(
+                "/api/v1/organizations/{}{path}",
+                self.organization.to_hex()
+            ))
+            .header("authorization", format!("Bearer {token}"));
+        if body.is_some() {
+            request = request.header("content-type", "application/json");
+        }
+        let request = request
+            .body(body.map_or_else(Body::empty, |b| Body::from(b.to_string())))
+            .unwrap();
+        let response = self.app.clone().oneshot(request).await.unwrap();
+        let status = response.status().as_u16();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+        )
+    }
+
+    fn token(&self, user: &str) -> String {
+        tokens::encode(
+            &tokens::claims(user, tokens::ISSUER, 3600, None),
+            &self.settings.secret_key,
+        )
+    }
+
+    async fn capture(&self, scope: &str, key: &str, configuration: Value) {
+        let vault = Vault::new(&self.settings.credential_encryption_key);
+        let hash_key = HashKey::derive(&self.settings.credential_encryption_key);
+        let Value::Object(configuration) = configuration else {
+            unreachable!()
+        };
+        Recorder {
+            store: &self.store,
+            vault: &vault,
+            hash_key: &hash_key,
+            track_deletions: true,
+        }
+        .capture_configuration(
+            self.organization,
+            get_definition(scope, key).unwrap(),
+            &configuration,
+            &CaptureContext {
+                snapshot_id: None,
+                site_id: None,
+                new_event: VersionEvent::Initial,
+                actor: None,
+                audit_id: None,
+            },
+        )
+        .await
+        .unwrap();
+    }
+
+    async fn delete_all(&self, key: &str) {
+        let vault = Vault::new(&self.settings.credential_encryption_key);
+        let hash_key = HashKey::derive(&self.settings.credential_encryption_key);
+        let present: Vec<Map<String, Value>> = Vec::new();
+        Recorder {
+            store: &self.store,
+            vault: &vault,
+            hash_key: &hash_key,
+            track_deletions: true,
+        }
+        .tombstone_missing(
+            self.organization,
+            get_definition("org", key).unwrap(),
+            None,
+            &present,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
+    }
+
+    async fn logical(&self, object_type: &str, mist_id: &str) -> String {
+        self.store
+            .collection::<LogicalObject>()
+            .find_one(doc! { "object_type": object_type, "current_mist_id": mist_id })
+            .await
+            .unwrap()
+            .unwrap()
+            .id
+            .to_hex()
+    }
+}
+
+async fn world() -> Option<World> {
+    let Ok(url) = std::env::var("GUARDIAN_TEST_MONGODB_URL") else {
+        eprintln!("GUARDIAN_TEST_MONGODB_URL is not set; skipping");
+        return None;
+    };
+    let fixture: Value = serde_json::from_str(
+        &std::fs::read_to_string(format!(
+            "{}/../guardian-core/tests/data/api.json",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let environment: HashMap<String, String> = fixture["environment"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string()))
+        .collect();
+    let settings = Settings::from_lookup(|name| environment.get(name).cloned()).unwrap();
+    let name = format!("guardian_bundle_routes_{}", std::process::id());
+    let store = Store::connect(&url, &name, Duration::from_secs(5))
+        .await
+        .unwrap();
+    store.database().drop().await.unwrap();
+    store.ensure_indexes(&[]).await.unwrap();
+    let db = store.database();
+    let now = DateTime::now();
+    for (user, role) in [(OPERATOR, "operator"), (VIEWER, "viewer")] {
+        db.collection::<bson::Document>("users")
+            .insert_one(doc! {
+                "_id": ObjectId::parse_str(user).unwrap(), "created_at": now, "updated_at": now,
+                "email": format!("{role}@example.net"), "display_name": role, "password_hash": "unused",
+                "role": role, "is_active": true, "status": "active",
+                "preferences": { "timezone": "UTC", "clock": "24h", "landing_page": "overview" },
+            })
+            .await
+            .unwrap();
+    }
+    let organization = ObjectId::new();
+    db.collection::<bson::Document>("organizations")
+        .insert_one(doc! {
+            "_id": organization, "created_at": now, "updated_at": now, "mist_org_id": id(999), "name": "Bundles",
+            "status": "verified", "encrypted_service_token": "unused", "service_token_last_four": "abcd",
+            "approval_policy": { "enabled": true, "require_for_organization_scope": true },
+        })
+        .await
+        .unwrap();
+    let app = router(AppState {
+        settings: Arc::new(settings.clone()),
+        ready: Arc::new(AtomicBool::new(true)),
+        services: Some(Arc::new(Services {
+            store: store.clone(),
+            vault: Vault::new(&settings.credential_encryption_key),
+            queue: guardian_jobs::JobQueue::new(db, "bundle-routes-test", Duration::from_secs(30)),
+            mist: guardian_server::mist::MistEndpoint::default(),
+        })),
+    });
+    Some(World {
+        app,
+        store,
+        settings,
+        organization,
+    })
+}
+
+#[tokio::test]
+async fn a_bundle_is_previewed_planned_and_read_back() {
+    let Some(world) = world().await else {
+        return;
+    };
+    let operator = world.token(OPERATOR);
+    let viewer = world.token(VIEWER);
+    let (template, profile) = (id(1), id(2));
+    world
+        .capture(
+            "org",
+            "deviceprofiles",
+            json!({ "id": profile, "name": "AP profile", "type": "ap" }),
+        )
+        .await;
+    world
+        .capture(
+            "org",
+            "templates",
+            json!({ "id": template, "name": "Corp", "deviceprofile_ids": [profile] }),
+        )
+        .await;
+    world
+        .capture(
+            "org",
+            "wlans",
+            json!({ "id": id(3), "ssid": "Corp", "template_id": template }),
+        )
+        .await;
+    tokio::time::sleep(Duration::from_millis(5)).await;
+    world.delete_all("templates").await;
+    tokio::time::sleep(Duration::from_millis(5)).await;
+    world
+        .capture(
+            "org",
+            "deviceprofiles",
+            json!({ "id": profile, "name": "AP profile", "type": "ap", "radio_config": {} }),
+        )
+        .await;
+    let target = world.logical("templates", &template).await;
+    let profile_id = world.logical("deviceprofiles", &profile).await;
+    let wlan = world.logical("wlans", &id(3)).await;
+
+    // Viewers may not; a body that is not a request is refused field by field.
+    let (status, _) = world
+        .call(
+            "POST",
+            "/restores/bundles/preview",
+            &viewer,
+            Some(json!({ "logical_object_id": target })),
+        )
+        .await;
+    assert_eq!(status, 403);
+    let (status, body) = world
+        .call(
+            "POST",
+            "/restores/bundles/preview",
+            &operator,
+            Some(json!({ "at": "yesterday", "include": "all", "exclude": ["nope", 3] })),
+        )
+        .await;
+    assert_eq!(status, 422);
+    let locations: Vec<Value> = body["detail"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|error| error["loc"].clone())
+        .collect();
+    assert_eq!(
+        locations,
+        vec![
+            json!(["body", "logical_object_id"]),
+            json!(["body", "at"]),
+            json!(["body", "include"]),
+            json!(["body", "exclude", 0]),
+            json!(["body", "exclude", 1]),
+        ]
+    );
+    let many: Vec<String> = (0..501).map(|_| ObjectId::new().to_hex()).collect();
+    let (status, body) = world
+        .call(
+            "POST",
+            "/restores/bundles/preview",
+            &operator,
+            Some(json!({ "logical_object_id": target, "include": many })),
+        )
+        .await;
+    assert_eq!(status, 422);
+    assert_eq!(body["detail"][0]["type"], "too_long");
+    assert_eq!(
+        body["detail"][0]["msg"],
+        "List should have at most 500 items after validation, not 501"
+    );
+    let (status, body) = world
+        .call(
+            "POST",
+            "/restores/bundles/preview",
+            &operator,
+            Some(json!({ "logical_object_id": ObjectId::new().to_hex() })),
+        )
+        .await;
+    assert_eq!(
+        (status, body["detail"].as_str()),
+        (404, Some("Restore target not found"))
+    );
+    let (status, body) = world
+        .call(
+            "POST",
+            "/restores/bundles/preview",
+            &operator,
+            Some(json!({ "logical_object_id": target, "exclude": [wlan] })),
+        )
+        .await;
+    assert_eq!(
+        (status, body["detail"].as_str()),
+        (
+            422,
+            Some("Corp is required by this restore and cannot be left out")
+        )
+    );
+
+    // The preview shows the groups and the actions, and stores nothing.
+    let (status, preview) = world
+        .call(
+            "POST",
+            "/restores/bundles/preview",
+            &operator,
+            Some(json!({ "logical_object_id": target, "include": [profile_id] })),
+        )
+        .await;
+    assert_eq!(status, 200, "{preview}");
+    let names = |group: &str| -> Vec<String> {
+        preview["groups"][group]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| item["name"].as_str().unwrap().to_string())
+            .collect()
+    };
+    assert_eq!(names("required"), vec!["Corp", "Corp"]);
+    assert_eq!(names("optional"), vec!["AP profile"]);
+    let optional = &preview["groups"]["optional"][0];
+    assert_eq!(optional["selected_by_default"], false);
+    assert_eq!(optional["selected"], true);
+    assert_eq!(optional["why"]["kind"], "changed_since");
+    assert_eq!(optional["why"]["path"], "deviceprofile_ids.0");
+    let actions: Vec<(&str, &str)> = preview["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| {
+            (
+                a["action"].as_str().unwrap(),
+                a["object_type"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        actions,
+        vec![
+            ("update", "deviceprofiles"),
+            ("create", "templates"),
+            ("create", "wlans")
+        ]
+    );
+    assert_eq!(preview["approval_required"], true);
+    assert_eq!(
+        preview["warnings"],
+        json!([
+            "Approval by a second administrator is required before execution: 3 organization-scope objects are affected"
+        ])
+    );
+    assert_eq!(
+        world
+            .store
+            .collection::<RestoreOperation>()
+            .count_documents(doc! {})
+            .await
+            .unwrap(),
+        0
+    );
+
+    // The plan is stored as a planned operation, with its plan record and the bundle it came from.
+    let (status, created) = world
+        .call(
+            "POST",
+            "/restores/bundles",
+            &operator,
+            Some(json!({ "logical_object_id": target, "include": [profile_id] })),
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    assert_eq!(created["status"], "planned");
+    assert_eq!(created["mode"], "non_destructive");
+    assert_eq!(created["actions"].as_array().unwrap().len(), 3);
+    assert_eq!(created["approval_required"], true);
+    assert_eq!(created["bundle"]["logical_object_id"], target);
+    assert_eq!(created["bundle"]["at"], Value::Null);
+    assert_eq!(created["target_at"], created["bundle"]["instant"]);
+    assert_eq!(created["bundle"]["include"], json!([profile_id]));
+    assert_eq!(created["bundle"]["items"].as_array().unwrap().len(), 3);
+    let operation_id = created["id"].as_str().unwrap().to_string();
+    let state = world
+        .store
+        .collection::<RestoreOperationStateRecord>()
+        .find_one(doc! { "operation_id": ObjectId::parse_str(&operation_id).unwrap() })
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(state.triggered_rules.len(), 1);
+    assert_eq!(
+        state.triggered_rules[0].get_str("rule").unwrap(),
+        "organization_scope"
+    );
+    let operation = world
+        .store
+        .collection::<RestoreOperation>()
+        .find_one(doc! {})
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        state.plan_hash,
+        guardian_server::approvals::plan_hash(&operation.actions).unwrap()
+    );
+    assert_eq!(
+        operation.requested_by,
+        ObjectId::parse_str(OPERATOR).unwrap()
+    );
+    assert_eq!(operation.requested_version_ids.len(), 1);
+
+    // Read back as any restore is, with the bundle shown.
+    let (status, detail) = world
+        .call("GET", &format!("/restores/{operation_id}"), &operator, None)
+        .await;
+    assert_eq!(status, 200);
+    assert_eq!(detail, created);
+    let (status, list) = world.call("GET", "/restores", &operator, None).await;
+    assert_eq!(status, 200);
+    assert_eq!(list["items"][0], created);
+
+    // An operation id that is not one still reads as Python answers it.
+    let (status, body) = world
+        .call("GET", "/restores/bundles", &operator, None)
+        .await;
+    assert_eq!(status, 422, "{body}");
+    let (status, body) = world
+        .call("GET", "/restores/bundles/verification", &operator, None)
+        .await;
+    assert_eq!(status, 422, "{body}");
+    world.store.database().drop().await.unwrap();
+}

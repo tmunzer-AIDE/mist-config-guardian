@@ -89,8 +89,8 @@ that were assigned to a deleted target when it was deleted, with its id added ba
 NAC rules that applied to it), and the devices of a deleted site. Optional, unticked: live objects a restored version
 requires that changed since. Not restorable: what the registry cannot write, with the reason. A selection becomes
 the ordered actions an operation stores, tier by tier (design section 6) with dependencies first; an id that stays
-deleted is dropped where it is only assigned and blocks the plan where it is required. The routes that serve it, and
-the executor that runs it, come in the next steps.
+deleted is dropped where it is only assigned and blocks the plan where it is required. `src/api/bundles.rs` serves
+it (below); the executor that runs it comes next.
 
 ## The shadow run
 
@@ -221,6 +221,7 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `GET /organizations/{organization_id}/restores/targets` | operators: the objects a restore can write back (each one's newest version that is not a deletion, with its site's name), filtered by scope, site, type and text, with type and site facets that each ignore the filter they drive, in one aggregation |
 | `GET /organizations/{organization_id}/restores`, `GET /organizations/{organization_id}/restores/{operation_id}` | operators: restore operations newest first, or one with its per-action progress, protected fields redacted, its approval brought up to date and whether policy needs one |
 | `GET /organizations/{organization_id}/restores/{operation_id}/verification` | operators: the post-restore checks an operation recorded, or a skipped placeholder before it ran |
+| `POST /organizations/{organization_id}/restores/bundles/preview`, `POST /organizations/{organization_id}/restores/bundles` | operators, this backend's own: the dependency-aware restore of one object at one instant (`logical_object_id`, optional `at`, the Optional objects to `include` and the Recommended ones to `exclude`), previewed group by group with the actions it plans, or stored as a planned operation with the bundle it came from, which the restore reads then show under `bundle` |
 | `GET /system/health` | the service health tab (its rows are Rust's own, below) |
 
 Around every route, as in Python: the client address a trusted proxy forwards, read as uvicorn reads it
@@ -316,6 +317,8 @@ Python's site cascade while it is off.
 `tests/bundle.rs` checks the bundle against history written by the capture code: a deleted WLAN template with its
 WLANs, rules and tunnel, a deleted site with its content and assignments, children kept to their own site and parent,
 live objects, instants, ticks that are refused, masked secrets and the order the actions run in.
+`tests/bundle_routes.rs` drives its routes through the router: roles, validation, a preview that stores nothing,
+the stored plan with its approval rules and digest, and the plan read back.
 
 ## Image
 

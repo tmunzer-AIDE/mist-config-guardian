@@ -96,6 +96,29 @@ pub struct RestoreOperationStateRecord {
     pub verification: Option<Document>,
     pub compensates_operation_id: Option<ObjectId>,
     pub compensation_operation_id: Option<ObjectId>,
+    /// This backend's own: the dependency-aware restore a plan was built from. Absent from every plan Python wrote,
+    /// and then not written back either.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bundle: Option<RestoreBundleRecord>,
+}
+
+/// What a dependency-aware restore was asked for, and the bundle it was planned from.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RestoreBundleRecord {
+    pub logical_object_id: ObjectId,
+    /// The instant asked for; `None` for "just before its deletion".
+    pub at: Option<DateTime>,
+    /// The instant every object was judged at.
+    pub instant: DateTime,
+    #[serde(default)]
+    pub include: Vec<ObjectId>,
+    #[serde(default)]
+    pub exclude: Vec<ObjectId>,
+    /// Each object of the bundle as it was shown for review.
+    #[serde(default)]
+    pub items: Vec<Document>,
+    #[serde(default)]
+    pub notes: Vec<String>,
 }
 
 impl StoredDocument for RestoreOperationStateRecord {

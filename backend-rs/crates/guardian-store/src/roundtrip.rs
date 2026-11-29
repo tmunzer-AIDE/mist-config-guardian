@@ -242,6 +242,21 @@ mod tests {
     }
 
     #[test]
+    fn a_plan_record_python_wrote_gains_no_bundle() {
+        let now = bson::DateTime::now();
+        let stored = doc! {
+            "_id": ObjectId::new(), "created_at": now, "updated_at": now, "organization_id": ObjectId::new(),
+            "operation_id": ObjectId::new(), "plan_hash": "h", "triggered_rules": [], "safety_snapshot": [],
+            "verification": null, "compensates_operation_id": null, "compensation_operation_id": null,
+        };
+        assert!(
+            round_trip::<crate::documents::restore::RestoreOperationStateRecord>(&stored)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
     fn every_collection_has_a_type() {
         for name in crate::documents::COLLECTIONS {
             assert!(round_trip_collection(name, &doc! {}).is_some(), "{name}");
