@@ -154,6 +154,9 @@ pub struct ScopeItem {
     pub paths: Vec<String>,
 }
 
+// Mist reports connection failures as `failed-to-connect` on current sites and `successful-connect` on older ones;
+// both are listed and the collection reads whichever the site supports.
+const FAILED_TO_CONNECT: &str = "failed-to-connect";
 const SUCCESSFUL_CONNECT: &str = "successful-connect";
 const TIME_TO_CONNECT: &str = "time-to-connect";
 
@@ -161,6 +164,10 @@ const ACCESS_CLASSIFIERS: &[&str] = &["auth", "assoc"];
 const NETWORK_CLASSIFIERS: &[&str] = &["dhcp", "arp", "dns"];
 
 const WLAN_ACCESS_SIGNALS: &[Signal] = &[
+    Signal {
+        metric: FAILED_TO_CONNECT,
+        classifiers: ACCESS_CLASSIFIERS,
+    },
     Signal {
         metric: SUCCESSFUL_CONNECT,
         classifiers: ACCESS_CLASSIFIERS,
@@ -172,12 +179,16 @@ const WLAN_ACCESS_SIGNALS: &[Signal] = &[
 ];
 const WLAN_NETWORK_SIGNALS: &[Signal] = &[
     Signal {
+        metric: FAILED_TO_CONNECT,
+        classifiers: NETWORK_CLASSIFIERS,
+    },
+    Signal {
         metric: SUCCESSFUL_CONNECT,
         classifiers: NETWORK_CLASSIFIERS,
     },
     Signal {
         metric: TIME_TO_CONNECT,
-        classifiers: &["dhcp"],
+        classifiers: &["dhcp", "ip-services"],
     },
 ];
 const RADIO_SIGNALS: &[Signal] = &[

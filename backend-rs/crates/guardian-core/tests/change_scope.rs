@@ -49,7 +49,10 @@ fn a_wlan_security_change_watches_connects_through_authorization_and_association
     let item = &items[0];
     assert_eq!(item.families, [Family::Ap]);
     assert_eq!(item.ssid.as_deref(), Some("Corp"));
-    assert_eq!(metrics(item), ["successful-connect", "time-to-connect"]);
+    assert_eq!(
+        metrics(item),
+        ["failed-to-connect", "successful-connect", "time-to-connect"]
+    );
     assert!(
         item.signals
             .iter()
@@ -79,10 +82,13 @@ fn a_wlan_vlan_change_watches_dhcp_arp_and_dns() {
     let items = one("wlans", wlan(), after);
     assert_eq!(effects(&items), [Effect::WlanNetwork]);
     let item = &items[0];
-    assert_eq!(item.signals[0].metric, "successful-connect");
+    assert_eq!(
+        metrics(item),
+        ["failed-to-connect", "successful-connect", "time-to-connect"]
+    );
     assert_eq!(item.signals[0].classifiers, ["dhcp", "arp", "dns"]);
-    assert_eq!(item.signals[1].metric, "time-to-connect");
-    assert_eq!(item.signals[1].classifiers, ["dhcp"]);
+    assert_eq!(item.signals[1].classifiers, ["dhcp", "arp", "dns"]);
+    assert_eq!(item.signals[2].classifiers, ["dhcp", "ip-services"]);
     assert_eq!(
         item.client_evidence,
         [ClientEvidence::DhcpFailures, ClientEvidence::DnsFailures]
@@ -488,7 +494,7 @@ fn the_scope_serializes_in_snake_case() {
     assert_eq!(value["confidence"], "direct");
     assert_eq!(
         value["signals"][0],
-        serde_json::json!({"metric": "successful-connect", "classifiers": ["dhcp", "arp", "dns"]})
+        serde_json::json!({"metric": "failed-to-connect", "classifiers": ["dhcp", "arp", "dns"]})
     );
 }
 
