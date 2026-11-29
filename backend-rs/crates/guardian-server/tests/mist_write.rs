@@ -631,3 +631,194 @@ async fn a_device_refused_after_an_ambiguous_attempt_may_have_been_assigned() {
     assert!(error.outcome_unknown);
     assert_eq!(error.status_code, Some(500));
 }
+
+fn slot(
+    scope: &str,
+    object_type: &str,
+    name: &str,
+) -> &'static guardian_server::side_content::Slot {
+    guardian_server::side_content::SLOTS
+        .iter()
+        .find(|s| s.scope.as_str() == scope && s.object_type == object_type && s.name == name)
+        .unwrap()
+}
+
+#[tokio::test]
+async fn an_image_is_uploaded_to_its_slot_as_one_file() {
+    let client = client(vec![json_answer(200, json!({ "id": "map-1" }))]).await;
+    client
+        .writer
+        .write_side_content(
+            slot("site", "maps", "image"),
+            "map-1",
+            "org-1",
+            Some("site-1"),
+            "image/gif",
+            b"GIF89a-floorplan",
+        )
+        .await
+        .unwrap();
+    let requests = client.requests();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(
+        (requests[0].method.as_str(), requests[0].target.as_str()),
+        ("POST", "/api/v1/sites/site-1/maps/map-1/image")
+    );
+    let content_type = requests[0]
+        .headers
+        .iter()
+        .find(|(name, _)| name == "content-type")
+        .map(|(_, value)| value.clone())
+        .unwrap();
+    let boundary = content_type
+        .strip_prefix("multipart/form-data; boundary=")
+        .unwrap();
+    assert!(boundary.starts_with("guardian-"), "{content_type}");
+    assert_eq!(
+        requests[0].body,
+        format!(
+            "--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"image.gif\"\r\nContent-Type: image/gif\r\n\r\nGIF89a-floorplan\r\n--{boundary}--\r\n"
+        )
+    );
+    assert!(
+        requests[0]
+            .headers
+            .contains(&("authorization".into(), "Token temporary-admin-token".into()))
+    );
+}
+
+#[tokio::test]
+async fn a_portal_template_is_put_in_the_form_its_endpoint_takes() {
+    // A WLAN takes it under portal_template; a portal takes it as it is, whichever form was read back.
+    for (scope, object_type, stored, path, sent) in [
+        (
+            "org",
+            "wlans",
+            json!({ "title": "Welcome" }),
+            "/api/v1/orgs/org-1/wlans/obj-1/portal_template",
+            json!({ "portal_template": { "title": "Welcome" } }),
+        ),
+        (
+            "site",
+            "wlans",
+            json!({ "portal_template": { "title": "Welcome" } }),
+            "/api/v1/sites/site-1/wlans/obj-1/portal_template",
+            json!({ "portal_template": { "title": "Welcome" } }),
+        ),
+        (
+            "org",
+            "wlans",
+            json!({ "portal_template": { "title": "Welcome" }, "locale": "fr" }),
+            "/api/v1/orgs/org-1/wlans/obj-1/portal_template",
+            json!({ "portal_template": { "portal_template": { "title": "Welcome" }, "locale": "fr" } }),
+        ),
+        (
+            "org",
+            "pskportals",
+            json!({ "portal_template": { "color": "#123" } }),
+            "/api/v1/orgs/org-1/pskportals/obj-1/portal_template",
+            json!({ "color": "#123" }),
+        ),
+        (
+            "org",
+            "nacportals",
+            json!({ "color": "#123", "logo": "x" }),
+            "/api/v1/orgs/org-1/nacportals/obj-1/portal_template",
+            json!({ "color": "#123", "logo": "x" }),
+        ),
+    ] {
+        let client = client(vec![json_answer(200, json!({}))]).await;
+        client
+            .writer
+            .write_side_content(
+                slot(scope, object_type, "portal_template"),
+                "obj-1",
+                "org-1",
+                Some("site-1"),
+                "application/json",
+                stored.to_string().as_bytes(),
+            )
+            .await
+            .unwrap();
+        let requests = client.requests();
+        assert_eq!(
+            (requests[0].method.as_str(), requests[0].target.as_str()),
+            ("PUT", path)
+        );
+        assert_eq!(
+            serde_json::from_str::<Value>(&requests[0].body).unwrap(),
+            sent
+        );
+    }
+}
+
+#[tokio::test]
+async fn side_content_mist_refuses_or_cannot_address_is_an_error() {
+    let refusing = client(vec![status(400)]).await;
+    let refused = refusing
+        .writer
+        .write_side_content(
+            slot("site", "devices", "image2"),
+            "device-1",
+            "org-1",
+            Some("site-1"),
+            "image/png",
+            b"photo",
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(refused.message, "Mist failed to upload image2 (400)");
+    assert_eq!(
+        refusing.requests()[0].target,
+        "/api/v1/sites/site-1/devices/device-1/image2"
+    );
+    let unaddressed = refusing
+        .writer
+        .write_side_content(
+            slot("site", "maps", "image"),
+            "map-1",
+            "org-1",
+            None,
+            "image/png",
+            b"floor",
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(unaddressed.message, "site_id is required for maps");
+    let not_json = refusing
+        .writer
+        .write_side_content(
+            slot("org", "wlans", "portal_template"),
+            "wlan-1",
+            "org-1",
+            None,
+            "application/json",
+            b"[1]",
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(
+        not_json.message,
+        "The stored portal template is not a JSON object"
+    );
+    // A failed upload is a write: Mist may hold it after a server error.
+    let failing = client(vec![status(502)]).await;
+    let unknown = failing
+        .writer
+        .write_side_content(
+            slot("org", "wlans", "portal_image"),
+            "wlan-1",
+            "org-1",
+            None,
+            "image/png",
+            b"guest",
+        )
+        .await
+        .unwrap_err();
+    assert!(unknown.outcome_unknown);
+    assert_eq!(
+        failing.requests().len(),
+        1,
+        "a POST is not retried after a server error"
+    );
+}

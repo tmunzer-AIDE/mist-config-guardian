@@ -668,6 +668,17 @@ impl<O: MistOpener, V: Verify, N: RestoreNotices> Executor<O, V, N> {
                 .verifier
                 .verify(&client, organization, operation, &applied)
                 .await?;
+            // Side content waits for a restore that holds: on a failed verification, its object is suspect.
+            if verification.verified {
+                self.write_side_content(
+                    &client,
+                    organization,
+                    operation,
+                    owned,
+                    &mut context.state,
+                )
+                .await?;
+            }
             Ok(Some((
                 verification,
                 context.state.compensates_operation_id(),
@@ -695,6 +706,132 @@ impl<O: MistOpener, V: Verify, N: RestoreNotices> Executor<O, V, N> {
         persist(&self.store, owned, operation).await?;
         self.announce_success(operation, compensates).await;
         Ok(())
+    }
+
+    /// Write back the side content the plan holds (`bundle.side_content`), once every action is applied. A piece
+    /// that cannot be written is recorded failed with a warning, and the restore goes on: its object is restored.
+    async fn write_side_content<M: MistObjects>(
+        &self,
+        client: &M,
+        organization: &Organization,
+        operation: &mut RestoreOperation,
+        owned: &Owned,
+        state: &mut PlanState,
+    ) -> anyhow::Result<()> {
+        let Some(bundle) = state.record.bundle.as_mut() else {
+            return Ok(());
+        };
+        if bundle.side_content.is_empty() {
+            return Ok(());
+        }
+        for index in 0..bundle.side_content.len() {
+            if bundle.side_content[index].status != RestoreActionStatus::Pending {
+                continue;
+            }
+            self.beat(owned, operation).await?;
+            let step = bundle.side_content[index].clone();
+            let (name, outcome) = self
+                .write_step(client, organization, operation, &step)
+                .await?;
+            let step = &mut bundle.side_content[index];
+            match outcome {
+                Ok(()) => step.status = RestoreActionStatus::Completed,
+                Err(reason) => {
+                    step.status = RestoreActionStatus::Failed;
+                    operation.warnings.push(format!(
+                        "The {} of {name} was not written back: {reason}",
+                        step.slot.replace('_', " ")
+                    ));
+                    step.error = Some(reason);
+                }
+            }
+        }
+        self.store
+            .collection::<RestoreOperationStateRecord>()
+            .update_one(
+                doc! { "_id": state.record.id },
+                doc! { "$set": {
+                    "bundle.side_content": bson::to_bson(&bundle.side_content)?,
+                    "updated_at": DateTime::now(),
+                } },
+            )
+            .await?;
+        Ok(())
+    }
+
+    /// One piece: the object's name, and whether it was written or why not.
+    async fn write_step<M: MistObjects>(
+        &self,
+        client: &M,
+        organization: &Organization,
+        operation: &RestoreOperation,
+        step: &guardian_store::documents::restore::SideContentStepRecord,
+    ) -> anyhow::Result<(String, Result<(), String>)> {
+        let logical = self
+            .store
+            .collection::<LogicalObject>()
+            .find_one(doc! { "_id": step.logical_object_id, "organization_id": organization.id })
+            .await?;
+        let Some(logical) = logical else {
+            return Ok((
+                "an object not recorded here".into(),
+                Err("it is not in this organization's history".into()),
+            ));
+        };
+        let name = logical.name.clone();
+        let refuse = |reason: &str| Ok((name.clone(), Err(reason.to_string())));
+        let Some(slot) = crate::side_content::SLOTS.iter().find(|slot| {
+            slot.scope.as_str() == logical.scope.as_str()
+                && slot.object_type == logical.object_type
+                && slot.name == step.slot
+        }) else {
+            return refuse("this kind of content cannot be written back");
+        };
+        // Where the object is now: as its action left it, or as history knows it when it was not written.
+        let (object_id, site_id) = match step.after_order {
+            Some(order) => {
+                let Some(action) = operation.actions.iter().find(|a| a.order == order) else {
+                    return refuse("its object's action is not in this plan");
+                };
+                if action.status != RestoreActionStatus::Completed {
+                    return refuse("its object was not written");
+                }
+                (
+                    action
+                        .resulting_mist_id
+                        .clone()
+                        .unwrap_or_else(|| action.current_mist_id.clone()),
+                    action
+                        .resulting_site_mist_id
+                        .clone()
+                        .or_else(|| action.site_mist_id.clone()),
+                )
+            }
+            None if logical.is_deleted => return refuse("its object is deleted"),
+            None => (
+                logical.current_mist_id.clone(),
+                logical.site_mist_id.clone(),
+            ),
+        };
+        let blob = self
+            .store
+            .collection::<guardian_store::documents::side_content::SideContentBlob>()
+            .find_one(doc! { "_id": &step.sha256 })
+            .await?;
+        let Some(blob) = blob else {
+            return refuse("its content is no longer stored");
+        };
+        let written = client
+            .write_side_content(
+                slot,
+                &object_id,
+                &organization.mist_org_id,
+                site_id.as_deref(),
+                &step.content_type,
+                &blob.data.bytes,
+            )
+            .await;
+        Ok((name, written.map_err(|error| error.message)))
     }
 
     /// One pass over the actions (`_run_actions`); `None` when a Mist error stopped it, already recorded.

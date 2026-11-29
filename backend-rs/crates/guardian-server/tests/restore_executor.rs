@@ -19,9 +19,10 @@ use guardian_server::restores::{ANOTHER_RESTORE_RUNNING, acquire_lease};
 use guardian_store::Store;
 use guardian_store::documents::organization::{MistCloudRegion, Organization};
 use guardian_store::documents::restore::{
-    RestoreAction, RestoreActionStatus, RestoreLease, RestoreOperation,
-    RestoreOperationStateRecord, RestoreStatus, SafetySnapshotEntry,
+    RestoreAction, RestoreActionStatus, RestoreBundleRecord, RestoreLease, RestoreOperation,
+    RestoreOperationStateRecord, RestoreStatus, SafetySnapshotEntry, SideContentStepRecord,
 };
+use guardian_store::documents::side_content::SideContentBlob;
 use guardian_store::documents::snapshot::{
     LogicalObject, ObjectIncarnation, ObjectVersion, VersionEvent,
 };
@@ -69,6 +70,9 @@ async fn store() -> Option<Store> {
 
 type Hook = Arc<dyn Fn(&'static str) -> BoxFuture<'static, ()> + Send + Sync>;
 
+/// A piece of side content the fake was given: slot, object, site, content type and bytes.
+type SideWrite = (String, String, Option<String>, String, Vec<u8>);
+
 /// A Mist whose reads reflect its own writes. Settings are a singleton at their site, so they are found by site.
 #[derive(Default)]
 struct MistState {
@@ -85,6 +89,9 @@ struct MistState {
     inventory: HashMap<String, Map<String, Value>>,
     assign_refusal: Option<String>,
     assign_error: Option<MistWriteError>,
+    /// Side content written: slot, object, site, content type and bytes.
+    side_content: Vec<SideWrite>,
+    side_content_error: Option<MistWriteError>,
     opened: usize,
     closed: usize,
 }
@@ -254,6 +261,32 @@ impl MistObjects for Mist {
         let id = device["id"].as_str().unwrap().to_string();
         state.objects.insert(id, device);
         Ok(Assignment::Assigned)
+    }
+
+    async fn write_side_content(
+        &self,
+        slot: &'static guardian_server::side_content::Slot,
+        object_id: &str,
+        _: &str,
+        site_id: Option<&str>,
+        content_type: &str,
+        data: &[u8],
+    ) -> Result<(), MistWriteError> {
+        let mut state = self.state.lock().unwrap();
+        state
+            .writes
+            .push((format!("side:{}", slot.name), object_id.to_string()));
+        if let Some(error) = state.side_content_error.clone() {
+            return Err(error);
+        }
+        state.side_content.push((
+            slot.name.to_string(),
+            object_id.to_string(),
+            site_id.map(str::to_string),
+            content_type.to_string(),
+            data.to_vec(),
+        ));
+        Ok(())
     }
 }
 
@@ -2051,4 +2084,363 @@ async fn a_device_on_a_live_site_is_written_without_the_inventory() {
         mist.writes(),
         vec![("update".to_string(), "mist-0".to_string())]
     );
+}
+
+// ---------------------------------------------------------------------------------------------- side content
+
+fn step(
+    logical: ObjectId,
+    slot: &str,
+    sha: &str,
+    after_order: Option<i64>,
+) -> SideContentStepRecord {
+    SideContentStepRecord {
+        logical_object_id: logical,
+        slot: slot.into(),
+        sha256: sha.into(),
+        content_type: "image/png".into(),
+        size: 5,
+        after_order,
+        status: RestoreActionStatus::Pending,
+        error: None,
+    }
+}
+
+impl World {
+    /// The plan's state record, with the side content steps a bundle planned.
+    async fn plan_side_content(
+        &self,
+        operation: &RestoreOperation,
+        steps: Vec<SideContentStepRecord>,
+    ) {
+        let record: RestoreBundleRecord = bson::from_document(doc! {
+            "logical_object_id": operation.actions[0].logical_object_id, "at": Bson::Null,
+            "instant": DateTime::now(),
+        })
+        .unwrap();
+        let record = RestoreBundleRecord {
+            side_content: steps,
+            ..record
+        };
+        let state = RestoreOperationStateRecord {
+            id: ObjectId::new(),
+            created_at: DateTime::now(),
+            updated_at: DateTime::now(),
+            organization_id: self.organization.id,
+            operation_id: operation.id,
+            plan_hash: guardian_server::approvals::plan_hash(&operation.actions).unwrap(),
+            triggered_rules: Vec::new(),
+            safety_snapshot: Vec::new(),
+            verification: None,
+            compensates_operation_id: None,
+            compensation_operation_id: None,
+            bundle: Some(record),
+        };
+        self.store
+            .collection::<RestoreOperationStateRecord>()
+            .insert_one(&state)
+            .await
+            .unwrap();
+    }
+
+    async fn blob(&self, sha: &str, data: &[u8]) {
+        self.store
+            .collection::<SideContentBlob>()
+            .insert_one(SideContentBlob {
+                id: sha.into(),
+                content_type: "image/png".into(),
+                size: data.len() as i64,
+                data: bson::Binary {
+                    subtype: bson::spec::BinarySubtype::Generic,
+                    bytes: data.to_vec(),
+                },
+                created_at: DateTime::now(),
+            })
+            .await
+            .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn side_content_is_written_back_after_every_action_and_a_failed_piece_only_warns() {
+    let Some(other) = world().await else { return };
+    let Some(world) = world().await else { return };
+    let actions = vec![update(0), action(1, "create")];
+    let mist = seed_mist(&actions);
+    let operation = world.queued(actions).await;
+    // A live object the plan does not write, and a deleted one it does not recreate.
+    let (live, gone) = (update(5), action(6, "create"));
+    world.seed(&live).await;
+    world.seed(&gone).await;
+    // A live object of another organization, which this restore cannot reach.
+    let foreign = update(7);
+    other.seed(&foreign).await;
+    // Unique digests: blobs are shared by id across the tests' database.
+    let sha = |name: &str| format!("{name}-{}", operation.id.to_hex());
+    world.blob(&sha("recreated"), b"PNG-1").await;
+    world.blob(&sha("updated"), b"PNG-0").await;
+    world.blob(&sha("live"), b"PNG-5").await;
+    let [recreated, updated, live_id] = [
+        operation.actions[1].logical_object_id,
+        operation.actions[0].logical_object_id,
+        live.logical_object_id,
+    ];
+    world
+        .plan_side_content(
+            &operation,
+            vec![
+                step(recreated, "portal_image", &sha("recreated"), Some(1)),
+                step(updated, "portal_image", &sha("updated"), Some(0)),
+                step(live_id, "portal_image", &sha("live"), None),
+                step(gone.logical_object_id, "portal_image", &sha("live"), None),
+                step(updated, "portal_image", &sha("missing"), Some(0)),
+                step(updated, "image", &sha("updated"), Some(0)),
+                // Another organization's object, and a piece an earlier run already wrote.
+                step(
+                    foreign.logical_object_id,
+                    "portal_image",
+                    &sha("live"),
+                    None,
+                ),
+                SideContentStepRecord {
+                    status: RestoreActionStatus::Completed,
+                    ..step(live_id, "portal_image", &sha("live"), None)
+                },
+            ],
+        )
+        .await;
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+
+    // The restore completes; the pieces are written once every action is, to where each object is now.
+    assert_eq!(done.status, RestoreStatus::Completed);
+    let writes = mist.writes();
+    assert_eq!(
+        writes
+            .iter()
+            .map(|(kind, id)| format!("{kind} {id}"))
+            .collect::<Vec<_>>(),
+        [
+            "update mist-0",
+            "create wlan-1",
+            "side:portal_image new-uuid",
+            "side:portal_image mist-0",
+            "side:portal_image mist-5",
+        ]
+    );
+    let written = mist.state.lock().unwrap().side_content.clone();
+    assert_eq!(
+        written[0],
+        (
+            "portal_image".to_string(),
+            "new-uuid".to_string(),
+            Some("site-a".to_string()),
+            "image/png".to_string(),
+            b"PNG-1".to_vec()
+        )
+    );
+    assert_eq!(written[2].4, b"PNG-5".to_vec());
+    // What could not be written is recorded on its step and warned about, by name.
+    let stored = world.stored(operation.id).await;
+    for warning in [
+        "The portal image of wlan-6 was not written back: its object is deleted",
+        "The portal image of wlan-0 was not written back: its content is no longer stored",
+        "The image of wlan-0 was not written back: this kind of content cannot be written back",
+        "The portal image of an object not recorded here was not written back: it is not in this organization's history",
+    ] {
+        assert!(
+            stored.warnings.contains(&warning.to_string()),
+            "{:?}",
+            stored.warnings
+        );
+    }
+    let steps = world.state(operation.id).await.bundle.unwrap().side_content;
+    assert_eq!(
+        steps
+            .iter()
+            .map(|s| (s.status.as_str(), s.error.as_deref()))
+            .collect::<Vec<_>>(),
+        [
+            ("completed", None),
+            ("completed", None),
+            ("completed", None),
+            ("failed", Some("its object is deleted")),
+            ("failed", Some("its content is no longer stored")),
+            (
+                "failed",
+                Some("this kind of content cannot be written back")
+            ),
+            ("failed", Some("it is not in this organization's history")),
+            ("completed", None),
+        ]
+    );
+    assert_eq!(
+        written.len(),
+        3,
+        "a piece already written is not written again"
+    );
+}
+
+#[tokio::test]
+async fn side_content_mist_refuses_only_warns() {
+    let Some(world) = world().await else { return };
+    // Mist refuses the piece: the restore still completes, with a warning.
+    let actions = vec![update(0)];
+    let mist = seed_mist(&actions);
+    mist.state.lock().unwrap().side_content_error = Some(unavailable(false, 400));
+    let operation = world.queued(actions).await;
+    let sha = format!("refused-{}", operation.id.to_hex());
+    world.blob(&sha, b"PNG-0").await;
+    world
+        .plan_side_content(
+            &operation,
+            vec![step(
+                operation.actions[0].logical_object_id,
+                "portal_image",
+                &sha,
+                Some(0),
+            )],
+        )
+        .await;
+    let done = world
+        .executor(&mist, StubVerifier::default(), Notices::default())
+        .execute(operation.id)
+        .await
+        .unwrap();
+    assert_eq!(done.status, RestoreStatus::Completed);
+    assert!(
+        done.warnings.contains(
+            &"The portal image of wlan-0 was not written back: Mist failed to update wlans (400)"
+                .to_string()
+        ),
+        "{:?}",
+        done.warnings
+    );
+}
+
+#[tokio::test]
+async fn a_failed_restore_writes_no_side_content() {
+    let Some(world) = world().await else { return };
+    let sha = "never-read".to_string();
+    // A restore that fails writes no side content, and its steps stay pending.
+    let actions = vec![update(0)];
+    let mist = seed_mist(&actions);
+    mist.state.lock().unwrap().update_error = Some(unavailable(false, 400));
+    let operation = world.queued(actions).await;
+    world
+        .plan_side_content(
+            &operation,
+            vec![step(
+                operation.actions[0].logical_object_id,
+                "portal_image",
+                &sha,
+                Some(0),
+            )],
+        )
+        .await;
+    let done = world
+        .executor(&mist, StubVerifier::default(), Notices::default())
+        .execute(operation.id)
+        .await
+        .unwrap();
+    assert_eq!(done.status, RestoreStatus::Failed);
+    assert!(
+        mist.writes()
+            .iter()
+            .all(|(kind, _)| !kind.starts_with("side:"))
+    );
+    let steps = world.state(operation.id).await.bundle.unwrap().side_content;
+    assert_eq!(steps[0].status, RestoreActionStatus::Pending);
+}
+
+#[tokio::test]
+async fn a_restore_that_fails_verification_writes_no_side_content() {
+    let Some(world) = world().await else { return };
+    let sha = "never-read".to_string();
+    // A failed verification writes none either: the pieces wait for a restore that holds.
+    let actions = vec![update(0)];
+    let mist = seed_mist(&actions);
+    let operation = world.queued(actions).await;
+    world
+        .plan_side_content(
+            &operation,
+            vec![step(
+                operation.actions[0].logical_object_id,
+                "portal_image",
+                &sha,
+                Some(0),
+            )],
+        )
+        .await;
+    world
+        .executor(
+            &mist,
+            StubVerifier {
+                failing: true,
+                ..Default::default()
+            },
+            Notices::default(),
+        )
+        .execute(operation.id)
+        .await
+        .unwrap();
+    assert!(
+        mist.writes()
+            .iter()
+            .all(|(kind, _)| !kind.starts_with("side:"))
+    );
+    let steps = world.state(operation.id).await.bundle.unwrap().side_content;
+    assert_eq!(steps[0].status, RestoreActionStatus::Pending);
+}
+
+#[tokio::test]
+async fn a_device_photo_goes_to_the_recreated_site_once_its_device_is_assigned() {
+    for refused in [false, true] {
+        let Some(world) = world().await else { return };
+        let (actions, mist) =
+            site_with_device(doc! { "name": "AP 1", "mac": "5c5b35000001", "height": 3 });
+        if refused {
+            mist.state.lock().unwrap().assign_refusal = Some("already assigned".into());
+        }
+        let operation = world.queued(actions).await;
+        let sha = format!("photo-{}", operation.id.to_hex());
+        world.blob(&sha, b"PNG-photo").await;
+        let device = operation.actions[1].logical_object_id;
+        world
+            .plan_side_content(&operation, vec![step(device, "image1", &sha, Some(1))])
+            .await;
+        let done = world
+            .executor(&mist, StubVerifier::default(), Notices::default())
+            .execute(operation.id)
+            .await
+            .unwrap();
+        assert_eq!(done.status, RestoreStatus::Completed);
+        let written: Vec<(String, String, Option<String>)> = mist
+            .state
+            .lock()
+            .unwrap()
+            .side_content
+            .iter()
+            .map(|(slot, id, site, _, _)| (slot.clone(), id.clone(), site.clone()))
+            .collect();
+        if refused {
+            // A device left on another site was not written, so neither is its photo.
+            assert!(written.is_empty(), "{written:?}");
+            let warning = "The image1 of AP 1 was not written back: its object was not written";
+            assert!(
+                done.warnings.contains(&warning.to_string()),
+                "{:?}",
+                done.warnings
+            );
+        } else {
+            assert_eq!(
+                written,
+                [(
+                    "image1".to_string(),
+                    "device-1".to_string(),
+                    Some("site-new".to_string())
+                )]
+            );
+        }
+    }
 }
