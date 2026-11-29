@@ -61,6 +61,10 @@ if [[ "${1:-}" == "--mongo" ]]; then
   MONGODB_URL="$GUARDIAN_TEST_MONGODB_URL" "${PY[@]}" tools/gen_capture.py "$golden"
   GUARDIAN_GOLDEN_DIR="$golden" cargo test --locked -p guardian-server --test capture
 
+  step "device events into monitoring sessions against scenarios freshly run by Python"
+  MONGODB_URL="$GUARDIAN_TEST_MONGODB_URL" "${PY[@]}" tools/gen_monitoring.py "$golden"
+  GUARDIAN_GOLDEN_DIR="$golden" cargo test --locked -p guardian-server --test monitoring_events
+
   step "the API against requests freshly answered by Python"
   MONGODB_URL="$GUARDIAN_TEST_MONGODB_URL" "${PY[@]}" tools/gen_api.py "$golden"
   GUARDIAN_GOLDEN_DIR="$golden" cargo test --locked -p guardian-server --test api
