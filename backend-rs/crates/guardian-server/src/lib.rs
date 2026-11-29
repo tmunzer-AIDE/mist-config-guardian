@@ -13,6 +13,8 @@ pub mod hashes;
 pub mod http;
 pub mod impact;
 pub mod mist;
+pub mod mist_sle;
+pub mod mist_telemetry;
 pub mod mist_write;
 pub mod notifications;
 pub mod processing;

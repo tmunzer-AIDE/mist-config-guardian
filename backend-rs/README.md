@@ -188,6 +188,19 @@ planned one whose actions changed is retired with its approval; and reversals an
 left out. The compensation is reviewed, approved and reserved like any plan, with a fresh administrator credential
 given at execution.
 
+Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
+(`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of
+the family's metrics the scope supports and has enabled, under either spelling Mist advertises, then reads each one's
+buckets. A bucket with no sampled traffic is a gap rather than a 100% success, a malformed answer is an error rather
+than a quiet site, and a baseline can anchor its value on the final hour while keeping the whole day as its trend; a
+measured 0% stays an outage, and only an unsampled tail widens back to the window. `src/mist_telemetry.rs`
+(`integrations/mist_telemetry.py`) takes a bounded snapshot of one device: its stats record, radios, WLANs and clients
+for an access point; ports, BGP, OSPF and wired clients or tunnels and VPN peers for a switch or gateway. Only
+allowlisted scalar fields are kept. A source that fails, or that a cursor would take to another host or path, or
+that could not be read completely within five pages, is an error rather than an empty list, so a comparison never
+reads it as removed. Error texts carry the HTTP status and the path, never the provider's body. Python records the
+sources it read and their errors in the order its concurrent reads finish; here they follow reading order.
+
 ## The shadow run
 
 Phase 1 ends with 14 days of the Rust service fed by a second webhook of the lab organization, writing to its own
@@ -421,6 +434,10 @@ live objects, instants, ticks that are refused, masked secrets and the order the
 the stored plan with its approval rules and digest, the plan read back, and secrets typed at review.
 `tests/restore_executor.rs` and `tests/mist_write.rs` cover a device assigned through the inventory, left where an
 administrator moved it, or not sent at all.
+
+`tests/mist_stats.rs` ports Python's SLE and telemetry client tests against a scripted HTTP server: discovery and
+its failures, spellings and scopes, quiet and malformed answers, the anchored baseline and its sample counts, the
+allowlist and how values are stored, every pagination branch, foreign cursors, and selected or unsupported sources.
 
 `tests/mist_write.rs` drives the write client against a scripted HTTP server: every method and scope, retries and
 their delays, unconfirmed outcomes, a session's headers and sign-out. `tests/restore_safety.rs` ports Python's capture
