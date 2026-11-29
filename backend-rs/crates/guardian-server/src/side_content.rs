@@ -394,6 +394,44 @@ fn string_at<'c>(configuration: &'c Map<String, Value>, field: &str) -> Option<&
     }
 }
 
+/// Where a slot is written: the object's path, then the slot's name, which is also the endpoint's last segment
+/// (`/maps/{id}/image`, `/wlans/{id}/portal_template`, `/devices/{id}/image1`). None for a site object without its
+/// site.
+pub fn write_path(
+    slot: &Slot,
+    object_id: &str,
+    org_id: &str,
+    site_id: Option<&str>,
+) -> Option<String> {
+    let scope = match slot.scope {
+        Scope::Org => format!("/api/v1/orgs/{org_id}"),
+        Scope::Site => format!("/api/v1/sites/{}", site_id.filter(|s| !s.is_empty())?),
+    };
+    Some(format!(
+        "{scope}/{}/{object_id}/{}",
+        slot.object_type, slot.name
+    ))
+}
+
+/// The body a portal template is put with: a WLAN's endpoint takes it under `portal_template`, a portal's takes it
+/// as it is. A template read back in either form is put in the form its endpoint takes.
+pub fn template_body(slot: &Slot, template: Map<String, Value>) -> Map<String, Value> {
+    let wrapped =
+        template.len() == 1 && matches!(template.get("portal_template"), Some(Value::Object(_)));
+    match (slot.object_type == "wlans", wrapped) {
+        (true, true) | (false, false) => template,
+        (true, false) => {
+            let mut body = Map::new();
+            body.insert("portal_template".into(), Value::Object(template));
+            body
+        }
+        (false, true) => match template.into_iter().next() {
+            Some((_, Value::Object(inner))) => inner,
+            _ => unreachable!("a wrapped template holds one object"),
+        },
+    }
+}
+
 /// What one slot of an object held at `at` (inclusive), or held last when `at` is none.
 pub async fn capture_at(
     store: &Store,

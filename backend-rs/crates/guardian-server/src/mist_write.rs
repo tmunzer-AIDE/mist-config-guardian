@@ -9,6 +9,7 @@
 
 use crate::mist::{MistEndpoint, region_base_url};
 use crate::restores::SESSION_PREFIX;
+use crate::side_content::{Kind, Slot, template_body, write_path};
 use guardian_core::registry::ObjectDefinition;
 use guardian_store::documents::organization::MistCloudRegion;
 use reqwest::{Method, StatusCode};
@@ -136,6 +137,27 @@ pub trait MistObjects: Sync {
         site_id: Option<&str>,
     ) -> impl Future<Output = Result<(), MistWriteError>> + Send;
 
+    /// Write one piece of side content back to the object it belongs to (`side_content::SLOTS`).
+    #[allow(clippy::too_many_arguments)]
+    fn write_side_content(
+        &self,
+        slot: &'static Slot,
+        object_id: &str,
+        org_id: &str,
+        site_id: Option<&str>,
+        content_type: &str,
+        data: &[u8],
+    ) -> impl Future<Output = Result<(), MistWriteError>> + Send {
+        let _ = (slot, object_id, org_id, site_id, content_type, data);
+        async {
+            Err(failure(
+                WriteErrorKind::Invalid,
+                "this Mist cannot write side content",
+                false,
+            ))
+        }
+    }
+
     /// Assign one device of the organization's inventory to a site, never moving one already on another site.
     fn assign_to_site(
         &self,
@@ -221,6 +243,63 @@ impl MistObjects for MistWriter {
     ) -> Result<Assignment, MistWriteError> {
         MistWriter::assign_to_site(self, org_id, site_id, mac).await
     }
+
+    async fn write_side_content(
+        &self,
+        slot: &'static Slot,
+        object_id: &str,
+        org_id: &str,
+        site_id: Option<&str>,
+        content_type: &str,
+        data: &[u8],
+    ) -> Result<(), MistWriteError> {
+        MistWriter::write_side_content(self, slot, object_id, org_id, site_id, content_type, data)
+            .await
+    }
+}
+
+/// What a request carries.
+#[derive(Debug, Clone, Copy)]
+pub enum Body<'a> {
+    Json(&'a Map<String, Value>),
+    /// One file, as the `file` field of a `multipart/form-data` body.
+    File {
+        filename: &'a str,
+        content_type: &'a str,
+        data: &'a [u8],
+    },
+}
+
+/// A `multipart/form-data` body holding one `file` field, and its content type. The boundary comes from the file's
+/// digest, so it does not occur in the file.
+pub fn multipart(filename: &str, content_type: &str, data: &[u8]) -> (String, Vec<u8>) {
+    use sha2::Digest;
+    let boundary = format!(
+        "guardian-{}",
+        &hex::encode(sha2::Sha256::digest(data))[..32]
+    );
+    let mut body = Vec::with_capacity(data.len() + 256);
+    body.extend_from_slice(
+        format!(
+            "--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{filename}\"\r\nContent-Type: {content_type}\r\n\r\n"
+        )
+        .as_bytes(),
+    );
+    body.extend_from_slice(data);
+    body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
+    (format!("multipart/form-data; boundary={boundary}"), body)
+}
+
+/// The file name an image is uploaded under.
+fn file_name(slot: &Slot, content_type: &str) -> String {
+    let extension = match content_type {
+        "image/jpeg" => "jpg",
+        "image/gif" => "gif",
+        "image/webp" => "webp",
+        "image/svg+xml" => "svg",
+        _ => "png",
+    };
+    format!("{}.{extension}", slot.name)
 }
 
 /// How the client waits between attempts; tests record the delays instead.
@@ -322,9 +401,17 @@ impl MistWriter {
         path: &str,
         action: &str,
         object_type: &str,
-        json: Option<&Map<String, Value>>,
+        body: Option<Body<'_>>,
         query: &[(String, String)],
     ) -> Result<Sent, MistWriteError> {
+        let file = match body {
+            Some(Body::File {
+                filename,
+                content_type,
+                data,
+            }) => Some(multipart(filename, content_type, data)),
+            _ => None,
+        };
         let write = method != Method::GET;
         let post = method == Method::POST;
         let mut ambiguous = false;
@@ -336,10 +423,18 @@ impl MistWriter {
             if !query.is_empty() {
                 request = request.query(query);
             }
-            if let Some(json) = json {
-                request = request
-                    .header(reqwest::header::CONTENT_TYPE, "application/json")
-                    .body(serde_json::to_vec(json).expect("a JSON object serializes"));
+            match (body, &file) {
+                (Some(Body::Json(json)), _) => {
+                    request = request
+                        .header(reqwest::header::CONTENT_TYPE, "application/json")
+                        .body(serde_json::to_vec(json).expect("a JSON object serializes"));
+                }
+                (Some(Body::File { .. }), Some((content_type, bytes))) => {
+                    request = request
+                        .header(reqwest::header::CONTENT_TYPE, content_type.as_str())
+                        .body(bytes.clone());
+                }
+                _ => {}
             }
             let answer = async {
                 let response = request.send().await?;
@@ -463,7 +558,7 @@ impl MistWriter {
                 &path,
                 "create",
                 &definition.key,
-                Some(configuration),
+                Some(Body::Json(configuration)),
                 &[],
             )
             .await?;
@@ -560,7 +655,7 @@ impl MistWriter {
                 &path,
                 "update",
                 &definition.key,
-                Some(configuration),
+                Some(Body::Json(configuration)),
                 &[],
             )
             .await?;
@@ -613,7 +708,7 @@ impl MistWriter {
                 &format!("/api/v1/orgs/{org_id}/inventory"),
                 "assign",
                 "inventory",
-                Some(&body),
+                Some(Body::Json(&body)),
                 &[],
             )
             .await?;
@@ -650,5 +745,68 @@ impl MistWriter {
         } else {
             reasons.join("; ")
         }))
+    }
+
+    /// Upload an image to the slot's endpoint, or put a portal template, which Mist takes as JSON.
+    pub async fn write_side_content(
+        &self,
+        slot: &'static Slot,
+        object_id: &str,
+        org_id: &str,
+        site_id: Option<&str>,
+        content_type: &str,
+        data: &[u8],
+    ) -> Result<(), MistWriteError> {
+        let path = write_path(slot, object_id, org_id, site_id).ok_or_else(|| {
+            failure(
+                WriteErrorKind::Invalid,
+                format!("site_id is required for {}", slot.object_type),
+                false,
+            )
+        })?;
+        let what = slot.name.replace('_', " ");
+        let sent = match slot.kind {
+            Kind::Image => {
+                let filename = file_name(slot, content_type);
+                self.send(
+                    Method::POST,
+                    &path,
+                    "upload",
+                    &what,
+                    Some(Body::File {
+                        filename: &filename,
+                        content_type,
+                        data,
+                    }),
+                    &[],
+                )
+                .await?
+            }
+            Kind::Template => {
+                let Ok(Value::Object(template)) = serde_json::from_slice::<Value>(data) else {
+                    return Err(failure(
+                        WriteErrorKind::Invalid,
+                        "The stored portal template is not a JSON object",
+                        false,
+                    ));
+                };
+                let body = template_body(slot, template);
+                self.send(
+                    Method::PUT,
+                    &path,
+                    "write",
+                    &what,
+                    Some(Body::Json(&body)),
+                    &[],
+                )
+                .await?
+            }
+        };
+        let action = match slot.kind {
+            Kind::Image => "upload",
+            Kind::Template => "write",
+        };
+        Self::payload(&sent, action, &what, true)?;
+        Ok(())
     }
 }

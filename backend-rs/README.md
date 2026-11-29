@@ -98,7 +98,12 @@ was read, and the slot keeps what it last held. Only snapshots read side content
 back what each slot held at the instant: all of it for an object recreated, and what differs from the last
 snapshot's for one that lives, while a slot filled only since is noted and left. Review lists each piece, which can be
 left out on its own, and the plan keeps the steps on its bundle record rather than as actions, which Python reads and
-has no kind for. Writing them back after their object comes in the next step. These two
+has no kind for. The executor writes them once every action is applied and the restore verified, to where each
+object is now (`MistObjects::write_side_content`): an image is uploaded as one multipart file to the slot's endpoint
+(`/maps/{id}/image`, `/wlans/{id}/portal_image`, `/devices/{id}/image1`), and a template is put as JSON, under
+`portal_template` for a WLAN and as it is for a PSK or NAC portal. A piece Mist refuses, or whose object was not
+written, is recorded failed on its step with a warning on the restore, which still completes; a compensation does not
+undo side content. These two
 collections are this backend's own, so `verify-db` neither checks them nor lists them as unknown.
 
 `DELETION_TRACKING=true` records deletions Python misses, which the dependency-aware restore needs to know what to
