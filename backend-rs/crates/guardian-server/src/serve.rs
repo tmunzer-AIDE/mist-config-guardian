@@ -60,6 +60,7 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             vault: Vault::new(&settings.credential_encryption_key),
             hash_key: HashKey::derive(&settings.credential_encryption_key),
             mist: MistEndpoint::default(),
+            track_deletions: settings.deletion_tracking,
         });
         runner.handle(PROCESS_JOB, processing::process_handler(processor.clone()));
         runner.handle(

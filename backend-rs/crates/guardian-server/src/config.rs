@@ -42,6 +42,9 @@ pub struct Settings {
     pub secret_key: String,
     pub bootstrap_admin_token: String,
     pub guardian_enabled: bool,
+    /// `DELETION_TRACKING`, default off: record deletions beyond Python's site cascade (see
+    /// `capture::Recorder::track_deletions`). Turned on once this backend replaces Python's capture.
+    pub deletion_tracking: bool,
     /// `GUARDIAN_LISTEN`, default `0.0.0.0:8000`.
     pub listen: SocketAddr,
     /// `GUARDIAN_STATIC_DIR`: the built Angular application to serve, if any.
@@ -148,6 +151,8 @@ impl Settings {
             bootstrap_admin_token: get("BOOTSTRAP_ADMIN_TOKEN", ""),
             guardian_enabled: parse_bool(&get("GUARDIAN_ENABLED", "false"))
                 .context("GUARDIAN_ENABLED")?,
+            deletion_tracking: parse_bool(&get("DELETION_TRACKING", "false"))
+                .context("DELETION_TRACKING")?,
             listen: get("GUARDIAN_LISTEN", "0.0.0.0:8000")
                 .parse()
                 .context("GUARDIAN_LISTEN must be host:port")?,

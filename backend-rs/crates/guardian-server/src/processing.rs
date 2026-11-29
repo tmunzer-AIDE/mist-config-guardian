@@ -43,6 +43,8 @@ pub struct Processor {
     pub vault: Vault,
     pub hash_key: HashKey,
     pub mist: MistEndpoint,
+    /// `DELETION_TRACKING` (see `Recorder::track_deletions`).
+    pub track_deletions: bool,
 }
 
 fn receipt_not_found(message: &str) -> PyError {
@@ -59,6 +61,7 @@ impl Processor {
             store: &self.store,
             vault: &self.vault,
             hash_key: &self.hash_key,
+            track_deletions: self.track_deletions,
         }
     }
 

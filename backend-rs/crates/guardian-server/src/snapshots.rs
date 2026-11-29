@@ -277,6 +277,7 @@ impl Processor {
             store: &self.store,
             vault: &self.vault,
             hash_key: &self.hash_key,
+            track_deletions: self.track_deletions,
         };
         let context = CaptureContext {
             snapshot_id: Some(snapshot_id),
@@ -314,6 +315,10 @@ impl Processor {
                     counts.unchanged += 1;
                 }
             }
+            // Only a complete read says what is gone: a failed one was skipped above.
+            recorder
+                .tombstone_missing(organization.id, definition, site_id, &objects, None, None)
+                .await?;
             if definition.scope == Scope::Org && definition.key == "sites" {
                 sites = objects;
             }

@@ -38,6 +38,7 @@ variables (`MONGODB_URL`, `MONGODB_DB_NAME`, `CREDENTIAL_ENCRYPTION_KEY`, `SECRE
 | `GUARDIAN_SHUTDOWN_GRACE_SECONDS` | `30` | How long SIGTERM waits for running jobs |
 | `GUARDIAN_LOG`, `GUARDIAN_LOG_FORMAT=json` | `info` | Log filter and format |
 | `WEBHOOK_MAX_BODY_BYTES` | `1048576` | Larger webhook deliveries are refused with 413, as in Python |
+| `DELETION_TRACKING` | `false` | Record deletions beyond Python's site cascade, for dependency-aware restore (below) |
 
 Under the API prefix it serves `/health`, `/ready` and the Mist webhook receiver
 `POST /webhooks/mist/{organization_id}`, which stores receipts exactly as Python does and queues a `webhooks.process`
@@ -70,6 +71,16 @@ and the mandatory failure alert raised, unless its worker wrote progress since i
 Mist session, best effort. The organization lease itself (one restore writing to an organization at a time, a lapsed
 lease taken over by timestamp) is in the same file, for the executor. `src/schedules.rs` lists each beat entry with the
 phase that ports it.
+
+`DELETION_TRACKING=true` records deletions Python misses, which the dependency-aware restore needs to know what to
+recreate (`src/capture.rs`). Deleting an object that the relationship catalog names as a parent
+(`guardian-core/data/relationships.json`: a WLAN template takes its WLANs and WxLAN rules, a map its zones and
+beacons) tombstones the children whose stored configuration names it, and a deleted site tombstones its objects as
+before. A delete audit with no id whose name matches no single object reads its collection from Mist again and
+tombstones what is gone from it; a failed read, or no usable service token, tombstones nothing. Each snapshot
+tombstones the objects of each type that a complete read no longer returned, with what they take; singletons and
+types whose read failed are left alone. It stays off while the shadow run compares this backend's history with
+Python's, which records none of these.
 
 ## The shadow run
 
@@ -286,6 +297,11 @@ itself. `tools/check_catalog.py <mist.openapi.json>` checks that every field pat
 public Mist OpenAPI specification (github.com/Mist-Automation-Programmability/mist_openapi), and `scripts/check.sh` runs
 it when `GUARDIAN_MIST_OPENAPI` names a downloaded copy. The Rust tests check that every catalogued type is in the
 registry and every registry type is catalogued.
+
+Deletion tracking is Rust's own too, so `tests/deletions.rs` checks it against MongoDB and a small fake Mist rather
+than against Python: children tombstoned with their parent and only those, the same site kept apart, a site gone from
+a complete read, singletons and failed reads left alone, delete audits with and without an id, and nothing beyond
+Python's site cascade while it is off.
 
 ## Image
 

@@ -73,7 +73,15 @@ pub struct Recorder<'a> {
     pub store: &'a Store,
     pub vault: &'a Vault,
     pub hash_key: &'a HashKey,
+    /// `DELETION_TRACKING`: deletions beyond Python's site cascade, for dependency-aware restore. Deleting a parent
+    /// the relationship catalog names (a WLAN template, a map) tombstones its children; a delete audit without an
+    /// id that names no single object re-reads its collection; a snapshot tombstones what a complete read no longer
+    /// returns. Off while the shadow run compares this backend's history with Python's.
+    pub track_deletions: bool,
 }
+
+/// How deep a cascade follows children of children.
+const MAX_CASCADE_DEPTH: usize = 8;
 
 impl Recorder<'_> {
     async fn find_one<T: StoredDocument + DeserializeOwned + Send + Sync>(
@@ -317,8 +325,28 @@ impl Recorder<'_> {
             let deleted = self
                 .tombstone(receipt.organization_id, &target, actor, audit_id)
                 .await?;
-            if target.definition.key == "sites"
-                && let Some(site_id) = deleted.filter(|s| !s.is_empty())
+            if self.track_deletions {
+                match deleted {
+                    Some(logical) => {
+                        self.cascade(&logical, actor, audit_id, 0).await?;
+                    }
+                    None if target.object_id.is_none() => {
+                        self.reconcile_audited_collection(
+                            receipt,
+                            &target,
+                            organization,
+                            endpoint,
+                            actor,
+                            audit_id,
+                        )
+                        .await?;
+                    }
+                    None => {}
+                }
+            } else if target.definition.key == "sites"
+                && let Some(site_id) = deleted
+                    .map(|logical| logical.current_mist_id)
+                    .filter(|s| !s.is_empty())
             {
                 self.tombstone_site_children(receipt.organization_id, &site_id, actor, audit_id)
                     .await?;
@@ -369,14 +397,14 @@ impl Recorder<'_> {
         Ok(())
     }
 
-    /// The live logical object a deletion audit names, tombstoned; its Mist id when one was.
+    /// The live logical object a deletion audit names, tombstoned; that object as it was read, when one was.
     async fn tombstone(
         &self,
         organization_id: ObjectId,
         target: &AuditTarget,
         actor: Option<&str>,
         audit_id: Option<&str>,
-    ) -> Result<Option<String>, PyError> {
+    ) -> Result<Option<LogicalObject>, PyError> {
         let types: Vec<&str> = target
             .definitions()
             .iter()
@@ -415,9 +443,176 @@ impl Recorder<'_> {
         let Some(logical) = logical else {
             return Ok(None);
         };
-        let mist_id = logical.current_mist_id.clone();
-        self.tombstone_logical(logical, actor, audit_id).await?;
-        Ok(Some(mist_id))
+        self.tombstone_logical(logical.clone(), actor, audit_id)
+            .await?;
+        Ok(Some(logical))
+    }
+
+    /// What a deleted object takes with it: a site's objects, then each child the relationship catalog names, the
+    /// children of those in turn. The parent is already tombstoned.
+    fn cascade<'s>(
+        &'s self,
+        parent: &'s LogicalObject,
+        actor: Option<&'s str>,
+        audit_id: Option<&'s str>,
+        depth: usize,
+    ) -> futures_util::future::BoxFuture<'s, Result<u64, PyError>> {
+        use futures_util::FutureExt as _;
+        async move {
+            let mut tombstoned = 0;
+            if parent.scope == ObjectScope::Org
+                && parent.object_type == "sites"
+                && !parent.current_mist_id.is_empty()
+            {
+                tombstoned += self
+                    .tombstone_site_children(
+                        parent.organization_id,
+                        &parent.current_mist_id,
+                        actor,
+                        audit_id,
+                    )
+                    .await?;
+            }
+            if depth >= MAX_CASCADE_DEPTH || parent.current_mist_id.is_empty() {
+                return Ok(tombstoned);
+            }
+            let catalog = guardian_core::relationships::catalog();
+            for link in catalog.children_of(parent.scope.as_str(), &parent.object_type) {
+                for child_type in &link.from {
+                    let mut filter = doc! {
+                        "organization_id": parent.organization_id,
+                        "scope": child_type.scope.as_str(),
+                        "object_type": child_type.key,
+                        "is_deleted": false,
+                    };
+                    if child_type.scope == Scope::Site {
+                        // A site object's parent in the same scope is in the same site.
+                        filter.insert("site_mist_id", parent.site_mist_id.as_deref());
+                    }
+                    for child in self.find_limited::<LogicalObject>(filter, 0).await? {
+                        let Some(latest) = self
+                            .latest_version(doc! { "logical_object_id": child.id })
+                            .await?
+                            .filter(|version| !version.is_deleted)
+                        else {
+                            continue;
+                        };
+                        let configuration = bson_to_json(&latest.configuration);
+                        let named = catalog
+                            .extract(child_type.scope.as_str(), child_type.key, &configuration)
+                            .iter()
+                            .any(|found| {
+                                std::ptr::eq(found.link, link) && found.id == parent.current_mist_id
+                            });
+                        if !named {
+                            continue;
+                        }
+                        self.tombstone_logical(child.clone(), actor, audit_id)
+                            .await?;
+                        tombstoned += 1 + self.cascade(&child, actor, audit_id, depth + 1).await?;
+                    }
+                }
+            }
+            Ok(tombstoned)
+        }
+        .boxed()
+    }
+
+    /// Tombstone the live objects of one type, in one site for a site type, that a complete read of their
+    /// collection no longer returned, and what each takes with it. How many were tombstoned. Singletons are never
+    /// missing.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn tombstone_missing(
+        &self,
+        organization_id: ObjectId,
+        definition: &ObjectDefinition,
+        site_id: Option<&str>,
+        present: &[Map<String, Value>],
+        actor: Option<&str>,
+        audit_id: Option<&str>,
+    ) -> Result<u64, PyError> {
+        if !self.track_deletions || !definition.is_list {
+            return Ok(0);
+        }
+        let ids: std::collections::HashSet<String> = present
+            .iter()
+            .map(|configuration| object_id(configuration, definition, site_id))
+            .collect();
+        let mut filter = doc! {
+            "organization_id": organization_id,
+            "scope": definition.scope.as_str(),
+            "object_type": &definition.key,
+            "is_deleted": false,
+        };
+        if definition.scope == Scope::Site {
+            let Some(site_id) = site_id.filter(|id| !id.is_empty()) else {
+                return Ok(0);
+            };
+            filter.insert("site_mist_id", site_id);
+        }
+        let mut tombstoned = 0;
+        for logical in self.find_limited::<LogicalObject>(filter, 0).await? {
+            if ids.contains(&logical.current_mist_id) {
+                continue;
+            }
+            self.tombstone_logical(logical.clone(), actor, audit_id)
+                .await?;
+            tombstoned += 1 + self.cascade(&logical, actor, audit_id, 0).await?;
+        }
+        Ok(tombstoned)
+    }
+
+    /// A delete audit without an id whose name matched no single object: read the audited collection again and
+    /// tombstone what is gone from it. A failed read tombstones nothing.
+    async fn reconcile_audited_collection(
+        &self,
+        receipt: &WebhookReceipt,
+        target: &AuditTarget,
+        organization: &Organization,
+        endpoint: &MistEndpoint,
+        actor: Option<&str>,
+        audit_id: Option<&str>,
+    ) -> Result<(), PyError> {
+        let client = match service_token(self.store, self.vault, organization)
+            .await
+            .and_then(|token| MistClient::new(&token, organization.cloud_region, endpoint))
+        {
+            Ok(client) => client,
+            Err(error)
+                if error.kind == "CredentialDecryptionError"
+                    || error.kind == "LocalProtocolError" =>
+            {
+                tracing::warn!(audit_id, error = %error.kind,
+                    "delete audit: no Mist client to read the collection again; nothing was tombstoned");
+                return Ok(());
+            }
+            Err(error) => return Err(error),
+        };
+        let site_id = target.site_id.as_deref();
+        for definition in target.definitions() {
+            match client
+                .fetch(definition, &organization.mist_org_id, site_id)
+                .await
+            {
+                Ok(present) => {
+                    self.tombstone_missing(
+                        receipt.organization_id,
+                        definition,
+                        site_id,
+                        &present,
+                        actor,
+                        audit_id,
+                    )
+                    .await?;
+                }
+                Err(error) if error.kind == "MistReadError" => {
+                    tracing::warn!(audit_id, object_type = %definition.key, error = %error.message,
+                        "delete audit: the collection could not be read again; nothing was tombstoned");
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(())
     }
 
     async fn find_limited<T: StoredDocument + DeserializeOwned + Send + Sync>(
@@ -444,17 +639,18 @@ impl Recorder<'_> {
         site_id: &str,
         actor: Option<&str>,
         audit_id: Option<&str>,
-    ) -> Result<(), PyError> {
+    ) -> Result<u64, PyError> {
         let children = self
             .find_limited::<LogicalObject>(
                 doc! { "organization_id": organization_id, "site_mist_id": site_id, "is_deleted": false },
                 0,
             )
             .await?;
+        let count = children.len() as u64;
         for child in children {
             self.tombstone_logical(child, actor, audit_id).await?;
         }
-        Ok(())
+        Ok(count)
     }
 
     async fn tombstone_logical(

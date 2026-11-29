@@ -303,6 +303,7 @@ async fn run() -> Result<ExitCode> {
                 vault: Vault::new(&settings.credential_encryption_key),
                 hash_key: HashKey::derive(&settings.credential_encryption_key),
                 mist: MistEndpoint::default(),
+                track_deletions: settings.deletion_tracking,
             };
             let manifest = processor
                 .run_snapshot(organization, kind, None)
