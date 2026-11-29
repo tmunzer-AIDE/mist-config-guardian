@@ -102,6 +102,18 @@ CREATE whose name Mist already holds under another id, and a reversal that would
 each write it reads the object again and refuses one that moved since the snapshot. Fingerprints and masked-secret
 comparisons are in `guardian-core/src/fingerprint.rs`.
 
+`src/restore_executor.rs` runs a queued plan as Python's executor does. The queued status guards against a
+redelivered task; the delegated credential must be unexpired and decrypt for this operation; the run claims the
+operation, takes the organization's lease and heartbeats both in the background. Every write to the operation is
+conditional on the status this worker last wrote, so a run the janitor closed stops before its next Mist call and is
+never closed or announced twice. Each action is checked, marked in flight, written, marked applied, read back and
+recorded as a restored version under the identity the next capture looks for (a capture that raced the restore is
+folded in beneath it, an older identity that owns the key stops the run for review). A write Mist may have applied
+without confirming it stays compensable. Success is reported only after `src/restore_verification.rs` passes:
+read-after-write on the fields written, no current object still naming a replaced id, then a reconciling snapshot
+queued and closed monitoring windows reopened for the sites touched. Once the run has claimed the operation, its
+credential is cleared and the lease released however it ends.
+
 ## The shadow run
 
 Phase 1 ends with 14 days of the Rust service fed by a second webhook of the lab organization, writing to its own
@@ -334,6 +346,11 @@ the stored plan with its approval rules and digest, and the plan read back.
 their delays, unconfirmed outcomes, a session's headers and sign-out. `tests/restore_safety.rs` ports Python's capture
 and write-guard tests against MongoDB: drift, name collisions per scope and WLAN template, objects under a site the
 plan recreates, masked secrets, reversals already undone, and diagnostics that never log a value.
+`tests/restore_executor.rs` ports the executor tests against MongoDB and an in-memory Mist: completed, failed and
+compensable outcomes, redelivery, credentials, a busy organization, the janitor and a stolen lease mid-run, the
+heartbeat, identities, recreated sites and remapped ids. `tests/restore_verification.rs` covers each verification
+check, the reconciling snapshot (queued, skipped while another runs, closed when the queue refuses it) and the
+monitoring windows.
 
 ## Image
 
