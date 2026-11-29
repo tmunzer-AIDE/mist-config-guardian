@@ -40,6 +40,8 @@ variables (`MONGODB_URL`, `MONGODB_DB_NAME`, `CREDENTIAL_ENCRYPTION_KEY`, `SECRE
 | `WEBHOOK_MAX_BODY_BYTES` | `1048576` | Larger webhook deliveries are refused with 413, as in Python |
 | `DELETION_TRACKING` | `false` | Record deletions beyond Python's site cascade, for dependency-aware restore (below) |
 | `EXTENDED_COVERAGE` | `false` | Snapshots also back up the object types Python never did (below) |
+| `SIDE_CONTENT` | `false` | Snapshots also back up what objects keep behind a URL: floorplans, portal templates and images, device photos (below) |
+| `SIDE_CONTENT_HOSTS` | empty | Comma-separated hosts side content may be read from, each with its subdomains; empty allows any public host |
 
 Under the API prefix it serves `/health`, `/ready` and the Mist webhook receiver
 `POST /webhooks/mist/{organization_id}`, which stores receipts exactly as Python does and queues a `webhooks.process`
@@ -81,6 +83,19 @@ settings that name them, and a restore brings a deleted one back before what nee
 them: Python resolves an audit to its own types, and so does this backend, so they change at the next snapshot. Off,
 a snapshot reads exactly what Python reads. Organization user MACs are not included: Mist lists them only through a
 search that can return a very large set.
+
+`SIDE_CONTENT=true` makes every snapshot also back up what Mist keeps behind a URL of an object (design gap C2), which
+Python drops as read-only fields (`src/side_content.rs`): a map's floorplan, an organization or site WLAN's portal
+template and image, a PSK or NAC portal's template and background image, and a device's three photos. Each piece is
+kept once per SHA-256 in `side_content_blobs`, and `side_content_captures` records what each slot of each object held
+from which instant on, so a restore can pick what an object had at the instant chosen. Mist signs these URLs anew on
+each read, so a slot whose URL names the same file, query aside, is not read again. The URL comes from the
+organization's configuration, and some of these fields an administrator can type, so a read never carries the Mist
+token, goes only to `https` hosts that resolve to public addresses (only those of `SIDE_CONTENT_HOSTS` when set),
+follows at most three redirects, each checked again, and stops at 10 MB for an image and 1 MB for a template. What
+cannot be read is listed in the snapshot's `side_content_errors`, apart from `errors` since the configuration itself
+was read, and the slot keeps what it last held. Only snapshots read side content, not audit events. These two
+collections are this backend's own, so `verify-db` neither checks them nor lists them as unknown.
 
 `DELETION_TRACKING=true` records deletions Python misses, which the dependency-aware restore needs to know what to
 recreate (`src/capture.rs`). Deleting an object that the relationship catalog names as a parent

@@ -599,6 +599,7 @@ async fn a_snapshot_tombstones_what_a_complete_read_no_longer_returns() {
         mist: world.endpoint.clone(),
         track_deletions,
         extended_coverage: false,
+        side_content: None,
     };
     processor(false)
         .run_snapshot(world.organization.id, SnapshotKind::Manual, None)
@@ -651,6 +652,7 @@ async fn extended_coverage_collects_the_types_python_never_backed_up() {
         mist: world.endpoint.clone(),
         track_deletions: false,
         extended_coverage,
+        side_content: None,
     };
     // Off, a snapshot reads what Python reads, and nothing else: no error even names the other types.
     let manifest = processor(false)

@@ -62,6 +62,9 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             mist: MistEndpoint::default(),
             track_deletions: settings.deletion_tracking,
             extended_coverage: settings.extended_coverage,
+            side_content: settings.side_content.then(|| {
+                crate::side_content::SideContentSettings::new(settings.side_content_hosts.clone())
+            }),
         });
         runner.handle(PROCESS_JOB, processing::process_handler(processor.clone()));
         runner.handle(

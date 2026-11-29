@@ -9,6 +9,7 @@
 use crate::capture::{CaptureContext, Recorder, db_error, is_duplicate_key, service_token};
 use crate::mist::MistClient;
 use crate::processing::Processor;
+use crate::side_content::SideContentRecorder;
 use bson::oid::ObjectId;
 use bson::{Bson, DateTime, doc};
 use futures_util::FutureExt;
@@ -35,6 +36,7 @@ struct Counts {
     discovered: i64,
     created: i64,
     unchanged: i64,
+    side_content_errors: Vec<SnapshotError>,
 }
 
 /// A new pending manifest, as `SnapshotManifest(organization_id=..., kind=...)` builds it.
@@ -54,6 +56,7 @@ pub fn new_manifest(organization_id: ObjectId, kind: SnapshotKind) -> SnapshotMa
         unchanged_objects: 0,
         deleted_objects: 0,
         errors: Vec::new(),
+        side_content_errors: Vec::new(),
     }
 }
 
@@ -285,6 +288,15 @@ impl Processor {
             actor: None,
             audit_id: None,
         };
+        let side_content = self
+            .side_content
+            .as_ref()
+            .map(|settings| SideContentRecorder {
+                store: &self.store,
+                settings,
+                organization_id: organization.id,
+                snapshot_id: Some(snapshot_id),
+            });
         let mut sites = Vec::new();
         for definition in definitions {
             let objects = match client
@@ -313,6 +325,16 @@ impl Processor {
                 } else {
                     counts.unchanged += 1;
                 }
+                if let Some(side_content) = &side_content {
+                    side_content
+                        .capture_object(
+                            definition,
+                            configuration,
+                            site_id,
+                            &mut counts.side_content_errors,
+                        )
+                        .await?;
+                }
             }
             // Only a complete read says what is gone: a failed one was skipped above.
             recorder
@@ -339,6 +361,7 @@ impl Processor {
         manifest.created_versions = counts.created;
         manifest.unchanged_objects = counts.unchanged;
         manifest.errors = errors;
+        manifest.side_content_errors = counts.side_content_errors;
         manifest.updated_at = now();
         self.save_manifest(manifest).await
     }

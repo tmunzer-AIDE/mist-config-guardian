@@ -27,6 +27,7 @@ pub mod restores;
 pub mod schedules;
 pub mod serve;
 pub mod shadow;
+pub mod side_content;
 pub mod snapshots;
 pub mod verify;
 pub mod webhooks;

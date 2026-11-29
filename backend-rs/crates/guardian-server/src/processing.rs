@@ -6,6 +6,7 @@
 
 use crate::capture::{Recorder, db_error, is_duplicate_key};
 use crate::mist::MistEndpoint;
+use crate::side_content::SideContentSettings;
 use crate::webhooks::{PROCESS_JOB, queue_receipt};
 use bson::oid::ObjectId;
 use bson::{Bson, DateTime, Document, doc};
@@ -47,6 +48,8 @@ pub struct Processor {
     pub track_deletions: bool,
     /// `EXTENDED_COVERAGE`: snapshots collect the types Python never backed up too.
     pub extended_coverage: bool,
+    /// `SIDE_CONTENT`: snapshots also back up what objects keep behind a URL; how it is read. None while off.
+    pub side_content: Option<SideContentSettings>,
 }
 
 fn receipt_not_found(message: &str) -> PyError {

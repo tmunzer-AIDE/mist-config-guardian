@@ -19,7 +19,7 @@ use guardian_core::secrets::{protected_paths, reveal_configuration};
 use guardian_core::vault::{self, Vault};
 use guardian_core::webhook::{payload_hash, serialize_event};
 use guardian_store::Store;
-use guardian_store::documents::COLLECTIONS;
+use guardian_store::documents::{COLLECTIONS, RUST_COLLECTIONS};
 use guardian_store::roundtrip::{Difference, round_trip_collection};
 use guardian_store::store::declared_indexes;
 use serde::Serialize;
@@ -282,6 +282,17 @@ fn example(list: &mut Vec<String>, text: String) {
 }
 
 /// Run every check against the connected database.
+/// The collections neither Python's nor this backend's own, sorted.
+fn unknown_collections(existing: &[String]) -> Vec<String> {
+    let mut unknown: Vec<String> = existing
+        .iter()
+        .filter(|n| !COLLECTIONS.contains(&n.as_str()) && !RUST_COLLECTIONS.contains(&n.as_str()))
+        .cloned()
+        .collect();
+    unknown.sort();
+    unknown
+}
+
 pub async fn verify(store: &Store, settings: &Settings, limit: Option<i64>) -> Result<Report> {
     let started = Instant::now();
     let vault = Vault::new(&settings.credential_encryption_key);
@@ -292,12 +303,7 @@ pub async fn verify(store: &Store, settings: &Settings, limit: Option<i64>) -> R
     };
 
     let existing = store.database().list_collection_names().await?;
-    report.unknown_collections = existing
-        .iter()
-        .filter(|n| !COLLECTIONS.contains(&n.as_str()))
-        .cloned()
-        .collect::<Vec<_>>();
-    report.unknown_collections.sort();
+    report.unknown_collections = unknown_collections(&existing);
 
     // Lookups the per-document checks need.
     let mut org_mist_ids: HashMap<bson::oid::ObjectId, String> = HashMap::new();
@@ -803,5 +809,24 @@ fn describe_index(index: &mongodb::IndexModel) -> Document {
         "unique": options.and_then(|o| o.unique).unwrap_or(false),
         "ttl": options.and_then(|o| o.expire_after).map(|d| d.as_secs() as i64),
         "partial": options.and_then(|o| o.partial_filter_expression.clone()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn this_backends_own_collections_are_not_unknown() {
+        let existing: Vec<String> = [
+            "zebra",
+            "side_content_captures",
+            "users",
+            "apple",
+            "side_content_blobs",
+        ]
+        .map(str::to_string)
+        .to_vec();
+        assert_eq!(unknown_collections(&existing), ["apple", "zebra"]);
     }
 }

@@ -48,6 +48,11 @@ pub struct Settings {
     /// `EXTENDED_COVERAGE`, default off: snapshots also collect the types Python never backed up
     /// (`guardian_core::registry::extended_definitions`). Turned on once this backend replaces Python's capture.
     pub extended_coverage: bool,
+    /// `SIDE_CONTENT`, default off: snapshots also back up what objects keep behind a URL (floorplans, portal
+    /// templates and images, device photos; `side_content`). Turned on once this backend replaces Python's capture.
+    pub side_content: bool,
+    /// `SIDE_CONTENT_HOSTS`, comma separated, default empty: when set, the only hosts side content is read from.
+    pub side_content_hosts: Vec<String>,
     /// `GUARDIAN_LISTEN`, default `0.0.0.0:8000`.
     pub listen: SocketAddr,
     /// `GUARDIAN_STATIC_DIR`: the built Angular application to serve, if any.
@@ -160,6 +165,13 @@ impl Settings {
                 .context("DELETION_TRACKING")?,
             extended_coverage: parse_bool(&get("EXTENDED_COVERAGE", "false"))
                 .context("EXTENDED_COVERAGE")?,
+            side_content: parse_bool(&get("SIDE_CONTENT", "false")).context("SIDE_CONTENT")?,
+            side_content_hosts: get("SIDE_CONTENT_HOSTS", "")
+                .split(',')
+                .map(str::trim)
+                .filter(|h| !h.is_empty())
+                .map(str::to_string)
+                .collect(),
             listen: get("GUARDIAN_LISTEN", "0.0.0.0:8000")
                 .parse()
                 .context("GUARDIAN_LISTEN must be host:port")?,
@@ -362,9 +374,17 @@ mod tests {
         assert_eq!(s.listen.port(), 8000);
         assert!(!s.guardian_enabled);
         // This backend's own capture changes stay off until it replaces Python's capture.
-        assert!(!s.deletion_tracking && !s.extended_coverage);
+        assert!(!s.deletion_tracking && !s.extended_coverage && !s.side_content);
+        assert!(s.side_content_hosts.is_empty());
         let on = settings(&[("EXTENDED_COVERAGE", "true")]).unwrap();
-        assert!(on.extended_coverage && !on.deletion_tracking);
+        assert!(on.extended_coverage && !on.deletion_tracking && !on.side_content);
+        let on = settings(&[
+            ("SIDE_CONTENT", "true"),
+            ("SIDE_CONTENT_HOSTS", " mist.com, ,s3.amazonaws.com "),
+        ])
+        .unwrap();
+        assert!(on.side_content && !on.extended_coverage);
+        assert_eq!(on.side_content_hosts, ["mist.com", "s3.amazonaws.com"]);
     }
 
     #[test]

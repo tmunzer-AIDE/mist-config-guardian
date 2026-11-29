@@ -125,7 +125,7 @@ pub async fn trigger(
 
 /// `SnapshotManifestResponse`.
 fn manifest_response(manifest: &SnapshotManifest) -> ApiResult<Value> {
-    Ok(json!({
+    let mut response = json!({
         "id": manifest.id.to_hex(),
         "kind": manifest.kind.as_str(),
         "status": manifest.status.as_str(),
@@ -137,7 +137,12 @@ fn manifest_response(manifest: &SnapshotManifest) -> ApiResult<Value> {
         "deleted_objects": manifest.deleted_objects,
         "errors": serde_json::to_value(&manifest.errors)?,
         "created_at": iso(manifest.created_at),
-    }))
+    });
+    // Python's response has no such field, so it appears only once there is something to say (`SIDE_CONTENT`).
+    if !manifest.side_content_errors.is_empty() {
+        response["side_content_errors"] = serde_json::to_value(&manifest.side_content_errors)?;
+    }
+    Ok(response)
 }
 
 /// `GET /organizations/{organization_id}/snapshots`: the snapshot history newest first.
@@ -177,4 +182,30 @@ pub async fn list(
         .map(manifest_response)
         .collect::<ApiResult<Vec<_>>>()?;
     Ok(Json(json!({ "items": items, "total": total })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn side_content_errors_appear_only_when_there_are_some() {
+        let mut manifest = new_manifest(ObjectId::new(), SnapshotKind::Manual);
+        let response = manifest_response(&manifest).unwrap();
+        assert!(response.get("side_content_errors").is_none(), "{response}");
+        manifest.side_content_errors = vec![SnapshotError {
+            object_type: "maps".into(),
+            scope_id: Some("site".into()),
+            message: "The image of Floor 1 was not backed up: the address answered 404".into(),
+            retryable: true,
+        }];
+        let response = manifest_response(&manifest).unwrap();
+        assert_eq!(
+            response["side_content_errors"],
+            json!([{
+                "object_type": "maps", "scope_id": "site", "retryable": true,
+                "message": "The image of Floor 1 was not backed up: the address answered 404",
+            }])
+        );
+    }
 }
