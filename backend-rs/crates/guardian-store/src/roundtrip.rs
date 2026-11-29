@@ -257,6 +257,39 @@ mod tests {
     }
 
     #[test]
+    fn a_safety_snapshot_entry_python_stored_in_json_mode_round_trips() {
+        let (logical, version) = (ObjectId::new(), ObjectId::new());
+        let stored = doc! {
+            "logical_object_id": logical.to_hex(), "order": 2, "action": "update", "scope": "site",
+            "object_type": "wlans", "object_name": "Corp", "mist_object_id": "m", "site_mist_id": "s",
+            "existed": true, "configuration": { "ssid": "Corp", "psk": { "$encrypted": "x", "$fingerprint": "f" } },
+            "configuration_hash": "v2:h", "pre_version_id": version.to_hex(),
+        };
+        let entry: crate::documents::restore::SafetySnapshotEntry =
+            bson::from_document(stored.clone()).unwrap();
+        assert_eq!(
+            (entry.logical_object_id, entry.pre_version_id),
+            (logical, Some(version))
+        );
+        assert_eq!(bson::to_document(&entry).unwrap(), stored);
+        // An absent site and version are stored as null, and ids written as ObjectIds still read.
+        let sparse = doc! {
+            "logical_object_id": logical, "order": 0, "action": "create", "scope": "org", "object_type": "sites",
+            "object_name": "Lab", "mist_object_id": "m", "site_mist_id": null, "existed": false, "configuration": {},
+            "configuration_hash": null, "pre_version_id": null,
+        };
+        let entry: crate::documents::restore::SafetySnapshotEntry =
+            bson::from_document(sparse).unwrap();
+        let written = bson::to_document(&entry).unwrap();
+        assert_eq!(
+            written.get_str("logical_object_id").unwrap(),
+            logical.to_hex()
+        );
+        assert_eq!(written.get("pre_version_id"), Some(&bson::Bson::Null));
+        assert_eq!(written.get("site_mist_id"), Some(&bson::Bson::Null));
+    }
+
+    #[test]
     fn every_collection_has_a_type() {
         for name in crate::documents::COLLECTIONS {
             assert!(round_trip_collection(name, &doc! {}).is_some(), "{name}");

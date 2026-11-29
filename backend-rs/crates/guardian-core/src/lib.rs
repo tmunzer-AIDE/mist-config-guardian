@@ -9,6 +9,7 @@ pub mod canonical;
 pub mod capture;
 pub mod deployment;
 pub mod diffing;
+pub mod fingerprint;
 pub mod pyjson;
 pub mod registry;
 pub mod relationships;

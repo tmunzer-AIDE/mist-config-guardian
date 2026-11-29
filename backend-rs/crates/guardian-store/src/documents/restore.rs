@@ -77,6 +77,31 @@ pub struct RestoreAction {
     pub resulting_site_mist_id: Option<String>,
 }
 
+/// The pre-restore state of one object a plan may modify (`SafetySnapshotEntry`), one element of
+/// [`RestoreOperationStateRecord::safety_snapshot`]. Python stores the state in JSON mode, so ids are hex strings.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SafetySnapshotEntry {
+    #[serde(with = "crate::common::hex_id")]
+    pub logical_object_id: ObjectId,
+    #[serde(serialize_with = "py_int")]
+    pub order: i64,
+    pub action: RestoreActionType,
+    pub scope: ObjectScope,
+    pub object_type: String,
+    pub object_name: String,
+    pub mist_object_id: String,
+    #[serde(default)]
+    pub site_mist_id: Option<String>,
+    #[serde(default)]
+    pub existed: bool,
+    #[serde(default)]
+    pub configuration: Document,
+    #[serde(default)]
+    pub configuration_hash: Option<String>,
+    #[serde(default, with = "crate::common::hex_id::option")]
+    pub pre_version_id: Option<ObjectId>,
+}
+
 /// Plan-lifecycle state kept beside a restore operation, so progress writes never erase it.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RestoreOperationStateRecord {

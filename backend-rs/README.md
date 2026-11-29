@@ -92,6 +92,16 @@ the ordered actions an operation stores, tier by tier (design section 6) with de
 deleted is dropped where it is only assigned and blocks the plan where it is required. `src/api/bundles.rs` serves
 it (below); the executor that runs it comes next.
 
+The restore's writes go through `src/mist_write.rs`, the port of Python's mutation client: create, read, list, update
+and delete for every registry type, Python's retries (GET, PUT and DELETE
+on 429, 502, 503, 504 and transport failures, POST only on 429, three attempts, a numeric `Retry-After` honoured up
+to 30 s), a write whose outcome Mist did not confirm marked as unknown, and a delegated administrator's Mist session
+(cookie, CSRF token, referer) signed out on close. Before anything is written, `src/restore_safety.rs` records the pre-restore safety snapshot (what each target
+holds in Mist, protected as stored history is) and refuses a plan whose objects changed since it was reviewed, a
+CREATE whose name Mist already holds under another id, and a reversal that would overwrite a later fix; right before
+each write it reads the object again and refuses one that moved since the snapshot. Fingerprints and masked-secret
+comparisons are in `guardian-core/src/fingerprint.rs`.
+
 ## The shadow run
 
 Phase 1 ends with 14 days of the Rust service fed by a second webhook of the lab organization, writing to its own
@@ -319,6 +329,11 @@ WLANs, rules and tunnel, a deleted site with its content and assignments, childr
 live objects, instants, ticks that are refused, masked secrets and the order the actions run in.
 `tests/bundle_routes.rs` drives its routes through the router: roles, validation, a preview that stores nothing,
 the stored plan with its approval rules and digest, and the plan read back.
+
+`tests/mist_write.rs` drives the write client against a scripted HTTP server: every method and scope, retries and
+their delays, unconfirmed outcomes, a session's headers and sign-out. `tests/restore_safety.rs` ports Python's capture
+and write-guard tests against MongoDB: drift, name collisions per scope and WLAN template, objects under a site the
+plan recreates, masked secrets, reversals already undone, and diagnostics that never log a value.
 
 ## Image
 
