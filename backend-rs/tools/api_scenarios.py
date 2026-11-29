@@ -2651,8 +2651,193 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
         ],
     }
 
+    # Restore reads: the objects a restore can write back with their facets, the operations with their approval,
+    # and the verification each one recorded.
+    restores_path = f"/organizations/{org}/restores"
+    targets_path = f"{restores_path}/targets"
+    site_a, site_b, site_lost = "site-alpha", "site-beta", "site-lost"
+
+    def target(oid: str, object_type: str, name: str, organization_id: str = org, site: object = None,
+               **fields: object) -> dict:
+        return logical(oid, object_type, name, -100, organization_id=organization_id, site=site, **fields)
+
+    def kept(oid: str, logical_id: str, number: int, minutes: int, deleted: bool = False,
+             organization_id: str = org) -> dict:
+        return version(oid, logical_id, number, "deleted" if deleted else "updated", {"n": number}, minutes,
+                       organization_id=organization_id, is_deleted=deleted)
+
+    def verified(oid: str, operation: str, verification: object, organization_id: str = org) -> dict:
+        return {"_id": {"$oid": oid}, "created_at": {"$now": -50}, "updated_at": {"$now": -50},
+                "organization_id": {"$oid": organization_id}, "operation_id": {"$oid": operation},
+                "plan_hash": "x", "triggered_rules": [], "safety_snapshot": [], "verification": verification,
+                "compensates_operation_id": None, "compensation_operation_id": None}
+
+    restore_reads = {
+        "name": "restore reads: targets and their facets, operations with their approval, verification",
+        "steps": [
+            staff(hash_password),
+            {"op": "insert", "collection": "organizations", "documents": [
+                {**organization(org, "mist-one"), "approval_policy": policy}, organization(other_org, "mist-two")]},
+            {"op": "insert", "collection": "logical_objects", "documents": [
+                target("65a1f0000000000000000d01", "sites", "Alpha HQ", current_mist_id=site_a),
+                target("65a1f0000000000000000d02", "sites", "beta branch", current_mist_id=site_b),
+                target("65a1f0000000000000000d03", "sites", "Lost site", current_mist_id=site_lost, is_deleted=True),
+                target("65a1f0000000000000000d04", "wlans", "Guest (5 GHz)"),
+                target("65a1f0000000000000000d05", "wlans", "guest", site=site_a),
+                target("65a1f0000000000000000d06", "wlans", "Corp", site=site_b),
+                target("65a1f0000000000000000d07", "networks", "Corp-LAN"),
+                target("65a1f0000000000000000d08", "devices", "AP Lobby", site=site_lost),
+                target("65a1f0000000000000000d09", "wlans", "Removed", is_deleted=True),
+                target("65a1f0000000000000000d0a", "wlans", "Only deleted"),
+                target("65a1f0000000000000000d0b", "wlans", "No versions"),
+                target("65a1f0000000000000000d0c", "maps", "Floor 1", site=site_a),
+                target("65a1f0000000000000000d0d", "wlans", "Elsewhere", organization_id=other_org),
+                target("65a1f0000000000000000d0e", "sites", "Alpha shadow", organization_id=other_org,
+                       current_mist_id=site_b),
+                # A site known only to another organization names nothing here.
+                target("65a1f0000000000000000d0f", "sites", "Foreign", organization_id=other_org,
+                       current_mist_id="site-foreign"),
+                target("65a1f0000000000000000d10", "wlans", "Visitor", site="site-foreign"),
+                # Sites are listed by name, not by id.
+                target("65a1f0000000000000000d11", "sites", "Zulu depot", current_mist_id="site-aaa"),
+                target("65a1f0000000000000000d12", "devices", "AP Yard", site="site-aaa"),
+                *[target(f"65a1f0000000000000001d{n:02x}", "networks", f"Net {n}", organization_id=other_org)
+                  for n in range(30)],
+            ]},
+            {"op": "insert", "collection": "object_versions", "documents": [
+                kept("65a1f0000000000000000e01", "65a1f0000000000000000d01", 1, -90),
+                kept("65a1f0000000000000000e02", "65a1f0000000000000000d02", 1, -89),
+                kept("65a1f0000000000000000e03", "65a1f0000000000000000d03", 1, -88),
+                kept("65a1f0000000000000000e04", "65a1f0000000000000000d04", 1, -87),
+                kept("65a1f0000000000000000e05", "65a1f0000000000000000d04", 2, -86),
+                kept("65a1f0000000000000000e06", "65a1f0000000000000000d04", 3, -85, deleted=True),
+                kept("65a1f0000000000000000e07", "65a1f0000000000000000d05", 4, -84),
+                kept("65a1f0000000000000000e08", "65a1f0000000000000000d06", 1, -83),
+                kept("65a1f0000000000000000e09", "65a1f0000000000000000d07", 1, -82),
+                kept("65a1f0000000000000000e0a", "65a1f0000000000000000d08", 2, -81),
+                kept("65a1f0000000000000000e0b", "65a1f0000000000000000d09", 1, -80),
+                kept("65a1f0000000000000000e0c", "65a1f0000000000000000d09", 2, -79, deleted=True),
+                kept("65a1f0000000000000000e0d", "65a1f0000000000000000d0a", 1, -78, deleted=True),
+                kept("65a1f0000000000000000e0e", "65a1f0000000000000000d0c", 1, -77),
+                kept("65a1f0000000000000000e0f", "65a1f0000000000000000d0d", 1, -76, organization_id=other_org),
+                kept("65a1f0000000000000000e10", "65a1f0000000000000000d0e", 1, -75, organization_id=other_org),
+                # A version filed under the wrong organization is not this one's.
+                kept("65a1f0000000000000000e11", "65a1f0000000000000000d0b", 1, -74, organization_id=other_org),
+                kept("65a1f0000000000000000e12", "65a1f0000000000000000d0f", 1, -73, organization_id=other_org),
+                kept("65a1f0000000000000000e13", "65a1f0000000000000000d10", 1, -72),
+                kept("65a1f0000000000000000e14", "65a1f0000000000000000d11", 1, -71),
+                kept("65a1f0000000000000000e15", "65a1f0000000000000000d12", 1, -70),
+                *[kept(f"65a1f0000000000000001e{n:02x}", f"65a1f0000000000000001d{n:02x}", 1, -60 + n,
+                       organization_id=other_org) for n in range(30)],
+            ]},
+            {"op": "insert", "collection": "restore_operations", "documents": [
+                {**planned("65a1f0000000000000000f01", -40, [
+                    step(2, "psks", "delete", "site", depends_on=[{"$oid": "65a1f0000000000000000701"}],
+                         baseline_version_id={"$oid": "65a1f0000000000000000e05"}),
+                    step(1, status="completed", resulting_mist_id="mist-new"),
+                    step(3, "maps", "update", "site", status="failed", error="refused", outcome_unknown=True,
+                         protected_configuration={"name": "Floor", "nested": {"secret": "hidden", "list": [
+                             {"password": "pw", "keep": 1.5}]},}),
+                ], status="compensation_available"),
+                   "baseline_snapshot_id": {"$oid": "65a1f00000000000000000bb"},
+                   "delegated_credential_expires_at": {"$now": 20}, "started_at": {"$now": -35},
+                   "completed_at": {"$now": -34}, "failure_action_order": 3, "task_id": "task-1",
+                   "credential_actor": "admin@example.net", "warnings": ["careful"],
+                   "preflight_errors": ["one", "two"]},
+                planned("65a1f0000000000000000f02", -30, [step(1, "wlans", "update", "site")],
+                        mode="non_destructive"),
+                {**planned("65a1f0000000000000000f03", -20, [], status="queued"),
+                 "delegated_credential_expires_at": {"$now": 20},
+                 "superseded_by": {"$oid": "65a1f0000000000000000f02"}},
+                planned("65a1f0000000000000000f04", -10, [step(1)]),
+                planned("65a1f0000000000000000f05", -5, [step(1)], organization_id=other_org),
+            ]},
+            {"op": "insert", "collection": "restore_approvals", "documents": [
+                approval("65a1f0000000000000000fa1", -39, "65a1f0000000000000000f01", status="approved",
+                         decided_by={"$oid": ADMIN}, decided_by_email="admin@example.net",
+                         decided_at={"$now": -38}, decision_reason="fine"),
+            ]},
+            {"op": "insert", "collection": "restore_operation_state", "documents": [
+                verified("65a1f0000000000000000fb1", "65a1f0000000000000000f01", {
+                    "verified": True, "checks": [
+                        {"label": "Read-after-write: Object 1", "status": "ok", "detail": None},
+                        {"label": "Snapshot", "status": "failed", "detail": "late"},
+                        {"label": "Monitoring", "status": "skipped"}],
+                    "post_snapshot_id": "snap-1", "monitoring_session_ids": ["m1", "m2"]}),
+                verified("65a1f0000000000000000fb2", "65a1f0000000000000000f02", None),
+                verified("65a1f0000000000000000fb3", "65a1f0000000000000000f03", {}),
+                verified("65a1f0000000000000000fb4", "65a1f0000000000000000f05", {"verified": True},
+                         organization_id=other_org),
+            ]},
+            login("v", "viewer@example.net"),
+            login("o", "operator@example.net"),
+            # An approval bound to the plan as it stands, which a later read finds still pending.
+            send("o", "POST", approvals_path, json={"restore_operation_id": "65a1f0000000000000000f04"}),
+            # Who may read restores, and the organization checks before the role.
+            get("n", targets_path),
+            get("v", targets_path),
+            get("v", "/organizations/nope/restores/targets", query={"limit": "0"}),
+            get("o", "/organizations/nope/restores/targets", query={"limit": "0", "scope": "x"}),
+            get("v", f"/organizations/{missing_org}/restores/targets"),
+            get("o", f"/organizations/{missing_org}/restores"),
+            # Targets: newest restorable version, site names, facets each ignoring the filter they drive.
+            get("o", targets_path),
+            get("o", f"/organizations/{other_org}/restores/targets"),
+            get("o", f"/organizations/{other_org}/restores/targets", query={"skip": "25"}),
+            get("o", targets_path, query={"scope": "site"}),
+            get("o", targets_path, query={"scope": "org"}),
+            get("o", targets_path, query={"scope": "everything"}),
+            get("o", targets_path, query={"site_id": site_a}),
+            get("o", targets_path, query={"site_id": site_lost}),
+            get("o", targets_path, query={"object_type": "wlans"}),
+            get("o", targets_path, query={"object_type": "wlans", "site_id": site_b}),
+            get("o", targets_path, query={"object_type": "", "site_id": ""}),
+            get("o", targets_path, query={"q": "  GUEST "}),
+            get("o", targets_path, query={"q": "(5"}),
+            get("o", targets_path, query={"q": "lan"}),
+            get("o", targets_path, query={"q": "   "}),
+            get("o", targets_path, query={"q": "corp", "scope": "site", "object_type": "wlans"}),
+            get("o", targets_path, query={"skip": "2", "limit": "3"}),
+            get("o", targets_path, query={"skip": "50"}),
+            get("o", targets_path, query={"skip": "-1", "limit": "201"}),
+            get("o", targets_path, query={"limit": "200", "skip": "x"}),
+            # Operations newest first, with their approval brought up to date and the policy's verdict.
+            get("v", restores_path),
+            get("o", restores_path),
+            get("o", restores_path, query={"skip": "1", "limit": "2"}),
+            get("o", restores_path, query={"limit": "101"}),
+            get("o", restores_path, query={"limit": "0", "skip": "-2"}),
+            get("o", "/organizations/nope/restores", query={"limit": "0"}),
+            get("o", f"/organizations/{other_org}/restores"),
+            # One operation.
+            get("o", f"{restores_path}/65a1f0000000000000000f01"),
+            get("o", f"{restores_path}/65a1f0000000000000000f03"),
+            get("o", f"{restores_path}/65a1f0000000000000000f05"),
+            get("o", f"{restores_path}/65a1f0000000000000000fff"),
+            get("o", f"{restores_path}/nope"),
+            get("o", "/organizations/nope/restores/nope"),
+            get("v", f"{restores_path}/65a1f0000000000000000f01"),
+            get("n", f"{restores_path}/65a1f0000000000000000f01"),
+            # A plan that changed after its approval invalidates it on the next read.
+            {"op": "update", "collection": "restore_operations",
+             "filter": {"_id": {"$oid": "65a1f0000000000000000f04"}},
+             "update": {"$set": {"actions.0.object_name": "Renamed"}}},
+            get("o", f"{restores_path}/65a1f0000000000000000f04"),
+            # Verification: what was recorded, with its defaults, or a placeholder before the run.
+            get("o", f"{restores_path}/65a1f0000000000000000f01/verification"),
+            get("o", f"{restores_path}/65a1f0000000000000000f02/verification"),
+            get("o", f"{restores_path}/65a1f0000000000000000f03/verification"),
+            get("o", f"{restores_path}/65a1f0000000000000000f04/verification"),
+            get("o", f"{restores_path}/65a1f0000000000000000f05/verification"),
+            get("o", f"{restores_path}/nope/verification"),
+            get("v", f"{restores_path}/65a1f0000000000000000f01/verification"),
+            get("v", f"/organizations/{missing_org}/restores/nope/verification"),
+        ],
+    }
+
     return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, passkeys,
             passkey_sign_in, profile, email_change, password, sessions, administration, invitations, delivery,
             single_origin, ai_settings, smtp_settings, production_mail, refused_mail, notifications, onboarding, managing, mist_sign_in,
             history, diffs, change_list, change_detail, search, point_in_time, overview, snapshots, approvals, janitors,
+            restore_reads,
             behind_proxy, trusted_network, trusting_all, guard, cors]

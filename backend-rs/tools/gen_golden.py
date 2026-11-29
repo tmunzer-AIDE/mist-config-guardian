@@ -381,6 +381,11 @@ def approval_rows(count):
             if rng.random() < 0.7:
                 marker["$fingerprint"] = vault.fingerprint(plain)
             config[rng.choice(["psk", "radius"])] = rng.choice([marker, [marker, {"x": marker}]])
+        if rng.random() < 0.2:
+            # json.dumps writes these with default=str. Dates as PyMongo decodes them: aware UTC, to the millisecond.
+            moment = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(milliseconds=rng.randint(-10**12, 10**13))
+            config[rng.choice(["when", "seen"])] = rng.choice([moment, moment.replace(microsecond=0), [moment]])
+            config[rng.choice(["ref", "owner"])] = rng.choice([rng.choice(ids), {"id": rng.choice(ids)}])
         return config
 
     def action(order):
