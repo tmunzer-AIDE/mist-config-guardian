@@ -1480,7 +1480,8 @@ async fn read_back<M: MistObjects>(
     }
 }
 
-fn references(configuration: &Map<String, Value>) -> Vec<ObjectReference> {
+/// The UUID references a configuration holds, unresolved (`extract_uuid_references`).
+pub fn references(configuration: &Map<String, Value>) -> Vec<ObjectReference> {
     uuid_references(configuration)
         .into_iter()
         .map(|(target_mist_id, field_path)| ObjectReference {
@@ -1586,4 +1587,59 @@ pub fn remap_target(
         action.resulting_site_mist_id = site_id.clone();
     }
     (site_id, object_id)
+}
+
+// ------------------------------------------------------------------------------------------------- the job
+
+/// The job a reserved restore runs as. Never retried: Celery runs `restores.execute` with `acks_late=False` and no
+/// retry, and the queued status is what stops a second delivery from writing again.
+pub const EXECUTE_JOB: &str = "restores.execute";
+
+/// What the `restores.execute` job needs.
+#[derive(Clone)]
+pub struct ExecuteJob {
+    pub store: Store,
+    pub vault: Vault,
+    pub hash: HashKey,
+    pub endpoint: crate::mist::MistEndpoint,
+    pub queue: guardian_jobs::JobQueue,
+    /// The janitor's heartbeat timeout, which the organization lease lasts.
+    pub lease_ttl: Duration,
+}
+
+/// The `restores.execute` job: run one reserved plan (`tasks/restores.py`'s `execute_restore`).
+pub fn execute_handler(context: ExecuteJob) -> guardian_jobs::Handler {
+    use futures_util::FutureExt as _;
+    Arc::new(move |job, _cancel| {
+        let context = context.clone();
+        async move {
+            let operation_id = job
+                .payload
+                .get_str("operation_id")
+                .ok()
+                .and_then(|text| ObjectId::parse_str(text).ok())
+                .ok_or_else(|| {
+                    guardian_jobs::HandlerError::new("job payload has no operation_id")
+                })?;
+            let executor = Executor {
+                store: context.store.clone(),
+                vault: context.vault.clone(),
+                hash: context.hash.clone(),
+                mist: MistEndpointOpener(context.endpoint.clone()),
+                verifier: crate::restore_verification::Verifier {
+                    store: context.store.clone(),
+                    queue: context.queue.clone(),
+                },
+                notices: StoredNotices(context.store.clone()),
+                heartbeat_interval: HEARTBEAT_INTERVAL,
+                lease_ttl: context.lease_ttl,
+            };
+            executor
+                .execute(operation_id)
+                .await
+                .map(|_| ())
+                .map_err(|error| guardian_jobs::HandlerError::new(error.to_string()))
+        }
+        .boxed()
+    })
 }

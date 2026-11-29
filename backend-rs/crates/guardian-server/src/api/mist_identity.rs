@@ -43,6 +43,13 @@ pub struct Access {
     pub org_id: String,
     pub org_name: String,
     pub privileges: Vec<String>,
+    /// `str(identity.email or identity.name or "") or None`: who the credential acts as.
+    pub actor: Option<String>,
+}
+
+fn actor_of(identity: &Map<String, Value>) -> Option<String> {
+    Some(first_truthy(&[identity.get("email"), identity.get("name")]))
+        .filter(|actor| !actor.is_empty())
 }
 
 fn client(endpoint: &MistEndpoint) -> Result<Client, MistError> {
@@ -89,6 +96,29 @@ fn first_truthy(values: &[Option<&Value>]) -> String {
         .unwrap_or_default()
 }
 
+/// `credential_headers`: a retained session's cookie, CSRF token and referer, or `Authorization: Token`. `None` for
+/// a session credential that does not parse.
+pub fn credential_headers(credential: &str) -> Option<HeaderMap> {
+    let mut headers = HeaderMap::new();
+    let Some(session) = credential.strip_prefix(crate::restores::SESSION_PREFIX) else {
+        let mut authorization = HeaderValue::from_str(&format!("Token {credential}")).ok()?;
+        authorization.set_sensitive(true);
+        headers.insert(reqwest::header::AUTHORIZATION, authorization);
+        return Some(headers);
+    };
+    let data = guardian_core::pyjson::loads(session).ok()?;
+    let field = |name: &str| data.get(name).and_then(Value::as_str);
+    let mut cookie = HeaderValue::from_str(field("cookie")?).ok()?;
+    cookie.set_sensitive(true);
+    headers.insert(COOKIE, cookie);
+    headers.insert("x-csrftoken", HeaderValue::from_str(field("csrf")?).ok()?);
+    headers.insert(
+        REFERER,
+        HeaderValue::from_str(&format!("{}/", field("origin")?)).ok()?,
+    );
+    Some(headers)
+}
+
 /// `_fetch_identity`: `GET /api/v1/self` with the token, which must answer 200 with an object.
 async fn fetch_identity(
     token: &str,
@@ -101,12 +131,11 @@ async fn fetch_identity(
         ));
     }
     let unavailable = || refused("Mist identity verification is unavailable; try again");
-    let mut authorization =
-        HeaderValue::from_str(&format!("Token {token}")).map_err(|_| unavailable())?;
-    authorization.set_sensitive(true);
+    let headers =
+        credential_headers(token).ok_or_else(|| refused("Mist rejected the credential"))?;
     let response = client(endpoint)?
         .get(format!("{}/api/v1/self", base_url(endpoint, region)))
-        .header(reqwest::header::AUTHORIZATION, authorization)
+        .headers(headers)
         .send()
         .await
         .map_err(|_| unavailable())?;
@@ -185,6 +214,52 @@ pub async fn verify_read_only_token(
             .map(py_str)
             .collect(),
         org_id,
+        actor: actor_of(&identity),
+    })
+}
+
+/// `verify_write_token`: a freshly supplied administrator credential, a token or a retained session, that can write
+/// to this organization.
+pub async fn verify_write_token(
+    credential: &str,
+    org_id: &str,
+    region: MistCloudRegion,
+    endpoint: &MistEndpoint,
+) -> Result<Access, MistError> {
+    let identity = fetch_identity(credential, region, endpoint).await?;
+    let privilege = match identity.get("privileges") {
+        Some(Value::Array(privileges)) => {
+            privileges.iter().filter_map(Value::as_object).find(|p| {
+                p.get("org_id").and_then(Value::as_str) == Some(org_id)
+                    && p.get("scope").and_then(Value::as_str) == Some("org")
+            })
+        }
+        _ => None,
+    };
+    let Some(privilege) = privilege else {
+        return Err(refused(
+            "The Mist administrator does not have access to the requested organization",
+        ));
+    };
+    if !WRITE_ROLES.contains(&role(privilege).as_str()) {
+        return Err(refused(
+            "A Mist administrator credential with write access is required",
+        ));
+    }
+    let org_id_value = json!(org_id);
+    Ok(Access {
+        org_name: first_truthy(&[
+            privilege.get("org_name"),
+            privilege.get("name"),
+            Some(&org_id_value),
+        ]),
+        privileges: ["role", "scope"]
+            .iter()
+            .filter_map(|key| privilege.get(*key).filter(|v| !v.is_null()))
+            .map(py_str)
+            .collect(),
+        org_id: org_id.to_string(),
+        actor: actor_of(&identity),
     })
 }
 
@@ -230,6 +305,35 @@ impl Jar {
             .map(|(name, value)| format!("{name}={value}"))
             .collect::<Vec<_>>()
             .join("; ")
+    }
+
+    /// `session_credential`: `mist-session:` and Python's `json.dumps` of the cookie header the signed-in client
+    /// sends, the CSRF token and the origin.
+    fn credential(&self, origin: &str) -> Result<String, MistError> {
+        let headers = self.session(origin)?;
+        let text = |name: &str| {
+            headers
+                .get(name)
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or_default()
+                .to_string()
+        };
+        let mut out = String::from(crate::restores::SESSION_PREFIX);
+        for (index, (key, value)) in [
+            ("cookie", text("cookie")),
+            ("csrf", text("x-csrftoken")),
+            ("origin", origin.to_string()),
+        ]
+        .iter()
+        .enumerate()
+        {
+            out.push_str(if index == 0 { "{" } else { ", " });
+            guardian_core::pyjson::write_str(key, &mut out);
+            out.push_str(": ");
+            guardian_core::pyjson::write_str(value, &mut out);
+        }
+        out.push('}');
+        Ok(out)
     }
 
     /// `session_credential` turned into the headers `credential_headers` sends.
@@ -286,10 +390,39 @@ pub async fn login(
     region: MistCloudRegion,
     endpoint: &MistEndpoint,
 ) -> Result<Map<String, Value>, MistError> {
+    signed_in(credentials, region, endpoint, false)
+        .await
+        .map(|(_, identity)| identity)
+}
+
+/// `MistVerificationService.login(retain_session=True)`: sign in and keep the session as a `mist-session:`
+/// credential (`session_credential`), which the caller signs out. A failed sign-in is signed out here.
+pub async fn login_retained(
+    credentials: &MistLogin<'_>,
+    region: MistCloudRegion,
+    endpoint: &MistEndpoint,
+) -> Result<(String, Map<String, Value>), MistError> {
+    signed_in(credentials, region, endpoint, true).await
+}
+
+async fn signed_in(
+    credentials: &MistLogin<'_>,
+    region: MistCloudRegion,
+    endpoint: &MistEndpoint,
+    retain: bool,
+) -> Result<(String, Map<String, Value>), MistError> {
     let http = client(endpoint)?;
     let origin = base_url(endpoint, region);
     let mut jar = Jar::default();
-    let outcome = session(&http, &origin, credentials, &mut jar).await;
+    let outcome = match session(&http, &origin, credentials, &mut jar).await {
+        Ok(identity) => jar
+            .credential(&origin)
+            .map(|credential| (credential, identity)),
+        Err(error) => Err(error),
+    };
+    if retain && outcome.is_ok() {
+        return outcome;
+    }
     if !jar.cookies.is_empty() {
         // Best effort, as `logout_session`: cleanup never replaces the outcome.
         let headers = jar.session(&origin).unwrap_or_else(|_| {

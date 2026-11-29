@@ -14,6 +14,7 @@
 //! [`Bundle::plan`] turns a selection into the ordered actions the executor runs: tiers first (design section 6),
 //! dependencies within them, ids of objects that stay deleted dropped where they are only assigned.
 
+use crate::approvals::{evaluate_policy, plan_hash};
 use crate::capture::db_error;
 use bson::oid::ObjectId;
 use bson::{Bson, DateTime, Document, doc};
@@ -24,8 +25,10 @@ use guardian_core::relationships::{Kind, Link, catalog};
 use guardian_core::secrets::{protect_configuration, reveal_configuration};
 use guardian_core::vault::Vault;
 use guardian_store::Store;
+use guardian_store::documents::organization::Organization;
 use guardian_store::documents::restore::{
-    RestoreAction, RestoreActionReason, RestoreActionStatus, RestoreActionType,
+    RestoreAction, RestoreActionReason, RestoreActionStatus, RestoreActionType, RestoreMode,
+    RestoreOperation, RestoreOperationStateRecord, RestoreStatus,
 };
 use guardian_store::documents::snapshot::{
     LogicalObject, ObjectIncarnation, ObjectScope, ObjectVersion,
@@ -160,6 +163,104 @@ pub struct Plan {
     pub actions: Vec<RestoreAction>,
     pub warnings: Vec<String>,
     pub preflight_errors: Vec<String>,
+}
+
+/// The plan for one selection, with the warning the organization's approval policy adds when it applies.
+pub fn reviewed_plan(
+    organization: &Organization,
+    bundle: &Bundle,
+    selection: &Selection,
+    vault: &Vault,
+) -> Result<Plan, BundleError> {
+    let mut plan = bundle.plan(selection, vault)?;
+    let triggered = evaluate_policy(
+        &organization.approval_policy,
+        &plan.actions,
+        RestoreMode::NonDestructive,
+    );
+    if !triggered.is_empty() {
+        let rules: Vec<&str> = triggered.iter().map(|rule| rule.detail.as_str()).collect();
+        plan.warnings.push(format!(
+            "Approval by a second administrator is required before execution: {}",
+            rules.join(", ")
+        ));
+    }
+    Ok(plan)
+}
+
+/// Store a plan as a planned restore operation, with the state record that holds its reviewed hash, the approval
+/// rules it triggers and the bundle it came from. A prepared plan names the backup its baselines were read in.
+#[allow(clippy::too_many_arguments)]
+pub async fn store_plan(
+    store: &Store,
+    organization: &Organization,
+    requested_by: ObjectId,
+    bundle: &Bundle,
+    plan: Plan,
+    request: &BundleRequest,
+    selection: &Selection,
+    baseline_snapshot_id: Option<ObjectId>,
+) -> anyhow::Result<RestoreOperation> {
+    let triggered = evaluate_policy(
+        &organization.approval_policy,
+        &plan.actions,
+        RestoreMode::NonDestructive,
+    );
+    let now = DateTime::now();
+    let operation = RestoreOperation {
+        id: ObjectId::new(),
+        created_at: now,
+        updated_at: now,
+        organization_id: organization.id,
+        requested_by,
+        mode: RestoreMode::NonDestructive,
+        include_dependencies: true,
+        requested_version_ids: bundle
+            .item(bundle.target)
+            .map(|item| item.source.id)
+            .into_iter()
+            .collect(),
+        baseline_snapshot_id,
+        superseded_by: None,
+        target_at: bundle.instant,
+        status: RestoreStatus::Planned,
+        actions: plan.actions,
+        warnings: plan.warnings,
+        preflight_errors: plan.preflight_errors,
+        credential_actor: None,
+        encrypted_delegated_credential: None,
+        delegated_credential_expires_at: None,
+        started_at: None,
+        completed_at: None,
+        failure_action_order: None,
+        task_id: None,
+    };
+    store
+        .collection::<RestoreOperation>()
+        .insert_one(&operation)
+        .await?;
+    let record = RestoreOperationStateRecord {
+        id: ObjectId::new(),
+        created_at: now,
+        updated_at: now,
+        organization_id: organization.id,
+        operation_id: operation.id,
+        plan_hash: plan_hash(&operation.actions)?,
+        triggered_rules: triggered
+            .iter()
+            .map(bson::to_document)
+            .collect::<Result<_, _>>()?,
+        safety_snapshot: Vec::new(),
+        verification: None,
+        compensates_operation_id: None,
+        compensation_operation_id: None,
+        bundle: Some(bundle.record(request.at, selection)),
+    };
+    store
+        .collection::<RestoreOperationStateRecord>()
+        .insert_one(&record)
+        .await?;
+    Ok(operation)
 }
 
 /// The tier an object is written in (design section 6), then its place within the tier.

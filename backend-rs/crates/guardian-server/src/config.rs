@@ -76,6 +76,8 @@ pub struct Settings {
     pub sign_in_throttle_window_minutes: i64,
     /// A running restore silent this long has no worker left, and its organization lease lasts exactly as long.
     pub restore_worker_heartbeat_timeout_minutes: i64,
+    /// How long a delegated Mist administrator credential is kept for a restore before it is cleared.
+    pub delegated_credential_ttl_minutes: i64,
     pub sign_in_failures_per_account: i64,
     pub sign_in_failures_per_address: i64,
     pub invitation_sends_per_target_per_minute: i64,
@@ -200,6 +202,11 @@ impl Settings {
             restore_worker_heartbeat_timeout_minutes: integer(
                 &get,
                 "RESTORE_WORKER_HEARTBEAT_TIMEOUT_MINUTES",
+                "15",
+            )?,
+            delegated_credential_ttl_minutes: integer(
+                &get,
+                "DELEGATED_CREDENTIAL_TTL_MINUTES",
                 "15",
             )?,
             sign_in_failures_per_account: integer(&get, "SIGN_IN_FAILURES_PER_ACCOUNT", "10")?,

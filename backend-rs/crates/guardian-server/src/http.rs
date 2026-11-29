@@ -41,8 +41,8 @@ pub fn router(state: AppState) -> Router {
         .to_string();
     use crate::api::{
         account, approvals, auth, bundles, change_groups, configuration, diff, health, history,
-        notifications, organizations, overview, passkeys, point_in_time, restores, search,
-        snapshots, user_admin,
+        notifications, organizations, overview, passkeys, point_in_time, restore_execution,
+        restores, search, snapshots, user_admin,
     };
     let api = Router::new()
         .route("/health", get(health))
@@ -213,6 +213,14 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/organizations/{organization_id}/restores/{operation_id}/verification",
             get(restores::verification),
+        )
+        .route(
+            "/organizations/{organization_id}/restores/{operation_id}/execute",
+            post(restore_execution::execute),
+        )
+        .route(
+            "/organizations/{organization_id}/restores/{operation_id}/prepare",
+            post(restore_execution::prepare),
         )
         .route(
             "/organizations/{organization_id}/point-in-time/markers",

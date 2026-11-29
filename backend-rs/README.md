@@ -90,7 +90,7 @@ NAC rules that applied to it), and the devices of a deleted site. Optional, unti
 requires that changed since. Not restorable: what the registry cannot write, with the reason. A selection becomes
 the ordered actions an operation stores, tier by tier (design section 6) with dependencies first; an id that stays
 deleted is dropped where it is only assigned and blocks the plan where it is required. `src/api/bundles.rs` serves
-it (below); the executor that runs it comes next.
+it (below), and the routes in `src/api/restore_execution.rs` prepare and execute it.
 
 The restore's writes go through `src/mist_write.rs`, the port of Python's mutation client: create, read, list, update
 and delete for every registry type, Python's retries (GET, PUT and DELETE
@@ -113,6 +113,20 @@ without confirming it stays compensable. Success is reported only after `src/res
 read-after-write on the fields written, no current object still naming a replaced id, then a reconciling snapshot
 queued and closed monitoring windows reopened for the sites touched. Once the run has claimed the operation, its
 credential is cleared and the lease released however it ends.
+
+A plan reaches the executor only through `src/restore_authorization.rs`, the port of Python's restore authorization
+and fresh-baseline services. Preparing a plan takes an administrator's own write credential (an API token, or a Mist
+sign-in whose session is kept): it refuses while another restore of the organization runs, backs up the live state
+of every object in the plan's bundle with that identity (a new version only where Mist differs from history; an
+object created or deleted since the last backup, or a masked secret in the answer, refuses the backup), then builds
+and plans the bundle again over that backup and stores it as a new plan naming the backup. The draft is retired in
+the same step, its approval follows the new plan only when the backup left what would be done unchanged, and the
+credential is kept on the new plan for `DELEGATED_CREDENTIAL_TTL_MINUTES` (default 15) when it can run; a session
+that is not kept is signed out. Executing takes no credential: the plan must be the prepared one, by the
+administrator who prepared it, unchanged since review, approved where policy needs it and free of masked secrets.
+It is reserved in one conditional update and queued as a `restores.execute` job, run once and never retried; a
+reservation the queue refused is released. Python prepares any plan with its own planner; here only a plan built
+from a bundle can be prepared, and any other is refused with a message saying so.
 
 ## The shadow run
 
@@ -243,6 +257,8 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `GET /organizations/{organization_id}/restores/targets` | operators: the objects a restore can write back (each one's newest version that is not a deletion, with its site's name), filtered by scope, site, type and text, with type and site facets that each ignore the filter they drive, in one aggregation |
 | `GET /organizations/{organization_id}/restores`, `GET /organizations/{organization_id}/restores/{operation_id}` | operators: restore operations newest first, or one with its per-action progress, protected fields redacted, its approval brought up to date and whether policy needs one |
 | `GET /organizations/{organization_id}/restores/{operation_id}/verification` | operators: the post-restore checks an operation recorded, or a skipped placeholder before it ran |
+| `POST /organizations/{organization_id}/restores/{operation_id}/prepare` | administrators, after a fresh second factor: back up live state with exactly one of `administrator_token` or `mist_login` and return the new plan for review (201), never queueing writes; a Mist account that still owes a second factor is a 409 with `mist_mfa_required` |
+| `POST /organizations/{organization_id}/restores/{operation_id}/execute` | administrators, after a fresh second factor: queue a prepared plan with the session its backup retained (202), only for the administrator who prepared it |
 | `POST /organizations/{organization_id}/restores/bundles/preview`, `POST /organizations/{organization_id}/restores/bundles` | operators, this backend's own: the dependency-aware restore of one object at one instant (`logical_object_id`, optional `at`, the Optional objects to `include` and the Recommended ones to `exclude`), previewed group by group with the actions it plans, or stored as a planned operation with the bundle it came from, which the restore reads then show under `bundle` |
 | `GET /system/health` | the service health tab (its rows are Rust's own, below) |
 
@@ -350,7 +366,9 @@ plan recreates, masked secrets, reversals already undone, and diagnostics that n
 compensable outcomes, redelivery, credentials, a busy organization, the janitor and a stolen lease mid-run, the
 heartbeat, identities, recreated sites and remapped ids. `tests/restore_verification.rs` covers each verification
 check, the reconciling snapshot (queued, skipped while another runs, closed when the queue refuses it) and the
-monitoring windows.
+monitoring windows. `tests/restore_execution.rs` drives prepare and execute through the router against MongoDB and a
+scripted Mist over HTTP: the credential's validation, the backup and the plan built over it, refusals that sign the
+session out, the approval that follows or does not, the reservation and its release, and the job running the plan.
 
 ## Image
 

@@ -199,6 +199,33 @@ fn session_headers(credential: &str) -> Option<Vec<(&'static str, String)>> {
     ])
 }
 
+/// `logout_session`: sign a retained Mist session out. Best effort: an API token, a session that does not parse, and
+/// a failed request are all left alone, and an unreachable Mist leaves the session to lapse.
+pub async fn logout_session(credential: &str, region: MistCloudRegion, endpoint: &MistEndpoint) {
+    let Some(headers) = session_headers(credential) else {
+        return;
+    };
+    let origin = endpoint
+        .base_url_override
+        .clone()
+        .unwrap_or_else(|| region_base_url(region).to_string());
+    let mut builder = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(LOGOUT_TIMEOUT);
+    if !endpoint.use_proxy {
+        builder = builder.no_proxy();
+    }
+    let Ok(http) = builder.build() else {
+        return;
+    };
+    let mut request = http.post(format!("{}/api/v1/logout", origin.trim_end_matches('/')));
+    for (name, value) in headers {
+        request = request.header(name, value);
+    }
+    // httpx's `HTTPError` is suppressed by `logout_session`.
+    let _ = request.send().await;
+}
+
 /// `logout_unused_credential`: sign out the Mist session a restore captured and never used. Best effort: a
 /// credential that does not open, is not a session, or is malformed is left alone, and a failed request is ignored.
 pub async fn logout_unused_credential(
@@ -235,33 +262,16 @@ pub async fn logout_unused_credential(
         tracing::warn!(operation = %operation_id, "restore session logout: organization missing");
         return Ok(());
     };
-    let region = organization
-        .get("cloud_region")
-        .cloned()
-        .and_then(|value| bson::from_bson::<MistCloudRegion>(value).ok());
-    let (Some(region), Some(headers)) = (region, session_headers(&credential)) else {
+    // A document without a region reads as the model's default, as `Organization.get` reads it.
+    let region = match organization.get("cloud_region") {
+        None => Some(MistCloudRegion::default()),
+        Some(value) => bson::from_bson::<MistCloudRegion>(value.clone()).ok(),
+    };
+    let Some(region) = region.filter(|_| session_headers(&credential).is_some()) else {
         tracing::warn!(operation = %operation_id, "restore session logout: credential invalid");
         return Ok(());
     };
-    let origin = endpoint
-        .base_url_override
-        .clone()
-        .unwrap_or_else(|| region_base_url(region).to_string());
-    let mut builder = reqwest::Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(LOGOUT_TIMEOUT);
-    if !endpoint.use_proxy {
-        builder = builder.no_proxy();
-    }
-    let Ok(http) = builder.build() else {
-        return Ok(());
-    };
-    let mut request = http.post(format!("{}/api/v1/logout", origin.trim_end_matches('/')));
-    for (name, value) in headers {
-        request = request.header(name, value);
-    }
-    // httpx's `HTTPError` is suppressed by `logout_session`: an unreachable Mist leaves the session to lapse.
-    let _ = request.send().await;
+    logout_session(&credential, region, endpoint).await;
     Ok(())
 }
 

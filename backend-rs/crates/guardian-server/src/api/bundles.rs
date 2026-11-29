@@ -9,8 +9,10 @@ use super::approvals::{errors_of, organization, settle};
 use super::restores::operation_response;
 use super::validate::{Model, parse_body};
 use super::{ApiError, ApiResult, Authorized, Operator, Viewer, services};
-use crate::approvals::{evaluate_policy, plan_hash};
-use crate::bundle::{Bundle, BundleError, BundleRequest, Plan, Selection, build};
+use crate::approvals::evaluate_policy;
+use crate::bundle::{
+    Bundle, BundleError, BundleRequest, Plan, Selection, build, reviewed_plan, store_plan,
+};
 use crate::http::AppState;
 use axum::Json;
 use axum::body::Bytes;
@@ -18,13 +20,10 @@ use axum::extract::{FromRequestParts, Path, State};
 use axum::http::StatusCode;
 use axum::http::request::Parts;
 use axum::response::{IntoResponse, Response};
-use bson::DateTime;
 use bson::oid::ObjectId;
 use guardian_store::Store;
 use guardian_store::documents::organization::Organization;
-use guardian_store::documents::restore::{
-    RestoreMode, RestoreOperation, RestoreOperationStateRecord, RestoreStatus,
-};
+use guardian_store::documents::restore::RestoreMode;
 use serde_json::{Value, json};
 use std::collections::HashSet;
 
@@ -74,7 +73,7 @@ async fn asked(
     })
 }
 
-fn refused(error: BundleError) -> ApiError {
+pub(super) fn refused(error: BundleError) -> ApiError {
     match error {
         BundleError::NotFound => ApiError::not_found(TARGET_NOT_FOUND),
         BundleError::Invalid(detail) => ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, detail),
@@ -92,19 +91,8 @@ async fn planned(
     let bundle = build(store, asked.organization.id, &asked.request)
         .await
         .map_err(refused)?;
-    let mut plan = bundle.plan(&asked.selection, vault).map_err(refused)?;
-    let triggered = evaluate_policy(
-        &asked.organization.approval_policy,
-        &plan.actions,
-        RestoreMode::NonDestructive,
-    );
-    if !triggered.is_empty() {
-        let rules: Vec<&str> = triggered.iter().map(|rule| rule.detail.as_str()).collect();
-        plan.warnings.push(format!(
-            "Approval by a second administrator is required before execution: {}",
-            rules.join(", ")
-        ));
-    }
+    let plan =
+        reviewed_plan(&asked.organization, &bundle, &asked.selection, vault).map_err(refused)?;
     Ok((bundle, plan))
 }
 
@@ -149,66 +137,17 @@ pub async fn create(
     let services = services(&state)?;
     let store = &services.store;
     let (bundle, plan) = planned(store, &services.vault, &asked).await?;
-    let triggered = evaluate_policy(
-        &asked.organization.approval_policy,
-        &plan.actions,
-        RestoreMode::NonDestructive,
-    );
-    let now = DateTime::now();
-    let target_version = bundle
-        .item(bundle.target)
-        .map(|item| item.source.id)
-        .into_iter()
-        .collect();
-    let operation = RestoreOperation {
-        id: ObjectId::new(),
-        created_at: now,
-        updated_at: now,
-        organization_id: asked.organization.id,
-        requested_by: asked.operator,
-        mode: RestoreMode::NonDestructive,
-        include_dependencies: true,
-        requested_version_ids: target_version,
-        baseline_snapshot_id: None,
-        superseded_by: None,
-        target_at: bundle.instant,
-        status: RestoreStatus::Planned,
-        actions: plan.actions,
-        warnings: plan.warnings,
-        preflight_errors: plan.preflight_errors,
-        credential_actor: None,
-        encrypted_delegated_credential: None,
-        delegated_credential_expires_at: None,
-        started_at: None,
-        completed_at: None,
-        failure_action_order: None,
-        task_id: None,
-    };
-    store
-        .collection::<RestoreOperation>()
-        .insert_one(&operation)
-        .await?;
-    let record = RestoreOperationStateRecord {
-        id: ObjectId::new(),
-        created_at: now,
-        updated_at: now,
-        organization_id: asked.organization.id,
-        operation_id: operation.id,
-        plan_hash: plan_hash(&operation.actions)?,
-        triggered_rules: triggered
-            .iter()
-            .map(bson::to_document)
-            .collect::<Result<_, _>>()?,
-        safety_snapshot: Vec::new(),
-        verification: None,
-        compensates_operation_id: None,
-        compensation_operation_id: None,
-        bundle: Some(bundle.record(asked.request.at, &asked.selection)),
-    };
-    store
-        .collection::<RestoreOperationStateRecord>()
-        .insert_one(&record)
-        .await?;
+    let operation = store_plan(
+        store,
+        &asked.organization,
+        asked.operator,
+        &bundle,
+        plan,
+        &asked.request,
+        &asked.selection,
+        None,
+    )
+    .await?;
     Ok((
         StatusCode::CREATED,
         Json(operation_response(store, &asked.organization, &operation).await?),

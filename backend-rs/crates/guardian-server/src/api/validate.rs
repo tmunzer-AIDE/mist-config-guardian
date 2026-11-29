@@ -84,7 +84,7 @@ pub fn error(kind: &str, loc: Value, msg: &str, input: Value, ctx: Option<Value>
 
 /// Field-by-field validation of one model, collecting every error.
 pub struct Model<'a> {
-    location: &'static str,
+    location: Vec<Value>,
     fields: Option<&'a Map<String, Value>>,
     input: &'a Value,
     errors: Vec<Value>,
@@ -94,7 +94,7 @@ impl<'a> Model<'a> {
     /// A request body validated as a model.
     pub fn body(body: &'a Body) -> Self {
         let refused = |kind: &str, msg: &str, input: Value| Self {
-            location: "body",
+            location: vec![json!("body")],
             fields: None,
             input: &NULL,
             errors: vec![error(kind, json!(["body"]), msg, input, None)],
@@ -112,6 +112,10 @@ impl<'a> Model<'a> {
 
     /// Fields read from `location` (`"body"` or `"query"`).
     pub fn at(location: &'static str, value: &'a Value) -> Self {
+        Self::located(vec![json!(location)], value)
+    }
+
+    fn located(location: Vec<Value>, value: &'a Value) -> Self {
         let mut model = Self {
             location,
             fields: value.as_object(),
@@ -121,7 +125,7 @@ impl<'a> Model<'a> {
         if model.fields.is_none() {
             model.errors.push(error(
                 "model_attributes_type",
-                json!([location]),
+                Value::Array(model.location.clone()),
                 "Input should be a valid dictionary or object to extract fields from",
                 value.clone(),
                 None,
@@ -131,7 +135,9 @@ impl<'a> Model<'a> {
     }
 
     fn loc(&self, name: &str) -> Value {
-        json!([self.location, name])
+        let mut loc = self.location.clone();
+        loc.push(json!(name));
+        Value::Array(loc)
     }
 
     fn push(&mut self, kind: &str, name: &str, msg: &str, input: Value, ctx: Option<Value>) {
@@ -183,7 +189,10 @@ impl<'a> Model<'a> {
         };
         if length < min {
             let msg = if secret {
-                format!("Value should have at least {min} items after validation, not {length}")
+                format!(
+                    "Value should have at least {min} item{} after validation, not {length}",
+                    if min == 1 { "" } else { "s" }
+                )
             } else {
                 format!(
                     "String should have at least {min} character{}",
@@ -200,7 +209,10 @@ impl<'a> Model<'a> {
         }
         if length > max {
             let msg = if secret {
-                format!("Value should have at most {max} items after validation, not {length}")
+                format!(
+                    "Value should have at most {max} item{} after validation, not {length}",
+                    if max == 1 { "" } else { "s" }
+                )
             } else {
                 format!("String should have at most {max} characters")
             };
@@ -522,6 +534,34 @@ impl<'a> Model<'a> {
         }
     }
 
+    /// An optional nested model (`Model | None`): `Some(None)` when absent or null, `None` when it is not an object,
+    /// otherwise a model reading its fields, whose errors `absorb` adds to this one.
+    pub fn optional_nested(&mut self, name: &str, class_name: &str) -> Option<Option<Model<'a>>> {
+        match self.present(name, false) {
+            None | Some(Value::Null) => Some(None),
+            Some(value) if value.is_object() => {
+                let mut location = self.location.clone();
+                location.push(json!(name));
+                Some(Some(Self::located(location, value)))
+            }
+            Some(value) => {
+                self.push(
+                    "model_type",
+                    name,
+                    &format!("Input should be a valid dictionary or instance of {class_name}"),
+                    value.clone(),
+                    Some(json!({ "class_name": class_name })),
+                );
+                None
+            }
+        }
+    }
+
+    /// Take a nested model's errors as this model's own.
+    pub fn absorb(&mut self, nested: Model<'a>) {
+        self.errors.extend(nested.errors);
+    }
+
     /// Whether every field so far validated, which is when Pydantic runs a model validator.
     pub fn fields_valid(&self) -> bool {
         self.errors.is_empty()
@@ -532,7 +572,7 @@ impl<'a> Model<'a> {
         let input = self.input.clone();
         self.errors.push(error(
             "value_error",
-            json!([self.location]),
+            Value::Array(self.location.clone()),
             &format!("Value error, {message}"),
             input,
             Some(json!({ "error": {} })),
@@ -588,7 +628,9 @@ impl<'a> Model<'a> {
         }
         let mut ids = Vec::with_capacity(items.len());
         for (position, item) in items.iter().enumerate() {
-            let loc = json!([self.location, name, position]);
+            let mut loc = self.location.clone();
+            loc.extend([json!(name), json!(position)]);
+            let loc = Value::Array(loc);
             match item.as_str().map(bson::oid::ObjectId::parse_str) {
                 Some(Ok(id)) => ids.push(id),
                 Some(Err(_)) => {
