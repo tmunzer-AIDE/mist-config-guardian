@@ -1,0 +1,460 @@
+//! The graded verdict of the redesigned outage detection: did this change cause a drop, and how sure are we.
+//!
+//! Given a change's scope ([`crate::change_scope`]) and what was measured for it, each watched signal passes or fails
+//! a fixed list of tests, each of which removes one known source of false positives: too little traffic, a mean of
+//! percentages, unequal windows, ordinary variation, a single bad poll, a drop that began before the push, a drop the
+//! untouched peers share, a failing classifier the change cannot explain, and other changes in the same window. A drop
+//! has to pass all of them to be called likely; hard evidence on a device that received the change settles it at once.
+//!
+//! This is a pure function of its inputs and a previous verdict (for persistence), so it can be replayed over stored
+//! measurements to calibrate the [`Thresholds`]. The default thresholds are the starting values from the analysis.
+
+use crate::change_scope::{ClientEvidence, Effect, Expected, ScopeItem};
+use serde::Serialize;
+
+/// The numbers the tests compare against. Times are in seconds.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Thresholds {
+    /// Time after the push that is skipped while devices apply it.
+    pub settle: i64,
+    /// Fewest samples a window needs, before and after, for its rate to count.
+    pub min_samples: f64,
+    /// Smallest rise of the degraded rate (0 to 1) that counts as a drop, whatever the history.
+    pub min_rise: f64,
+    /// A rise must exceed this many standard deviations of the same hours on previous days.
+    pub band_deviations: f64,
+    /// Fewest previous days the normal band needs.
+    pub min_history: usize,
+    /// The drop must start this soon after the push.
+    pub onset: i64,
+    /// Two degraded checks at least this far apart.
+    pub persistence: i64,
+    /// The control group's rise must stay below this share of the affected group's.
+    pub control_share: f64,
+    /// Client failures after the push must reach this many times those before, and at least `min_failures`.
+    pub failure_factor: f64,
+    pub min_failures: u64,
+}
+
+impl Default for Thresholds {
+    fn default() -> Self {
+        Self {
+            settle: 300,
+            min_samples: 30.0,
+            min_rise: 0.05,
+            band_deviations: 3.0,
+            min_history: 3,
+            onset: 900,
+            persistence: 600,
+            control_share: 0.5,
+            failure_factor: 3.0,
+            min_failures: 5,
+        }
+    }
+}
+
+/// One SLE bucket: how many samples it held and how many of them were degraded.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Bucket {
+    /// Epoch seconds at the bucket's start.
+    pub start: i64,
+    pub total: f64,
+    pub degraded: f64,
+}
+
+/// A classifier's degraded samples in the window before and the window after the push.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClassifierShare {
+    pub name: String,
+    pub before: f64,
+    pub after: f64,
+}
+
+/// What was measured for one watched signal of one scope item.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct SignalMeasurement {
+    /// Position of the scope item.
+    pub item: usize,
+    pub metric: String,
+    /// The changed scope's buckets, around the push.
+    pub affected: Vec<Bucket>,
+    /// Untouched peers' buckets over the same time, when the collection could tell them apart.
+    pub control: Option<Vec<Bucket>>,
+    /// Degraded rates of windows at the same hours on previous days.
+    pub history: Vec<f64>,
+    pub classifiers: Vec<ClassifierShare>,
+    /// Why the signal could not be read, when it could not.
+    pub error: Option<String>,
+}
+
+/// A device event seen after the push on a device that received the change.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct DeviceEvidence {
+    pub event_type: String,
+    pub device_mac: String,
+    pub at: i64,
+}
+
+/// Client failures on a changed WLAN, counted over equal windows before and after the push.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ClientCounts {
+    pub item: usize,
+    pub kind: ClientEvidence,
+    pub before: u64,
+    pub after: u64,
+}
+
+/// Everything a verdict is computed from.
+#[derive(Debug, Clone, Copy)]
+pub struct Inputs<'a> {
+    pub scope: &'a [ScopeItem],
+    pub measurements: &'a [SignalMeasurement],
+    pub device_events: &'a [DeviceEvidence],
+    pub client_counts: &'a [ClientCounts],
+    /// When the devices applied the change (the configured event), epoch seconds.
+    pub pushed_at: i64,
+    pub now: i64,
+    /// Other changes on an overlapping scope inside the window.
+    pub overlapping_changes: usize,
+    /// The previous verdict for this change, which carries when each signal first looked degraded.
+    pub previous: Option<&'a Verdict>,
+    pub thresholds: Thresholds,
+}
+
+/// How a change is graded, from most to least alarming.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Grade {
+    /// Hard evidence, or a relevant signal that passed every test.
+    Likely,
+    /// A relevant signal dropped for long enough, but a test that would tie it to the change was inconclusive.
+    Possibly,
+    /// The intended consequence of the change, such as clients leaving a removed SSID.
+    ExpectedEffect,
+    /// A drop outside the change's reach: shared by the peers, already there before, or another classifier.
+    Unrelated,
+    /// The relevant signals were measured and none dropped.
+    NoImpact,
+    /// Too little traffic, or a failed collection.
+    NotEnoughData,
+    /// Nothing the change touched reaches a device.
+    NotMonitored,
+}
+
+/// The tests a signal goes through, in the order they are listed to the reader.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Test {
+    EnoughTraffic,
+    Magnitude,
+    NormalBand,
+    Persistence,
+    Onset,
+    NotPreExisting,
+    ControlGroup,
+    ClassifierMatch,
+    Exclusivity,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Outcome {
+    Passed,
+    Failed,
+    NotMeasured,
+}
+
+/// One signal's grade and the tests behind it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SignalVerdict {
+    pub item: usize,
+    pub metric: String,
+    pub grade: Grade,
+    /// Degraded rates (0 to 1) over the equal windows, when both were read.
+    pub before: Option<f64>,
+    pub after: Option<f64>,
+    pub tests: Vec<(Test, Outcome)>,
+    /// When this signal was first seen degraded, kept across evaluations for the persistence test.
+    pub degraded_since: Option<i64>,
+    /// The classifier whose degraded samples rose most, when classifiers were read.
+    pub classifier: Option<String>,
+}
+
+/// The change's verdict.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Verdict {
+    pub grade: Grade,
+    pub signals: Vec<SignalVerdict>,
+    /// Device events that settled the verdict.
+    pub device_evidence: Vec<DeviceEvidence>,
+    /// Client failures that settled it: the item, the kind, and the counts before and after.
+    pub client_evidence: Vec<(usize, ClientEvidence, u64, u64)>,
+    /// Scope items whose effect is intended.
+    pub expected: Vec<usize>,
+    /// Lowered from likely to possibly because other changes overlap.
+    pub overlapping: bool,
+}
+
+/// Summed degraded rate of the buckets starting in `[from, to)`, and their samples.
+fn window(buckets: &[Bucket], from: i64, to: i64) -> (f64, f64) {
+    buckets
+        .iter()
+        .filter(|b| b.start >= from && b.start < to)
+        .fold((0.0, 0.0), |(total, degraded), b| {
+            (total + b.total, degraded + b.degraded)
+        })
+}
+
+fn rate((total, degraded): (f64, f64)) -> Option<f64> {
+    (total > 0.0).then(|| degraded / total)
+}
+
+fn deviation(values: &[f64]) -> f64 {
+    let mean = values.iter().sum::<f64>() / values.len() as f64;
+    (values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / values.len() as f64).sqrt()
+}
+
+/// The window length both sides use: as long as the time since settling allows, and never longer than the
+/// buckets before the push cover.
+fn window_length(buckets: &[Bucket], pushed_at: i64, now: i64, settle: i64) -> i64 {
+    let after = now - (pushed_at + settle);
+    let earliest = buckets.iter().map(|b| b.start).min();
+    match earliest {
+        Some(start) => after.min(pushed_at - start),
+        None => 0,
+    }
+}
+
+fn judge_signal(inputs: &Inputs<'_>, item: &ScopeItem, m: &SignalMeasurement) -> SignalVerdict {
+    let t = inputs.thresholds;
+    let mut verdict = SignalVerdict {
+        item: m.item,
+        metric: m.metric.clone(),
+        grade: Grade::NotEnoughData,
+        before: None,
+        after: None,
+        tests: Vec::new(),
+        degraded_since: None,
+        classifier: None,
+    };
+    let length = window_length(&m.affected, inputs.pushed_at, inputs.now, t.settle);
+    let start_after = inputs.pushed_at + t.settle;
+    let before = window(&m.affected, inputs.pushed_at - length, inputs.pushed_at);
+    let after = window(&m.affected, start_after, start_after + length);
+    let enough = m.error.is_none() && before.0 >= t.min_samples && after.0 >= t.min_samples;
+    verdict.tests.push((Test::EnoughTraffic, pass(enough)));
+    if !enough {
+        return verdict;
+    }
+    let (before_rate, after_rate) = (rate(before).unwrap_or(0.0), rate(after).unwrap_or(0.0));
+    verdict.before = Some(before_rate);
+    verdict.after = Some(after_rate);
+    let rise = after_rate - before_rate;
+    let magnitude = rise >= t.min_rise;
+    verdict.tests.push((Test::Magnitude, pass(magnitude)));
+    let band = if m.history.len() >= t.min_history {
+        let outside = rise > t.band_deviations * deviation(&m.history);
+        verdict.tests.push((Test::NormalBand, pass(outside)));
+        outside
+    } else {
+        verdict.tests.push((Test::NormalBand, Outcome::NotMeasured));
+        true
+    };
+    if !(magnitude && band) {
+        verdict.grade = Grade::NoImpact;
+        return verdict;
+    }
+
+    // Degraded now: the persistence clock starts at the first evaluation that saw it.
+    let since = inputs
+        .previous
+        .and_then(|p| {
+            p.signals
+                .iter()
+                .find(|s| s.item == m.item && s.metric == m.metric)
+        })
+        .and_then(|s| s.degraded_since)
+        .unwrap_or(inputs.now);
+    verdict.degraded_since = Some(since);
+    let persistent = inputs.now - since >= t.persistence;
+    verdict.tests.push((Test::Persistence, pass(persistent)));
+
+    // Onset: the first degraded bucket after settling falls within the onset window, and the final stretch before
+    // the push was not already as bad.
+    let threshold = before_rate + t.min_rise;
+    let first_degraded = m
+        .affected
+        .iter()
+        .filter(|b| b.start >= start_after && b.total > 0.0 && b.degraded / b.total >= threshold)
+        .map(|b| b.start)
+        .min();
+    let onset = first_degraded.is_some_and(|at| at <= inputs.pushed_at + t.onset);
+    verdict.tests.push((Test::Onset, pass(onset)));
+    let late_before = rate(window(
+        &m.affected,
+        inputs.pushed_at - t.onset,
+        inputs.pushed_at,
+    ));
+    let pre_existing = late_before.is_some_and(|r| r >= after_rate - t.min_rise / 2.0);
+    verdict
+        .tests
+        .push((Test::NotPreExisting, pass(!pre_existing)));
+
+    // Control group: untouched peers must not share the rise.
+    let control = m.control.as_ref().and_then(|control| {
+        let before = window(control, inputs.pushed_at - length, inputs.pushed_at);
+        let after = window(control, start_after, start_after + length);
+        (before.0 >= t.min_samples && after.0 >= t.min_samples)
+            .then(|| rate(after).unwrap_or(0.0) - rate(before).unwrap_or(0.0))
+    });
+    let control_outcome = match control {
+        Some(control_rise) => pass(control_rise < t.control_share * rise),
+        None => Outcome::NotMeasured,
+    };
+    verdict.tests.push((Test::ControlGroup, control_outcome));
+
+    // Classifier: the one whose degraded samples rose most must be one the change can explain.
+    let fragments = item
+        .signals
+        .iter()
+        .find(|s| s.metric == m.metric)
+        .map(|s| s.classifiers)
+        .unwrap_or(&[]);
+    let top = m
+        .classifiers
+        .iter()
+        .filter(|c| c.after > c.before)
+        .max_by(|a, b| (a.after - a.before).total_cmp(&(b.after - b.before)));
+    verdict.classifier = top.map(|c| c.name.clone());
+    let classifier_outcome = match top {
+        _ if fragments.is_empty() => Outcome::NotMeasured,
+        None => Outcome::NotMeasured,
+        Some(c) => {
+            let name = c.name.to_lowercase();
+            pass(fragments.iter().any(|f| name.contains(f)))
+        }
+    };
+    verdict
+        .tests
+        .push((Test::ClassifierMatch, classifier_outcome));
+    let exclusive = inputs.overlapping_changes == 0;
+    verdict.tests.push((Test::Exclusivity, pass(exclusive)));
+
+    verdict.grade = if pre_existing
+        || control_outcome == Outcome::Failed
+        || classifier_outcome == Outcome::Failed
+    {
+        Grade::Unrelated
+    } else if persistent && onset && control_outcome == Outcome::Passed && exclusive {
+        Grade::Likely
+    } else {
+        Grade::Possibly
+    };
+    verdict
+}
+
+fn outcome_of(signal: &SignalVerdict, test: Test) -> Option<Outcome> {
+    signal
+        .tests
+        .iter()
+        .find(|(t, _)| *t == test)
+        .map(|(_, outcome)| *outcome)
+}
+
+fn pass(passed: bool) -> Outcome {
+    if passed {
+        Outcome::Passed
+    } else {
+        Outcome::Failed
+    }
+}
+
+/// Whether an item's own effect is the intended one, so its signals are not judged.
+fn intended(item: &ScopeItem) -> bool {
+    match item.expected {
+        Some(Expected::ClientsLeaveSsid) => true,
+        // Only when every changed port was disabled; otherwise the others are still watched.
+        Some(Expected::PortsDisabled) => item.disabled_ports == item.ports,
+        None => false,
+    }
+}
+
+/// Grade a change from its scope and what was measured.
+pub fn judge(inputs: &Inputs<'_>) -> Verdict {
+    let t = inputs.thresholds;
+    let monitored: Vec<(usize, &ScopeItem)> = inputs
+        .scope
+        .iter()
+        .enumerate()
+        .filter(|(_, i)| i.effect != Effect::NotPushed)
+        .collect();
+    let expected: Vec<usize> = monitored
+        .iter()
+        .filter(|(_, i)| intended(i))
+        .map(|(at, _)| *at)
+        .collect();
+    let device_evidence: Vec<DeviceEvidence> = inputs
+        .device_events
+        .iter()
+        .filter(|e| e.at >= inputs.pushed_at)
+        .filter(|e| {
+            monitored
+                .iter()
+                .any(|(_, i)| i.device_events.contains(&e.event_type.as_str()))
+        })
+        .cloned()
+        .collect();
+    let client_evidence: Vec<(usize, ClientEvidence, u64, u64)> = inputs
+        .client_counts
+        .iter()
+        .filter(|c| {
+            inputs
+                .scope
+                .get(c.item)
+                .is_some_and(|i| i.client_evidence.contains(&c.kind))
+        })
+        .filter(|c| {
+            c.after >= t.min_failures && c.after as f64 >= t.failure_factor * c.before as f64
+        })
+        .map(|c| (c.item, c.kind, c.before, c.after))
+        .collect();
+    let signals: Vec<SignalVerdict> = inputs
+        .measurements
+        .iter()
+        .filter_map(|m| {
+            let item = inputs.scope.get(m.item)?;
+            (item.effect != Effect::NotPushed && !intended(item))
+                .then(|| judge_signal(inputs, item, m))
+        })
+        .collect();
+    let grade = if monitored.is_empty() {
+        Grade::NotMonitored
+    } else if !device_evidence.is_empty() || !client_evidence.is_empty() {
+        Grade::Likely
+    } else {
+        match signals.iter().map(|s| s.grade).min() {
+            Some(grade @ (Grade::Likely | Grade::Possibly)) => grade,
+            _ if !expected.is_empty() => Grade::ExpectedEffect,
+            Some(grade) => grade,
+            // Only hard evidence was watched, and none came.
+            None => Grade::NoImpact,
+        }
+    };
+    // A possible cause that only another change in the same window keeps from being likely: with persistence, onset
+    // and the control group passed, exclusivity is the one test left that lowers a signal to possibly.
+    let overlapping = grade == Grade::Possibly
+        && signals.iter().any(|s| {
+            s.grade == Grade::Possibly
+                && [Test::Persistence, Test::Onset, Test::ControlGroup]
+                    .iter()
+                    .all(|test| outcome_of(s, *test) == Some(Outcome::Passed))
+        });
+    Verdict {
+        grade,
+        signals,
+        device_evidence,
+        client_evidence,
+        expected,
+        overlapping,
+    }
+}

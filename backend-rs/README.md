@@ -199,6 +199,19 @@ leaving a removed SSID, or what was behind a port the administrator disabled. A 
 for hard evidence only (a failed or reverted push, a device going offline), and objects Mist never pushes to a device,
 such as NAC rules and PSKs, are not monitored.
 
+`guardian-core/src/outage_verdict.rs` grades a change from its scope and what was measured. Each watched signal
+compares equal windows before and after the push, skipping five minutes of settling, with degraded samples over total
+samples rather than a mean of percentages. It then goes through the tests that each remove one source of false
+positives: enough samples on both sides, a rise of at least five points and beyond three standard deviations of the
+same hours on previous days, two degraded checks ten minutes apart, an onset within fifteen minutes and not before the
+push, untouched peers that do not share the rise, a failing classifier the change can explain, and no other change in
+the window. A signal that passes all of them is likely; one held back by an inconclusive test is possibly related; a
+drop the peers share, that was already there, or that another classifier explains is unrelated. Hard evidence on a
+device that received the change, or client failures on the changed WLAN that at least tripled, make the change likely
+at once. An intended effect is reported as such, and a change that reaches no device is not monitored. Every signal
+keeps the list of tests it passed, failed or could not measure, so the reason is always visible. The thresholds are
+starting values, to be calibrated by replaying stored measurements.
+
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of
 the family's metrics the scope supports and has enabled, under either spelling Mist advertises, then reads each one's
@@ -461,6 +474,12 @@ administrator moved it, or not sent at all.
 disabling or renaming, RF templates and AP radios per band, switch ports with disabled ports and port profiles,
 routing per family, gateway WAN, template assignments widening to the families they reach, objects never pushed,
 created or deleted templates, and fields every diff ignores.
+
+`guardian-core/tests/outage_verdict.rs` passes a clean, attributable drop through every test and then breaks one test
+at a time: thin traffic on either side, a weighted rate against a mean of percentages, window boundaries and the
+settling minutes, the normal band and its minimum history, a single check against two, a late or pre-existing drop, a
+shared or unmeasured control group, an unexplained classifier, an overlapping change, hard device and client evidence,
+removed SSIDs and disabled ports, and scopes that reach no device.
 
 `tests/mist_stats.rs` ports Python's SLE and telemetry client tests against a scripted HTTP server: discovery and
 its failures, spellings and scopes, quiet and malformed answers, the anchored baseline and its sample counts, the
