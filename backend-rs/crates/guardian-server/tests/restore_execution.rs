@@ -2848,3 +2848,83 @@ async fn secrets_typed_at_review_follow_the_plan_through_preparation() {
     assert_eq!(world.requests().len(), before);
     world.store.database().drop().await.unwrap();
 }
+
+#[tokio::test]
+async fn side_content_left_out_at_review_stays_out_through_preparation() {
+    let Some(world) = world().await else {
+        return;
+    };
+    world
+        .capture("wlans", json!({ "id": id(9), "ssid": "Lobby" }))
+        .await;
+    let logical = world.logical("wlans", &id(9)).await;
+    let long_ago = DateTime::from_millis(DateTime::now().timestamp_millis() - 3_600_000);
+    for (slot, sha) in [
+        ("portal_image", "lobby-image"),
+        ("portal_template", "lobby-template"),
+    ] {
+        world
+            .store
+            .collection::<guardian_store::documents::side_content::SideContentCapture>()
+            .insert_one(
+                guardian_store::documents::side_content::SideContentCapture {
+                    id: ObjectId::new(),
+                    organization_id: world.organization,
+                    logical_object_id: logical.id,
+                    slot: slot.into(),
+                    source: Some(format!("https://files.example.com/{sha}")),
+                    sha256: Some(sha.into()),
+                    content_type: Some("image/png".into()),
+                    size: Some(10),
+                    snapshot_id: None,
+                    captured_at: long_ago,
+                },
+            )
+            .await
+            .unwrap();
+    }
+    tokio::time::sleep(Duration::from_millis(5)).await;
+    world.delete_all("wlans").await;
+    let wlan = logical.id.to_hex();
+    let (status, created) = world
+        .call(
+            "POST",
+            "/restores/bundles",
+            ADMIN,
+            Some(json!({
+                "logical_object_id": wlan,
+                "exclude_side_content": [{ "logical_object_id": wlan, "slot": "portal_template" }],
+            })),
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let (status, plan) = world
+        .prepare(
+            created["id"].as_str().unwrap(),
+            json!({ "administrator_token": GOOD_TOKEN }),
+        )
+        .await;
+    assert_eq!(status, 201, "{plan}");
+    let bundle = world
+        .record_of(plan["id"].as_str().unwrap())
+        .await
+        .bundle
+        .unwrap();
+    assert_eq!(
+        bundle
+            .exclude_side_content
+            .iter()
+            .map(|key| key.slot.as_str())
+            .collect::<Vec<_>>(),
+        vec!["portal_template"]
+    );
+    assert_eq!(
+        bundle
+            .side_content
+            .iter()
+            .map(|step| step.sha256.as_str())
+            .collect::<Vec<_>>(),
+        vec!["lobby-image"]
+    );
+    world.store.database().drop().await.unwrap();
+}

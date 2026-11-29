@@ -94,7 +94,11 @@ organization's configuration, and some of these fields an administrator can type
 token, goes only to `https` hosts that resolve to public addresses (only those of `SIDE_CONTENT_HOSTS` when set),
 follows at most three redirects, each checked again, and stops at 10 MB for an image and 1 MB for a template. What
 cannot be read is listed in the snapshot's `side_content_errors`, apart from `errors` since the configuration itself
-was read, and the slot keeps what it last held. Only snapshots read side content, not audit events. These two
+was read, and the slot keeps what it last held. Only snapshots read side content, not audit events. A restore bundle brings
+back what each slot held at the instant: all of it for an object recreated, and what differs from the last
+snapshot's for one that lives, while a slot filled only since is noted and left. Review lists each piece, which can be
+left out on its own, and the plan keeps the steps on its bundle record rather than as actions, which Python reads and
+has no kind for. Writing them back after their object comes in the next step. These two
 collections are this backend's own, so `verify-db` neither checks them nor lists them as unknown.
 
 `DELETION_TRACKING=true` records deletions Python misses, which the dependency-aware restore needs to know what to
@@ -312,7 +316,7 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `POST /organizations/{organization_id}/restores/{operation_id}/execute` | administrators, after a fresh second factor: queue a prepared plan with the session its backup retained (202), only for the administrator who prepared it |
 | `POST /organizations/{organization_id}/restores/{operation_id}/compensation` | administrators: plan the reversal of what a failed restore applied (201), or return the compensation still awaiting review; refusals are 409 |
 | `POST /organizations/{organization_id}/restores/{operation_id}/compensation/execute` | administrators, after a fresh second factor: queue the compensating plan with exactly one of `administrator_token` or `mist_login` (202) once it is reviewed, approved where policy needs it and free of errors |
-| `POST /organizations/{organization_id}/restores/bundles/preview`, `POST /organizations/{organization_id}/restores/bundles` | operators, this backend's own: the dependency-aware restore of one object at one instant (`logical_object_id`, optional `at`, the Optional objects to `include`, the Recommended ones to `exclude`, and the `secrets` typed for masked values), previewed group by group with the actions it plans, or stored as a planned operation with the bundle it came from, which the restore reads then show under `bundle` |
+| `POST /organizations/{organization_id}/restores/bundles/preview`, `POST /organizations/{organization_id}/restores/bundles` | operators, this backend's own: the dependency-aware restore of one object at one instant (`logical_object_id`, optional `at`, the Optional objects to `include`, the Recommended ones to `exclude`, the `secrets` typed for masked values, and the side content to leave out by object and slot in `exclude_side_content`), previewed group by group with the actions it plans and the side content it writes back, or stored as a planned operation with the bundle it came from, which the restore reads then show under `bundle` |
 | `GET /system/health` | the service health tab (its rows are Rust's own, below) |
 
 Around every route, as in Python: the client address a trusted proxy forwards, read as uvicorn reads it

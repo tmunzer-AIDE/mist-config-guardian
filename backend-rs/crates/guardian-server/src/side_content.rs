@@ -394,6 +394,29 @@ fn string_at<'c>(configuration: &'c Map<String, Value>, field: &str) -> Option<&
     }
 }
 
+/// What one slot of an object held at `at` (inclusive), or held last when `at` is none.
+pub async fn capture_at(
+    store: &Store,
+    logical_object_id: ObjectId,
+    slot: &str,
+    at: Option<bson::DateTime>,
+) -> Result<Option<SideContentCapture>, PyError> {
+    let mut filter = doc! { "logical_object_id": logical_object_id, "slot": slot };
+    if let Some(at) = at {
+        filter.insert("captured_at", doc! { "$lte": at });
+    }
+    store
+        .collection::<SideContentCapture>()
+        .find_one(filter)
+        .with_options(
+            FindOneOptions::builder()
+                .sort(doc! { "captured_at": -1, "_id": -1 })
+                .build(),
+        )
+        .await
+        .map_err(db_error)
+}
+
 /// Records side content during one snapshot.
 pub struct SideContentRecorder<'a> {
     pub store: &'a Store,
@@ -403,23 +426,6 @@ pub struct SideContentRecorder<'a> {
 }
 
 impl SideContentRecorder<'_> {
-    async fn latest(
-        &self,
-        logical_object_id: ObjectId,
-        slot: &str,
-    ) -> Result<Option<SideContentCapture>, PyError> {
-        self.store
-            .collection::<SideContentCapture>()
-            .find_one(doc! { "logical_object_id": logical_object_id, "slot": slot })
-            .with_options(
-                FindOneOptions::builder()
-                    .sort(doc! { "captured_at": -1, "_id": -1 })
-                    .build(),
-            )
-            .await
-            .map_err(db_error)
-    }
-
     async fn keep_blob(&self, sha256: &str, fetched: &Fetched) -> Result<(), PyError> {
         let blob = SideContentBlob {
             id: sha256.to_string(),
@@ -498,7 +504,7 @@ impl SideContentRecorder<'_> {
             return Ok(());
         };
         for slot in slots {
-            let latest = self.latest(logical.id, slot.name).await?;
+            let latest = capture_at(self.store, logical.id, slot.name, None).await?;
             let held = latest.as_ref().and_then(|c| c.sha256.as_deref());
             let Some(url) = string_at(configuration, slot.field) else {
                 if held.is_some() {
