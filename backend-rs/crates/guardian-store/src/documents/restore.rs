@@ -147,6 +147,38 @@ pub struct RestoreBundleRecord {
     /// Secrets the administrator typed at review for values Mist masked, each encrypted for its object and path.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub secrets: Vec<TypedSecretRecord>,
+    /// Side content the administrator left out at review.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub exclude_side_content: Vec<SideContentKey>,
+    /// Side content the plan writes back after its object, in order. Kept here rather than as actions, which Python
+    /// reads and has no kind for.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub side_content: Vec<SideContentStepRecord>,
+}
+
+/// One slot of one object.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct SideContentKey {
+    pub logical_object_id: ObjectId,
+    pub slot: String,
+}
+
+/// One piece of side content to write back, and what came of it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SideContentStepRecord {
+    pub logical_object_id: ObjectId,
+    pub slot: String,
+    /// The blob written (`side_content_blobs`).
+    pub sha256: String,
+    pub content_type: String,
+    #[serde(serialize_with = "py_int")]
+    pub size: i64,
+    /// The order of the object's action, which runs first; none when the object itself is not written.
+    #[serde(default, serialize_with = "py_int_opt")]
+    pub after_order: Option<i64>,
+    #[serde(default = "pending")]
+    pub status: RestoreActionStatus,
+    pub error: Option<String>,
 }
 
 /// One secret typed at review, encrypted for `restore-secret:{logical_object_id}:{path}`.

@@ -421,6 +421,11 @@ impl Authorization<'_> {
                         Ok(((typed.logical_object_id, typed.path), TypedSecret(value)))
                     })
                     .collect::<Result<_, AuthError>>()?,
+                exclude_side_content: bundle
+                    .exclude_side_content
+                    .into_iter()
+                    .map(|key| (key.logical_object_id, key.slot))
+                    .collect(),
             },
         })
     }

@@ -13,6 +13,9 @@
 //!
 //! [`Bundle::plan`] turns a selection into the ordered actions the executor runs: tiers first (design section 6),
 //! dependencies within them, ids of objects that stay deleted dropped where they are only assigned.
+//!
+//! Side content (`src/side_content.rs`) comes with its object: what a slot held at the instant is written back after
+//! the object when the object is recreated, or when the slot holds something else since. Each piece can be left out.
 
 use crate::approvals::{evaluate_policy, plan_hash};
 use crate::capture::db_error;
@@ -28,7 +31,8 @@ use guardian_store::Store;
 use guardian_store::documents::organization::Organization;
 use guardian_store::documents::restore::{
     RestoreAction, RestoreActionReason, RestoreActionStatus, RestoreActionType, RestoreMode,
-    RestoreOperation, RestoreOperationStateRecord, RestoreStatus,
+    RestoreOperation, RestoreOperationStateRecord, RestoreStatus, SideContentKey,
+    SideContentStepRecord,
 };
 use guardian_store::documents::snapshot::{
     LogicalObject, ObjectIncarnation, ObjectScope, ObjectVersion,
@@ -131,9 +135,51 @@ pub struct Bundle {
     pub instant: DateTime,
     pub items: Vec<Item>,
     pub notes: Vec<String>,
+    /// Side content that can be written back, object by object in bundle order.
+    pub side_content: Vec<SideContentPiece>,
     /// Every object a configuration in the bundle names, as history knows it now.
     objects: HashMap<ObjectId, LogicalObject>,
 }
+
+/// What one slot of a bundle's object held at the instant, which differs from what it holds now.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SideContentPiece {
+    pub logical_object_id: ObjectId,
+    pub slot: &'static str,
+    pub sha256: String,
+    pub content_type: String,
+    pub size: i64,
+    /// When the snapshot that read it ran.
+    pub captured_at: DateTime,
+}
+
+/// A piece of side content the plan writes back.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SideContentStep {
+    pub piece: SideContentPiece,
+    pub name: String,
+    /// The order of the object's own action, which runs first; none when the object is not written.
+    pub after_order: Option<i64>,
+}
+
+impl SideContentStep {
+    pub fn record(&self) -> SideContentStepRecord {
+        SideContentStepRecord {
+            logical_object_id: self.piece.logical_object_id,
+            slot: self.piece.slot.to_string(),
+            sha256: self.piece.sha256.clone(),
+            content_type: self.piece.content_type.clone(),
+            size: self.piece.size,
+            after_order: self.after_order,
+            status: RestoreActionStatus::Pending,
+            error: None,
+        }
+    }
+}
+
+/// The plan's warning when it writes side content back.
+pub const SIDE_CONTENT_WARNING: &str =
+    "Side content is written back after its object, and a compensation does not undo it";
 
 #[derive(Debug)]
 pub enum BundleError {
@@ -157,6 +203,8 @@ pub struct Selection {
     pub exclude: HashSet<ObjectId>,
     /// By object and the masked value's path, as a plan's preflight error names it.
     pub secrets: BTreeMap<(ObjectId, String), TypedSecret>,
+    /// Side content left out, by object and slot.
+    pub exclude_side_content: BTreeSet<(ObjectId, String)>,
 }
 
 /// A secret typed at review. It never shows in a debug print.
@@ -192,6 +240,8 @@ pub struct Plan {
     pub secrets_needed: Vec<SecretNeeded>,
     /// Typed secrets no masked value of a written object took, by object and path.
     pub secrets_unused: Vec<(ObjectId, String)>,
+    /// Side content written back, in order.
+    pub side_content: Vec<SideContentStep>,
 }
 
 /// The plan for one selection, with the warning the organization's approval policy adds when it applies.
@@ -236,6 +286,7 @@ pub async fn store_plan(
         &plan.actions,
         RestoreMode::NonDestructive,
     );
+    let side_content = plan.side_content.clone();
     let now = DateTime::now();
     let operation = RestoreOperation {
         id: ObjectId::new(),
@@ -284,7 +335,7 @@ pub async fn store_plan(
         verification: None,
         compensates_operation_id: None,
         compensation_operation_id: None,
-        bundle: Some(bundle.record(request.at, selection, vault)?),
+        bundle: Some(bundle.record(request.at, selection, &side_content, vault)?),
     };
     store
         .collection::<RestoreOperationStateRecord>()
@@ -394,12 +445,14 @@ pub async fn build(
         .add(target, source, Group::Required, Why::Target)
         .await?;
     builder.expand().await?;
+    let side_content = builder.side_content().await?;
     Ok(Bundle {
         organization_id,
         target: target_id,
         instant: builder.instant,
         items: builder.items,
         notes: builder.notes,
+        side_content,
         objects: builder
             .logicals
             .into_values()
@@ -410,6 +463,55 @@ pub async fn build(
 }
 
 impl Builder<'_> {
+    /// Each slot of each object whose content at the instant should come back: all of it for an object recreated,
+    /// what differs from the last snapshot's for one that lives. A slot filled only since is noted and left.
+    async fn side_content(&mut self) -> Result<Vec<SideContentPiece>, PyError> {
+        let mut pieces = Vec::new();
+        for item in &mut self.items {
+            let Some(definition) = item.definition() else {
+                continue;
+            };
+            for slot in crate::side_content::slots_of(definition) {
+                let logical_id = item.logical.id;
+                let then = crate::side_content::capture_at(
+                    self.store,
+                    logical_id,
+                    slot.name,
+                    Some(self.instant),
+                )
+                .await?;
+                let now = crate::side_content::capture_at(self.store, logical_id, slot.name, None)
+                    .await?;
+                let held = |c: &Option<
+                    guardian_store::documents::side_content::SideContentCapture,
+                >| { c.as_ref().and_then(|c| c.sha256.clone()) };
+                match then {
+                    Some(then) if then.sha256.is_some() => {
+                        if item.logical.is_deleted || held(&now) != then.sha256 {
+                            pieces.push(SideContentPiece {
+                                logical_object_id: logical_id,
+                                slot: slot.name,
+                                sha256: then.sha256.clone().unwrap_or_default(),
+                                content_type: then.content_type.clone().unwrap_or_default(),
+                                size: then.size.unwrap_or_default(),
+                                captured_at: then.captured_at,
+                            });
+                        }
+                    }
+                    _ => {
+                        if !item.logical.is_deleted && held(&now).is_some() {
+                            item.notes.push(format!(
+                                "Its {} was added after that instant and is left as it is",
+                                slot.name.replace('_', " ")
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        Ok(pieces)
+    }
+
     async fn one_version(
         &self,
         filter: Document,
@@ -1226,10 +1328,26 @@ impl Bundle {
                     .collect(),
             );
         }
+        let side_content: Vec<serde_json::Value> = self
+            .side_content
+            .iter()
+            .map(|piece| {
+                serde_json::json!({
+                    "logical_object_id": piece.logical_object_id.to_hex(),
+                    "name": self.object(piece.logical_object_id).map(|l| l.name.clone()),
+                    "slot": piece.slot,
+                    "content_type": piece.content_type,
+                    "size": piece.size,
+                    "captured_at": crate::api::iso(piece.captured_at),
+                    "selected": self.writes_back(piece, selection),
+                })
+            })
+            .collect();
         serde_json::json!({
             "target": self.target.to_hex(),
             "instant": crate::api::iso(self.instant),
             "groups": groups,
+            "side_content": side_content,
             "notes": self.notes,
         })
     }
@@ -1239,6 +1357,7 @@ impl Bundle {
         &self,
         at: Option<DateTime>,
         selection: &Selection,
+        side_content: &[SideContentStep],
         vault: &Vault,
     ) -> anyhow::Result<guardian_store::documents::restore::RestoreBundleRecord> {
         let sorted = |ids: &HashSet<ObjectId>| {
@@ -1276,7 +1395,26 @@ impl Bundle {
                     })
                 })
                 .collect::<anyhow::Result<_>>()?,
+            exclude_side_content: selection
+                .exclude_side_content
+                .iter()
+                .map(|(logical_object_id, slot)| SideContentKey {
+                    logical_object_id: *logical_object_id,
+                    slot: slot.clone(),
+                })
+                .collect(),
+            side_content: side_content.iter().map(SideContentStep::record).collect(),
         })
+    }
+
+    /// Whether a selection writes a piece back: its object is ticked, and either written or live.
+    fn writes_back(&self, piece: &SideContentPiece, selection: &Selection) -> bool {
+        !selection
+            .exclude_side_content
+            .contains(&(piece.logical_object_id, piece.slot.to_string()))
+            && self.item(piece.logical_object_id).is_some_and(|item| {
+                item.ticked(selection) && (item.action.is_some() || !item.logical.is_deleted)
+            })
     }
 
     pub fn item(&self, logical_id: ObjectId) -> Option<&Item> {
@@ -1320,6 +1458,17 @@ impl Bundle {
                         "A ticked object is not in this restore".into(),
                     ));
                 }
+            }
+        }
+        for (id, slot) in &selection.exclude_side_content {
+            if !self
+                .side_content
+                .iter()
+                .any(|piece| piece.logical_object_id == *id && piece.slot == slot)
+            {
+                return Err(BundleError::Invalid(
+                    "Side content left out is not in this restore".into(),
+                ));
             }
         }
         let chosen: Vec<&Item> = self
@@ -1506,8 +1655,23 @@ impl Bundle {
                 ));
             }
         }
-        if actions.is_empty() {
+        let side_content: Vec<SideContentStep> = self
+            .side_content
+            .iter()
+            .filter(|piece| self.writes_back(piece, selection))
+            .map(|piece| SideContentStep {
+                piece: piece.clone(),
+                name: self
+                    .object(piece.logical_object_id)
+                    .map_or_else(String::new, |logical| logical.name.clone()),
+                after_order: position.get(&piece.logical_object_id).copied(),
+            })
+            .collect();
+        if actions.is_empty() && side_content.is_empty() {
             warnings.push("The chosen versions already match the recorded current state".into());
+        }
+        if !side_content.is_empty() {
+            warnings.push(SIDE_CONTENT_WARNING.into());
         }
         warnings.extend(self.notes.iter().cloned());
         let secrets_unused = selection
@@ -1522,6 +1686,7 @@ impl Bundle {
             preflight_errors,
             secrets_needed,
             secrets_unused,
+            side_content,
         })
     }
 

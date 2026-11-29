@@ -26,7 +26,7 @@ use guardian_store::Store;
 use guardian_store::documents::organization::Organization;
 use guardian_store::documents::restore::RestoreMode;
 use serde_json::{Value, json};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 pub const TARGET_NOT_FOUND: &str = "Restore target not found";
 /// The most objects one selection may tick or untick.
@@ -70,6 +70,18 @@ async fn asked(
         }
         model.absorb(entry);
     }
+    let mut exclude_side_content = BTreeSet::new();
+    for mut entry in model
+        .nested_list("exclude_side_content", MAX_SELECTION, "SideContentKey")
+        .unwrap_or_default()
+    {
+        let object = entry.object_id("logical_object_id");
+        let slot = entry.string("slot", 1, 64);
+        if let (Some(object), Some(slot)) = (object, slot) {
+            exclude_side_content.insert((object, slot));
+        }
+        model.absorb(entry);
+    }
     let organization = settle(organization, errors_of(model))?;
     let (Some(target), Some(at), Some(include), Some(exclude)) = (target, at, include, exclude)
     else {
@@ -86,6 +98,7 @@ async fn asked(
             include: include.into_iter().collect::<HashSet<_>>(),
             exclude: exclude.into_iter().collect::<HashSet<_>>(),
             secrets,
+            exclude_side_content,
         },
     })
 }
@@ -169,6 +182,20 @@ pub async fn preview(
         .secrets
         .keys()
         .map(|(object, path)| json!({ "logical_object_id": object.to_hex(), "path": path }))
+        .collect();
+    view["side_content_steps"] = plan
+        .side_content
+        .iter()
+        .map(|step| {
+            json!({
+                "logical_object_id": step.piece.logical_object_id.to_hex(),
+                "name": step.name,
+                "slot": step.piece.slot,
+                "content_type": step.piece.content_type,
+                "size": step.piece.size,
+                "after_order": step.after_order,
+            })
+        })
         .collect();
     view["approval_required"] = json!(approval_required);
     Ok(Json(view))

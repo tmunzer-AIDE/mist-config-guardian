@@ -14,6 +14,7 @@ use guardian_server::config::Settings;
 use guardian_server::http::{AppState, Services, router};
 use guardian_store::Store;
 use guardian_store::documents::restore::{RestoreOperation, RestoreOperationStateRecord};
+use guardian_store::documents::side_content::SideContentCapture;
 use guardian_store::documents::snapshot::{LogicalObject, VersionEvent};
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
@@ -675,4 +676,157 @@ async fn a_secret_mist_masked_is_typed_at_review_and_kept_encrypted() {
         ]
     );
     world.store.database().drop().await.unwrap();
+}
+
+#[tokio::test]
+async fn side_content_is_reviewed_left_out_by_slot_and_kept_with_the_plan() {
+    let Some(world) = world().await else {
+        return;
+    };
+    let operator = world.token(OPERATOR);
+    world
+        .capture("org", "wlans", json!({ "id": id(8), "ssid": "Lobby" }))
+        .await;
+    let wlan = world.logical("wlans", &id(8)).await;
+    let long_ago = DateTime::from_millis(DateTime::now().timestamp_millis() - 3_600_000);
+    world
+        .store
+        .collection::<SideContentCapture>()
+        .insert_one(SideContentCapture {
+            id: ObjectId::new(),
+            organization_id: world.organization,
+            logical_object_id: ObjectId::parse_str(&wlan).unwrap(),
+            slot: "portal_image".into(),
+            source: Some("https://files.example.com/lobby.png".into()),
+            sha256: Some("lobby-sha".into()),
+            content_type: Some("image/png".into()),
+            size: Some(1234),
+            snapshot_id: None,
+            captured_at: long_ago,
+        })
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_millis(5)).await;
+    world.delete_all("wlans").await;
+    let preview =
+        |body: Value| world.call("POST", "/restores/bundles/preview", &operator, Some(body));
+
+    // Review lists the piece with its object, and the step the plan takes after the object's write.
+    let (status, body) = preview(json!({ "logical_object_id": wlan })).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        body["side_content"],
+        json!([{
+            "logical_object_id": wlan, "name": "Lobby", "slot": "portal_image", "content_type": "image/png",
+            "size": 1234, "captured_at": guardian_server::api::iso(long_ago), "selected": true,
+        }])
+    );
+    assert_eq!(
+        body["side_content_steps"],
+        json!([{
+            "logical_object_id": wlan, "name": "Lobby", "slot": "portal_image", "content_type": "image/png",
+            "size": 1234, "after_order": body["actions"][0]["order"],
+        }])
+    );
+    let left_out = json!([{ "logical_object_id": wlan, "slot": "portal_image" }]);
+    let (status, body) =
+        preview(json!({ "logical_object_id": wlan, "exclude_side_content": left_out })).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["side_content"][0]["selected"], false);
+    assert_eq!(body["side_content_steps"], json!([]));
+
+    // What is not in the restore cannot be left out, and each entry is validated as a model.
+    let (status, body) = preview(json!({
+        "logical_object_id": wlan,
+        "exclude_side_content": [{ "logical_object_id": wlan, "slot": "image" }],
+    }))
+    .await;
+    assert_eq!(
+        (status, body["detail"].as_str()),
+        (422, Some("Side content left out is not in this restore"))
+    );
+    let (status, body) = preview(json!({
+        "logical_object_id": wlan,
+        "exclude_side_content": ["portal_image", { "logical_object_id": wlan, "slot": "" }],
+    }))
+    .await;
+    assert_eq!(status, 422, "{body}");
+    let errors: Vec<(Value, Value)> = body["detail"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| (e["type"].clone(), e["loc"].clone()))
+        .collect();
+    assert_eq!(
+        errors,
+        vec![
+            (
+                json!("model_type"),
+                json!(["body", "exclude_side_content", 0])
+            ),
+            (
+                json!("string_too_short"),
+                json!(["body", "exclude_side_content", 1, "slot"])
+            ),
+        ]
+    );
+    let many: Vec<Value> = (0..501).map(|_| left_out[0].clone()).collect();
+    let (status, body) =
+        preview(json!({ "logical_object_id": wlan, "exclude_side_content": many })).await;
+    assert_eq!(
+        (status, body["detail"][0]["type"].as_str()),
+        (422, Some("too_long"))
+    );
+
+    // The plan keeps the step beside it, pending, and a plan that leaves it out keeps that choice.
+    let (status, body) = world
+        .call(
+            "POST",
+            "/restores/bundles",
+            &operator,
+            Some(json!({ "logical_object_id": wlan })),
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let store = world.store.clone();
+    let stored = |body: Value| {
+        let store = store.clone();
+        async move {
+            let operation = ObjectId::parse_str(body["id"].as_str().unwrap()).unwrap();
+            store
+                .collection::<RestoreOperationStateRecord>()
+                .find_one(doc! { "operation_id": operation })
+                .await
+                .unwrap()
+                .unwrap()
+                .bundle
+                .unwrap()
+        }
+    };
+    let record = stored(body).await;
+    assert_eq!(record.side_content.len(), 1);
+    assert_eq!(record.side_content[0].sha256, "lobby-sha");
+    assert_eq!(record.side_content[0].after_order, Some(0));
+    assert!(record.exclude_side_content.is_empty());
+    let (status, body) = world
+        .call(
+            "POST",
+            "/restores/bundles",
+            &operator,
+            Some(json!({ "logical_object_id": wlan, "exclude_side_content": left_out })),
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    assert!(
+        body["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|w| w != guardian_server::bundle::SIDE_CONTENT_WARNING),
+        "{body}"
+    );
+    let record = stored(body).await;
+    assert!(record.side_content.is_empty());
+    assert_eq!(record.exclude_side_content.len(), 1);
+    assert_eq!(record.exclude_side_content[0].slot, "portal_image");
 }

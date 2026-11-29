@@ -8,14 +8,18 @@ use guardian_core::canonical::HashKey;
 use guardian_core::registry::get_definition;
 use guardian_core::vault::Vault;
 use guardian_server::bundle::{
-    Bundle, BundleError, BundleRequest, Group, Plan, Selection, Why, build,
+    Bundle, BundleError, BundleRequest, Group, Plan, SIDE_CONTENT_WARNING, Selection, Why, build,
 };
 use guardian_server::capture::{CaptureContext, Recorder};
 use guardian_store::Store;
-use guardian_store::documents::restore::{RestoreActionReason, RestoreActionType};
+use guardian_store::documents::restore::{
+    RestoreActionReason, RestoreActionStatus, RestoreActionType, SideContentKey,
+    SideContentStepRecord,
+};
+use guardian_store::documents::side_content::SideContentCapture;
 use guardian_store::documents::snapshot::{LogicalObject, VersionEvent};
 use serde_json::{Map, Value, json};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::time::Duration;
 
 const KEY: &str = "bundle-test-key-not-a-secret";
@@ -1069,5 +1073,374 @@ async fn a_tag_and_tunnel_only_extended_coverage_backs_up_come_back_before_the_w
         "{:?}",
         plan.preflight_errors
     );
+    world.drop().await;
+}
+
+/// What one slot held from `at` on, as a snapshot records it (`side_content::SideContentRecorder`).
+async fn held(world: &World, logical: &LogicalObject, slot: &str, sha: Option<&str>, at: DateTime) {
+    world
+        .store
+        .collection::<SideContentCapture>()
+        .insert_one(SideContentCapture {
+            id: ObjectId::new(),
+            organization_id: world.organization_id,
+            logical_object_id: logical.id,
+            slot: slot.into(),
+            source: sha.map(|s| format!("https://files.example.com/{s}")),
+            sha256: sha.map(str::to_string),
+            content_type: sha.map(|_| "image/png".to_string()),
+            size: sha.map(|s| s.len() as i64),
+            snapshot_id: None,
+            captured_at: at,
+        })
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn side_content_comes_back_after_its_object_when_recreated_or_changed_since() {
+    let Some(world) = World::new("side_content").await else {
+        return;
+    };
+    let (site, map, wlan) = (id(90), id(91), id(92));
+    world
+        .capture("org", "sites", None, json!({ "id": site, "name": "HQ" }))
+        .await;
+    world
+        .capture(
+            "site",
+            "maps",
+            Some(&site),
+            json!({ "id": map, "name": "Floor 1", "type": "image" }),
+        )
+        .await;
+    world
+        .capture(
+            "org",
+            "wlans",
+            None,
+            json!({ "id": wlan, "ssid": "Guest", "portal": { "enabled": true } }),
+        )
+        .await;
+    let (map_logical, wlan_logical) = (
+        world.logical("maps", &map).await,
+        world.logical("wlans", &wlan).await,
+    );
+    let long_ago = DateTime::from_millis(DateTime::now().timestamp_millis() - 3_600_000);
+    held(&world, &map_logical, "image", Some("floor-one"), long_ago).await;
+    held(
+        &world,
+        &wlan_logical,
+        "portal_image",
+        Some("guest-one"),
+        long_ago,
+    )
+    .await;
+    // A slot recorded empty at the instant has nothing to bring back.
+    held(&world, &wlan_logical, "portal_template", None, long_ago).await;
+    later().await;
+    let first = DateTime::now();
+    later().await;
+    // Since that instant: the WLAN changed, its portal image too, and a template appeared.
+    world
+        .capture(
+            "org",
+            "wlans",
+            None,
+            json!({ "id": wlan, "ssid": "Guest", "portal": { "enabled": false } }),
+        )
+        .await;
+    held(
+        &world,
+        &wlan_logical,
+        "portal_image",
+        Some("guest-two"),
+        DateTime::now(),
+    )
+    .await;
+    held(
+        &world,
+        &wlan_logical,
+        "portal_template",
+        Some("template"),
+        DateTime::now(),
+    )
+    .await;
+
+    // A live object brings back what differs from the last snapshot's, after its own write.
+    let bundle = build(
+        &world.store,
+        world.organization_id,
+        &BundleRequest {
+            logical_object_id: wlan_logical.id,
+            at: Some(first),
+        },
+    )
+    .await
+    .unwrap();
+    let slots: Vec<(&str, &str)> = bundle
+        .side_content
+        .iter()
+        .map(|piece| (piece.slot, piece.sha256.as_str()))
+        .collect();
+    assert_eq!(slots, vec![("portal_image", "guest-one")]);
+    assert_eq!(bundle.side_content[0].captured_at, long_ago);
+    assert_eq!(bundle.side_content[0].content_type, "image/png");
+    assert_eq!(bundle.side_content[0].size, 9);
+    let item = bundle.item(wlan_logical.id).unwrap();
+    assert!(
+        item.notes.contains(
+            &"Its portal template was added after that instant and is left as it is".to_string()
+        ),
+        "{:?}",
+        item.notes
+    );
+    let plan = bundle.plan(&Selection::default(), &world.vault).unwrap();
+    assert_eq!(steps(&plan), vec!["update wlans:Guest"]);
+    assert_eq!(plan.side_content.len(), 1);
+    assert_eq!(plan.side_content[0].name, "Guest");
+    assert_eq!(
+        plan.side_content[0].after_order,
+        Some(plan.actions[0].order)
+    );
+    assert!(
+        plan.warnings.contains(&SIDE_CONTENT_WARNING.to_string()),
+        "{:?}",
+        plan.warnings
+    );
+    let view = bundle.view(&Selection::default());
+    assert_eq!(view["side_content"][0]["slot"], "portal_image");
+    assert_eq!(view["side_content"][0]["name"], "Guest");
+    assert_eq!(view["side_content"][0]["selected"], true);
+
+    // Left out, it is not written; what is not in the bundle cannot be left out.
+    let without = Selection {
+        exclude_side_content: BTreeSet::from([(wlan_logical.id, "portal_image".to_string())]),
+        ..Default::default()
+    };
+    let plan = bundle.plan(&without, &world.vault).unwrap();
+    assert!(plan.side_content.is_empty());
+    assert!(!plan.warnings.contains(&SIDE_CONTENT_WARNING.to_string()));
+    assert_eq!(bundle.view(&without)["side_content"][0]["selected"], false);
+    let record = bundle
+        .record(Some(first), &without, &plan.side_content, &world.vault)
+        .unwrap();
+    assert_eq!(
+        record.exclude_side_content,
+        vec![SideContentKey {
+            logical_object_id: wlan_logical.id,
+            slot: "portal_image".into()
+        }]
+    );
+    assert!(record.side_content.is_empty());
+    assert_eq!(
+        invalid(bundle.plan(
+            &Selection {
+                exclude_side_content: BTreeSet::from([(
+                    wlan_logical.id,
+                    "portal_template".to_string()
+                )]),
+                ..Default::default()
+            },
+            &world.vault,
+        )),
+        "Side content left out is not in this restore"
+    );
+
+    // An object that already matches still gets its side content back, and the plan says it writes something.
+    held(
+        &world,
+        &wlan_logical,
+        "portal_image",
+        Some("guest-three"),
+        DateTime::now(),
+    )
+    .await;
+    let now = build(
+        &world.store,
+        world.organization_id,
+        &BundleRequest {
+            logical_object_id: wlan_logical.id,
+            at: Some(DateTime::now()),
+        },
+    )
+    .await
+    .unwrap();
+    assert!(now.side_content.is_empty(), "{:?}", now.side_content);
+    let second = DateTime::now();
+    later().await;
+    held(
+        &world,
+        &wlan_logical,
+        "portal_image",
+        Some("guest-four"),
+        DateTime::now(),
+    )
+    .await;
+    let matching = build(
+        &world.store,
+        world.organization_id,
+        &BundleRequest {
+            logical_object_id: wlan_logical.id,
+            at: Some(second),
+        },
+    )
+    .await
+    .unwrap();
+    let plan = matching.plan(&Selection::default(), &world.vault).unwrap();
+    assert!(plan.actions.is_empty());
+    assert_eq!(plan.side_content.len(), 1);
+    assert_eq!(plan.side_content[0].piece.sha256, "guest-three");
+    assert_eq!(plan.side_content[0].after_order, None);
+    assert!(
+        !plan
+            .warnings
+            .contains(&"The chosen versions already match the recorded current state".to_string()),
+        "{:?}",
+        plan.warnings
+    );
+
+    // Recreated at the first instant, it brings back what it held then; a slot filled only since is not noted, as
+    // nothing is left as it is on an object written anew.
+    world.read("org", "wlans", None, json!([])).await;
+    let recreated = build(
+        &world.store,
+        world.organization_id,
+        &BundleRequest {
+            logical_object_id: wlan_logical.id,
+            at: Some(first),
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        recreated
+            .side_content
+            .iter()
+            .map(|piece| (piece.slot, piece.sha256.as_str()))
+            .collect::<Vec<_>>(),
+        vec![("portal_image", "guest-one")]
+    );
+    let notes = &recreated.item(wlan_logical.id).unwrap().notes;
+    assert!(
+        !notes
+            .iter()
+            .any(|note| note.contains("added after that instant")),
+        "{notes:?}"
+    );
+
+    // A recreated object brings back all it held, even what was never replaced, and its record keeps the step.
+    world.read("site", "maps", Some(&site), json!([])).await;
+    let bundle = world.bundle("maps", &map).await;
+    assert_eq!(
+        bundle
+            .side_content
+            .iter()
+            .map(|piece| (piece.slot, piece.sha256.as_str()))
+            .collect::<Vec<_>>(),
+        vec![("image", "floor-one")]
+    );
+    let plan = bundle.plan(&Selection::default(), &world.vault).unwrap();
+    assert_eq!(steps(&plan), vec!["create maps:Floor 1"]);
+    assert_eq!(
+        plan.side_content[0].after_order,
+        Some(plan.actions[0].order)
+    );
+    let record = bundle
+        .record(
+            None,
+            &Selection::default(),
+            &plan.side_content,
+            &world.vault,
+        )
+        .unwrap();
+    assert_eq!(
+        record.side_content,
+        vec![SideContentStepRecord {
+            logical_object_id: map_logical.id,
+            slot: "image".into(),
+            sha256: "floor-one".into(),
+            content_type: "image/png".into(),
+            size: 9,
+            after_order: Some(plan.actions[0].order),
+            status: RestoreActionStatus::Pending,
+            error: None,
+        }]
+    );
+    world.drop().await;
+}
+
+#[tokio::test]
+async fn side_content_of_an_object_only_offered_comes_back_only_when_it_is_ticked() {
+    let Some(world) = World::new("side_content_offered").await else {
+        return;
+    };
+    let (site, map, asset) = (id(93), id(94), id(95));
+    world
+        .capture("org", "sites", None, json!({ "id": site, "name": "HQ" }))
+        .await;
+    world
+        .capture(
+            "site",
+            "maps",
+            Some(&site),
+            json!({ "id": map, "name": "Floor 2", "type": "image", "width": 100 }),
+        )
+        .await;
+    world
+        .capture(
+            "site",
+            "assets",
+            Some(&site),
+            json!({ "id": asset, "name": "Cart", "mac": "aabbccddeeff", "map_id": map }),
+        )
+        .await;
+    let map_logical = world.logical("maps", &map).await;
+    let long_ago = DateTime::from_millis(DateTime::now().timestamp_millis() - 3_600_000);
+    held(&world, &map_logical, "image", Some("floor-two"), long_ago).await;
+    later().await;
+    let first = DateTime::now();
+    later().await;
+    world
+        .capture(
+            "site",
+            "maps",
+            Some(&site),
+            json!({ "id": map, "name": "Floor 2", "type": "image", "width": 200 }),
+        )
+        .await;
+    held(
+        &world,
+        &map_logical,
+        "image",
+        Some("floor-two-new"),
+        DateTime::now(),
+    )
+    .await;
+    world.read("site", "assets", Some(&site), json!([])).await;
+    let asset_logical = world.logical("assets", &asset).await;
+    let bundle = build(
+        &world.store,
+        world.organization_id,
+        &BundleRequest {
+            logical_object_id: asset_logical.id,
+            at: Some(first),
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(bundle.item(map_logical.id).unwrap().group, Group::Optional);
+    assert_eq!(bundle.side_content.len(), 1);
+    // Unticked, the map is not rolled back, and neither is its floorplan.
+    let plan = bundle.plan(&Selection::default(), &world.vault).unwrap();
+    assert_eq!(steps(&plan), vec!["create assets:Cart"]);
+    assert!(plan.side_content.is_empty());
+    let ticked = Selection {
+        include: HashSet::from([map_logical.id]),
+        ..Default::default()
+    };
+    let plan = bundle.plan(&ticked, &world.vault).unwrap();
+    assert_eq!(plan.side_content.len(), 1);
+    assert_eq!(plan.side_content[0].piece.sha256, "floor-two");
     world.drop().await;
 }
