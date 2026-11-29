@@ -2,6 +2,7 @@
 
 pub mod api;
 pub mod approvals;
+pub mod bundle;
 pub mod capture;
 pub mod change_groups;
 pub mod config;

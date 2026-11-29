@@ -82,6 +82,16 @@ tombstones the objects of each type that a complete read no longer returned, wit
 types whose read failed are left alone. It stays off while the shadow run compares this backend's history with
 Python's, which records none of these.
 
+`src/bundle.rs` is the planner of the dependency-aware restore, which has no Python counterpart: "this object, at
+this instant" becomes a bundle in four groups. Required, always written: the target, the deleted objects it requires,
+and the children of a deleted parent, each as it was just before the deletion. Recommended, ticked: the live objects
+that were assigned to a deleted target when it was deleted, with its id added back (a site to the WLAN templates and
+NAC rules that applied to it), and the devices of a deleted site. Optional, unticked: live objects a restored version
+requires that changed since. Not restorable: what the registry cannot write, with the reason. A selection becomes
+the ordered actions an operation stores, tier by tier (design section 6) with dependencies first; an id that stays
+deleted is dropped where it is only assigned and blocks the plan where it is required. The routes that serve it, and
+the executor that runs it, come in the next steps.
+
 ## The shadow run
 
 Phase 1 ends with 14 days of the Rust service fed by a second webhook of the lab organization, writing to its own
@@ -302,6 +312,10 @@ Deletion tracking is Rust's own too, so `tests/deletions.rs` checks it against M
 than against Python: children tombstoned with their parent and only those, the same site kept apart, a site gone from
 a complete read, singletons and failed reads left alone, delete audits with and without an id, and nothing beyond
 Python's site cascade while it is off.
+
+`tests/bundle.rs` checks the bundle against history written by the capture code: a deleted WLAN template with its
+WLANs, rules and tunnel, a deleted site with its content and assignments, children kept to their own site and parent,
+live objects, instants, ticks that are refused, masked secrets and the order the actions run in.
 
 ## Image
 
