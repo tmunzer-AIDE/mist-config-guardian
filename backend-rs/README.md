@@ -188,6 +188,17 @@ planned one whose actions changed is retired with its approval; and reversals an
 left out. The compensation is reviewed, approved and reserved like any plan, with a fresh administrator credential
 given at execution.
 
+Phase 5 replaces Python's post-change outage detection with the redesign in the outage detection analysis: each change
+is evaluated once, against only the signals it can move. Its first piece, `guardian-core/src/change_scope.rs`, maps a
+change group's objects and the paths their diff touched to what each can affect: WLAN access (authorization and
+association classifiers), WLAN network (DHCP, ARP, DNS), a removed, disabled or renamed WLAN, radio, switch ports,
+routing, WAN, or a template assignment that carries any of these at lower confidence. Each item names the device
+families it reaches, the SLE metrics and classifier fragments to watch, the device and client events that are hard
+evidence on their own, the changed ports, port profiles and bands, and whether a drop is the intended effect: clients
+leaving a removed SSID, or what was behind a port the administrator disabled. A path the table does not map is watched
+for hard evidence only (a failed or reverted push, a device going offline), and objects Mist never pushes to a device,
+such as NAC rules and PSKs, are not monitored.
+
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of
 the family's metrics the scope supports and has enabled, under either spelling Mist advertises, then reads each one's
@@ -445,6 +456,11 @@ live objects, instants, ticks that are refused, masked secrets and the order the
 the stored plan with its approval rules and digest, the plan read back, and secrets typed at review.
 `tests/restore_executor.rs` and `tests/mist_write.rs` cover a device assigned through the inventory, left where an
 administrator moved it, or not sent at all.
+
+`guardian-core/tests/change_scope.rs` covers every row of the scope map: each WLAN field family, removal by deletion,
+disabling or renaming, RF templates and AP radios per band, switch ports with disabled ports and port profiles,
+routing per family, gateway WAN, template assignments widening to the families they reach, objects never pushed,
+created or deleted templates, and fields every diff ignores.
 
 `tests/mist_stats.rs` ports Python's SLE and telemetry client tests against a scripted HTTP server: discovery and
 its failures, spellings and scopes, quiet and malformed answers, the anchored baseline and its sample counts, the
