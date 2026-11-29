@@ -212,6 +212,16 @@ at once. An intended effect is reported as such, and a change that reaches no de
 keeps the list of tests it passed, failed or could not measure, so the reason is always visible. The thresholds are
 starting values, to be calibrated by replaying stored measurements.
 
+`src/outage_reads.rs` and `src/outage_collection.rs` gather what the verdict judges, with reads at the site rather than
+on every device. A WLAN change splits the site's metric by WLAN, ten minutes at a time, so the changed SSID is the
+affected group and the site's other WLANs are the control group; an access point change splits it by access point,
+the APs that received the change against the others. A switch or gateway change reads each device that received it
+and takes the site minus those devices as the control group; past ten devices it reads the whole site and claims no
+control group. The windows are equal, at most an hour on each side and a whole number of slices, and the normal band
+is the same window on each of the three previous days. Classifiers come from the summary of the same scope, metrics
+the site does not support or has not enabled are left out, and one reading serves every scope item that needs it. A
+read that fails becomes that signal's error, so the verdict reports not enough data rather than no impact.
+
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of
 the family's metrics the scope supports and has enabled, under either spelling Mist advertises, then reads each one's
@@ -480,6 +490,13 @@ at a time: thin traffic on either side, a weighted rate against a mean of percen
 settling minutes, the normal band and its minimum history, a single check against two, a late or pre-existing drop, a
 shared or unmeasured control group, an unexplained classifier, an overlapping change, hard device and client evidence,
 removed SSIDs and disabled ports, and scopes that reach no device.
+
+`tests/outage_collection.rs` parses summaries and impact summaries with gaps, missing names and counts beyond their
+totals, checks each read's path, window and token against a scripted Mist and that failures name the status and path
+only, then collects WLAN, radio, switch and gateway WAN changes from a scripted site: the affected and control groups, the
+window rounding and cap, the same hours on previous days and days without traffic, classifier totals across devices,
+the device limit and the whole-site fallback, shared readings, every failed read and discovery, and a collected change
+graded likely.
 
 `tests/mist_stats.rs` ports Python's SLE and telemetry client tests against a scripted HTTP server: discovery and
 its failures, spellings and scopes, quiet and malformed answers, the anchored baseline and its sample counts, the
