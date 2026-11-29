@@ -595,6 +595,14 @@ async fn a_deleted_site_comes_back_with_its_content_and_its_assignments() {
         .await;
     world
         .capture(
+            "site",
+            "devices",
+            Some(&site),
+            json!({ "id": id(32), "name": "AP 2", "mac": "" }),
+        )
+        .await;
+    world
+        .capture(
             "org",
             "deviceprofiles",
             None,
@@ -672,9 +680,22 @@ async fn a_deleted_site_comes_back_with_its_content_and_its_assignments() {
     );
     assert_eq!(
         group(&bundle, Group::Recommended),
-        vec!["nacrules:Staff", "templates:Corp"]
+        vec!["devices:AP 1", "nacrules:Staff", "templates:Corp"]
     );
-    assert_eq!(group(&bundle, Group::NotRestorable), vec!["devices:AP 1"]);
+    // A device comes back through the inventory, by its MAC address.
+    assert_eq!(group(&bundle, Group::NotRestorable), vec!["devices:AP 2"]);
+    let device = world.logical("devices", &id(29)).await;
+    assert_eq!(
+        bundle.item(device.id).unwrap().notes,
+        vec![
+            "Assigned to the recreated site through the inventory, unless it is now on another site, where it is left"
+        ]
+    );
+    let unknown = world.logical("devices", &id(32)).await;
+    assert_eq!(
+        bundle.item(unknown.id).unwrap().notes,
+        vec!["No MAC address was recorded for it, so the inventory cannot assign it"]
+    );
     assert!(group(&bundle, Group::Optional).is_empty());
     assert!(
         bundle
@@ -694,6 +715,7 @@ async fn a_deleted_site_comes_back_with_its_content_and_its_assignments() {
             "create maps:Floor 1",
             "create zones:Lobby",
             "create wlans:Shop",
+            "update devices:AP 1",
             "update nacrules:Staff",
             "update templates:Corp",
         ]
@@ -715,7 +737,17 @@ async fn a_deleted_site_comes_back_with_its_content_and_its_assignments() {
         plan.actions[0].reference_remap,
         indexmap::IndexMap::from([(rftemplate.clone(), id(30))])
     );
-    let template_action = &plan.actions[6];
+    // Tier 8, before the assignments rewritten on live objects.
+    let device_action = &plan.actions[5];
+    assert_eq!(
+        (
+            device_action.current_mist_id.as_str(),
+            device_action.site_mist_id.as_deref(),
+            device_action.expected_current_hash.as_deref(),
+        ),
+        (id(29).as_str(), Some(site.as_str()), None)
+    );
+    let template_action = &plan.actions[7];
     assert_eq!(
         template_action.reason,
         RestoreActionReason::ReferenceRewrite
@@ -755,21 +787,31 @@ async fn a_deleted_site_comes_back_with_its_content_and_its_assignments() {
             &world.vault,
         )
         .unwrap();
-    assert_eq!(plan.actions.len(), 6);
-    // A device cannot be ticked yet.
-    let device = world.logical("devices", &id(29)).await;
+    assert_eq!(plan.actions.len(), 7);
+    // So can a device, which then stays in the inventory; one without a MAC address cannot be ticked.
+    let plan = bundle
+        .plan(
+            &Selection {
+                include: HashSet::new(),
+                exclude: HashSet::from([device.id]),
+                ..Default::default()
+            },
+            &world.vault,
+        )
+        .unwrap();
+    assert!(!steps(&plan).contains(&"update devices:AP 1".to_string()));
     assert_eq!(
         invalid(bundle.plan(
             &Selection {
-                include: HashSet::from([device.id]),
+                include: HashSet::from([unknown.id]),
                 exclude: HashSet::new(),
                 ..Default::default()
             },
             &world.vault,
         )),
-        "AP 1 cannot be restored: Devices go back to a recreated site through the inventory, which is not supported yet"
+        "AP 2 cannot be restored: No MAC address was recorded for it, so the inventory cannot assign it"
     );
-    // Restoring the device itself is required and cannot be written yet: the plan says so.
+    // Restoring the device itself is required and cannot be written: it comes back with its site.
     let device_bundle = world.bundle("devices", &id(29)).await;
     assert_eq!(group(&device_bundle, Group::Required), vec!["devices:AP 1"]);
     let plan = device_bundle
@@ -778,7 +820,7 @@ async fn a_deleted_site_comes_back_with_its_content_and_its_assignments() {
     assert_eq!(
         plan.preflight_errors,
         vec![
-            "AP 1: Devices go back to a recreated site through the inventory, which is not supported yet"
+            "AP 1: A device comes back with its site, which assigns it through the inventory; restore the site instead"
         ]
     );
     world.drop().await;

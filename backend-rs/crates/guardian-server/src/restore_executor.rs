@@ -11,7 +11,7 @@
 
 use crate::approvals::plan_hash;
 use crate::capture::is_duplicate_key;
-use crate::mist_write::{MistObjects, MistWriteError};
+use crate::mist_write::{Assignment, MistObjects, MistWriteError};
 use crate::restore_safety::{
     Keys, WriteTarget, capture_safety_snapshot, check_before_write, definition_of, latest_version,
     payload_id_map, recreated_site_ids, refused,
@@ -36,7 +36,7 @@ use guardian_store::documents::restore::{
     RestoreOperationStateRecord, RestoreStatus, SafetySnapshotEntry,
 };
 use guardian_store::documents::snapshot::{
-    LogicalObject, ObjectIncarnation, ObjectReference, ObjectVersion, VersionEvent,
+    LogicalObject, ObjectIncarnation, ObjectReference, ObjectScope, ObjectVersion, VersionEvent,
 };
 use mongodb::options::FindOneOptions;
 use serde::{Deserialize, Serialize};
@@ -801,6 +801,29 @@ impl<O: MistOpener, V: Verify, N: RestoreNotices> Executor<O, V, N> {
         // where it now lives.
         let (site_id, object_id) = remap_target(&mut operation.actions[index], id_map);
         let action = operation.actions[index].clone();
+        let deferred = action
+            .site_mist_id
+            .as_ref()
+            .is_some_and(|site| context.recreated_sites.contains(site));
+        if deferred && is_device(&action) {
+            // A device left its deleted site for the inventory: it is assigned to the recreated site first, so
+            // there is a device to check and write. One an administrator moved elsewhere since is left there.
+            if let Some(reason) = self
+                .assign_device(client, organization, &action, site_id.as_deref())
+                .await?
+            {
+                let note = format!(
+                    "{} was not assigned to the recreated site and was left alone: {reason}",
+                    action.object_name
+                );
+                operation.actions[index].status = RestoreActionStatus::Skipped;
+                operation.actions[index].error = Some(note.clone());
+                operation.warnings.push(note);
+                operation.updated_at = DateTime::now();
+                persist(&self.store, owned, operation).await?;
+                return Ok(None);
+            }
+        }
         let check = check_before_write(
             client,
             &self.store,
@@ -812,10 +835,7 @@ impl<O: MistOpener, V: Verify, N: RestoreNotices> Executor<O, V, N> {
                 object_id: &object_id,
                 site_id: site_id.as_deref(),
                 entry: context.snapshot.get(&action.order),
-                deferred: action
-                    .site_mist_id
-                    .as_ref()
-                    .is_some_and(|site| context.recreated_sites.contains(site)),
+                deferred,
                 compensating: context.compensating,
             },
         )
@@ -916,6 +936,50 @@ impl<O: MistOpener, V: Verify, N: RestoreNotices> Executor<O, V, N> {
         )
         .await?;
         Ok(Some(payload))
+    }
+
+    /// Assign a device to the site this run recreated, by the MAC its configuration recorded. `Some` is why Mist
+    /// kept it where it is. The assignment is never marked in flight: a failure, even one Mist may have applied,
+    /// leaves the action unapplied, and deleting the recreated site, which its compensation does, releases the
+    /// device again.
+    async fn assign_device<M: MistObjects>(
+        &self,
+        client: &M,
+        organization: &Organization,
+        action: &RestoreAction,
+        site_id: Option<&str>,
+    ) -> anyhow::Result<Option<String>> {
+        let name = &action.object_name;
+        let Some(site_id) = site_id else {
+            return Err(refused(format!("{name} has no site to be assigned to")).into());
+        };
+        let configuration = reveal_configuration(&action.protected_configuration, &self.vault)?;
+        let Some(mac) = configuration
+            .get_str("mac")
+            .ok()
+            .filter(|mac| !mac.is_empty())
+        else {
+            return Err(refused(format!(
+                "{name} has no MAC address recorded, so the inventory cannot assign it"
+            ))
+            .into());
+        };
+        match client
+            .assign_to_site(&organization.mist_org_id, site_id, mac)
+            .await
+        {
+            Ok(Assignment::Assigned) => Ok(None),
+            Ok(Assignment::Refused(reason)) => Ok(Some(reason)),
+            Err(error) => Err(MistWriteError {
+                outcome_unknown: false,
+                message: format!(
+                    "Mist could not assign {name} to the recreated site: {}; deleting that site releases it if it was assigned",
+                    error.message
+                ),
+                ..error
+            }
+            .into()),
+        }
     }
 
     /// Append the restored version under the identity the next capture will look for (`_record_result`). The
@@ -1406,6 +1470,11 @@ impl<O: MistOpener, V: Verify, N: RestoreNotices> Executor<O, V, N> {
         operation.updated_at = DateTime::now();
         persist(&self.store, owned, operation).await
     }
+}
+
+/// A site's device, which only the inventory moves between sites.
+pub fn is_device(action: &RestoreAction) -> bool {
+    action.scope == ObjectScope::Site && action.object_type == "devices"
 }
 
 fn expired() -> anyhow::Error {

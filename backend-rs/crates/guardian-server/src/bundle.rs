@@ -540,8 +540,12 @@ impl Builder<'_> {
             .await?
             .unwrap_or_else(|| source.clone());
         let definition = get_definition(logical.scope.as_str(), &logical.object_type);
+        let device_of_deleted_site = logical.scope == ObjectScope::Site
+            && logical.object_type == "devices"
+            && matches!(why, Why::ChildOf { .. });
         let action = if logical.is_deleted {
-            if definition.is_some_and(|d| !d.is_list) {
+            // A device is never created: it went back to the inventory with its site, and is assigned again.
+            if device_of_deleted_site || definition.is_some_and(|d| !d.is_list) {
                 Some(RestoreActionType::Update)
             } else {
                 Some(RestoreActionType::Create)
@@ -577,6 +581,11 @@ impl Builder<'_> {
                 item.selected = false;
                 item.notes.push(reason);
             }
+        } else if device_of_deleted_site {
+            item.notes.push(
+                "Assigned to the recreated site through the inventory, unless it is now on another site, where it is left"
+                    .into(),
+            );
         }
         self.index.insert(item.logical.id, self.items.len());
         self.items.push(item);
@@ -904,10 +913,23 @@ fn unwritable(item: &Item) -> Option<String> {
             item.logical.object_type
         ));
     };
-    if item.logical.scope == ObjectScope::Site && item.logical.object_type == "devices" {
+    if item.logical.scope == ObjectScope::Site
+        && item.logical.object_type == "devices"
+        && action == RestoreActionType::Create
+    {
         return Some(
-            "Devices go back to a recreated site through the inventory, which is not supported yet"
+            "A device comes back with its site, which assigns it through the inventory; restore the site instead"
                 .into(),
+        );
+    }
+    if item.logical.scope == ObjectScope::Site
+        && item.logical.object_type == "devices"
+        && action == RestoreActionType::Update
+        && item.logical.is_deleted
+        && !matches!(item.payload.get("mac"), Some(Bson::String(mac)) if !mac.is_empty())
+    {
+        return Some(
+            "No MAC address was recorded for it, so the inventory cannot assign it".into(),
         );
     }
     let supported = match action {

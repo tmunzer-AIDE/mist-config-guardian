@@ -92,6 +92,14 @@ the ordered actions an operation stores, tier by tier (design section 6) with de
 deleted is dropped where it is only assigned and blocks the plan where it is required. `src/api/bundles.rs` serves
 it (below), and the routes in `src/api/restore_execution.rs` prepare and execute it.
 
+A device of a deleted site went back to the organization's inventory with it, so it is never created: it is
+planned as an update in tier 8, and the executor first assigns it to the recreated site through the inventory
+(`PUT /orgs/{org_id}/inventory`, `op: assign`, `no_reassign`) by the MAC address its configuration recorded, then
+checks and writes its configuration there. A device an administrator moved to another site since is left there: the
+action is skipped, and the restore says why and goes on. A failed assignment stops the run without marking the device
+applied, since deleting the recreated site, which the compensation does, releases it again. A device without a
+recorded MAC address is not restorable, and restoring a device on its own points at its site.
+
 A secret Mist masked when it was backed up cannot be replayed, so review lists each one under `secrets_needed` by
 object and dotted path (`auth.psk`, `auth_servers.1.secret`), and the administrator types it in the request's
 `secrets`. A typed secret replaces only that masked value, is protected in the plan like any secret, and is kept
@@ -377,6 +385,8 @@ WLANs, rules and tunnel, a deleted site with its content and assignments, childr
 live objects, instants, ticks that are refused, masked secrets and the order the actions run in.
 `tests/bundle_routes.rs` drives its routes through the router: roles, validation, a preview that stores nothing,
 the stored plan with its approval rules and digest, the plan read back, and secrets typed at review.
+`tests/restore_executor.rs` and `tests/mist_write.rs` cover a device assigned through the inventory, left where an
+administrator moved it, or not sent at all.
 
 `tests/mist_write.rs` drives the write client against a scripted HTTP server: every method and scope, retries and
 their delays, unconfirmed outcomes, a session's headers and sign-out. `tests/restore_safety.rs` ports Python's capture

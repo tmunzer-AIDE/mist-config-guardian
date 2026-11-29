@@ -135,6 +135,31 @@ pub trait MistObjects: Sync {
         org_id: &str,
         site_id: Option<&str>,
     ) -> impl Future<Output = Result<(), MistWriteError>> + Send;
+
+    /// Assign one device of the organization's inventory to a site, never moving one already on another site.
+    fn assign_to_site(
+        &self,
+        org_id: &str,
+        site_id: &str,
+        mac: &str,
+    ) -> impl Future<Output = Result<Assignment, MistWriteError>> + Send {
+        let _ = (org_id, site_id, mac);
+        async {
+            Err(failure(
+                WriteErrorKind::Invalid,
+                "this Mist cannot assign devices",
+                false,
+            ))
+        }
+    }
+}
+
+/// What Mist did with a device asked onto a site.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Assignment {
+    Assigned,
+    /// Mist kept the device where it is, or no longer has it, with its reason.
+    Refused(String),
 }
 
 impl MistObjects for MistWriter {
@@ -186,6 +211,15 @@ impl MistObjects for MistWriter {
         site_id: Option<&str>,
     ) -> Result<(), MistWriteError> {
         MistWriter::delete(self, definition, object_id, org_id, site_id).await
+    }
+
+    async fn assign_to_site(
+        &self,
+        org_id: &str,
+        site_id: &str,
+        mac: &str,
+    ) -> Result<Assignment, MistWriteError> {
+        MistWriter::assign_to_site(self, org_id, site_id, mac).await
     }
 }
 
@@ -556,5 +590,65 @@ impl MistWriter {
         }
         Self::payload(&sent, "delete", &definition.key, true)?;
         Ok(())
+    }
+
+    /// `PUT /orgs/{org_id}/inventory` with `op: assign` and `no_reassign`, so a device an administrator moved to
+    /// another site stays there. Mist lists the MACs it assigned under `success`, and why the others were not under
+    /// `reason`. A refusal after an attempt that may have reached Mist cannot tell a device already moved from one
+    /// that attempt assigned, so it reports the outcome unknown.
+    pub async fn assign_to_site(
+        &self,
+        org_id: &str,
+        site_id: &str,
+        mac: &str,
+    ) -> Result<Assignment, MistWriteError> {
+        let mut body = Map::new();
+        body.insert("op".into(), Value::from("assign"));
+        body.insert("site_id".into(), Value::from(site_id));
+        body.insert("macs".into(), Value::from(vec![mac]));
+        body.insert("no_reassign".into(), Value::from(true));
+        let sent = self
+            .send(
+                Method::PUT,
+                &format!("/api/v1/orgs/{org_id}/inventory"),
+                "assign",
+                "inventory",
+                Some(&body),
+                &[],
+            )
+            .await?;
+        let answer = Self::payload(&sent, "assign", "inventory", true)?;
+        let listed = |field: &str| -> Vec<String> {
+            answer
+                .as_ref()
+                .and_then(|answer| answer.get(field))
+                .and_then(Value::as_array)
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(|item| item.as_str().map(str::to_string))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        if listed("success")
+            .iter()
+            .any(|assigned| assigned.eq_ignore_ascii_case(mac))
+        {
+            return Ok(Assignment::Assigned);
+        }
+        if sent.ambiguous {
+            return Err(failure(
+                WriteErrorKind::Invalid,
+                "Mist refused a device assignment an earlier attempt may have made",
+                true,
+            ));
+        }
+        let reasons = listed("reason");
+        Ok(Assignment::Refused(if reasons.is_empty() {
+            "Mist did not assign it".into()
+        } else {
+            reasons.join("; ")
+        }))
     }
 }

@@ -4,7 +4,7 @@
 
 use guardian_core::registry::{ObjectDefinition, get_definition};
 use guardian_server::mist::MistEndpoint;
-use guardian_server::mist_write::{MistWriteError, MistWriter, Sleep, WriteErrorKind};
+use guardian_server::mist_write::{Assignment, MistWriteError, MistWriter, Sleep, WriteErrorKind};
 use guardian_store::documents::organization::MistCloudRegion;
 use serde_json::{Map, Value, json};
 use std::collections::VecDeque;
@@ -563,4 +563,71 @@ async fn a_login_session_signs_with_its_cookie_and_signs_out_when_closed() {
     let Client { writer, mist, .. } = token;
     writer.close().await;
     assert!(mist.received.lock().unwrap().is_empty());
+}
+
+async fn assign(client: &Client) -> Result<Assignment, MistWriteError> {
+    client
+        .writer
+        .assign_to_site("org-1", "site-new", "5c5b35000001")
+        .await
+}
+
+#[tokio::test]
+async fn a_device_is_assigned_through_the_inventory_without_moving_one_elsewhere() {
+    let client = client(vec![json_answer(
+        200,
+        json!({ "op": "assign", "success": ["5C5B35000001"], "error": [], "reason": [] }),
+    )])
+    .await;
+    assert_eq!(assign(&client).await.unwrap(), Assignment::Assigned);
+    let request = &client.requests()[0];
+    assert_eq!(
+        (request.method.as_str(), request.target.as_str()),
+        ("PUT", "/api/v1/orgs/org-1/inventory")
+    );
+    let body: Value = serde_json::from_str(&request.body).unwrap();
+    assert_eq!(
+        body,
+        json!({ "op": "assign", "site_id": "site-new", "macs": ["5c5b35000001"], "no_reassign": true })
+    );
+}
+
+#[tokio::test]
+async fn a_device_mist_keeps_elsewhere_is_refused_with_its_reason() {
+    for (answer, reason) in [
+        (
+            json!({ "op": "assign", "success": [], "error": ["5c5b35000001"], "reason": ["already assigned", "to another site"] }),
+            "already assigned; to another site",
+        ),
+        (
+            json!({ "op": "assign", "success": ["aabbccddeeff"], "error": [] }),
+            "Mist did not assign it",
+        ),
+    ] {
+        let client = client(vec![json_answer(200, answer)]).await;
+        assert_eq!(
+            assign(&client).await.unwrap(),
+            Assignment::Refused(reason.into())
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_device_refused_after_an_ambiguous_attempt_may_have_been_assigned() {
+    let client = client(vec![
+        status(503),
+        json_answer(
+            200,
+            json!({ "op": "assign", "success": [], "error": ["5c5b35000001"], "reason": ["already assigned"] }),
+        ),
+    ])
+    .await;
+    let error = assign(&client).await.unwrap_err();
+    assert!(error.outcome_unknown);
+    assert_eq!(client.requests().len(), 2);
+    // An answer that is not an inventory change is a failure Mist may still have applied.
+    let failing = self::client(vec![status(500)]).await;
+    let error = assign(&failing).await.unwrap_err();
+    assert!(error.outcome_unknown);
+    assert_eq!(error.status_code, Some(500));
 }

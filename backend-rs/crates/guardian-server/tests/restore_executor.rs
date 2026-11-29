@@ -10,7 +10,7 @@ use guardian_core::canonical::{HashKey, canonical_json};
 use guardian_core::registry::{ObjectDefinition, get_definition};
 use guardian_core::secrets::reveal_configuration;
 use guardian_core::vault::{Vault, restore_context};
-use guardian_server::mist_write::{MistObjects, MistWriteError, WriteErrorKind};
+use guardian_server::mist_write::{Assignment, MistObjects, MistWriteError, WriteErrorKind};
 use guardian_server::restore_executor::{
     Applied, ExecutionError, Executor, MistOpener, RestoreNotices, VerificationCheck,
     VerificationResult, Verify, insert_next_version,
@@ -81,6 +81,10 @@ struct MistState {
     forget_updates: bool,
     keep_deletes: bool,
     update_error: Option<MistWriteError>,
+    /// Unassigned devices by MAC, which an assignment puts on a site.
+    inventory: HashMap<String, Map<String, Value>>,
+    assign_refusal: Option<String>,
+    assign_error: Option<MistWriteError>,
     opened: usize,
     closed: usize,
 }
@@ -225,6 +229,31 @@ impl MistObjects for Mist {
         }
         self.wrote("delete").await;
         Ok(())
+    }
+
+    async fn assign_to_site(
+        &self,
+        _: &str,
+        site_id: &str,
+        mac: &str,
+    ) -> Result<Assignment, MistWriteError> {
+        let mut state = self.state.lock().unwrap();
+        state
+            .writes
+            .push(("assign".into(), format!("{mac}@{site_id}")));
+        if let Some(error) = state.assign_error.clone() {
+            return Err(error);
+        }
+        if let Some(reason) = state.assign_refusal.clone() {
+            return Ok(Assignment::Refused(reason));
+        }
+        let Some(mut device) = state.inventory.remove(mac) else {
+            return Ok(Assignment::Refused("not in the inventory".into()));
+        };
+        device.insert("site_id".into(), json!(site_id));
+        let id = device["id"].as_str().unwrap().to_string();
+        state.objects.insert(id, device);
+        Ok(Assignment::Assigned)
     }
 }
 
@@ -1841,4 +1870,185 @@ async fn the_heartbeat_never_touches_a_run_the_janitor_closed() {
     let stored = world.stored(operation.id).await;
     assert_eq!(stored.status, RestoreStatus::CompensationAvailable);
     assert_eq!(stored.updated_at, closed_at);
+}
+
+/// A deleted site recreated with one of its devices, which waits in the inventory.
+fn site_with_device(configuration: bson::Document) -> (Vec<RestoreAction>, Mist) {
+    let mut site = action(0, "create");
+    site.scope = bson::from_bson(Bson::String("org".into())).unwrap();
+    site.object_type = "sites".into();
+    site.object_name = "Lab".into();
+    site.current_mist_id = "site-old".into();
+    site.site_mist_id = None;
+    site.protected_configuration = doc! { "name": "Lab" };
+    let mut device = action(1, "update");
+    device.object_type = "devices".into();
+    device.object_name = "AP 1".into();
+    device.current_mist_id = "device-1".into();
+    device.site_mist_id = Some("site-old".into());
+    device.protected_configuration = configuration;
+    let mist = Mist::default();
+    {
+        let mut state = mist.state.lock().unwrap();
+        state.created_id = Some("site-new".into());
+        state.inventory.insert(
+            "5c5b35000001".into(),
+            map(json!({ "id": "device-1", "mac": "5c5b35000001", "name": "" })),
+        );
+    }
+    (vec![site, device], mist)
+}
+
+#[tokio::test]
+async fn a_device_of_a_recreated_site_is_assigned_through_the_inventory_then_configured() {
+    let Some(world) = world().await else { return };
+    let (actions, mist) =
+        site_with_device(doc! { "name": "AP 1", "mac": "5c5b35000001", "height": 3 });
+    let operation = world.queued(actions).await;
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+    assert_eq!(
+        done.status,
+        RestoreStatus::Completed,
+        "{:?}",
+        done.actions.iter().map(|a| &a.error).collect::<Vec<_>>()
+    );
+    assert_eq!(
+        mist.writes(),
+        vec![
+            ("create".to_string(), "Lab".to_string()),
+            ("assign".to_string(), "5c5b35000001@site-new".to_string()),
+            ("update".to_string(), "device-1".to_string()),
+        ]
+    );
+    assert_eq!(mist.get("device-1").unwrap()["height"], json!(3));
+    assert_eq!(
+        done.actions[1].resulting_site_mist_id.as_deref(),
+        Some("site-new")
+    );
+    assert!(done.warnings.is_empty(), "{:?}", done.warnings);
+    // Its snapshot entry is the device Mist assigned, taken right before its configuration was written.
+    let entries: Vec<SafetySnapshotEntry> = world
+        .state(operation.id)
+        .await
+        .safety_snapshot
+        .into_iter()
+        .map(|entry| bson::from_document(entry).unwrap())
+        .collect();
+    let entry = entries.iter().find(|e| e.order == 1).unwrap();
+    assert_eq!(
+        (entry.existed, entry.site_mist_id.as_deref()),
+        (true, Some("site-new"))
+    );
+}
+
+#[tokio::test]
+async fn a_device_now_on_another_site_is_left_there_and_the_restore_goes_on() {
+    let Some(world) = world().await else { return };
+    let (mut actions, mist) = site_with_device(doc! { "name": "AP 1", "mac": "5c5b35000001" });
+    mist.state.lock().unwrap().assign_refusal = Some("already assigned".into());
+    let mut wlan = action(2, "create");
+    wlan.site_mist_id = Some("site-old".into());
+    actions.push(wlan);
+    let operation = world.queued(actions).await;
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+    assert_eq!(done.status, RestoreStatus::Completed);
+    assert_eq!(statuses(&done), vec!["completed", "skipped", "completed"]);
+    let note = "AP 1 was not assigned to the recreated site and was left alone: already assigned";
+    assert_eq!(done.actions[1].error.as_deref(), Some(note));
+    assert_eq!(done.warnings, vec![note.to_string()]);
+    assert!(
+        !mist
+            .writes()
+            .iter()
+            .any(|(kind, id)| kind == "update" && id == "device-1")
+    );
+    // A skipped device was never written, so nothing of it is recorded to undo.
+    let state = world.state(operation.id).await;
+    let orders: Vec<i64> = state
+        .safety_snapshot
+        .into_iter()
+        .map(|entry| {
+            bson::from_document::<SafetySnapshotEntry>(entry)
+                .unwrap()
+                .order
+        })
+        .collect();
+    assert_eq!(orders, vec![0, 2]);
+}
+
+#[tokio::test]
+async fn a_device_assignment_that_fails_stops_the_run_without_marking_the_device_applied() {
+    let Some(world) = world().await else { return };
+    let (actions, mist) = site_with_device(doc! { "name": "AP 1", "mac": "5c5b35000001" });
+    mist.state.lock().unwrap().assign_error = Some(unavailable(true, 503));
+    let operation = world.queued(actions).await;
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+    assert_eq!(done.status, RestoreStatus::CompensationAvailable);
+    let device = &done.actions[1];
+    assert_eq!(
+        (device.status.as_str(), device.outcome_unknown),
+        ("failed", false)
+    );
+    assert!(
+        device
+            .error
+            .as_deref()
+            .unwrap()
+            .starts_with("Mist could not assign AP 1 to the recreated site: ")
+            && device
+                .error
+                .as_deref()
+                .unwrap()
+                .ends_with("; deleting that site releases it if it was assigned"),
+        "{:?}",
+        device.error
+    );
+    assert!(!mist.writes().iter().any(|(kind, _)| kind == "update"));
+}
+
+#[tokio::test]
+async fn a_device_without_a_recorded_mac_address_is_never_sent_to_the_inventory() {
+    let Some(world) = world().await else { return };
+    let (actions, mist) = site_with_device(doc! { "name": "AP 1", "mac": "" });
+    let operation = world.queued(actions).await;
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+    assert_eq!(
+        done.actions[1].error.as_deref(),
+        Some("AP 1 has no MAC address recorded, so the inventory cannot assign it"),
+        "{:?} {:?} {:?}",
+        done.status,
+        statuses(&done),
+        done.warnings
+    );
+    assert!(!mist.writes().iter().any(|(kind, _)| kind == "assign"));
+}
+
+#[tokio::test]
+async fn a_device_on_a_live_site_is_written_without_the_inventory() {
+    let Some(world) = world().await else { return };
+    let mut device = update(0);
+    device.object_type = "devices".into();
+    device.protected_configuration = doc! { "name": "wlan-0", "mac": "5c5b35000001" };
+    device.expected_current_hash = Some(digest(
+        get_definition("site", "devices").unwrap(),
+        &live_of(&device),
+    ));
+    let mist = seed_mist(std::slice::from_ref(&device));
+    let operation = world.queued(vec![device]).await;
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+    assert_eq!(
+        done.status,
+        RestoreStatus::Completed,
+        "{:?}",
+        done.actions[0].error
+    );
+    assert_eq!(
+        mist.writes(),
+        vec![("update".to_string(), "mist-0".to_string())]
+    );
 }
