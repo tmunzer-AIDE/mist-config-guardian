@@ -231,7 +231,8 @@ takes the devices that received it and the time they applied it from its device 
 else the first event, else the change itself), adds failed or reverted pushes and the outages the reached devices
 report after the push, counts the other changes at the site meanwhile, then collects the measurements and grades them,
 keeping the previous check's verdict for the persistence test. The latest scope, devices and verdict are kept in
-`outage_evaluations`, a collection Python neither creates nor reads; nothing reads them yet. A check that cannot run,
+`outage_evaluations`, a collection Python neither creates nor reads, with whether the change was ever flagged likely or
+possibly and when it recovered (the first later check that no longer flagged it). A check that cannot run,
 such as one whose service token cannot be read, records why and is tried again, and an evaluation whose devices never
 apply the change ends after six hours. Python's monitoring is unchanged either way. A check sees only what had been
 received by its instant.
@@ -245,6 +246,18 @@ and the report counts the new grades against Python's verdicts. It writes nothin
 re-sealing it and Mist is only read. `--cache <file>` keeps the measurements, so `--thresholds <file>` (a JSON object
 whose missing fields keep their defaults) can try other values without reading Mist again; `--json` writes the full
 report.
+
+The outage routes (`src/api/outages.rs`) read those evaluations; Python has no equivalent.
+`GET /organizations/{id}/outages` lists one row per change, never per device, newest first: what changed, who and
+when, the most alarming of its sites' latest grades, whether it is ongoing (since its onset) or recovered (since its
+last site cleared), how many sites, affected sites and devices, and one sentence of reason. By default it shows only
+the changes flagged likely or possibly in the last 7 days, recovered ones included (`grade=all`, a single grade or
+`pending`, `range=24h|7d|30d`, `skip`, `limit`). `GET .../outages/{change_group_id}` adds each site's verdict with its
+signals and the tests behind them (passed, failed or not measured), the device and client evidence, intended effects,
+the scope with the object each item came from, and the other changes at those sites from an hour before the push to
+the latest check. Operators answer "related" or "not related" with `PUT .../outages/{change_group_id}/feedback`
+(`DELETE` withdraws it), kept in `outage_feedback` with the grade the change had then; each row counts the answers,
+and the list sums them per grade over its window, the false positive rate to tune against.
 
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of
@@ -533,7 +546,15 @@ and an evaluation another sweep claimed is skipped. Its replay tests grade a pas
 writing anything, compare it with the worst of Python's sessions, grade kept measurements again with other thresholds
 while Mist is down, fail every signal when the token cannot be read or is not a header value, keep to the window and
 organization asked, start where the job starts, let each check see only what had been received, flag overlapping
-changes, and leave unchecked a push dated past the six-hour limit.
+changes, and leave unchecked a push dated past the six-hour limit. A flagged evaluation keeps its worst grade and
+records when it recovered, and each scope item names its object's place in the change group.
+
+`tests/outage_routes.rs` stores change groups and evaluations and calls the outage routes, each test in its own
+database: the default list keeps flagged changes, ongoing or recovered, newest first, and filters by grade, window
+and organization and pages; a change at several sites takes the worst grade, the earliest onset and the latest
+recovery; the detail shows each site's signals, tests, evidence, intended effects and scope, and the overlapping
+changes at its window's edges; operators give, replace and withdraw feedback while viewers may not; and each grade
+reads as one sentence.
 
 `tests/mist_stats.rs` ports Python's SLE and telemetry client tests against a scripted HTTP server: discovery and
 its failures, spellings and scopes, quiet and malformed answers, the anchored baseline and its sample counts, the

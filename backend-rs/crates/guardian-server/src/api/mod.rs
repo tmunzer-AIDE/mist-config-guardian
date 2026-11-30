@@ -19,6 +19,7 @@ pub mod mfa;
 pub mod mist_identity;
 pub mod notifications;
 pub mod organizations;
+pub mod outages;
 pub mod overview;
 pub mod passkeys;
 pub mod passwords;

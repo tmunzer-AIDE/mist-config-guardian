@@ -44,8 +44,9 @@ pub const COLLECTIONS: [&str; 24] = [
 ];
 
 /// The collections only this backend writes, which Python neither creates nor reads.
-pub const RUST_COLLECTIONS: [&str; 3] = [
+pub const RUST_COLLECTIONS: [&str; 4] = [
     "side_content_blobs",
     "side_content_captures",
     "outage_evaluations",
+    "outage_feedback",
 ];

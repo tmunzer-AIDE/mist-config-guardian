@@ -88,6 +88,10 @@ pub fn rust_only_indexes() -> Vec<(&'static str, Vec<IndexModel>)> {
             outage::OutageEvaluation::COLLECTION,
             outage::OutageEvaluation::indexes(),
         ),
+        (
+            outage::OutageFeedback::COLLECTION,
+            outage::OutageFeedback::indexes(),
+        ),
     ]
 }
 

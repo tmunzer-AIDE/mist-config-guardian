@@ -1182,9 +1182,11 @@ async fn run(
             "totp" => {
                 let secret = resolve(&step["secret"], &variables);
                 let offset = step["offset"].as_i64().unwrap_or(0);
+                // The step the server will check against is the one at this instant, not at the scenario's start: a
+                // slow scenario (password hashing in a debug build) can cross a 30-second step in between.
                 let code = guardian_server::api::totp::code_at(
                     secret.as_str().unwrap(),
-                    now_ms.div_euclid(30_000) + offset,
+                    DateTime::now().timestamp_millis().div_euclid(30_000) + offset,
                 )
                 .unwrap();
                 variables.insert(step["name"].as_str().unwrap().to_string(), json!(code));

@@ -158,14 +158,16 @@ async fn an_expired_lease_is_reclaimed_and_the_old_holder_loses_it() {
     let Some(db) = database("lease").await else {
         return;
     };
-    let a = JobQueue::new(&db, "runner-a", Duration::from_millis(300));
+    // Long enough that the first check below always runs inside it, even on a slow CI runner (300 ms was not:
+    // the claim and the first reclaim query took longer there), and short enough to wait out.
+    let a = JobQueue::new(&db, "runner-a", Duration::from_millis(2000));
     let b = JobQueue::new(&db, "runner-b", Duration::from_secs(30));
     let Enqueued::Created(id) = a.enqueue(NewJob::new("k", doc! {})).await.unwrap() else {
         panic!()
     };
     let held_by_a = a.claim(&kinds("k")).await.unwrap().unwrap();
     assert_eq!(b.reclaim_expired().await.unwrap(), 0, "lease still valid");
-    tokio::time::sleep(Duration::from_millis(400)).await;
+    tokio::time::sleep(Duration::from_millis(2100)).await;
     assert_eq!(b.reclaim_expired().await.unwrap(), 1);
     let held_by_b = b.claim(&kinds("k")).await.unwrap().unwrap();
     assert_eq!(held_by_b.attempts, 2);
