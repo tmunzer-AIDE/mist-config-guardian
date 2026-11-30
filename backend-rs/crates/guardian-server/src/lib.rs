@@ -18,6 +18,8 @@ pub mod mist_telemetry;
 pub mod mist_write;
 pub mod monitoring;
 pub mod notifications;
+pub mod outage_collection;
+pub mod outage_reads;
 pub mod processing;
 pub mod projection;
 pub mod reconciliation;
