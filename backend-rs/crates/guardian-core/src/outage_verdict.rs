@@ -10,7 +10,7 @@
 //! measurements to calibrate the [`Thresholds`]. The default thresholds are the starting values from the analysis.
 
 use crate::change_scope::{ClientEvidence, Effect, Expected, ScopeItem};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// The numbers the tests compare against. Times are in seconds.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -88,7 +88,7 @@ pub struct SignalMeasurement {
 }
 
 /// A device event seen after the push on a device that received the change.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DeviceEvidence {
     pub event_type: String,
     pub device_mac: String,
@@ -122,7 +122,7 @@ pub struct Inputs<'a> {
 }
 
 /// How a change is graded, from most to least alarming.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Grade {
     /// Hard evidence, or a relevant signal that passed every test.
@@ -142,7 +142,7 @@ pub enum Grade {
 }
 
 /// The tests a signal goes through, in the order they are listed to the reader.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Test {
     EnoughTraffic,
@@ -156,7 +156,7 @@ pub enum Test {
     Exclusivity,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Outcome {
     Passed,
@@ -165,7 +165,7 @@ pub enum Outcome {
 }
 
 /// One signal's grade and the tests behind it.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SignalVerdict {
     pub item: usize,
     pub metric: String,
@@ -181,7 +181,7 @@ pub struct SignalVerdict {
 }
 
 /// The change's verdict.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Verdict {
     pub grade: Grade,
     pub signals: Vec<SignalVerdict>,

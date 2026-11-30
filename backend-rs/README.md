@@ -42,6 +42,7 @@ variables (`MONGODB_URL`, `MONGODB_DB_NAME`, `CREDENTIAL_ENCRYPTION_KEY`, `SECRE
 | `EXTENDED_COVERAGE` | `false` | Snapshots also back up the object types Python never did (below) |
 | `SIDE_CONTENT` | `false` | Snapshots also back up what objects keep behind a URL: floorplans, portal templates and images, device photos (below) |
 | `SIDE_CONTENT_HOSTS` | empty | Comma-separated hosts side content may be read from, each with its subdomains; empty allows any public host |
+| `OUTAGE_DETECTION` | `false` | Evaluate each change with the redesigned outage detection and keep its verdicts in `outage_evaluations` (below) |
 
 Under the API prefix it serves `/health`, `/ready` and the Mist webhook receiver
 `POST /webhooks/mist/{organization_id}`, which stores receipts exactly as Python does and queues a `webhooks.process`
@@ -221,6 +222,18 @@ control group. The windows are equal, at most an hour on each side and a whole n
 is the same window on each of the three previous days. Classifiers come from the summary of the same scope, metrics
 the site does not support or has not enabled are left out, and one reading serves every scope item that needs it. A
 read that fails becomes that signal's error, so the verdict reports not enough data rather than no impact.
+
+`OUTAGE_DETECTION=true` runs that detection for each change (`src/outage_evaluation.rs`). Every five minutes a sweep
+opens one evaluation per site a recent change reached: the sites it named, and those of the device events that carry
+its audit id. Each evaluation is checked every fifteen minutes, from fifteen minutes after the push until the hour
+after it has settled. A check rebuilds the change's scope at the site from the object versions before and after it,
+takes the devices that received it and the time they applied it from its device events (the first configured event,
+else the first event, else the change itself), adds failed or reverted pushes and the outages the reached devices
+report after the push, counts the other changes at the site meanwhile, then collects the measurements and grades them,
+keeping the previous check's verdict for the persistence test. The latest scope, devices and verdict are kept in
+`outage_evaluations`, a collection Python neither creates nor reads; nothing reads them yet. A check that cannot run,
+such as one whose service token cannot be read, records why and is tried again, and an evaluation whose devices never
+apply the change ends after six hours. Python's monitoring is unchanged either way.
 
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of
@@ -497,6 +510,15 @@ only, then collects WLAN, radio, switch and gateway WAN changes from a scripted 
 window rounding and cap, the same hours on previous days and days without traffic, classifier totals across devices,
 the device limit and the whole-site fallback, shared readings, every failed read and discovery, and a collected change
 graded likely.
+
+`tests/outage_evaluation.rs` stores change groups, object versions and device events and sweeps them against a scripted
+Mist, each test in its own database: a WLAN change that breaks connections goes from possibly to likely and is final
+after its last check, a healthy one has no impact, a failed push and the reached devices' own outages are evidence
+while other devices, other sites, other changes' pushes and late-delivered earlier events are not, an organization
+template is evaluated at each site its devices report, objects of other sites stay out of the scope, late devices move
+the first check and the six-hour limit ends an evaluation, overlapping changes inside the window lower the grade and
+those outside it do not, an unreadable token or a vanished change group is recorded, old changes are not picked up,
+and an evaluation another sweep claimed is skipped.
 
 `tests/mist_stats.rs` ports Python's SLE and telemetry client tests against a scripted HTTP server: discovery and
 its failures, spellings and scopes, quiet and malformed answers, the anchored baseline and its sample counts, the

@@ -13,7 +13,7 @@
 
 use crate::diffing::{DiffBuilder, DiffPath, comparison_document};
 use bson::{Bson, Document};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
 /// At most this many changed paths are kept per scope item, as the reason it exists.
@@ -99,7 +99,7 @@ pub struct Signal {
 }
 
 /// Client-side evidence that settles attribution on its own when it names the changed WLAN.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ClientEvidence {
     AuthFailures,

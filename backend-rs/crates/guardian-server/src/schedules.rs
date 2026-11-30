@@ -59,12 +59,20 @@ pub const PYTHON_BEAT: &[PeriodicTask] = &[
 ];
 
 /// Periodic work the Python backend does not have.
-pub const RUST_ONLY: &[PeriodicTask] = &[PeriodicTask {
-    // Each organization's reconciliation schedule, which Python stores but never runs.
-    kind: crate::reconciliation::SCHEDULE_JOB,
-    every: crate::reconciliation::SCHEDULE_EVERY,
-    phase: 1,
-}];
+pub const RUST_ONLY: &[PeriodicTask] = &[
+    PeriodicTask {
+        // Each organization's reconciliation schedule, which Python stores but never runs.
+        kind: crate::reconciliation::SCHEDULE_JOB,
+        every: crate::reconciliation::SCHEDULE_EVERY,
+        phase: 1,
+    },
+    PeriodicTask {
+        // The redesigned outage detection (`OUTAGE_DETECTION`): registered only while the flag is on.
+        kind: crate::outage_evaluation::EVALUATE_JOB,
+        every: crate::outage_evaluation::EVALUATE_EVERY,
+        phase: 5,
+    },
+];
 
 /// The schedules whose handlers are registered.
 pub fn enabled(registered: &[String]) -> Vec<Schedule> {
