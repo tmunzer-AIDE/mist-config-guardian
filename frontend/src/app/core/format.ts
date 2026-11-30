@@ -110,3 +110,19 @@ export function formatAgo(value: Date, now: Date = new Date()): string {
   }
   return `${Math.round(hours / 24)}D AGO`;
 }
+
+/** `2 min ago`, `3 h ago`, `4 days ago` — relative age in plain words for the shell. */
+export function formatRelative(value: Date, now: Date = new Date()): string {
+  const minutes = Math.max(0, Math.round((now.getTime() - value.getTime()) / 60_000));
+  if (minutes < 1) {
+    return 'just now';
+  }
+  if (minutes < 60) {
+    return `${minutes} min ago`;
+  }
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) {
+    return `${hours} h ago`;
+  }
+  return `${Math.round(hours / 24)} days ago`;
+}

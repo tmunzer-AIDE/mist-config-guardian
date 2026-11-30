@@ -3,9 +3,11 @@ import {
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -18,11 +20,14 @@ import { OrganizationContextService } from './core/organization-context.service'
 import { OverviewService } from './core/overview.service';
 import { SystemHealthService } from './core/system-health.service';
 import { TimeContextService } from './core/time-context.service';
+import { ThemeService } from './core/theme.service';
 import { TimelineService } from './core/timeline.service';
 import { UiStateService } from './core/ui-state.service';
-import { AppHeader } from './shell/app-header';
-import { AppSidebar } from './shell/app-sidebar';
+import { AppMobileNav } from './shell/app-mobile-nav';
+import { AppMoreDialog } from './shell/app-more-dialog';
+import { AppRail } from './shell/app-rail';
 import { AppTimeBar } from './shell/app-time-bar';
+import { AppTopbar } from './shell/app-topbar';
 import { NotificationDrawer } from './shell/notification-drawer';
 import { StepUpPrompt } from './shell/step-up-prompt';
 
@@ -36,7 +41,17 @@ const TIME_BAR_ROUTES = ['/', '/changes', '/impact'];
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, AppSidebar, AppHeader, AppTimeBar, NotificationDrawer, StepUpPrompt, MistMfaPrompt],
+  imports: [
+    RouterOutlet,
+    AppRail,
+    AppTopbar,
+    AppMobileNav,
+    AppMoreDialog,
+    AppTimeBar,
+    NotificationDrawer,
+    StepUpPrompt,
+    MistMfaPrompt,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -49,8 +64,11 @@ export class App {
   protected readonly notifications = inject(NotificationService);
   protected readonly overview = inject(OverviewService);
   protected readonly health = inject(SystemHealthService);
+  // Created with the app so the saved theme keeps following the device's appearance.
+  private readonly theme = inject(ThemeService);
   private readonly timeline = inject(TimelineService);
   private readonly router = inject(Router);
+  private readonly workspace = viewChild<ElementRef<HTMLElement>>('workspace');
 
   protected readonly drawerOpen = signal(false);
   /** The organization list could not be read, so nothing scoped can be shown. */
@@ -162,6 +180,12 @@ export class App {
     if (organizationId) {
       await this.notifications.load(organizationId);
     }
+  }
+
+  /** The skip link moves focus to the workspace without changing the route. */
+  protected skipToMain(event: Event): void {
+    event.preventDefault();
+    this.workspace()?.nativeElement.focus();
   }
 
   protected returnToNow(): void {

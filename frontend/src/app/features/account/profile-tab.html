@@ -120,6 +120,22 @@
   <hr class="divider" />
 
   <div class="field">
+    <span class="cg-label" id="account-theme-label">Theme</span>
+    <div class="theme-switch account-theme" role="group" aria-labelledby="account-theme-label">
+      @for (choice of themeChoices; track choice.value) {
+        <button
+          type="button"
+          [attr.aria-pressed]="theme.preference() === choice.value"
+          (click)="theme.set(choice.value)"
+        >
+          {{ choice.label }}
+        </button>
+      }
+    </div>
+    <p class="note">Applies at once and is remembered in this browser. System follows your device.</p>
+  </div>
+
+  <div class="field">
     <label class="cg-label" for="account-timezone">Time zone</label>
     <select id="account-timezone" class="cg-select wide" formControlName="timezone">
       @for (zone of timezones; track zone.value) {
