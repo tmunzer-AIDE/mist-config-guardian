@@ -286,3 +286,36 @@ fn configuration_diffs_match_python() {
         );
     }
 }
+
+#[test]
+fn agent_actions_validate_like_python() {
+    use guardian_core::agent_schema::{
+        ACTION_SCHEMA, ACTION_SCHEMA_VERSION, capability_fingerprint, probe_request,
+        validates_as_action,
+    };
+    let rows = rows("agent_schema.jsonl");
+    let mut checked = 0;
+    for row in &rows {
+        if let Some(schema) = row.get("schema") {
+            assert_eq!(schema, ACTION_SCHEMA);
+            assert_eq!(row["version"], ACTION_SCHEMA_VERSION);
+            assert_eq!(row["probe_request"], probe_request().as_str());
+            for case in row["fingerprints"].as_array().unwrap() {
+                let [url, model, expected] = [0, 1, 2].map(|i| case[i].as_str().unwrap());
+                assert_eq!(
+                    capability_fingerprint(url, model, ACTION_SCHEMA_VERSION),
+                    expected
+                );
+            }
+            continue;
+        }
+        let content = row["content"].as_str().unwrap();
+        assert_eq!(
+            validates_as_action(content),
+            row["valid"].as_bool().unwrap(),
+            "{content}"
+        );
+        checked += 1;
+    }
+    assert!(checked >= 1000);
+}

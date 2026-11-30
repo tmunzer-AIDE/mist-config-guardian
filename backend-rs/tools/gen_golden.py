@@ -345,6 +345,102 @@ def main(out):
     write(out / "ingest.jsonl", asyncio.run(ingest_rows(1500)))
     write(out / "diff.jsonl", diff_rows(1000))
     write(out / "approvals.jsonl", approval_rows(300))
+    write(out / "agent_schema.jsonl", action_rows(2000))
+
+
+def action_rows(count):
+    """Candidate answers to the agent's action schema, near the valid shapes, and whether Python accepts each."""
+    from mist_config_guardian_backend.guardian.agent_schema import (  # noqa: PLC0415
+        ACTION_SCHEMA,
+        ACTION_SCHEMA_VERSION,
+        capability_fingerprint,
+        probe_request,
+        validates_as_action,
+    )
+
+    rng = random.Random(20261130)
+    bands = ["none", "info", "warning", "critical"]
+    texts = ["", "x", "é", "😀", "a" * 499, "a" * 500, "a" * 501, "😀" * 500, "😀" * 501, "a" * 64, "a" * 65,
+             "a" * 32, "a" * 33, "a" * 2000, "a" * 2001, "é" * 2000, "\n", " "]
+    ids = ["E1", "E9", "E10", "E999999", "E1000000", "E0", "E01", "e1", "E", "E1\n", "E1\n\n", "\nE1", "E1 ", "E١",
+           "E１", 1, None]
+    junk = [None, True, False, 0, 1, 1.5, "", "none", "call", "report", [], {}, ["E1"], {"a": 1}]
+
+    short = [t for t in texts if len(t) < 30]
+
+    def some(values):
+        return rng.choice(values)
+
+    def listed():
+        """Text inside a list: the long boundary values only now and then, so the file stays small."""
+        return some(texts) if rng.random() < 0.05 else some(short)
+
+    def evidence():
+        return [some(ids) if rng.random() < 0.3 else rng.choice(["E1", "E2", "E35"]) for _ in range(rng.choice([0, 1, 2, 19, 20, 21]))]
+
+    def cited(name):
+        item = {name: listed() if rng.random() < 0.3 else "ok", "impact": some(bands)}
+        if rng.random() < 0.5:
+            item["evidence"] = evidence()
+        return item
+
+    def call():
+        action = {"action": "call", "tool": some(texts) if rng.random() < 0.3 else "mist_get_sle",
+                  "arguments": rng.choice([{}, {"site_id": "s"}, {"a": [1, {"b": None}]}])}
+        if rng.random() < 0.5:
+            action["purpose"] = some(texts)
+        return action
+
+    def report():
+        action = {"action": "report", "peak_impact": some(bands), "current_impact": some(bands),
+                  "confidence": rng.choice(["low", "medium"]), "summary": some(texts) if rng.random() < 0.3 else "fine",
+                  "evidence": evidence()}
+        for key, make in (("findings", lambda: cited("text")), ("impacted_devices", lambda: cited("mac")),
+                          ("gaps", listed)):
+            if rng.random() < 0.5:
+                action[key] = [make() for _ in range(rng.choice([0, 1, 3, 20, 21]))]
+        return action
+
+    def mutate(value, depth=0):
+        if isinstance(value, dict) and value:
+            key = rng.choice(list(value))
+            choice = rng.random()
+            if choice < 0.25:
+                del value[key]
+            elif choice < 0.45:
+                value[rng.choice(["extra", "Action", "tool", "evidence", "findings", "confidence"])] = some(junk)
+            elif choice < 0.8 and depth < 3:
+                value[key] = mutate(value[key], depth + 1)
+            else:
+                value[key] = some(junk)
+        elif isinstance(value, list) and value:
+            index = rng.randrange(len(value))
+            value[index] = mutate(value[index], depth + 1) if rng.random() < 0.6 else some(junk)
+        else:
+            value = some(junk)
+        return value
+
+    rows = []
+    for _ in range(count):
+        action = call() if rng.random() < 0.35 else report()
+        for _ in range(rng.choice([0, 0, 1, 1, 2])):
+            action = mutate(action)
+        kind = rng.random()
+        if kind < 0.85:
+            content = json.dumps(action, ensure_ascii=rng.random() < 0.5)
+        elif kind < 0.9:
+            content = "```json\n" + json.dumps(action) + "\n```"
+        elif kind < 0.95:
+            content = json.dumps([action])
+        else:
+            content = "  " + json.dumps(action, indent=1) + "\n"
+        rows.append({"content": content, "valid": validates_as_action(content)})
+    rows.append({"schema": json.dumps(ACTION_SCHEMA, separators=(",", ":")), "version": ACTION_SCHEMA_VERSION,
+                 "probe_request": probe_request(),
+                 "fingerprints": [[url, model, capability_fingerprint(base_url=url, model=model)]
+                                  for url, model in [("http://x/v1", "m"), ("https://api.example/v1/", "gpt-4o"),
+                                                     ("http://127.0.0.1:8000///", "é 😀"), ("", "")]]})
+    return rows
 
 
 APPROVAL_TYPES = ["wlans", "sites", "networktemplates", "rftemplates", "WLANs", "devices", "maps", "psks", "İd", "ﬁ"]
