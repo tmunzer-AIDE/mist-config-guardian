@@ -25,7 +25,9 @@ use bson::{Bson, DateTime, Document, doc};
 use futures_util::TryStreamExt;
 use guardian_core::capture::PyError;
 use guardian_core::change_scope::{Family, ObjectChange, ObjectEvent, ScopeItem, scope_change};
-use guardian_core::outage_verdict::{DeviceEvidence, Inputs, Thresholds, Verdict, judge};
+use guardian_core::outage_verdict::{
+    DeviceEvidence, Inputs, SignalMeasurement, Thresholds, Verdict, judge,
+};
 use guardian_core::vault::{Vault, webhook_payload_context};
 use guardian_store::Store;
 use guardian_store::common::now;
@@ -74,6 +76,65 @@ impl Default for Schedule {
             claim: 600,
             batch: 50,
         }
+    }
+}
+
+/// What a check does at an instant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Step {
+    /// Too early after the push: wait until `next`, unless this is the `last` chance.
+    Wait { next: i64, last: bool },
+    /// Measure and grade now; `next` is the following check, unless this is the `last` one.
+    Check { last: bool, next: i64 },
+}
+
+impl Schedule {
+    /// What a check at `now` does, for a change pushed at `pushed_at` whose evaluation gives up at `give_up_at`.
+    pub fn step(&self, now: i64, pushed_at: i64, give_up_at: i64) -> Step {
+        let expired = now >= give_up_at;
+        if now < pushed_at + self.first_check {
+            Step::Wait {
+                next: (pushed_at + self.first_check).min(give_up_at),
+                last: expired,
+            }
+        } else {
+            Step::Check {
+                last: now >= pushed_at + self.last_check || expired,
+                next: (now + self.check_every).min(pushed_at + self.last_check),
+            }
+        }
+    }
+}
+
+/// What a check read about a change at one site.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Gathered {
+    /// When the devices applied the change, epoch seconds.
+    pub pushed_at: i64,
+    /// The devices that received it, by MAC.
+    pub devices: BTreeMap<String, Family>,
+    pub scope: Vec<ScopeItem>,
+    /// Failed or reverted pushes, and the events the reached devices reported since the push.
+    pub device_events: Vec<DeviceEvidence>,
+    /// Other changes at the site in the window.
+    pub overlapping: usize,
+}
+
+impl Gathered {
+    /// The devices as an evaluation stores them.
+    pub fn stored_devices(&self) -> Vec<OutageDevice> {
+        self.devices
+            .iter()
+            .map(|(mac, family)| OutageDevice {
+                device_type: match family {
+                    Family::Ap => "ap",
+                    Family::Switch => "switch",
+                    Family::Gateway => "gateway",
+                }
+                .to_string(),
+                device_mac: mac.clone(),
+            })
+            .collect()
     }
 }
 
@@ -223,30 +284,8 @@ impl Evaluator {
             .map_err(db_error)?;
         let mut opened = 0;
         for group in groups {
-            let mut sites: BTreeSet<String> = group
-                .affected_site_ids
-                .iter()
-                .chain(
-                    group
-                        .changed_objects
-                        .iter()
-                        .filter_map(|o| o.site_mist_id.as_ref()),
-                )
-                .filter(|s| !s.is_empty())
-                .cloned()
-                .collect();
-            for receipt in self.device_receipts(&group).await? {
-                if let Some(site) = receipt
-                    .deployment
-                    .as_ref()
-                    .and_then(|d| d.site_id.as_ref())
-                    .and_then(site_text)
-                {
-                    sites.insert(site);
-                }
-            }
             let changed_at = group.occurred_at.unwrap_or(group.created_at);
-            for site in sites {
+            for site in self.sites(&group).await? {
                 let evaluation = OutageEvaluation {
                     id: ObjectId::new(),
                     organization_id: group.organization_id,
@@ -279,18 +318,50 @@ impl Evaluator {
         Ok(opened)
     }
 
-    /// The device events that carry the change's audit id.
+    /// The sites a change reached: those it named, and those of the device events that carry its audit id.
+    pub async fn sites(&self, group: &AuditChangeGroup) -> Result<BTreeSet<String>, PyError> {
+        let mut sites: BTreeSet<String> = group
+            .affected_site_ids
+            .iter()
+            .chain(
+                group
+                    .changed_objects
+                    .iter()
+                    .filter_map(|o| o.site_mist_id.as_ref()),
+            )
+            .filter(|s| !s.is_empty())
+            .cloned()
+            .collect();
+        for receipt in self.device_receipts(group, None).await? {
+            if let Some(site) = receipt
+                .deployment
+                .as_ref()
+                .and_then(|d| d.site_id.as_ref())
+                .and_then(site_text)
+            {
+                sites.insert(site);
+            }
+        }
+        Ok(sites)
+    }
+
+    /// The device events that carry the change's audit id, received by `until` when given.
     async fn device_receipts(
         &self,
         group: &AuditChangeGroup,
+        until: Option<i64>,
     ) -> Result<Vec<WebhookReceipt>, PyError> {
+        let mut filter = doc! {
+            "organization_id": group.organization_id,
+            "topic": "device-events",
+            "audit_id": &group.audit_id,
+        };
+        if let Some(until) = until {
+            filter.insert("created_at", doc! { "$lte": at_seconds(until) });
+        }
         self.store
             .collection::<WebhookReceipt>()
-            .find(doc! {
-                "organization_id": group.organization_id,
-                "topic": "device-events",
-                "audit_id": &group.audit_id,
-            })
+            .find(filter)
             .await
             .map_err(db_error)?
             .try_collect()
@@ -303,9 +374,10 @@ impl Evaluator {
         &self,
         group: &AuditChangeGroup,
         site: &str,
+        at: i64,
     ) -> Result<Deployment, PyError> {
         let mut deployment = Deployment::default();
-        for receipt in self.device_receipts(group).await? {
+        for receipt in self.device_receipts(group, Some(at)).await? {
             let Some(signal) = receipt.deployment else {
                 continue;
             };
@@ -378,14 +450,15 @@ impl Evaluator {
         Ok(scope_change(&changes))
     }
 
-    /// Events that the reached devices reported at the site, received since the push. The verdict keeps those its
-    /// scope names that happened after the push.
+    /// Events that the reached devices reported at the site, received between the push and `at`. The verdict keeps
+    /// those its scope names that happened after the push.
     async fn outages(
         &self,
         organization: &Organization,
         site: &str,
         devices: &BTreeMap<String, Family>,
         pushed_at: i64,
+        at: i64,
     ) -> Result<Vec<DeviceEvidence>, PyError> {
         if devices.is_empty() {
             return Ok(Vec::new());
@@ -396,7 +469,7 @@ impl Evaluator {
             .find(doc! {
                 "organization_id": organization.id,
                 "topic": "device-events",
-                "created_at": { "$gte": at_seconds(pushed_at) },
+                "created_at": { "$gte": at_seconds(pushed_at), "$lte": at_seconds(at) },
             })
             .await
             .map_err(db_error)?
@@ -486,11 +559,101 @@ impl Evaluator {
         Ok(())
     }
 
+    /// What a check reads as of `at`, epoch seconds: only what had been received by then.
+    pub async fn gather(
+        &self,
+        organization: &Organization,
+        group: &AuditChangeGroup,
+        site: &str,
+        at: i64,
+    ) -> Result<Gathered, PyError> {
+        let deployment = self.deployment(group, site, at).await?;
+        let changed_at = seconds(group.occurred_at.unwrap_or(group.created_at));
+        let pushed_at = deployment
+            .configured
+            .or(deployment.first_event)
+            .unwrap_or(changed_at);
+        let scope = self.scope(group, site).await?;
+        let mut device_events = deployment.failures.clone();
+        device_events.extend(
+            self.outages(organization, site, &deployment.devices, pushed_at, at)
+                .await?,
+        );
+        let overlapping = self.overlapping(group, site, pushed_at, at).await?;
+        Ok(Gathered {
+            pushed_at,
+            devices: deployment.devices,
+            scope,
+            device_events,
+            overlapping,
+        })
+    }
+
+    /// The site-level measurements for what was gathered, as of `at`.
+    pub async fn measure(
+        &self,
+        reads: &SleReads,
+        site: &str,
+        gathered: &Gathered,
+        at: i64,
+    ) -> Vec<SignalMeasurement> {
+        let reached: Vec<Device> = gathered
+            .devices
+            .iter()
+            .map(|(mac, family)| Device {
+                family: *family,
+                id: device_id(mac),
+                mac: mac.clone(),
+            })
+            .collect();
+        collect(
+            reads,
+            site,
+            &gathered.scope,
+            &reached,
+            gathered.pushed_at,
+            at,
+            &self.plan,
+        )
+        .await
+    }
+
+    /// The verdict for what was gathered and measured, as of `at`.
+    pub fn grade(
+        &self,
+        gathered: &Gathered,
+        measurements: &[SignalMeasurement],
+        at: i64,
+        previous: Option<&Verdict>,
+        thresholds: Thresholds,
+    ) -> Verdict {
+        judge(&Inputs {
+            scope: &gathered.scope,
+            measurements,
+            device_events: &gathered.device_events,
+            client_counts: &[],
+            pushed_at: gathered.pushed_at,
+            now: at,
+            overlapping_changes: gathered.overlapping,
+            previous,
+            thresholds,
+        })
+    }
+
+    /// The SLE reads for an organization. The token is decrypted without re-sealing it, so nothing is written.
+    pub fn reads(&self, organization: &Organization) -> Result<SleReads, String> {
+        let (token, _) = self
+            .vault
+            .decrypt_with_migration(&organization.encrypted_service_token)
+            .map_err(|e| e.python_message())?;
+        SleReads::new(&token, organization.cloud_region, &self.mist)
+            .map_err(|_| "The service token is not a valid header value.".to_string())
+    }
+
     /// Run one check of one evaluation.
     pub async fn check(&self, evaluation: OutageEvaluation, at: DateTime) -> Result<(), PyError> {
         let now_s = seconds(at);
         let give_up_at = seconds(evaluation.created_at) + self.schedule.give_up_after;
-        let expired = now_s >= give_up_at;
         let Some(group) = self
             .store
             .collection::<AuditChangeGroup>()
@@ -514,106 +677,72 @@ impl Evaluator {
                 .await;
         };
         let site = evaluation.site_id.as_str();
-        let deployment = self.deployment(&group, site).await?;
-        let changed_at = seconds(group.occurred_at.unwrap_or(group.created_at));
-        let pushed_at = deployment
-            .configured
-            .or(deployment.first_event)
-            .unwrap_or(changed_at);
-        let devices: Vec<OutageDevice> = deployment
-            .devices
-            .iter()
-            .map(|(mac, family)| OutageDevice {
-                device_type: match family {
-                    Family::Ap => "ap",
-                    Family::Switch => "switch",
-                    Family::Gateway => "gateway",
-                }
-                .to_string(),
-                device_mac: mac.clone(),
-            })
-            .collect();
-        let devices_doc =
-            bson::to_bson(&devices).map_err(|e| PyError::new("ValueError", e.to_string()))?;
-        if now_s < pushed_at + self.schedule.first_check {
-            // The devices applied the change later than first thought: wait for its first full slice.
-            let status = if expired {
-                OutageEvaluationStatus::Final
-            } else {
-                OutageEvaluationStatus::Active
-            };
-            self.store
-                .collection::<OutageEvaluation>()
-                .update_one(
-                    doc! { "_id": evaluation.id },
-                    doc! { "$set": {
-                        "pushed_at": at_seconds(pushed_at),
-                        "devices": devices_doc,
-                        "status": status.as_str(),
-                        "next_check_at": at_seconds((pushed_at + self.schedule.first_check).min(give_up_at)),
-                        "updated_at": now(),
-                    } },
-                )
-                .await
-                .map_err(db_error)?;
-            return Ok(());
-        }
-        let scope = self.scope(&group, site).await?;
-        let mut device_events: Vec<DeviceEvidence> = deployment.failures.clone();
-        device_events.extend(
-            self.outages(&organization, site, &deployment.devices, pushed_at)
-                .await?,
-        );
-        let overlapping = self.overlapping(&group, site, pushed_at, now_s).await?;
-        let previous: Option<Verdict> = evaluation
-            .verdict
-            .clone()
-            .and_then(|v| bson::from_document(v).ok());
-        let reached: Vec<Device> = deployment
-            .devices
-            .iter()
-            .map(|(mac, family)| Device {
-                family: *family,
-                id: device_id(mac),
-                mac: mac.clone(),
-            })
-            .collect();
-        let measurements = match service_token(&self.store, &self.vault, &organization).await {
+        let gathered = self.gather(&organization, &group, site, now_s).await?;
+        let devices_doc = bson::to_bson(&gathered.stored_devices())
+            .map_err(|e| PyError::new("ValueError", e.to_string()))?;
+        let (last, next) = match self.schedule.step(now_s, gathered.pushed_at, give_up_at) {
+            Step::Wait { next, last } => {
+                // The devices applied the change later than first thought: wait for its first full slice.
+                let status = if last {
+                    OutageEvaluationStatus::Final
+                } else {
+                    OutageEvaluationStatus::Active
+                };
+                self.store
+                    .collection::<OutageEvaluation>()
+                    .update_one(
+                        doc! { "_id": evaluation.id },
+                        doc! { "$set": {
+                            "pushed_at": at_seconds(gathered.pushed_at),
+                            "devices": devices_doc,
+                            "status": status.as_str(),
+                            "next_check_at": at_seconds(next),
+                            "updated_at": now(),
+                        } },
+                    )
+                    .await
+                    .map_err(db_error)?;
+                return Ok(());
+            }
+            Step::Check { last, next } => (last, next),
+        };
+        let reads = match service_token(&self.store, &self.vault, &organization).await {
             Ok(token) => match SleReads::new(&token, organization.cloud_region, &self.mist) {
-                Ok(reads) => {
-                    collect(&reads, site, &scope, &reached, pushed_at, now_s, &self.plan).await
-                }
+                Ok(reads) => reads,
                 Err(_) => {
                     return self
                         .record_error(
                             &evaluation,
                             at,
                             "The service token is not a valid header value.",
-                            expired,
+                            now_s >= give_up_at,
                         )
                         .await;
                 }
             },
             Err(error) => {
                 return self
-                    .record_error(&evaluation, at, &error.message, expired)
+                    .record_error(&evaluation, at, &error.message, now_s >= give_up_at)
                     .await;
             }
         };
-        let verdict = judge(&Inputs {
-            scope: &scope,
-            measurements: &measurements,
-            device_events: &device_events,
-            client_counts: &[],
-            pushed_at,
-            now: now_s,
-            overlapping_changes: overlapping,
-            previous: previous.as_ref(),
-            thresholds: self.thresholds,
-        });
-        let last = now_s >= pushed_at + self.schedule.last_check || expired;
-        let next = (now_s + self.schedule.check_every).min(pushed_at + self.schedule.last_check);
-        let scope_docs: Vec<Document> = scope.iter().map(to_document).collect::<Result<_, _>>()?;
+        let measurements = self.measure(&reads, site, &gathered, now_s).await;
+        let previous: Option<Verdict> = evaluation
+            .verdict
+            .clone()
+            .and_then(|v| bson::from_document(v).ok());
+        let verdict = self.grade(
+            &gathered,
+            &measurements,
+            now_s,
+            previous.as_ref(),
+            self.thresholds,
+        );
+        let scope_docs: Vec<Document> = gathered
+            .scope
+            .iter()
+            .map(to_document)
+            .collect::<Result<_, _>>()?;
         let verdict_doc = to_document(&verdict)?;
         let status = if last {
             OutageEvaluationStatus::Final
@@ -626,7 +755,7 @@ impl Evaluator {
                 doc! { "_id": evaluation.id },
                 doc! {
                     "$set": {
-                        "pushed_at": at_seconds(pushed_at),
+                        "pushed_at": at_seconds(gathered.pushed_at),
                         "devices": devices_doc,
                         "scope": scope_docs,
                         "verdict": verdict_doc,

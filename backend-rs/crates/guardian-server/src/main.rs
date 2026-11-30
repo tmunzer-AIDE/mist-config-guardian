@@ -104,6 +104,31 @@ enum Command {
         #[arg(long)]
         json: Option<PathBuf>,
     },
+    /// Replay the redesigned outage detection over past changes and compare it with Python's verdicts, to calibrate
+    /// its thresholds. Reads the database (Python's works) and Mist's SLEs only; writes nothing but the local files.
+    OutageReplay {
+        /// The database to read, such as the Python backend's; `MONGODB_DB_NAME` when not given.
+        #[arg(long)]
+        db: Option<String>,
+        /// Changes recorded from this instant (RFC 3339). Mist keeps SLEs for a limited time.
+        #[arg(long)]
+        since: String,
+        /// Until this instant (RFC 3339); two hours ago when not given, so every check is over.
+        #[arg(long)]
+        until: Option<String>,
+        /// Only this organization (its Mist id).
+        #[arg(long)]
+        organization: Option<String>,
+        /// A JSON file of thresholds to try; a field left out keeps its default.
+        #[arg(long)]
+        thresholds: Option<PathBuf>,
+        /// Keep the measurements in this file and reuse them, so other thresholds need no new Mist reads.
+        #[arg(long)]
+        cache: Option<PathBuf>,
+        /// Also write the full report as JSON to this file.
+        #[arg(long)]
+        json: Option<PathBuf>,
+    },
 }
 
 #[tokio::main]
@@ -232,6 +257,71 @@ async fn run() -> Result<ExitCode> {
             } else {
                 ExitCode::from(2)
             })
+        }
+        Command::OutageReplay {
+            db,
+            since,
+            until,
+            organization,
+            thresholds,
+            cache,
+            json,
+        } => {
+            use guardian_server::outage_replay::{MeasurementCache, ReplayOptions, replay};
+            let since =
+                bson::DateTime::parse_rfc3339_str(&since).context("--since is not RFC 3339")?;
+            let until = match until {
+                Some(text) => {
+                    bson::DateTime::parse_rfc3339_str(&text).context("--until is not RFC 3339")?
+                }
+                None => bson::DateTime::from_millis(
+                    bson::DateTime::now().timestamp_millis() - 2 * 3_600_000,
+                ),
+            };
+            let thresholds = match thresholds {
+                Some(path) => serde_json::from_slice(
+                    &std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?,
+                )
+                .with_context(|| format!("{} is not a thresholds file", path.display()))?,
+                None => guardian_core::outage_verdict::Thresholds::default(),
+            };
+            let store = Store::connect(
+                &settings.mongodb_url,
+                db.as_deref().unwrap_or(&settings.mongodb_db_name),
+                settings.mongodb_connect_timeout,
+            )
+            .await
+            .context("connecting to MongoDB")?;
+            let evaluator = guardian_server::outage_evaluation::Evaluator::new(
+                store,
+                Vault::new(&settings.credential_encryption_key),
+                MistEndpoint::default(),
+            );
+            let mut measurements = match &cache {
+                Some(path) => MeasurementCache::load(path)
+                    .with_context(|| format!("reading {}", path.display()))?,
+                None => MeasurementCache::default(),
+            };
+            let options = ReplayOptions {
+                since,
+                until,
+                organization,
+                thresholds,
+            };
+            let report = replay(&evaluator, &options, &mut measurements)
+                .await
+                .map_err(|e| anyhow::anyhow!("{}: {}", e.kind, e.message))?;
+            if let Some(path) = &cache {
+                measurements
+                    .save(path)
+                    .with_context(|| format!("writing {}", path.display()))?;
+            }
+            print!("{}", report.render());
+            if let Some(path) = json {
+                std::fs::write(&path, serde_json::to_vec_pretty(&report)?)
+                    .with_context(|| format!("writing {}", path.display()))?;
+            }
+            Ok(ExitCode::SUCCESS)
         }
         Command::GateAccounts {
             primary_db,

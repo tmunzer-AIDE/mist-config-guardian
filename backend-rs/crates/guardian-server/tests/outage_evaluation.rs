@@ -63,6 +63,8 @@ async fn store() -> Option<Store> {
 #[derive(Clone, Default)]
 struct Mist {
     broken: Arc<AtomicBool>,
+    /// Every read fails.
+    down: Arc<AtomicBool>,
     tokens: Arc<Mutex<Vec<String>>>,
 }
 
@@ -101,6 +103,9 @@ async fn answer(State(mist): State<Mist>, request: Request) -> Response {
             .unwrap_or(0)
     };
     let (start, end) = (number("start"), number("end"));
+    if mist.down.load(Ordering::SeqCst) {
+        return (axum::http::StatusCode::SERVICE_UNAVAILABLE, "").into_response();
+    }
     let body = if path.ends_with("/metrics") {
         json!({ "supported": ["failed-to-connect"], "enabled": ["failed-to-connect"] })
     } else if path.ends_with("/impact-summary") {
@@ -668,32 +673,55 @@ async fn a_change_at_another_site_is_left_out_of_the_scope() {
 }
 
 #[tokio::test]
-async fn devices_that_apply_the_change_later_move_the_first_check() {
+async fn a_push_received_later_moves_the_next_check() {
     let Some(lab) = Lab::new().await else { return };
     lab.wlan_change("audit-1").await;
     lab.device_event(Some("audit-1"), "AP_CONFIGURED", AP, SITE, PUSH + 1200)
         .await;
     lab.sweep(PUSH).await;
+    // Nothing received yet: the change itself is the push.
     assert_eq!(lab.sweep(PUSH + 900).await.checked, 1);
+    let first = lab.only().await;
+    assert_eq!(
+        (first.checks, first.pushed_at, first.devices.len()),
+        (1, Some(at(PUSH - 60)), 0)
+    );
+    // The configured event has arrived: the next check waits for its first full slice.
+    assert_eq!(lab.sweep(PUSH + 1800).await.checked, 1);
     let waiting = lab.only().await;
-    assert_eq!((waiting.checks, waiting.verdict.is_none()), (0, true));
+    assert_eq!(waiting.checks, 1);
     assert_eq!(waiting.pushed_at, Some(at(PUSH + 1200)));
     assert_eq!(waiting.next_check_at, at(PUSH + 2100));
     assert_eq!(waiting.devices.len(), 1);
     assert_eq!(lab.sweep(PUSH + 2000).await.checked, 0);
     assert_eq!(lab.sweep(PUSH + 2100).await.checked, 1);
-    assert_eq!(lab.only().await.checks, 1);
+    assert_eq!(lab.only().await.checks, 2);
 }
 
 #[tokio::test]
-async fn devices_that_never_apply_the_change_end_the_evaluation() {
+async fn a_push_received_just_before_the_limit_ends_the_evaluation_unchecked() {
     let Some(lab) = Lab::new().await else { return };
     lab.wlan_change("audit-1").await;
-    lab.device_event(Some("audit-1"), "AP_CONFIGURED", AP, SITE, PUSH + 30 * 3600)
-        .await;
+    lab.device_event(
+        Some("audit-1"),
+        "AP_CONFIGURED",
+        AP,
+        SITE,
+        PUSH + 5 * 3600 + 50 * 60,
+    )
+    .await;
     lab.sweep(PUSH).await;
-    lab.sweep(PUSH + 900).await;
-    assert_eq!(lab.only().await.status, OutageEvaluationStatus::Active);
+    lab.sweep(PUSH + 5 * 3600 + 55 * 60).await;
+    let waiting = lab.only().await;
+    assert_eq!(
+        (waiting.status, waiting.checks),
+        (OutageEvaluationStatus::Active, 0)
+    );
+    assert_eq!(
+        waiting.next_check_at,
+        at(PUSH + 6 * 3600),
+        "capped at the six-hour limit"
+    );
     lab.sweep(PUSH + 6 * 3600).await;
     let ended = lab.only().await;
     assert_eq!(
@@ -848,4 +876,405 @@ fn the_sweep_is_scheduled_only_once_registered() {
     assert!(
         matches!(on[0].when, guardian_jobs::scheduler::When::Every(d) if d == Duration::from_secs(300))
     );
+}
+
+// ---------- the replay ----------
+
+mod replay {
+    use super::*;
+    use guardian_core::outage_verdict::{Test, Thresholds};
+    use guardian_server::outage_replay::{MeasurementCache, ReplayOptions, replay};
+
+    fn options(thresholds: Thresholds) -> ReplayOptions {
+        ReplayOptions {
+            since: at(PUSH - 3600),
+            until: at(PUSH + 7200),
+            organization: None,
+            thresholds,
+        }
+    }
+
+    async fn python_session(lab: &Lab, severity: &str, site: &str) {
+        lab.store
+            .raw("monitoring_sessions")
+            .insert_one(doc! {
+                "_id": ObjectId::new(), "organization_id": lab.organization.id, "audit_ids": ["audit-1"],
+                "site_id": site, "device_mac": AP, "device_type": "ap", "impact_severity": severity,
+            })
+            .await
+            .unwrap();
+    }
+
+    async fn broken_change(lab: &Lab) {
+        lab.mist.broken.store(true, Ordering::SeqCst);
+        lab.wlan_change("audit-1").await;
+        lab.device_event(Some("audit-1"), "AP_CONFIGURED", AP, SITE, PUSH)
+            .await;
+    }
+
+    #[tokio::test]
+    async fn past_changes_are_graded_as_the_job_grades_them_and_nothing_is_written() {
+        let Some(lab) = Lab::new().await else { return };
+        broken_change(&lab).await;
+        python_session(&lab, "info", SITE).await;
+        python_session(&lab, "warning", SITE).await;
+        python_session(&lab, "critical", OTHER_SITE).await;
+        let organization_before = lab
+            .store
+            .raw("organizations")
+            .find_one(doc! {})
+            .await
+            .unwrap();
+        let mut cache = MeasurementCache::default();
+        let report = replay(&lab.evaluator, &options(Thresholds::default()), &mut cache)
+            .await
+            .unwrap();
+        assert_eq!(report.rows.len(), 1);
+        let row = &report.rows[0];
+        assert_eq!(
+            (row.audit_id.as_str(), row.site_id.as_str()),
+            ("audit-1", SITE)
+        );
+        assert_eq!(
+            (row.occurred_at, row.pushed_at, row.devices),
+            (PUSH - 60, PUSH, 1)
+        );
+        assert_eq!(
+            row.checks
+                .iter()
+                .map(|c| (c.after_push, c.grade))
+                .collect::<Vec<_>>(),
+            [
+                (900, Grade::Possibly),
+                (1800, Grade::Likely),
+                (2700, Grade::Likely),
+                (3600, Grade::Likely),
+                (3900, Grade::Likely)
+            ]
+        );
+        assert_eq!(row.grade, Some(Grade::Likely));
+        assert_eq!(
+            row.python.as_deref(),
+            Some("warning"),
+            "the worst session at the site"
+        );
+        assert!(!row.overlapping);
+        assert!(row.errors.is_empty(), "{:?}", row.errors);
+        assert_eq!(row.signals[0].metric, "failed-to-connect");
+        assert_eq!(row.signals[0].classifier.as_deref(), Some("authorization"));
+        assert_eq!(report.grades, BTreeMap::from([("likely".to_string(), 1)]));
+        assert_eq!(
+            report.versus_python,
+            BTreeMap::from([(
+                "warning".to_string(),
+                BTreeMap::from([("likely".to_string(), 1)])
+            )])
+        );
+        assert_eq!(cache.entries.len(), 5, "one reading per check");
+        let rendered = report.render();
+        assert!(
+            rendered.contains(
+                "audit-1 at 5f1c0b2e-7a3d-4e5f-8a6b-000000000001: likely (Python: warning)"
+            ),
+            "{rendered}"
+        );
+
+        // Read only: no evaluation, and the organization untouched.
+        assert!(lab.evaluations().await.is_empty());
+        let organization_after = lab
+            .store
+            .raw("organizations")
+            .find_one(doc! {})
+            .await
+            .unwrap();
+        assert_eq!(organization_before, organization_after);
+
+        // The job, run at the same instants, reaches the same verdict.
+        for seconds in [
+            PUSH,
+            PUSH + 900,
+            PUSH + 1800,
+            PUSH + 2700,
+            PUSH + 3600,
+            PUSH + 3900,
+        ] {
+            lab.sweep(seconds).await;
+        }
+        let job = verdict(&lab.only().await);
+        assert_eq!(Some(job.grade), row.grade);
+        assert_eq!(job.signals[0].before, row.signals[0].before);
+        assert_eq!(job.signals[0].after, row.signals[0].after);
+    }
+
+    #[tokio::test]
+    async fn kept_measurements_are_graded_again_without_mist() {
+        let Some(lab) = Lab::new().await else { return };
+        broken_change(&lab).await;
+        let mut cache = MeasurementCache::default();
+        replay(&lab.evaluator, &options(Thresholds::default()), &mut cache)
+            .await
+            .unwrap();
+        lab.mist.down.store(true, Ordering::SeqCst);
+        let strict = Thresholds {
+            min_rise: 0.5,
+            ..Thresholds::default()
+        };
+        let regraded = replay(&lab.evaluator, &options(strict), &mut cache)
+            .await
+            .unwrap();
+        assert_eq!(
+            regraded.rows[0].grade,
+            Some(Grade::NoImpact),
+            "a 28-point rise is below 50"
+        );
+        assert!(regraded.rows[0].errors.is_empty());
+        assert_eq!(
+            regraded.rows[0].signals[0].failed,
+            [Test::Magnitude],
+            "graded from the kept readings"
+        );
+        let mut empty = MeasurementCache::default();
+        let unread = replay(&lab.evaluator, &options(strict), &mut empty)
+            .await
+            .unwrap();
+        assert_eq!(unread.rows[0].grade, Some(Grade::NotEnoughData));
+        assert!(
+            unread.rows[0]
+                .errors
+                .iter()
+                .all(|e| e.starts_with("HTTP 503 from ")),
+            "{:?}",
+            unread.rows[0].errors
+        );
+    }
+
+    #[tokio::test]
+    async fn an_unreadable_token_fails_every_signal() {
+        let Some(lab) = Lab::new().await else { return };
+        broken_change(&lab).await;
+        lab.store
+            .collection::<Organization>()
+            .update_one(
+                doc! { "_id": lab.organization.id },
+                doc! { "$set": { "encrypted_service_token": "v1:not-a-ciphertext" } },
+            )
+            .await
+            .unwrap();
+        let report = replay(
+            &lab.evaluator,
+            &options(Thresholds::default()),
+            &mut MeasurementCache::default(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(report.rows[0].grade, Some(Grade::NotEnoughData));
+        assert_eq!(report.rows[0].errors.len(), 1);
+        assert!(lab.mist.tokens.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn only_changes_of_the_window_and_organization_are_replayed() {
+        let Some(lab) = Lab::new().await else { return };
+        lab.wlan_change("audit-1").await;
+        lab.site_change("audit-old", PUSH - 7200, SITE).await;
+        lab.site_change("audit-new", PUSH + 7200, SITE).await;
+        let report = replay(
+            &lab.evaluator,
+            &options(Thresholds::default()),
+            &mut MeasurementCache::default(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            report
+                .rows
+                .iter()
+                .map(|r| r.audit_id.as_str())
+                .collect::<Vec<_>>(),
+            ["audit-1"]
+        );
+        assert_eq!(report.rows[0].python, None);
+        assert_eq!(
+            report.versus_python.keys().collect::<Vec<_>>(),
+            ["not_monitored"]
+        );
+        let elsewhere = ReplayOptions {
+            organization: Some("org-2".into()),
+            ..options(Thresholds::default())
+        };
+        let none = replay(&lab.evaluator, &elsewhere, &mut MeasurementCache::default())
+            .await
+            .unwrap();
+        assert!(none.rows.is_empty());
+        let mine = ReplayOptions {
+            organization: Some("org-1".into()),
+            ..options(Thresholds::default())
+        };
+        assert_eq!(
+            replay(&lab.evaluator, &mine, &mut MeasurementCache::default())
+                .await
+                .unwrap()
+                .rows
+                .len(),
+            1
+        );
+    }
+
+    fn defaults() -> ReplayOptions {
+        options(Thresholds::default())
+    }
+
+    #[tokio::test]
+    async fn each_check_sees_only_what_had_been_received() {
+        let Some(lab) = Lab::new().await else { return };
+        lab.wlan_change("audit-1").await;
+        lab.device_event(Some("audit-1"), "AP_CONFIGURED", AP, SITE, PUSH)
+            .await;
+        lab.device_event(None, "AP_DISCONNECTED", AP, SITE, PUSH + 3000)
+            .await;
+        let report = replay(
+            &lab.evaluator,
+            &defaults(),
+            &mut MeasurementCache::default(),
+        )
+        .await
+        .unwrap();
+        let row = &report.rows[0];
+        let grades: Vec<_> = row.checks.iter().map(|c| c.grade).collect();
+        assert_eq!(
+            grades,
+            [
+                Grade::NoImpact,
+                Grade::NoImpact,
+                Grade::NoImpact,
+                Grade::Likely,
+                Grade::Likely
+            ],
+            "the disconnect counts from the check after it arrived"
+        );
+        assert_eq!(row.evidence.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn the_replay_starts_where_the_job_starts_and_flags_overlaps() {
+        let Some(lab) = Lab::new().await else { return };
+        lab.mist.broken.store(true, Ordering::SeqCst);
+        lab.wlan_change("audit-1").await;
+        // Applied before the change was recorded, as clock skew can make it look.
+        lab.device_event(Some("audit-1"), "AP_CONFIGURED", AP, SITE, PUSH - 100)
+            .await;
+        lab.site_change("audit-2", PUSH - 1800, SITE).await;
+        let report = replay(
+            &lab.evaluator,
+            &defaults(),
+            &mut MeasurementCache::default(),
+        )
+        .await
+        .unwrap();
+        let row = report
+            .rows
+            .iter()
+            .find(|r| r.audit_id == "audit-1")
+            .unwrap();
+        assert_eq!(
+            row.checks[0].after_push, 940,
+            "fifteen minutes after the change, as the job opens it"
+        );
+        assert!(row.overlapping);
+    }
+
+    #[tokio::test]
+    async fn a_push_dated_past_the_limit_is_not_checked() {
+        let Some(lab) = Lab::new().await else { return };
+        lab.wlan_change("audit-1").await;
+        // A device clock hours ahead: received at once, dated almost six hours later.
+        lab.received_event(
+            Some("audit-1"),
+            "AP_CONFIGURED",
+            AP,
+            SITE,
+            PUSH + 6 * 3600 - 300,
+            PUSH + 10,
+            false,
+        )
+        .await;
+        let report = replay(
+            &lab.evaluator,
+            &defaults(),
+            &mut MeasurementCache::default(),
+        )
+        .await
+        .unwrap();
+        let row = &report.rows[0];
+        assert_eq!((row.grade, row.checks.len()), (None, 0));
+        assert_eq!(report.grades.keys().collect::<Vec<_>>(), ["not_checked"]);
+    }
+
+    #[tokio::test]
+    async fn a_token_that_is_not_a_header_value_is_reported() {
+        let Some(lab) = Lab::new().await else { return };
+        broken_change(&lab).await;
+        let token = Vault::new(KEY).encrypt("bad\ntoken").unwrap();
+        lab.store
+            .collection::<Organization>()
+            .update_one(
+                doc! { "_id": lab.organization.id },
+                doc! { "$set": { "encrypted_service_token": token } },
+            )
+            .await
+            .unwrap();
+        let report = replay(
+            &lab.evaluator,
+            &defaults(),
+            &mut MeasurementCache::default(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            report.rows[0].errors,
+            ["The service token is not a valid header value."]
+        );
+    }
+
+    #[test]
+    fn a_thresholds_file_keeps_the_defaults_it_leaves_out() {
+        let read: Thresholds = serde_json::from_str(r#"{ "min_rise": 0.1 }"#).unwrap();
+        assert_eq!(
+            read,
+            Thresholds {
+                min_rise: 0.1,
+                ..Thresholds::default()
+            }
+        );
+        assert!(
+            serde_json::from_str::<Thresholds>(r#"{ "min_raise": 0.1 }"#).is_err(),
+            "a misspelled field"
+        );
+    }
+
+    #[test]
+    fn a_cache_file_round_trips() {
+        let dir = std::env::temp_dir().join(format!("outage-cache-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("cache.json");
+        assert_eq!(
+            MeasurementCache::load(&path).unwrap(),
+            MeasurementCache::default(),
+            "missing: empty"
+        );
+        let mut cache = MeasurementCache::default();
+        cache.entries.insert(
+            "a|b|1".into(),
+            vec![guardian_core::outage_verdict::SignalMeasurement {
+                metric: "coverage".into(),
+                history: vec![0.1],
+                ..Default::default()
+            }],
+        );
+        cache.save(&path).unwrap();
+        assert_eq!(MeasurementCache::load(&path).unwrap(), cache);
+        std::fs::write(&path, "not json").unwrap();
+        assert!(MeasurementCache::load(&path).is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
