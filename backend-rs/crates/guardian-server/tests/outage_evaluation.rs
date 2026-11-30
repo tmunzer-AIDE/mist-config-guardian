@@ -463,6 +463,14 @@ async fn a_wlan_change_that_breaks_connections_becomes_likely_and_final() {
     );
     assert_eq!(first.next_check_at, at(PUSH + 1800));
     assert_eq!(first.status, OutageEvaluationStatus::Active);
+    assert_eq!(
+        (
+            first.flagged.as_deref(),
+            first.flagged_at,
+            first.recovered_at
+        ),
+        (Some("possibly"), Some(at(PUSH + 900)), None)
+    );
 
     assert_eq!(lab.sweep(PUSH + 1800).await.checked, 1);
     let second = lab.only().await;
@@ -477,6 +485,11 @@ async fn a_wlan_change_that_breaks_connections_becomes_likely_and_final() {
         verdict_now.signals[0].degraded_since,
         Some(PUSH + 900),
         "kept from the first check"
+    );
+    assert_eq!(
+        (second.flagged.as_deref(), second.flagged_at),
+        (Some("likely"), Some(at(PUSH + 900))),
+        "the worst grade, flagged since the first check"
     );
 
     for seconds in [PUSH + 2700, PUSH + 3600] {
@@ -515,6 +528,99 @@ async fn a_healthy_change_has_no_impact() {
     let evaluation = lab.only().await;
     assert_eq!(verdict(&evaluation).grade, Grade::NoImpact);
     assert_eq!(evaluation.last_error, None);
+    assert_eq!(
+        (
+            evaluation.flagged,
+            evaluation.flagged_at,
+            evaluation.recovered_at
+        ),
+        (None, None, None)
+    );
+}
+
+#[tokio::test]
+async fn an_outage_that_clears_is_recorded_as_recovered() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.mist.broken.store(true, Ordering::SeqCst);
+    lab.wlan_change("audit-1").await;
+    lab.device_event(Some("audit-1"), "AP_CONFIGURED", AP, SITE, PUSH)
+        .await;
+    lab.sweep(PUSH).await;
+    lab.sweep(PUSH + 900).await;
+    lab.sweep(PUSH + 1800).await;
+    lab.mist.broken.store(false, Ordering::SeqCst);
+    lab.sweep(PUSH + 2700).await;
+    let cleared = lab.only().await;
+    assert_ne!(verdict(&cleared).grade, Grade::Likely);
+    assert_eq!(
+        (
+            cleared.flagged.as_deref(),
+            cleared.flagged_at,
+            cleared.recovered_at
+        ),
+        (Some("likely"), Some(at(PUSH + 900)), Some(at(PUSH + 2700)))
+    );
+    lab.sweep(PUSH + 3600).await;
+    assert_eq!(
+        lab.only().await.recovered_at,
+        Some(at(PUSH + 2700)),
+        "since the first clear check"
+    );
+}
+
+#[test]
+fn a_flag_keeps_the_worst_grade_and_clears_its_recovery_when_raised_again() {
+    use guardian_server::outage_evaluation::{Flag, grade_name, parse_grade};
+    let none = Flag {
+        grade: None,
+        at: None,
+        recovered_at: None,
+    };
+    assert_eq!(none.next(Grade::NoImpact, at(1)), none);
+    let possibly = none.next(Grade::Possibly, at(2));
+    assert_eq!(
+        possibly,
+        Flag {
+            grade: Some(Grade::Possibly),
+            at: Some(at(2)),
+            recovered_at: None
+        }
+    );
+    let likely = possibly.next(Grade::Likely, at(3));
+    assert_eq!(
+        likely,
+        Flag {
+            grade: Some(Grade::Likely),
+            at: Some(at(2)),
+            recovered_at: None
+        }
+    );
+    assert_eq!(
+        likely.next(Grade::Possibly, at(4)).grade,
+        Some(Grade::Likely)
+    );
+    let cleared = likely
+        .next(Grade::NoImpact, at(5))
+        .next(Grade::NotEnoughData, at(6));
+    assert_eq!(
+        cleared,
+        Flag {
+            recovered_at: Some(at(5)),
+            ..likely
+        }
+    );
+    assert_eq!(
+        cleared.next(Grade::Possibly, at(7)),
+        Flag {
+            recovered_at: None,
+            ..likely
+        }
+    );
+    for grade in [Grade::Likely, Grade::ExpectedEffect, Grade::NotMonitored] {
+        assert_eq!(parse_grade(&grade_name(grade)), Some(grade));
+    }
+    assert_eq!(grade_name(Grade::NoImpact), "no_impact");
+    assert_eq!(parse_grade("worse"), None);
 }
 
 #[tokio::test]
@@ -656,6 +762,18 @@ async fn a_change_at_another_site_is_left_out_of_the_scope() {
         ),
     )
     .await;
+    // An object before it that the scope cannot read.
+    lab.store
+        .raw("audit_change_groups")
+        .update_one(
+            doc! {},
+            doc! { "$push": { "changed_objects": { "$each": [{
+                "logical_object_id": ObjectId::new(), "object_type": "wlans", "object_name": "Old",
+                "scope": "org", "site_mist_id": Bson::Null, "event": "unknown",
+            }], "$position": 0 } } },
+        )
+        .await
+        .unwrap();
     lab.sweep(PUSH).await;
     lab.sweep(PUSH + 900).await;
     let all = lab.evaluations().await;
@@ -665,6 +783,11 @@ async fn a_change_at_another_site_is_left_out_of_the_scope() {
     assert_eq!(verdict(at_site).grade, Grade::NotMonitored);
     let elsewhere = all.iter().find(|e| e.site_id == OTHER_SITE).unwrap();
     assert_eq!(elsewhere.scope.len(), 1);
+    assert_eq!(
+        elsewhere.scope[0].get_i64("object").unwrap(),
+        1,
+        "its place in the change group"
+    );
     assert_eq!(
         elsewhere.pushed_at,
         Some(at(PUSH - 60)),

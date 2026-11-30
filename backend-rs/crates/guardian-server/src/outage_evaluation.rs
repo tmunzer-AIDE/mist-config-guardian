@@ -26,7 +26,7 @@ use futures_util::TryStreamExt;
 use guardian_core::capture::PyError;
 use guardian_core::change_scope::{Family, ObjectChange, ObjectEvent, ScopeItem, scope_change};
 use guardian_core::outage_verdict::{
-    DeviceEvidence, Inputs, SignalMeasurement, Thresholds, Verdict, judge,
+    DeviceEvidence, Grade, Inputs, SignalMeasurement, Thresholds, Verdict, judge,
 };
 use guardian_core::vault::{Vault, webhook_payload_context};
 use guardian_store::Store;
@@ -299,6 +299,9 @@ impl Evaluator {
                     devices: Vec::new(),
                     scope: Vec::new(),
                     verdict: None,
+                    flagged: None,
+                    flagged_at: None,
+                    recovered_at: None,
                     last_error: None,
                     created_at: at,
                     updated_at: at,
@@ -430,24 +433,33 @@ impl Evaluator {
             .into_iter()
             .map(|v| (v.id, v.configuration))
             .collect();
-        let changes: Vec<ObjectChange> = group
+        let (positions, changes): (Vec<usize>, Vec<ObjectChange>) = group
             .changed_objects
             .iter()
-            .filter(|o| {
+            .enumerate()
+            .filter(|(_, o)| {
                 o.site_mist_id
                     .as_deref()
                     .is_none_or(|s| s.is_empty() || s == site)
             })
-            .filter_map(|o| {
-                Some(ObjectChange {
-                    object_type: &o.object_type,
-                    event: ObjectEvent::parse(&o.event)?,
-                    before: o.before_version_id.and_then(|id| versions.get(&id)),
-                    after: o.after_version_id.and_then(|id| versions.get(&id)),
-                })
+            .filter_map(|(position, o)| {
+                Some((
+                    position,
+                    ObjectChange {
+                        object_type: &o.object_type,
+                        event: ObjectEvent::parse(&o.event)?,
+                        before: o.before_version_id.and_then(|id| versions.get(&id)),
+                        after: o.after_version_id.and_then(|id| versions.get(&id)),
+                    },
+                ))
             })
-            .collect();
-        Ok(scope_change(&changes))
+            .unzip();
+        // Each item names its object by its place in the change group, which is what readers of the scope have.
+        let mut scope = scope_change(&changes);
+        for item in &mut scope {
+            item.object = positions[item.object];
+        }
+        Ok(scope)
     }
 
     /// Events that the reached devices reported at the site, received between the push and `at`. The verdict keeps
@@ -744,6 +756,7 @@ impl Evaluator {
             .map(to_document)
             .collect::<Result<_, _>>()?;
         let verdict_doc = to_document(&verdict)?;
+        let flag = Flag::of(&evaluation).next(verdict.grade, at);
         let status = if last {
             OutageEvaluationStatus::Final
         } else {
@@ -758,7 +771,10 @@ impl Evaluator {
                         "pushed_at": at_seconds(gathered.pushed_at),
                         "devices": devices_doc,
                         "scope": scope_docs,
-                        "verdict": verdict_doc,
+                                                "verdict": verdict_doc,
+                        "flagged": flag.grade.map(grade_name),
+                        "flagged_at": flag.at,
+                        "recovered_at": flag.recovered_at,
                         "last_error": Bson::Null,
                         "status": status.as_str(),
                         "next_check_at": at_seconds(next),
@@ -771,6 +787,58 @@ impl Evaluator {
             .map_err(db_error)?;
         Ok(())
     }
+}
+
+/// Whether a change at a site was ever flagged, and whether it has recovered since.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Flag {
+    /// The most alarming of likely and possibly seen so far.
+    pub grade: Option<Grade>,
+    /// The first check that flagged it.
+    pub at: Option<DateTime>,
+    /// The first check since the latest flag that no longer flagged it.
+    pub recovered_at: Option<DateTime>,
+}
+
+impl Flag {
+    pub fn of(evaluation: &OutageEvaluation) -> Self {
+        Self {
+            grade: evaluation.flagged.as_deref().and_then(parse_grade),
+            at: evaluation.flagged_at,
+            recovered_at: evaluation.recovered_at,
+        }
+    }
+
+    /// The flag after a check graded `grade` at `at`.
+    pub fn next(self, grade: Grade, at: DateTime) -> Self {
+        if matches!(grade, Grade::Likely | Grade::Possibly) {
+            Self {
+                grade: Some(self.grade.map_or(grade, |g| g.min(grade))),
+                at: self.at.or(Some(at)),
+                recovered_at: None,
+            }
+        } else if self.grade.is_some() {
+            Self {
+                recovered_at: self.recovered_at.or(Some(at)),
+                ..self
+            }
+        } else {
+            self
+        }
+    }
+}
+
+/// A grade's stored name.
+pub fn grade_name(grade: Grade) -> String {
+    match bson::to_bson(&grade) {
+        Ok(Bson::String(name)) => name,
+        _ => unreachable!("a grade serializes to its name"),
+    }
+}
+
+/// A grade from its stored name.
+pub fn parse_grade(name: &str) -> Option<Grade> {
+    bson::from_bson(Bson::String(name.to_string())).ok()
 }
 
 fn to_document<T: serde::Serialize>(value: &T) -> Result<Document, PyError> {

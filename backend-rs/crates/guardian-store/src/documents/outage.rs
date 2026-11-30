@@ -1,4 +1,4 @@
-//! The redesigned outage detection's evaluations. Python has no equivalent, so this collection is this backend's own,
+//! The redesigned outage detection's evaluations, and what people said of them. Python has no equivalent, so this collection is this backend's own,
 //! written only when `OUTAGE_DETECTION` is on.
 
 use crate::common::{StoredDocument, index, now, py_int, zero};
@@ -41,11 +41,21 @@ pub struct OutageEvaluation {
     pub pushed_at: Option<DateTime>,
     #[serde(default)]
     pub devices: Vec<OutageDevice>,
-    /// The change's scope at the site (`guardian_core::change_scope::ScopeItem`), as of the latest check.
+    /// The change's scope at the site (`guardian_core::change_scope::ScopeItem`), as of the latest check. Each item's
+    /// `object` is the position of its object in the change group's `changed_objects`.
     #[serde(default)]
     pub scope: Vec<Document>,
     /// The verdict (`guardian_core::outage_verdict::Verdict`) of the latest check.
     pub verdict: Option<Document>,
+    /// The most alarming of `likely` and `possibly` any check gave, kept when a later check clears it.
+    #[serde(default)]
+    pub flagged: Option<String>,
+    /// The first check that flagged the change.
+    #[serde(default)]
+    pub flagged_at: Option<DateTime>,
+    /// The first check since the latest flag that no longer flagged it: the outage recovered then.
+    #[serde(default)]
+    pub recovered_at: Option<DateTime>,
     /// Why the latest check could not run; the next one tries again.
     pub last_error: Option<String>,
     #[serde(default = "now")]
@@ -73,10 +83,48 @@ impl StoredDocument for OutageEvaluation {
                 Some("outage_evaluation_due"),
             )
             .build(),
+            // The outage list: an organization's evaluations in a window.
+            index(&[("organization_id", 1), ("created_at", -1)], None).build(),
+        ]
+    }
+}
+
+str_enum!(
+    /// Whether the person who looked thinks the change caused what was flagged.
+    OutageFeedbackVerdict { Related = "related", NotRelated = "not_related" }
+);
+
+/// One person's answer to "was this outage caused by the change?", one per person and change.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct OutageFeedback {
+    #[serde(rename = "_id")]
+    pub id: ObjectId,
+    pub organization_id: ObjectId,
+    pub change_group_id: ObjectId,
+    pub user_id: ObjectId,
+    pub verdict: OutageFeedbackVerdict,
+    /// The grade the change had when the person answered, to measure each grade's false positive rate.
+    pub grade: Option<String>,
+    pub note: Option<String>,
+    #[serde(default = "now")]
+    pub created_at: DateTime,
+    #[serde(default = "now")]
+    pub updated_at: DateTime,
+}
+
+impl StoredDocument for OutageFeedback {
+    const COLLECTION: &'static str = "outage_feedback";
+    fn indexes() -> Vec<mongodb::IndexModel> {
+        vec![
             index(
-                &[("organization_id", 1), ("site_id", 1), ("created_at", -1)],
-                None,
+                &[
+                    ("organization_id", 1),
+                    ("change_group_id", 1),
+                    ("user_id", 1),
+                ],
+                Some("outage_feedback_unique"),
             )
+            .unique()
             .build(),
         ]
     }
