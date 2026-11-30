@@ -53,6 +53,9 @@ pub struct Settings {
     pub side_content: bool,
     /// `SIDE_CONTENT_HOSTS`, comma separated, default empty: when set, the only hosts side content is read from.
     pub side_content_hosts: Vec<String>,
+    /// `OUTAGE_DETECTION`, default off: evaluate each change with the redesigned outage detection
+    /// (`outage_evaluation`) and keep its verdicts in this backend's own collection. Python's monitoring is unchanged.
+    pub outage_detection: bool,
     /// `GUARDIAN_LISTEN`, default `0.0.0.0:8000`.
     pub listen: SocketAddr,
     /// `GUARDIAN_STATIC_DIR`: the built Angular application to serve, if any.
@@ -172,6 +175,8 @@ impl Settings {
                 .filter(|h| !h.is_empty())
                 .map(str::to_string)
                 .collect(),
+            outage_detection: parse_bool(&get("OUTAGE_DETECTION", "false"))
+                .context("OUTAGE_DETECTION")?,
             listen: get("GUARDIAN_LISTEN", "0.0.0.0:8000")
                 .parse()
                 .context("GUARDIAN_LISTEN must be host:port")?,
@@ -376,6 +381,12 @@ mod tests {
         // This backend's own capture changes stay off until it replaces Python's capture.
         assert!(!s.deletion_tracking && !s.extended_coverage && !s.side_content);
         assert!(s.side_content_hosts.is_empty());
+        assert!(!s.outage_detection);
+        assert!(
+            settings(&[("OUTAGE_DETECTION", "true")])
+                .unwrap()
+                .outage_detection
+        );
         let on = settings(&[("EXTENDED_COVERAGE", "true")]).unwrap();
         assert!(on.extended_coverage && !on.deletion_tracking && !on.side_content);
         let on = settings(&[

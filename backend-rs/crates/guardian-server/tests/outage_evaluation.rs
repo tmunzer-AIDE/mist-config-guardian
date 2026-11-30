@@ -1,0 +1,851 @@
+//! The per-change outage evaluation against stored change groups, versions and device events, with a scripted Mist.
+//! Skipped unless `GUARDIAN_TEST_MONGODB_URL` names a reachable MongoDB. Each test uses its own database, since a sweep
+//! reads every recent change group.
+
+use axum::Router;
+use axum::extract::{Request, State};
+use axum::response::{IntoResponse, Response};
+use bson::oid::ObjectId;
+use bson::{Bson, DateTime, Document, doc};
+use guardian_core::outage_verdict::{Grade, Verdict};
+use guardian_core::vault::{Vault, webhook_payload_context};
+use guardian_server::mist::MistEndpoint;
+use guardian_server::outage_evaluation::{EVALUATE_JOB, Evaluator, Sweep, device_id};
+use guardian_store::Store;
+use guardian_store::documents::organization::Organization;
+use guardian_store::documents::outage::{OutageEvaluation, OutageEvaluationStatus};
+use guardian_store::documents::webhook::{
+    AuditChangeGroup, DeploymentDeviceType, DeploymentOutcome, DeploymentSignal, WebhookReceipt,
+};
+use serde_json::json;
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+const KEY: &str = "test-key";
+const PUSH: i64 = 1_800_000_000;
+const SITE: &str = "5f1c0b2e-7a3d-4e5f-8a6b-000000000001";
+const OTHER_SITE: &str = "5f1c0b2e-7a3d-4e5f-8a6b-000000000002";
+const AP: &str = "5c5b35000001";
+const OTHER_AP: &str = "5c5b35000002";
+
+fn at(seconds: i64) -> DateTime {
+    DateTime::from_millis(seconds * 1000)
+}
+
+async fn store() -> Option<Store> {
+    let Ok(url) = std::env::var("GUARDIAN_TEST_MONGODB_URL") else {
+        eprintln!("GUARDIAN_TEST_MONGODB_URL is not set; skipping");
+        return None;
+    };
+    // One database per test, named after it and emptied first, so reruns reuse the same few databases.
+    let test = std::thread::current()
+        .name()
+        .unwrap_or("unnamed")
+        .to_string();
+    let digest = test.bytes().fold(0xcbf29ce484222325_u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+    });
+    let name = format!("guardian_outage_test_{digest:016x}");
+    let store = Store::connect(&url, &name, Duration::from_secs(5))
+        .await
+        .unwrap();
+    store.database().drop().await.unwrap();
+    store.ensure_indexes(&[]).await.unwrap();
+    Some(store)
+}
+
+// ---------- a scripted Mist ----------
+
+/// A site with two WLANs, Corp (the changed one) and Guest, 100 samples each per ten minutes. Corp has 2 degraded
+/// samples per 100 before the push, 30 after it once `broken`, and 3 at the same hours on previous days.
+#[derive(Clone, Default)]
+struct Mist {
+    broken: Arc<AtomicBool>,
+    tokens: Arc<Mutex<Vec<String>>>,
+}
+
+impl Mist {
+    fn corp_degraded(&self, start: i64) -> f64 {
+        if start >= PUSH && self.broken.load(Ordering::SeqCst) {
+            30.0
+        } else if start >= PUSH - 3600 {
+            2.0
+        } else {
+            3.0
+        }
+    }
+}
+
+async fn answer(State(mist): State<Mist>, request: Request) -> Response {
+    let path = request.uri().path().to_string();
+    let query: BTreeMap<String, String> = request
+        .uri()
+        .query()
+        .unwrap_or_default()
+        .split('&')
+        .filter_map(|p| p.split_once('='))
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect();
+    if let Some(token) = request.headers().get("authorization") {
+        mist.tokens
+            .lock()
+            .unwrap()
+            .push(token.to_str().unwrap().to_string());
+    }
+    let number = |key: &str| {
+        query
+            .get(key)
+            .and_then(|v| v.parse::<i64>().ok())
+            .unwrap_or(0)
+    };
+    let (start, end) = (number("start"), number("end"));
+    let body = if path.ends_with("/metrics") {
+        json!({ "supported": ["failed-to-connect"], "enabled": ["failed-to-connect"] })
+    } else if path.ends_with("/impact-summary") {
+        json!({ "wlan": [
+            { "wlan_id": "w1", "name": "Corp", "total": 100, "degraded": mist.corp_degraded(start) },
+            { "wlan_id": "w2", "name": "Guest", "total": 100, "degraded": 2 },
+        ] })
+    } else if path.ends_with("/summary") {
+        let starts: Vec<i64> = (start..end).step_by(600).collect();
+        json!({
+            "start": start,
+            "sle": { "interval": 600, "samples": {
+                "total": starts.iter().map(|_| 200).collect::<Vec<_>>(),
+                "degraded": starts.iter().map(|s| mist.corp_degraded(*s) + 2.0).collect::<Vec<_>>(),
+            } },
+            "classifiers": [
+                { "name": "authorization", "samples": { "degraded": starts.iter().map(|s| mist.corp_degraded(*s) - 1.0).collect::<Vec<_>>() } },
+                { "name": "dhcp", "samples": { "degraded": starts.iter().map(|_| 1).collect::<Vec<_>>() } },
+            ],
+        })
+    } else {
+        return (axum::http::StatusCode::NOT_FOUND, "").into_response();
+    };
+    ([("content-type", "application/json")], body.to_string()).into_response()
+}
+
+async fn mist() -> (Mist, MistEndpoint) {
+    let mist = Mist::default();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let app = Router::new().fallback(answer).with_state(mist.clone());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let endpoint = MistEndpoint {
+        base_url_override: Some(format!("http://{address}")),
+        retry_unit: Duration::from_millis(1),
+        use_proxy: false,
+    };
+    (mist, endpoint)
+}
+
+// ---------- stored records ----------
+
+struct Lab {
+    store: Store,
+    mist: Mist,
+    evaluator: Evaluator,
+    organization: Organization,
+}
+
+impl Lab {
+    async fn new() -> Option<Self> {
+        let store = store().await?;
+        let (mist, endpoint) = mist().await;
+        let vault = Vault::new(KEY);
+        let organization: Organization = bson::from_document(doc! {
+            "_id": ObjectId::new(), "mist_org_id": "org-1", "name": "Lab", "status": "verified",
+            "encrypted_service_token": vault.encrypt("lab-read-token").unwrap(), "service_token_last_four": "oken",
+        })
+        .unwrap();
+        store
+            .collection::<Organization>()
+            .insert_one(&organization)
+            .await
+            .unwrap();
+        let evaluator = Evaluator::new(store.clone(), Vault::new(KEY), endpoint);
+        Some(Self {
+            store,
+            mist,
+            evaluator,
+            organization,
+        })
+    }
+
+    async fn version(&self, configuration: Document) -> ObjectId {
+        let id = ObjectId::new();
+        self.store
+            .raw("object_versions")
+            .insert_one(doc! {
+                "_id": id, "organization_id": self.organization.id, "logical_object_id": ObjectId::new(),
+                "incarnation_id": ObjectId::new(), "snapshot_id": Bson::Null, "version": 2, "event": "updated",
+                "configuration": configuration, "configuration_hash": "hash",
+            })
+            .await
+            .unwrap();
+        id
+    }
+
+    /// A change group for one modified object, created when it occurred.
+    async fn change(
+        &self,
+        audit_id: &str,
+        occurred: i64,
+        sites: &[&str],
+        object: (&str, Option<&str>, Document, Document),
+    ) -> ObjectId {
+        let (object_type, site, before, after) = object;
+        let before = self.version(before).await;
+        let after = self.version(after).await;
+        let id = ObjectId::new();
+        let group: AuditChangeGroup = bson::from_document(doc! {
+            "_id": id, "organization_id": self.organization.id, "audit_id": audit_id,
+            "created_at": at(occurred), "occurred_at": at(occurred),
+            "affected_site_ids": sites.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+            "changed_objects": [{
+                "logical_object_id": ObjectId::new(), "object_type": object_type, "object_name": "Corp",
+                "scope": if site.is_some() { "site" } else { "org" },
+                "site_mist_id": site.map(Bson::from).unwrap_or(Bson::Null), "event": "updated",
+                "before_version_id": before, "after_version_id": after,
+            }],
+        })
+        .unwrap();
+        self.store
+            .collection::<AuditChangeGroup>()
+            .insert_one(&group)
+            .await
+            .unwrap();
+        id
+    }
+
+    async fn wlan_change(&self, audit_id: &str) -> ObjectId {
+        self.change(
+            audit_id,
+            PUSH - 60,
+            &[SITE],
+            (
+                "wlans",
+                Some(SITE),
+                doc! { "ssid": "Corp", "auth": { "type": "psk" } },
+                doc! { "ssid": "Corp", "auth": { "type": "eap" } },
+            ),
+        )
+        .await
+    }
+
+    /// A device event received two seconds after it occurred.
+    async fn device_event(
+        &self,
+        audit_id: Option<&str>,
+        event_type: &str,
+        mac: &str,
+        site: &str,
+        when: i64,
+    ) {
+        self.received_event(audit_id, event_type, mac, site, when, when + 2, false)
+            .await;
+    }
+
+    /// A device event, with its deployment signal when it carries one, its time in epoch seconds or milliseconds.
+    #[allow(clippy::too_many_arguments)]
+    async fn received_event(
+        &self,
+        audit_id: Option<&str>,
+        event_type: &str,
+        mac: &str,
+        site: &str,
+        when: i64,
+        received: i64,
+        millis: bool,
+    ) {
+        let outcome = match event_type {
+            t if t.ends_with("_CONFIGURED") => Some(DeploymentOutcome::Configured),
+            t if t.ends_with("_CONFIG_FAILED") => Some(DeploymentOutcome::Failed),
+            t if t.ends_with("_CONFIG_REVERTED") => Some(DeploymentOutcome::Reverted),
+            t if t.contains("_CONFIG_CHANGED_BY_") => Some(DeploymentOutcome::Pending),
+            _ => None,
+        };
+        let device_type = match &event_type[..2] {
+            "AP" => DeploymentDeviceType::Ap,
+            "SW" => DeploymentDeviceType::Switch,
+            _ => DeploymentDeviceType::Gateway,
+        };
+        let timestamp = if millis { when * 1000 } else { when };
+        let payload = json!({ "type": event_type, "mac": mac, "site_id": site, "timestamp": timestamp, "audit_id": audit_id });
+        let encrypted = Vault::new(KEY)
+            .encrypt_for_context(
+                &payload.to_string(),
+                &webhook_payload_context(&self.organization.mist_org_id),
+            )
+            .unwrap();
+        let site_uuid = uuid::Uuid::parse_str(site).unwrap();
+        let receipt = WebhookReceipt {
+            id: ObjectId::new(),
+            created_at: at(received),
+            updated_at: at(received),
+            organization_id: self.organization.id,
+            topic: "device-events".into(),
+            event_id: ObjectId::new().to_hex(),
+            audit_id: audit_id.map(str::to_string),
+            payload_hash: ObjectId::new().to_hex(),
+            encrypted_payload: encrypted,
+            signature_version: "v2".into(),
+            signature_valid: true,
+            source_ip: None,
+            status: bson::from_bson(Bson::String("processed".into())).unwrap(),
+            processing_attempts: 1,
+            processing_error: None,
+            processed_at: None,
+            deployment_normalized: true,
+            deployment: outcome.map(|outcome| DeploymentSignal {
+                event_type: event_type.into(),
+                outcome,
+                device_type,
+                device_mac: Some(mac.into()),
+                site_id: Some(Bson::Binary(bson::Binary {
+                    subtype: bson::spec::BinarySubtype::Uuid,
+                    bytes: site_uuid.as_bytes().to_vec(),
+                })),
+                occurred_at: Some(at(when)),
+                gaps: Vec::new(),
+            }),
+        };
+        self.store
+            .collection::<WebhookReceipt>()
+            .insert_one(&receipt)
+            .await
+            .unwrap();
+    }
+
+    async fn sweep(&self, seconds: i64) -> Sweep {
+        self.evaluator.sweep(at(seconds)).await.unwrap()
+    }
+
+    async fn evaluations(&self) -> Vec<OutageEvaluation> {
+        use futures_util::TryStreamExt;
+        self.store
+            .collection::<OutageEvaluation>()
+            .find(doc! {})
+            .sort(doc! { "site_id": 1 })
+            .await
+            .unwrap()
+            .try_collect()
+            .await
+            .unwrap()
+    }
+
+    /// A change to a site's own settings, which reaches no device.
+    async fn site_change(&self, audit_id: &str, occurred: i64, site: &str) {
+        self.change(
+            audit_id,
+            occurred,
+            &[site],
+            (
+                "sites",
+                Some(site),
+                doc! { "name": "a" },
+                doc! { "name": "b" },
+            ),
+        )
+        .await;
+    }
+
+    async fn of(&self, audit_id: &str) -> OutageEvaluation {
+        self.evaluations()
+            .await
+            .into_iter()
+            .find(|e| e.audit_id == audit_id)
+            .unwrap()
+    }
+
+    async fn only(&self) -> OutageEvaluation {
+        let mut all = self.evaluations().await;
+        assert_eq!(all.len(), 1, "{all:?}");
+        all.remove(0)
+    }
+}
+
+fn verdict(evaluation: &OutageEvaluation) -> Verdict {
+    bson::from_document(evaluation.verdict.clone().expect("a verdict")).unwrap()
+}
+
+// ---------- the evaluation ----------
+
+#[tokio::test]
+async fn a_wlan_change_that_breaks_connections_becomes_likely_and_final() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.mist.broken.store(true, Ordering::SeqCst);
+    let group = lab.wlan_change("audit-1").await;
+    lab.device_event(
+        Some("audit-1"),
+        "AP_CONFIG_CHANGED_BY_USER",
+        AP,
+        SITE,
+        PUSH - 30,
+    )
+    .await;
+    lab.device_event(Some("audit-1"), "AP_CONFIGURED", AP, SITE, PUSH)
+        .await;
+    lab.device_event(
+        Some("audit-1"),
+        "AP_CONFIGURED",
+        "5c5b35000003",
+        SITE,
+        PUSH + 60,
+    )
+    .await;
+    // Another change's push at the same site, and at another site.
+    lab.device_event(Some("audit-9"), "AP_CONFIGURED", OTHER_AP, SITE, PUSH - 120)
+        .await;
+    lab.device_event(
+        Some("audit-9"),
+        "AP_CONFIGURED",
+        OTHER_AP,
+        OTHER_SITE,
+        PUSH - 120,
+    )
+    .await;
+
+    assert_eq!(
+        lab.sweep(PUSH + 60).await,
+        Sweep {
+            opened: 1,
+            checked: 0,
+            failed: 0
+        }
+    );
+    let opened = lab.only().await;
+    assert_eq!(
+        (
+            opened.change_group_id,
+            opened.audit_id.as_str(),
+            opened.site_id.as_str()
+        ),
+        (group, "audit-1", SITE)
+    );
+    assert_eq!(
+        opened.next_check_at,
+        at(PUSH - 60 + 900),
+        "fifteen minutes after the change"
+    );
+
+    assert_eq!(lab.sweep(PUSH + 900).await.checked, 1);
+    let first = lab.only().await;
+    assert_eq!(first.checks, 1);
+    assert_eq!(
+        first.pushed_at,
+        Some(at(PUSH)),
+        "the first configured event, not the earlier pending one"
+    );
+    assert_eq!(
+        first
+            .devices
+            .iter()
+            .map(|d| (d.device_type.as_str(), d.device_mac.as_str()))
+            .collect::<Vec<_>>(),
+        [("ap", AP), ("ap", "5c5b35000003")],
+        "not the devices of another change"
+    );
+    assert_eq!(first.scope.len(), 1);
+    assert_eq!(first.scope[0].get_str("effect").unwrap(), "wlan_access");
+    let grade = verdict(&first).grade;
+    assert_eq!(
+        grade,
+        Grade::Possibly,
+        "a single degraded check is not persistent yet"
+    );
+    assert_eq!(first.next_check_at, at(PUSH + 1800));
+    assert_eq!(first.status, OutageEvaluationStatus::Active);
+
+    assert_eq!(lab.sweep(PUSH + 1800).await.checked, 1);
+    let second = lab.only().await;
+    let verdict_now = verdict(&second);
+    assert_eq!(
+        verdict_now.grade,
+        Grade::Likely,
+        "{:?}",
+        verdict_now.signals
+    );
+    assert_eq!(
+        verdict_now.signals[0].degraded_since,
+        Some(PUSH + 900),
+        "kept from the first check"
+    );
+
+    for seconds in [PUSH + 2700, PUSH + 3600] {
+        assert_eq!(lab.sweep(seconds).await.checked, 1);
+    }
+    assert_eq!(
+        lab.only().await.next_check_at,
+        at(PUSH + 3900),
+        "the last check is never skipped"
+    );
+    assert_eq!(lab.sweep(PUSH + 3900).await.checked, 1);
+    let last = lab.only().await;
+    assert_eq!(
+        (last.checks, last.status),
+        (5, OutageEvaluationStatus::Final)
+    );
+    assert_eq!(verdict(&last).grade, Grade::Likely);
+    assert_eq!(
+        lab.sweep(PUSH + 7000).await,
+        Sweep::default(),
+        "a final evaluation is not checked again"
+    );
+    let tokens = lab.mist.tokens.lock().unwrap().clone();
+    assert!(!tokens.is_empty() && tokens.iter().all(|t| t == "Token lab-read-token"));
+}
+
+#[tokio::test]
+async fn a_healthy_change_has_no_impact() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.wlan_change("audit-1").await;
+    lab.device_event(Some("audit-1"), "AP_CONFIGURED", AP, SITE, PUSH)
+        .await;
+    lab.sweep(PUSH).await;
+    lab.sweep(PUSH + 900).await;
+    lab.sweep(PUSH + 1800).await;
+    let evaluation = lab.only().await;
+    assert_eq!(verdict(&evaluation).grade, Grade::NoImpact);
+    assert_eq!(evaluation.last_error, None);
+}
+
+#[tokio::test]
+async fn a_failed_push_makes_the_change_likely_at_once() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.wlan_change("audit-1").await;
+    lab.device_event(Some("audit-1"), "AP_CONFIG_FAILED", AP, SITE, PUSH)
+        .await;
+    lab.device_event(
+        Some("audit-1"),
+        "AP_CONFIG_CHANGED_BY_USER",
+        AP,
+        SITE,
+        PUSH - 30,
+    )
+    .await;
+    lab.sweep(PUSH).await;
+    lab.sweep(PUSH + 900).await;
+    let evaluation = lab.only().await;
+    assert_eq!(
+        evaluation.pushed_at,
+        Some(at(PUSH - 30)),
+        "no configured event: the first event"
+    );
+    let verdict = verdict(&evaluation);
+    assert_eq!(verdict.grade, Grade::Likely);
+    assert_eq!(verdict.device_evidence.len(), 1);
+    assert_eq!(verdict.device_evidence[0].event_type, "AP_CONFIG_FAILED");
+}
+
+#[tokio::test]
+async fn only_the_reached_devices_own_outages_after_the_push_count() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.wlan_change("audit-1").await;
+    lab.device_event(Some("audit-1"), "AP_CONFIGURED", AP, SITE, PUSH)
+        .await;
+    lab.device_event(None, "AP_DISCONNECTED", AP, SITE, PUSH - 300)
+        .await;
+    lab.device_event(None, "AP_DISCONNECTED", OTHER_AP, SITE, PUSH + 120)
+        .await;
+    lab.device_event(None, "AP_DISCONNECTED", AP, OTHER_SITE, PUSH + 120)
+        .await;
+    lab.device_event(None, "AP_RESTARTED", AP, SITE, PUSH + 120)
+        .await;
+    // Delivered after the push, but it happened before.
+    lab.received_event(
+        None,
+        "AP_DISCONNECTED",
+        AP,
+        SITE,
+        PUSH - 60,
+        PUSH + 30,
+        false,
+    )
+    .await;
+    // Stamped in milliseconds, with the MAC in upper case.
+    lab.received_event(
+        None,
+        "AP_DISCONNECTED",
+        &AP.to_uppercase(),
+        SITE,
+        PUSH + 240,
+        PUSH + 242,
+        true,
+    )
+    .await;
+    lab.sweep(PUSH).await;
+    lab.sweep(PUSH + 900).await;
+    let verdict = verdict(&lab.only().await);
+    assert_eq!(verdict.grade, Grade::Likely);
+    assert_eq!(
+        verdict.device_evidence.len(),
+        1,
+        "{:?}",
+        verdict.device_evidence
+    );
+    assert_eq!(
+        (
+            verdict.device_evidence[0].device_mac.as_str(),
+            verdict.device_evidence[0].at
+        ),
+        (AP, PUSH + 240)
+    );
+}
+
+#[tokio::test]
+async fn an_organization_template_is_evaluated_at_each_site_its_devices_report() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.change(
+        "audit-1",
+        PUSH - 60,
+        &[""],
+        (
+            "rftemplates",
+            None,
+            doc! { "band_5": { "power": 8 } },
+            doc! { "band_5": { "power": 17 } },
+        ),
+    )
+    .await;
+    lab.device_event(Some("audit-1"), "AP_CONFIGURED", AP, SITE, PUSH)
+        .await;
+    lab.device_event(
+        Some("audit-1"),
+        "AP_CONFIGURED",
+        OTHER_AP,
+        OTHER_SITE,
+        PUSH + 30,
+    )
+    .await;
+    assert_eq!(lab.sweep(PUSH + 60).await.opened, 2);
+    lab.sweep(PUSH + 960).await;
+    let all = lab.evaluations().await;
+    assert_eq!(
+        all.iter()
+            .map(|e| (e.site_id.as_str(), e.devices[0].device_mac.as_str()))
+            .collect::<Vec<_>>(),
+        [(SITE, AP), (OTHER_SITE, OTHER_AP)]
+    );
+    assert_eq!(all[1].pushed_at, Some(at(PUSH + 30)));
+    assert!(
+        all.iter()
+            .all(|e| e.scope[0].get_str("effect").unwrap() == "radio")
+    );
+}
+
+#[tokio::test]
+async fn a_change_at_another_site_is_left_out_of_the_scope() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.change(
+        "audit-1",
+        PUSH - 60,
+        &[SITE],
+        (
+            "wlans",
+            Some(OTHER_SITE),
+            doc! { "ssid": "Corp", "auth": { "type": "psk" } },
+            doc! { "ssid": "Corp", "auth": { "type": "eap" } },
+        ),
+    )
+    .await;
+    lab.sweep(PUSH).await;
+    lab.sweep(PUSH + 900).await;
+    let all = lab.evaluations().await;
+    assert_eq!(all.len(), 2, "the named site and the object's site");
+    let at_site = all.iter().find(|e| e.site_id == SITE).unwrap();
+    assert!(at_site.scope.is_empty());
+    assert_eq!(verdict(at_site).grade, Grade::NotMonitored);
+    let elsewhere = all.iter().find(|e| e.site_id == OTHER_SITE).unwrap();
+    assert_eq!(elsewhere.scope.len(), 1);
+    assert_eq!(
+        elsewhere.pushed_at,
+        Some(at(PUSH - 60)),
+        "no device events: the change itself"
+    );
+}
+
+#[tokio::test]
+async fn devices_that_apply_the_change_later_move_the_first_check() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.wlan_change("audit-1").await;
+    lab.device_event(Some("audit-1"), "AP_CONFIGURED", AP, SITE, PUSH + 1200)
+        .await;
+    lab.sweep(PUSH).await;
+    assert_eq!(lab.sweep(PUSH + 900).await.checked, 1);
+    let waiting = lab.only().await;
+    assert_eq!((waiting.checks, waiting.verdict.is_none()), (0, true));
+    assert_eq!(waiting.pushed_at, Some(at(PUSH + 1200)));
+    assert_eq!(waiting.next_check_at, at(PUSH + 2100));
+    assert_eq!(waiting.devices.len(), 1);
+    assert_eq!(lab.sweep(PUSH + 2000).await.checked, 0);
+    assert_eq!(lab.sweep(PUSH + 2100).await.checked, 1);
+    assert_eq!(lab.only().await.checks, 1);
+}
+
+#[tokio::test]
+async fn devices_that_never_apply_the_change_end_the_evaluation() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.wlan_change("audit-1").await;
+    lab.device_event(Some("audit-1"), "AP_CONFIGURED", AP, SITE, PUSH + 30 * 3600)
+        .await;
+    lab.sweep(PUSH).await;
+    lab.sweep(PUSH + 900).await;
+    assert_eq!(lab.only().await.status, OutageEvaluationStatus::Active);
+    lab.sweep(PUSH + 6 * 3600).await;
+    let ended = lab.only().await;
+    assert_eq!(
+        (ended.status, ended.checks),
+        (OutageEvaluationStatus::Final, 0)
+    );
+}
+
+#[tokio::test]
+async fn other_changes_at_the_site_in_the_window_lower_likely_to_possibly() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.mist.broken.store(true, Ordering::SeqCst);
+    lab.wlan_change("audit-1").await;
+    lab.device_event(Some("audit-1"), "AP_CONFIGURED", AP, SITE, PUSH)
+        .await;
+    // At another site, before the window, and later than the checks.
+    lab.site_change("audit-2", PUSH + 600, OTHER_SITE).await;
+    lab.site_change("audit-3", PUSH - 3700, SITE).await;
+    lab.site_change("audit-4", PUSH + 3000, SITE).await;
+    for seconds in [PUSH, PUSH + 900, PUSH + 1800] {
+        lab.sweep(seconds).await;
+    }
+    let alone = verdict(&lab.of("audit-1").await);
+    assert_eq!((alone.grade, alone.overlapping), (Grade::Likely, false));
+    // An earlier change at the site, within the window before the push.
+    lab.site_change("audit-5", PUSH - 1800, SITE).await;
+    lab.sweep(PUSH + 2700).await;
+    let overlapped = verdict(&lab.of("audit-1").await);
+    assert_eq!(
+        (overlapped.grade, overlapped.overlapping),
+        (Grade::Possibly, true)
+    );
+}
+
+#[tokio::test]
+async fn the_six_hour_limit_ends_an_evaluation_between_checks() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.wlan_change("audit-1").await;
+    lab.device_event(Some("audit-1"), "AP_CONFIGURED", AP, SITE, PUSH + 5 * 3600)
+        .await;
+    lab.sweep(PUSH).await;
+    for minutes in [15, 30, 45] {
+        lab.sweep(PUSH + 5 * 3600 + minutes * 60).await;
+    }
+    assert_eq!(lab.only().await.status, OutageEvaluationStatus::Active);
+    lab.sweep(PUSH + 6 * 3600).await;
+    let ended = lab.only().await;
+    assert_eq!(
+        (ended.status, ended.checks),
+        (OutageEvaluationStatus::Final, 4),
+        "before the last regular check"
+    );
+}
+
+#[tokio::test]
+async fn a_token_that_cannot_be_read_is_recorded_and_retried() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.store
+        .collection::<Organization>()
+        .update_one(
+            doc! { "_id": lab.organization.id },
+            doc! { "$set": { "encrypted_service_token": "v1:not-a-ciphertext" } },
+        )
+        .await
+        .unwrap();
+    lab.wlan_change("audit-1").await;
+    lab.sweep(PUSH).await;
+    assert_eq!(lab.sweep(PUSH + 900).await.checked, 1);
+    let failed = lab.only().await;
+    assert!(failed.last_error.is_some());
+    assert_eq!(
+        (failed.status, failed.checks),
+        (OutageEvaluationStatus::Active, 0)
+    );
+    assert_eq!(failed.next_check_at, at(PUSH + 1800));
+    assert!(lab.mist.tokens.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_change_group_that_disappears_ends_its_evaluation() {
+    let Some(lab) = Lab::new().await else { return };
+    let group = lab.wlan_change("audit-1").await;
+    lab.sweep(PUSH).await;
+    lab.store
+        .collection::<AuditChangeGroup>()
+        .delete_one(doc! { "_id": group })
+        .await
+        .unwrap();
+    lab.sweep(PUSH + 900).await;
+    let ended = lab.only().await;
+    assert_eq!(ended.status, OutageEvaluationStatus::Final);
+    assert_eq!(
+        ended.last_error.as_deref(),
+        Some("The change group no longer exists.")
+    );
+}
+
+#[tokio::test]
+async fn discovery_skips_old_changes_and_opens_each_evaluation_once() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.wlan_change("audit-1").await;
+    assert_eq!(
+        lab.sweep(PUSH + 2 * 3600 + 120).await.opened,
+        0,
+        "created more than two hours ago"
+    );
+    assert_eq!(lab.sweep(PUSH).await.opened, 1);
+    assert_eq!(lab.sweep(PUSH + 60).await.opened, 0);
+    assert_eq!(lab.evaluations().await.len(), 1);
+}
+
+#[tokio::test]
+async fn an_evaluation_another_sweep_claimed_is_skipped() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.wlan_change("audit-1").await;
+    lab.device_event(Some("audit-1"), "AP_CONFIGURED", AP, SITE, PUSH)
+        .await;
+    lab.sweep(PUSH).await;
+    let stale = lab.evaluator.due(at(PUSH + 900)).await.unwrap();
+    assert_eq!(stale.len(), 1);
+    assert_eq!(
+        lab.evaluator
+            .run(stale.clone(), at(PUSH + 900))
+            .await
+            .unwrap()
+            .checked,
+        1
+    );
+    assert_eq!(
+        lab.evaluator
+            .run(stale, at(PUSH + 900))
+            .await
+            .unwrap()
+            .checked,
+        0,
+        "read before the first sweep claimed it"
+    );
+    assert_eq!(lab.only().await.checks, 1);
+}
+
+#[test]
+fn device_ids_follow_mists_convention() {
+    assert_eq!(device_id(AP), "00000000-0000-0000-1000-5c5b35000001");
+}
+
+#[test]
+fn the_sweep_is_scheduled_only_once_registered() {
+    use guardian_server::schedules::enabled;
+    assert!(enabled(&[]).iter().all(|s| s.kind != EVALUATE_JOB));
+    let on = enabled(&[EVALUATE_JOB.to_string()]);
+    assert_eq!(on.len(), 1);
+    assert!(
+        matches!(on[0].when, guardian_jobs::scheduler::When::Every(d) if d == Duration::from_secs(300))
+    );
+}

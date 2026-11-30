@@ -129,6 +129,18 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             hashes::BACKFILL_JOB.to_string(),
             reconciliation::SCHEDULE_JOB.to_string(),
         ]);
+        if settings.outage_detection {
+            let evaluator = crate::outage_evaluation::Evaluator::new(
+                store.clone(),
+                Vault::new(&settings.credential_encryption_key),
+                MistEndpoint::default(),
+            );
+            runner.handle(
+                crate::outage_evaluation::EVALUATE_JOB,
+                crate::outage_evaluation::evaluate_handler(Arc::new(evaluator)),
+            );
+            registered.push(crate::outage_evaluation::EVALUATE_JOB.to_string());
+        }
         if selftest_jobs {
             runner.handle("selftest.sleep", selftest_sleep(store.clone()));
             registered.push("selftest.sleep".to_string());
