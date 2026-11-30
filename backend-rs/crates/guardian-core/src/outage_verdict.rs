@@ -12,8 +12,9 @@
 use crate::change_scope::{ClientEvidence, Effect, Expected, ScopeItem};
 use serde::{Deserialize, Serialize};
 
-/// The numbers the tests compare against. Times are in seconds.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// The numbers the tests compare against. Times are in seconds. Read from a file, a missing field keeps its default.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct Thresholds {
     /// Time after the push that is skipped while devices apply it.
     pub settle: i64,
@@ -54,7 +55,7 @@ impl Default for Thresholds {
 }
 
 /// One SLE bucket: how many samples it held and how many of them were degraded.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Bucket {
     /// Epoch seconds at the bucket's start.
     pub start: i64,
@@ -63,7 +64,7 @@ pub struct Bucket {
 }
 
 /// A classifier's degraded samples in the window before and the window after the push.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ClassifierShare {
     pub name: String,
     pub before: f64,
@@ -71,7 +72,7 @@ pub struct ClassifierShare {
 }
 
 /// What was measured for one watched signal of one scope item.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct SignalMeasurement {
     /// Position of the scope item.
     pub item: usize,

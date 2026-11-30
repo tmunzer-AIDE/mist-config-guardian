@@ -233,7 +233,18 @@ report after the push, counts the other changes at the site meanwhile, then coll
 keeping the previous check's verdict for the persistence test. The latest scope, devices and verdict are kept in
 `outage_evaluations`, a collection Python neither creates nor reads; nothing reads them yet. A check that cannot run,
 such as one whose service token cannot be read, records why and is tried again, and an evaluation whose devices never
-apply the change ends after six hours. Python's monitoring is unchanged either way.
+apply the change ends after six hours. Python's monitoring is unchanged either way. A check sees only what had been
+received by its instant.
+
+`guardian outage-replay --since <RFC 3339> [--db <python database>]` replays that detection over past changes to
+calibrate its thresholds (`src/outage_replay.rs`). Python stores the same change groups, object versions and device
+events, so it can read Python's own database. For each change and site it runs the checks at the instants the job
+would have, each seeing only what had been received by then, reads the SLEs Mist still keeps for those instants, and
+grades them; each row also carries the worst severity of Python's monitoring sessions for the same change and site,
+and the report counts the new grades against Python's verdicts. It writes nothing: the token is decrypted without
+re-sealing it and Mist is only read. `--cache <file>` keeps the measurements, so `--thresholds <file>` (a JSON object
+whose missing fields keep their defaults) can try other values without reading Mist again; `--json` writes the full
+report.
 
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of
@@ -515,10 +526,14 @@ graded likely.
 Mist, each test in its own database: a WLAN change that breaks connections goes from possibly to likely and is final
 after its last check, a healthy one has no impact, a failed push and the reached devices' own outages are evidence
 while other devices, other sites, other changes' pushes and late-delivered earlier events are not, an organization
-template is evaluated at each site its devices report, objects of other sites stay out of the scope, late devices move
-the first check and the six-hour limit ends an evaluation, overlapping changes inside the window lower the grade and
-those outside it do not, an unreadable token or a vanished change group is recorded, old changes are not picked up,
-and an evaluation another sweep claimed is skipped.
+template is evaluated at each site its devices report, objects of other sites stay out of the scope, a push received
+later moves the next check and the six-hour limit ends an evaluation, overlapping changes inside the window lower the
+grade and those outside it do not, an unreadable token or a vanished change group is recorded, old changes are not picked up,
+and an evaluation another sweep claimed is skipped. Its replay tests grade a past change as the job does without
+writing anything, compare it with the worst of Python's sessions, grade kept measurements again with other thresholds
+while Mist is down, fail every signal when the token cannot be read or is not a header value, keep to the window and
+organization asked, start where the job starts, let each check see only what had been received, flag overlapping
+changes, and leave unchecked a push dated past the six-hour limit.
 
 `tests/mist_stats.rs` ports Python's SLE and telemetry client tests against a scripted HTTP server: discovery and
 its failures, spellings and scopes, quiet and malformed answers, the anchored baseline and its sample counts, the
