@@ -166,7 +166,8 @@ credential is cleared and the lease released however it ends.
 
 A plan reaches the executor only through `src/restore_authorization.rs`, the port of Python's restore authorization
 and fresh-baseline services. Preparing a plan takes an administrator's own write credential (an API token, or a Mist
-sign-in whose session is kept): it refuses while another restore of the organization runs, backs up the live state
+sign-in whose session is kept), or, when neither is given, the organization's stored service token, which must then
+be able to write (a read-only one asks for the administrator's credential): it refuses while another restore of the organization runs, backs up the live state
 of every object in the plan's bundle with that identity (a new version only where Mist differs from history; an
 object created or deleted since the last backup, or a masked secret in the answer, refuses the backup), then builds
 and plans the bundle again over that backup and stores it as a new plan naming the backup. The draft is retired in
@@ -187,7 +188,7 @@ but it was never read back. A create Mist never confirmed has no id to target, s
 to check by hand. Asking again returns the compensation still awaiting review; one queued or running refuses; a
 planned one whose actions changed is retired with its approval; and reversals an earlier compensation completed are
 left out. The compensation is reviewed, approved and reserved like any plan, with a fresh administrator credential
-given at execution.
+given at execution, or the stored service token when it can write and none is given.
 
 Phase 5 replaces Python's post-change outage detection with the redesign in the outage detection analysis: each change
 is evaluated once, against only the signals it can move. Its first piece, `guardian-core/src/change_scope.rs`, maps a
@@ -391,7 +392,7 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `PATCH`/`DELETE /account/passkeys/{credential_id}` | renaming a passkey, or removing it after the password |
 | `GET`/`PUT /settings/impact-ai` | the AI impact provider: address, model, and its API key replaced or cleared, sealed for its own context |
 | `GET`/`PUT /settings/smtp`, `POST /settings/smtp/test` | the mail server, refused when it cannot deliver safely, and a connection test that sends nothing |
-| `GET`/`POST /organizations`, `GET`/`PATCH /organizations/{organization_id}` | managed organizations: onboarding with a read-only token Mist vouches for (exactly one organization, a read-only role), listing, and renaming, schedule and retention |
+| `GET`/`POST /organizations`, `GET`/`PATCH /organizations/{organization_id}` | managed organizations: onboarding with a token Mist vouches for (exactly one organization, a read-only role or one that can write), listing, and renaming, schedule and retention |
 | `PUT /organizations/{organization_id}/service-token`, `POST .../verify` | replacing the token after Mist verifies it for the same organization, and re-verifying the stored one, recording the verdict unless the token changed meanwhile (a legacy-sealed token is resealed when read) |
 | `POST /organizations/{organization_id}/webhook-secret/rotate` | a new webhook signing secret, sealed for that organization and shown once |
 | `GET /organizations/{organization_id}/notifications`, `/unread-count` | the notification feed as one member sees it, newest first, and the unread badge |
@@ -412,10 +413,10 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `GET /organizations/{organization_id}/restores/targets` | operators: the objects a restore can write back (each one's newest version that is not a deletion, with its site's name), filtered by scope, site, type and text, with type and site facets that each ignore the filter they drive, in one aggregation |
 | `GET /organizations/{organization_id}/restores`, `GET /organizations/{organization_id}/restores/{operation_id}` | operators: restore operations newest first, or one with its per-action progress, protected fields redacted, its approval brought up to date and whether policy needs one |
 | `GET /organizations/{organization_id}/restores/{operation_id}/verification` | operators: the post-restore checks an operation recorded, or a skipped placeholder before it ran |
-| `POST /organizations/{organization_id}/restores/{operation_id}/prepare` | administrators, after a fresh second factor: back up live state with exactly one of `administrator_token` or `mist_login` and return the new plan for review (201), never queueing writes; a Mist account that still owes a second factor is a 409 with `mist_mfa_required` |
+| `POST /organizations/{organization_id}/restores/{operation_id}/prepare` | administrators, after a fresh second factor: back up live state with at most one of `administrator_token` or `mist_login` (neither: the stored service token, if it can write) and return the new plan for review (201), never queueing writes; a Mist account that still owes a second factor is a 409 with `mist_mfa_required` |
 | `POST /organizations/{organization_id}/restores/{operation_id}/execute` | administrators, after a fresh second factor: queue a prepared plan with the session its backup retained (202), only for the administrator who prepared it |
 | `POST /organizations/{organization_id}/restores/{operation_id}/compensation` | administrators: plan the reversal of what a failed restore applied (201), or return the compensation still awaiting review; refusals are 409 |
-| `POST /organizations/{organization_id}/restores/{operation_id}/compensation/execute` | administrators, after a fresh second factor: queue the compensating plan with exactly one of `administrator_token` or `mist_login` (202) once it is reviewed, approved where policy needs it and free of errors |
+| `POST /organizations/{organization_id}/restores/{operation_id}/compensation/execute` | administrators, after a fresh second factor: queue the compensating plan with at most one of `administrator_token` or `mist_login` (neither: the stored service token, if it can write) (202) once it is reviewed, approved where policy needs it and free of errors |
 | `POST /organizations/{organization_id}/restores/bundles/preview`, `POST /organizations/{organization_id}/restores/bundles` | operators, this backend's own: the dependency-aware restore of one object at one instant (`logical_object_id`, optional `at`, the Optional objects to `include`, the Recommended ones to `exclude`, the `secrets` typed for masked values, and the side content to leave out by object and slot in `exclude_side_content`), previewed group by group with the actions it plans and the side content it writes back, or stored as a planned operation with the bundle it came from, which the restore reads then show under `bundle` |
 | `GET /system/health` | the service health tab (its rows are Rust's own, below) |
 
@@ -428,6 +429,13 @@ what the other wrote. Passwords are Argon2id with pwdlib's parameters; tokens ar
 them.
 
 Where Rust answers differently, on purpose:
+
+- The organization's stored service token may be one that can write (Mist role `admin`, `super_admin` or
+  `write`): onboarding, replacing and re-verifying accept it, where Python refuses it with "The stored service token
+  must be read-only". Preparing a restore, and executing a compensation, with neither `administrator_token` nor
+  `mist_login` then back up and write with it; Python requires exactly one of them. A read-only stored token is
+  refused there with "The stored service token is read-only: supply administrator_token or mist_login". The API
+  comparison leaves writable tokens out; `tests/restore_execution.rs` covers them.
 
 - A bearer token whose subject is not an object id: Python fails with 500 (bson's `InvalidId` is not a
   `ValueError`); Rust answers 401 like any other bad token.

@@ -416,7 +416,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$xTk0KsBNTue+yUnFGhICTQ$yZQ04FyWSwcZ9+En720op3Q/SzgSnUAJhGSR2O2lEyk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$nS9Km35Uk6u4ly2od+w51A$0G7FJtUeIYMnZgp2ceNZwL+Vb58zM2GH85ux4a7RKAc",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -447,7 +447,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$v5mb9iPN5bjSMMuafgcCYA$+r6CZgfY44pRki2WEkq4imq+pb0gNfwDHAr5DPzSO0c",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$sg4fbAELRRpaKCDWUBkQhQ$Mi9R+lO/0Vz86wvcSaMX2Ck2Y4hMs7D5/fQavNp71W4",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -478,7 +478,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bGs8QLZ2CpWOUswoltxzWw$r2zSvHdVpw4XNDY8osCXEZYtiVv/h5+ZkQynUWK/GMQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$67ujM90LhEoen3ch1pcjnA$u7C8pYtWXdMEerb/1uxDhrXRuxq/ilMxmKd3OuInnrA",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -509,7 +509,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0lhnmlED3JbFsmdsoimXjA$PhUFol1Id7xZPVxlBpss4JaCYcB9bC2QkonbxVB2JXw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$FQQja7rnH0Si4fKfsELKMg$tFCppnRNluxMonbGHBIK5mHrGFN5tCBEvVP39jo5LBo",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -1305,7 +1305,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1/mW4qkvfRc9CLEVTvLGyg$kBJp0ZOekqJmt1CHr9/qYSYsARjWjB2ctWIAil7Zh1g",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mG0aQrIZAyi0cfA/waQkmA$x8/NKJ0TeZIZ9Gl3l233BKzggRoQ6uHlrHsXEhbcsBU",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -1336,7 +1336,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$TTScfANvr2h+N44fJpHH0g$9pLDVxPOtSRadtN/nwHWYONTPL32AIGEUCSIRrz7JGo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6FtGmSANDMAKkk1MHzwXWg$9WVkHNqIVKdBsZA5jzV/AszQifMvgCKI2lNbL04Jc14",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -1367,7 +1367,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Jsmw2a0lW2/GSdHl/yEjIA$r3b8ujwk6XGmAM5mKSQJGQAAsRk8OWvovjUH65rWM2Y",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$UHW7IAjjwqQwVcqv8ozusg$0IPTLdlkmGw0WTzV+HaZtFsNMVpSfgRVTpWITwJknz0",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -1398,7 +1398,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$aMOpYKqS6xhK580i2J/1JQ$sukBC04DlJzsqLSLwcbNP4ZG/fNtsp8CPTn1QTzovYo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$kB6Zaq8gNWZ31V1CIxlmMQ$fBNKCsyZZ/JbbhjsLfmKrlAQJkQfrbcJdXZGFqAWOvc",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -2026,7 +2026,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$hQIlAxDNNJ3bBcN+0W9MJw$pLni+xe/8o7ap1oCu9Y0b7AaDHkOt5YjmS5M0pM6Zh0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6j6qAkGUpbLuDNdKBiXw6Q$GP4I4G6NtGEc8yr0G9hvhJ/OAWd7EOXNVV0qf3tAQgI",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -2057,7 +2057,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$U8H0Q65JV0wsReZWFbQAUQ$t/S4pUdZrNV6gYQmMOTQOI0MedAX+pg09Jfm5bVcMgg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$YNF2SdAvNGnSJKRvJ4+tiw$eDWxONtDGHgc8reaEtwxzbrv0ZZ19ZrcP01PR0TX71M",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -2088,7 +2088,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$xBZCbz4piKVWunxmPyXvew$KQwMwzAAQti41HjCg1yHFzr4yC0vdlEC7H7in3nsvp0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Qp+5GSy2r6FmAzw1I1a5Ow$WaM421RkBjyuOE+GQjmEl/LnHPCcv3g6wpHq0Uc93Is",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -2119,7 +2119,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$i/ueLJpL/Nf/gvI+O5OL/w$b2nQw1ma+HyXBBGJ9qMQKN3oQYCepxNE8lrsj30HIFE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8fjPfUUNfVP0gRmV30OEvw$JiER1Pa2PSfDjSEj+5Ieka0eHs8VjY1JCI/JSVDmuY0",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -2667,7 +2667,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$chGlTsRZJPAoq7iITqMltg$1TFxwuu1inYhIPFiDxHqGveicw7RJDnJsRuoISnNci0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$R+3N9NDX6+Njs6YylBpMfg$3wbG7tOj65ZuZoAWFeK/Ies/5du8oyvynQ3LRb/QiEA",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -2698,7 +2698,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$WvmSoKGc7lUO2tdpkXfrKQ$C0ZWWB+GrbC5UGjHaHJ9w5WzWpQByIeZ1F3gtd9htCo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Ykl8ejkluR0GQnGlo1JbUA$IdNtL1FqLMyKdGZosyMtXOrJvt/DideT4/xrCLhpvIY",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -2729,7 +2729,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$m2Vx4Uw4ZKtVPok8wgr39Q$bFilIHij6VDwicj9c/fJRiE6/oZ918qpEMKttFqer5g",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$CsBAPww7h+zhUon/dvatZw$SW7SWHbu3OqO0EUjqbkRBAQGa+k7VDMgaeSHPPPnw+M",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -2760,7 +2760,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$GQhZdaJlZ07IQ3gXRCXJAg$sb2+Zub70rgt7xnuQL+9/HXlfslm1+eydw536ApZMoM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$TjTXQywytpDM+TEbHv5lng$wn9WOlZQ0+fgK6hHFGhEHYDOJMJP1K+zNflcPUeJELw",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -3322,7 +3322,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$uujKiydWxeo0dohLDKzF4g$lVx4J21fydzylDb+Ln6SaS9fNsL3A/esqZOaVcPwnc8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Q9riAUjK6Z0hJSfCqU30wQ$mzvxYj3byXuuOeEDbk7OFaSWckeKvN4s4yPG2tYR/k8",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -3353,7 +3353,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ShQGRL2YdZzWVZPa27U1DQ$tIQrvNUFiMnQ6kZvi8iZt5mfCVEsStNnytdZn1BWnzU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mwevrLnzApbTZs2uLHe3Wg$GYZqq1nUIR/vCLlYQ4qxshhkCHRwiRcHAwHwSXoCedI",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -3384,7 +3384,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$FXlkjyBSg1euiWJPySwLxg$Qjmp//WF7Z01p9cZUPT1cTlaw9gvkRv5OLttP1EgMsw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$O4PPhq3GU/KsWmo76KbxmQ$VBmZhe9XZlU1U8zi8K5yPXuwttLlYm7BFdA0lAUQ00U",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -3415,7 +3415,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SKwQp/46eE5647K/AaRaEA$+XYRPrGFkc72Pg5fdpwsXGXhw7l1P1zJugwBOJ9pfzk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$rPAJUwk0JVKO0CPRet/hqA$nSX4AxSTJ3MuiXBhpOFT5Z4m6003htxHnNqqBspymAI",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -3671,7 +3671,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$J+HdFHdJKJr/Wq37vgF/Cg$/gFq/uThspPYuwH1yl52rUlIvBUD5Bq3p7qOxOhcqS8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SSG8KKmMokawF5tX1ikUVQ$MCanmLR63Z+5eHE36ywqYhf0N075Lay9i2Lsx5um3/E",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -3702,7 +3702,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$70rys67ekXv1i+vsNLR77g$mpuO0J9jucY3fQRERKkp13iYxn6XiNJNVYIXNyOH1Dw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$fTmdfdrwNCVYYRmtetWZ6A$pWaryfOnwhR7bWptr2AKYE/7MqQ+zPhsLKvn31iQ5QM",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -3733,7 +3733,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$80Kitny6/QiaFwO0nC55aw$dyBurHWFHx3UEsYZPvZEn95eBrbrR1ViRa68clh444Y",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ISMGTpOkDbzb3wkjTzjrwg$mVF3I+0FsuAkB50gGEpmurjOzJ36jkDDp/3aBNz6Sac",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -3764,7 +3764,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$stPQNpREHxOOub2NzLJWFQ$HQDLe5A7bjnsK6NJeHCUBYOwP1d88d6hfMrc0gI25Zk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1lUipoHw8EULCRSStev3RQ$ma1eN+vmC3CASXwXJOIG8u6Vo08S/nmRAe01yo9wj6o",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -5100,7 +5100,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$O2hYC2n7BEBNe70hVNfP0g$a3Hj9hlxuSeVm5ccL2cTL5d9OnaO++muPujHC7YLxUA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6a+NcoebmA8SxOPw36RDAg$zs7hJIgAxDYeWTmvcPKanJOFF4NUxjE0V0f3z27fCho",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -5131,7 +5131,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$alaW3QwT+qubZaZFpR4IlQ$QqmXfLNxb3jygu31Xorkj4ktZRa8QFlCtZ1x8KOVriQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1JK3RXhmkb/h1CtP9+NELg$bbmbr2AscRYr3JjsqLO4thSJ90b3PuA4vPFocM3S5mc",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -5162,7 +5162,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$4nPOIw3jFd0tR6OKt2VtZA$5v3Lya9WaL/OK4XwoaECfMZzTD96wot14SXWMeKXmqQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$M3NcLHYUH/tJLV2qEUw2WA$cNOLV/+931IRRF5uN95dg7Fzrzy6SSLZ29cNL2Spt/Y",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -5193,7 +5193,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$FBGX9fotmxSi6Y80uONN6A$tbPTXwIdRe3rhAAmKZzALTWKRUlm5AxWO40NeCie5S8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$PhmoI0rfhu84EuaQ2TM7xw$t0ACOVIilHPF0ptvh+XVNGqos9+3Y5rPAhfIwxRUX8U",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -5225,7 +5225,7 @@
      "update": {
       "$set": {
        "totp": {
-        "encrypted_secret": "v1:11lvIX9tl7dp5lWKkCybGl43672I6sORbyTDhzTrhgflE7d5U_tHnevXwGX1Pi7xlz39uf7QYEeLyNDX",
+        "encrypted_secret": "v1:vatRYMQBZpRN3Z9Hf11ooH_oDdWdRaf8Jqj7t8_JMq8Qc8xgOrovFALsP8ST5Th_GehleQWROXAU-vLc",
         "confirmed_at": {
          "$now": -60
         },
@@ -6440,7 +6440,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$G8X5NCPjbZ4gP3CMWe2sfw$5TgbEzRfeADwfD+fF/kg0mNrqWqRtsik9sPA8+cfeEA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0hj1Y0Jxf3HY0h8JON4HXA$TsUA/iK22KF3VLkrincOtjpTY7cbcZDK/r/IGu2ZOUQ",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -6471,7 +6471,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$KoDu8dvegqhw5oAllcy5JQ$sWIc0giyzq+Kom9G1UQNZmZLlFBJBPfMVX4wPX2+U/k",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$IkoFLD9qdhafnEDXPYi5bQ$E43JTBi9t/FTqsSeVDwzBoVBJbPG4+yCmrximRCAAZI",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -6502,7 +6502,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Isclwf2ABsbd2URR7wx21w$kBdr3YzxWY6v2HmjwTSDjUaWWX3+PLk4NS8EAnz/YNA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$lgByW7DTUPy3pCYH7ruEuA$kxotOGGnP9TZuBVxQJo/wRkDi4bJmdckcSliW+lxrPQ",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -6533,7 +6533,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/mtjNxo/t9HLG+2SVzcBhQ$b9r3NddbsJZJAsAuP9pBqvXsjAJY58hAbbAJba/wy4s",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+bB1jcw8aKR78CzWXWeRzw$ms00SQWHMsdJ8Hsjysy2nCYV6pi1RUBvPoy9+gkyPRI",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -9206,7 +9206,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$LizaDQSgs+cwZz6r8k91Hg$+Rx+1WIGT1yDiewRIc8yiGvWQ+/lmCHGaHzycP5XDSI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$fw72ygVdb85rodscmlK1qQ$DB3bkewK8kFZ3ew0nwVEsLfyxIKkrK+EBapc9yEW4Xs",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -9237,7 +9237,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$GgCF3Q3QiHra7XNfT2vV8w$ARgEIY22oKEQVh4VGKSb276gQnUYoXLjP1rupQ1wO4U",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$l43e6QFkfdFcFkVi3jsJmg$E7CX5IqY11wBIoU7L0otWZ0Yyz/JFhlG+EKMs66+kJ4",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -9268,7 +9268,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$23pQvfEPYzV36zQHlS3+sA$tyP8pXmBjqfx/wQcpCL5SdeBUvuVIN4d16CUi00tXUY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$EkaC0+E0i+5VD8dNMfx0qA$rRai6Zr806jbldIBBXni8gEucAQ27HJhZL+fo7ivfas",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -9299,7 +9299,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SN+NtIGIwr+I7A8YOgJ1cA$7F73TjEIEOploMAcPOAKzaglljH3X/lh97Iz//z6aTU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3BX3HoRv7UOg0pZ11qSe+A$ggZK2Y1my8dL7qRZqAi6JfzcwTpDY/Q2F+07Pf5Qk8k",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -9456,7 +9456,7 @@
      "update": {
       "$set": {
        "totp": {
-        "encrypted_secret": "v1:25J7w3vXUyWCVBiWCvAqESLaG5_scTXtf_F35-_5yAWXU-gLLA590nWdoSDfaZXXnSZP-vS7XmMMPd1D",
+        "encrypted_secret": "v1:XnCK9hIzPHaypQ07a2Jbgpp1m4VRJiqNguX1vasnoU6aAWlGFrbfxd-9Qu5Ssd6xOIbf0IuqZ792bjFj",
         "confirmed_at": {
          "$now": -60
         },
@@ -11539,7 +11539,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Jrn3Xv5Il8gdZdUFZ4Mtvw$gcjzYBkIuz7RS/aYc5cRRHbPtuG8rZFaFw3qZ9mIvoA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$hLXb+5ykBwzU88b85RMw3g$Zf72In66N6m3Wy9+mAaHDm+IsYTdWXYNeFRh9p6WSsA",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -11570,7 +11570,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$4+BRVy7XJnryDiBJXGyXpw$S8NIS52mFFYet4Z1vzMRA9W0YoD3REh2l7nZ5OC2KW0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$fKcaH69jY3oc5WkExc+Yww$c90lWYTPo7wTYii0rkA5paEQ9BsM1HUNUufiQaaKECY",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -11601,7 +11601,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$XNJDadhK40DaVt07T7MHXQ$RFZVDSkdkXgr4NYJRxo8oSt+cY6Z6jSeHJqhBQ1FAuU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$PaHfJOAQnWQPGYT4pXC+3w$W2PAP2C0ySzBXwUmLebFkq7ctDoOovy/So7nehwjsQ0",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -11632,7 +11632,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$IFQRDHkR2FjYCbLr+Wa78Q$Nj+f3Rb6WWz+dHYILJCsH7LFeWkzz4j2K40aZLVijm8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$buMyABR17ibWjSVXRpn5dw$f/DqFZaZAI6tWwJFzXWVAAHKBHbANS25MW3mMrXDJKA",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -12512,7 +12512,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0aI+7aLvxVnNc8nd6rrBTQ$+H4t6rxlFE2vZPKqSTA/x8eyA03867wQTmw+3Nnv4ko",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$AWxTPNy4octtrknmr2dXaQ$VPDeGKWWYxWmmAHyieuuOuBYk1xKVLneJk+xO5V4k8M",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -12543,7 +12543,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$QX/RjMWbFapH0i8iCn/D2Q$u/mvyG0Fka28WVZqwK/my6JYvjnxeI6Y93B1eO9KpbI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$spNAfVT+YKssWMikHFxKxQ$PLTXAbHOmd0jxegK3VUWhJYzUY/U1Eht33YKuX5seZk",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -12574,7 +12574,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0MlWQZkuJrW7oaSSMkX1Tg$cjrn/t2sveKLSDnn6ODRTVesz3EwtyDXJ2Cozi3bdMw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7JapTuHkdTi4djzvDlvoCQ$00sjtGD39klUV+Tz8lVrWTh2Zcv7WHmoYmvNhcl04DM",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -12605,7 +12605,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6CJd7xquQkhWN7fv7pfJLQ$mrM5JtPmXG8saqeo+eqM7C9In6G+3VtZGART2l+opXA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Gkk7NgQ7J7smoOWTNgbmhA$lu0sn6uXL5/C5E391021ozZcHaJ+BSsNDEYZx/y7K6U",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -13575,7 +13575,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5PQ+Jlxb5JFr7bq8LFD2AQ$+Y0E1B+x1I/VyV4ZJVP6DMntm+AoqZRk6ixnsu0E7Wo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mhCoJVyko4LZPFGhXlxB0w$mxW3LVTV+ZpHZMYRW3VsPyl0ftMoKu7OrbMDDUDnl/E",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -13606,7 +13606,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$iBk4gciCZrOWWvN/L0VFhw$dOcDm/vmiGKj8gZziBCrMc1uGBMJ5zTn9MbQDgINQHk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$2Q4Gb6RJJvCThp80xMFAPA$vOYQdlIDc93P0AGyIV9V7ozTY9kKh1MUGpQE434NyO4",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -13637,7 +13637,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jA2/pxrJ5SkSW3vwBtLVCA$cNOI8RCO41ACCZZnxJK75MYAz94xOG2T/kjC1ZNhPpE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$AVTpkfZc5c7fJf4fjHTYOg$i0BiOf6xdw9NVjI8gVtI/decbEB0hxaB0akOIDFZqgI",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -13668,7 +13668,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$C26bJI++Oa8LZGJPEJQPTA$9NwDkiUiimlf+76l5RIlcZap9fe6Gtn6gzgdhEY0DJU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$XEFw/jLXtsMV7ce3bVWEQQ$Z3ERBjuwqZX2hPlw3jplf9qFWB7Fh4pRmmM7ZTrvgkY",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -14554,7 +14554,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$BH22Hb44TQNcP5l1AWxTNQ$RTPylAtzQZkdJpt5jt93mxOpeOXIEtjfjHzhqxwd90c",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$lZioRfq+OG/zvIGWtloGrQ$01U7NE+3pSgxNY9o2wPPXZEFbEC8asPu+97RcyEvPiw",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -14585,7 +14585,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$p2ItoiAiloBXww9AcljVTg$vP+9VIS3eGNbuRWsrFo3dNRkW1r53ycDMPFro91ixo4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$yDOIZd0CaU2kPQ/9ietcRg$y/VMiSQIHdTkxey+ojzZ1bE4l3VfEYswGrMZrCws5bg",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -14616,7 +14616,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Ur/50uLW56AyqEtOfhZiIw$v5rrrXype8nWsp/CdYOCuMYAznfGY3iQ9iU/8AprdBk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Bt/USQn62I0mKeXhCDQ6VQ$WUPs0Q6kUyInzH6K2DXPFp79NuiQSO8HCej3cu93jZM",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -14647,7 +14647,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$w38H/enJIhwmXh9kqdzH+A$f0qTSNYuU9KPvxQn8kLqK8+pb5aHvgkESHLg7iQstf4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$UMPBRtBGy1wuxs9CcJ+EdA$IC7OgNZSCcXld4+coiatFpYKScZ4Bi5XxXxVZ/N7v8I",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -15519,7 +15519,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$OPDRs67dFQS7fu3iBbWKYw$iAfDuPFOQQGEt6dTyK2j25LLVdMUfJVJ9rYCbjhXFKQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$wrNN+aWk3sTENqNYy+5RSQ$jiqSawPIauwayZbFsOnkYgBOrRs0A4Mb23KRGfrSxGI",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -15550,7 +15550,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$UbGfL5OSa4D+jNivsZnT8g$LhoADUkACQ6HK09XrElM0vmkFwcOPXz9CdWJAdnUUtE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$RUy9fwwb6vvOrGpj1CAIfQ$9DAErcfFW+47hLOhhn/uvL3xyOaBKOJfimx85pYfPrk",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -15581,7 +15581,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$KDi9gYsYiHEOTeQu852ENQ$9/iJA5B+dhb0hSrHdMS+Eg3wLQI/kH7mm8xchMKCX+w",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$a5Q7U1dLxm44ovhiQNoObQ$thDs7oIa5lOr1/j1pH0mnuigOou11xbGzKwY7eMdNfw",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -15612,7 +15612,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/Z01RiEqXGhVf/J2rcivbQ$LUXoRVWPdDzbUBcovBTdJYWWoI890mNEwA+RiHmL5v8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$dvLDomPTOTBn2p+HtZ46jA$61lPfYyW58njIy77HNdz6zdc3j37NUHN1xSlVvK0JV0",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -17378,7 +17378,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$vJjq5qzQxZ4vKE5hfbyCXg$QFw1N2avs4x5B8vrWSjZkXI0TYp9daFPTdJBQOVag20",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ENn1tohBH//0aNdaIZdiRw$5PMuizouIpHJJxuzEB+roVfRGHrDmOo29RKirsYRJPQ",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -17409,7 +17409,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SWDANw1SSJCN3yXNnvkXzQ$XHVJTrbacQYpibAP8c3Teo4unU6cv14Dl8k9YOsBmQQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zJ/w5lVPqHgA/Ay0Q1QC1w$P407OCSrn0ykE3QWjh+XNSV1gXw+wac0ONY9kg8BrFI",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -17440,7 +17440,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$TuIHo7m9EEl5Fxm9KQQXAg$jbVgLCQXOKm5OCx+7gc4snFh4ZlU4ndBqnyTUnNXVAw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6e7ZZJcnmDcq/uXYyo0znw$y0JKSE5nYLGCZEtMa4tQF5sYb2UkAT8rZUruXZ0CSEI",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -17471,7 +17471,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$N5CJ7apzgzyommMtnCfniA$VXrztzJ3AoSv3GcmRRL5i2RWTD/w5hTrbpta0wx4oRI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$esHW7j70idaQ8/bhx7zjug$vcNXQuJljw+WshO1nQx/z6LS7jL2/xQFMMLaMN/ceNs",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -18910,7 +18910,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$MbQD+4WpsPb2CCXqkPiHEg$k/lTYlzlqFFf8aXcDpWav9Uj3ukC5kIvz0TRTR/xoUI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$gATb/rVtBz0eYg9dKP//Qg$IRHAebOkW3f7st3wCzBM1jJ/4sOZgU+HdDf2B614dDM",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -18941,7 +18941,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$lOeNrIRORa0QLYK4t/GGUg$EgHCFHy5FpwRssba51TPsNJo8aF05RH3GdU+zR3Z36I",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$oRcybHLxnRcECOK9OqF/Vg$P4rRCBejMn+WYYGvTUHQNre55al3Go5oNZ2QsCD6rA0",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -18972,7 +18972,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$pkMhsaVMyjsg5vggPiEv/w$NekeEWRM2TRpTtBbyuBRfX1FKOaMoUS6MKHuMDHslPs",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Gp9AaG9neD0yJspXSHT8Tg$LBZKexTntqrSUOHGLEIityCUQuP97QoMQj68HU8Ziak",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -19003,7 +19003,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Ed/nDfKRNKW1Nv9rCMq2vg$n3KZT0IBteYNh3AThJu6B+l4+BNXYEbgqXjNt6XYHmE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$je7UjhuV/Lw9Hxl0zvlxlg$JpEcYXbvzy44ONQpWHMMx4EvmVHt9KXGEJeV/P3VZak",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -19329,7 +19329,7 @@
       "smtp_security": "none",
       "smtp_from_address": "guardian@example.net",
       "smtp_from_name": "Config, Guardian",
-      "encrypted_smtp_password": "v1:Ch6Vi_GETqf6pQoYAwcV1hk5NAwhgp41Bq_hOxQdvF02CNU="
+      "encrypted_smtp_password": "v1:87kEG3MkC87VJ9oNogW2k4BQ9LBZfYu7jQp5MogzK4ltWKo="
      }
     },
     {
@@ -20585,7 +20585,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3QLwq7F3WKe2DZRLd3a17A$GDmiZMbRL+Jr7iOCcbXiZFYOAIF3GucQkYC7RJf/e3g",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ohYy5RlNLFURIQ0oKE0B6Q$JzzTEnyQYdP5LGSh6b0WTEfgmiWeb7W9kU7PZkSbLA4",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -20616,7 +20616,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$hLPRC0UyGYtpLMOgXQ0JFA$Mk3vOKSLXKOREVvv0pb9IaaSMJqrSL1HE+y/o2gs92k",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$9Ap4SDXnnIlViypJkeGuFA$FhZxXMgrH9zMavEvRzvWkD4YeXydIUoLg0ntrLBEnW4",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -20647,7 +20647,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7o91PeZTRWJ7AmrZIQFRJw$CPVcZ+LGykANk5BGSJTpj9c6QVq7GBUVeNmNVzoUzyA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Fm1BNedk9+tg868voJ6IkA$vpVT4NhFBBc8mYR53b6dn9nASYb2vzfYyQL3oCtFZFw",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -20678,7 +20678,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$hrRXinWYfv4o7p0JxbcEUA$R5cr5sMoNEqJVfIghe4SJ872hRjLEVM9yebEoALb6OQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$CsakqP24pufd3yib1aTDqg$qWyHGFGMZ3T96taQG9NsWkE+CakHk99qjiLHCxt/1lQ",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -21106,7 +21106,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$I4P425/pkgDajNA4Eh27/A$kCbKTwKQJc9inyIDvhTkmqLYJzVlK1jTkfh4h9p9kQg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ryiNsTXk8XRMl60iIl/Pkg$GNpO/6ruoUgJytl1JRIzuL1KB0KBzk5hu2nHtYCqXDQ",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -21137,7 +21137,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/6aioMNwPgvznMUAsiTvWA$Cg2ibVGtfJDuGTSi7ihwC6zgAnCw8x0UpGvkH4gozmA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7cPfwpc/TNB70ZddSZcmUw$piAaFDXuR6dJWbNmqF/e/2lLAndjfM2BkKp49OIp/Hc",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -21168,7 +21168,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$O1hHDi+l+SAi2ntGWUkDRg$RtfHJuj6GN8Tokpkz2FGHsaBOf6RKakVP9nPrH5D0hw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$9MW5vyaFl+Gh+9GSfduNFg$Gx9cXqyjdGrYbxtNarzAFrur7haX3Wnq7UOWAsvIKI4",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -21199,7 +21199,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$yJCL3iy2ICt7BLKVfJxbhg$SrpfVzCmPC3SzZlj2D8vtw4S0v0a2mEslKaAF7UNUAA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$FNeAxcsm3iWKUkjfstkU/Q$7NzbTT89EV0N/e3cxXVrxaW4xUMgVjdaKMNPT/qzxm0",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -22206,7 +22206,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mGZ+H5kfJ/K7ptZU1JJXtg$NWG2fa2cdOao4IDijV4WIELeOjU3MyR/J5MSfkhoUYg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ru6dnaW9k/AaxpjETJVw3Q$ojAvMqjxixOaQdjfb/BvkxudeQgrVitCdZBy2KAE3T8",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -22237,7 +22237,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6Nv5ZC0jd6cSwNJlK+SG1Q$93KLrEo4K2YND/nmMk0GoWdHmk6GzFcCmAMpXnViwN0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5+kbcA/m63YTX7/wYVyVKQ$AXoOrUF5GufdyDGgd4q+d0sqlhz2DMWAxlACjvuaPZ8",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -22268,7 +22268,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$MTjCagjuNlVu5AiBK5kmPw$MtsFiaPRWwJCGleY5lxoxNlTdQDHWEHZDsZf9Ey07tE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zHLq7XiJFrqd+boYB9dsJA$89g5KT486Ial+fjfw3XLu9148zx+iYFtCd3dAzLYzgU",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -22299,7 +22299,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5qzsmfaT6WFQPdSwtsyT0Q$rkv3zlJu+8CHwygrVuQTUUg204eJ3t9Y38cZD0w38BQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$eNymvUVMyfHNiLZVwWqw4Q$ln9LJj+QYm7FKzAuLhOUgGWCskjkCQ8u7D6XYegaiXA",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -22671,7 +22671,7 @@
       "smtp_enabled": true,
       "smtp_security": "none",
       "smtp_from_address": "guardian@example.net",
-      "encrypted_smtp_password": "v1:PJvPS9LsvbR9zimoe-uYy3G3wqSiIE0kj4aD_pWZ0f5Ac2k="
+      "encrypted_smtp_password": "v1:j_6XqP-pdXV78Vn6Ld68NQxAW6UwiG_onEeQNZSBzSqMUJA="
      }
     },
     {
@@ -23537,7 +23537,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$E4LyYLlVo6r3OfJXLkfeRA$6lRCa8E3uxDsPYaBjaBeolNGQaKRUYtbAWhCaXg4r60",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ayzWWtEEHo9uQA0sBFkCLQ$hm2RIQwiqCYoa61rfTHHTXVBlteUrcl4E67ecmXEqcA",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -23568,7 +23568,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$pLchPOWmWtdLU8vls+KdEg$vgsp2kYm2kUjc/Kow4NGNJ8qsYOnAhYKAawGCNe1HSk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$UehE5Jfi660KJmqhy+G84w$WyRsC4HGzHmX3/izLgCJxcQTVSMKWYV+G/4s0cLY59s",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -23599,7 +23599,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$pER9fh2II/OQ29ysUbURJg$jMUCc5fx/OscnKc/TIHOjHd4ox+4mOJUXGndmvwCBo0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$PHpLGCpEvBHT5TAiKdi0yQ$ZswhfujOsBD9d9tsMk+xppuWjglZq6yTlv6hG1i/FW8",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -23630,7 +23630,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$QDCPYvhNyKBt4ajNPCLvpA$R6FBcEXf7b4GXeCqEOz6Gt24NUpmVYc7sjdVI1rSbGk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Ix3M+TKOK/RAPPuhKuZ7Jg$VZPfFHe7l5JPzfZ9Z3Lkhbls9brCtEG5bFRFhQ/G32o",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -24109,7 +24109,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1EuOE7rhYqB48/JlWV4y9w$WZC3KvOuXcDuxBsZy7AGnuL8lrMl0gYN+UOe4XPLfXE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$MrUGq8mXknGYVmbf27pxFA$qi8UxIE3d0cv7E7ayTb/WLj/GW8BI/m+av4iNDQn2H0",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -24140,7 +24140,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$tZtDYmojvBFOsAL94hpXgw$EMoLB4bNiewIlVZ5sFidKj3yd9/6Dad8U12VgMwHWGE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1BFqeFecK0nle3bo17eWwA$ZCcxYWC+TGSteLuQWN48aGSjpLRPjOJPlLQR5LiPOw8",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -24171,7 +24171,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$kyfPFrxWJYm6VUgnjDFG5g$GA2ngcc2kZBLus50HqJD0xPcvt6wDUhCSUAUp1XQ2cA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6tI/ocWyNGPch7AtTYqmdA$RBNBFEJ57hoLRMNthRrswnGs6Mzh5dUD9OYCDQZxr9U",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -24202,7 +24202,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$WLmfHd9ktZzgB26qiwJFCw$qfYl9mDDAl2lHQUtgLKADnEocrLnLP1ZNaOV6q5Pkf0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8Ms7BcGQSNAZjRnBXPbrsA$h4TOuVDE7ccQXuwdepVXlF/lzIKVOy3ttp4hvscDMIQ",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -24458,7 +24458,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$yJHO0noc1f/wLFik0mIPIw$BBMf4XB6tx2+jvJQtmFE9Q76Gk4lwpGwMz6Mo8SAVm0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$9jGIEYeXzTeHDiA+ITuy2w$Lez0k29ENeZ47cH5pnltnaLyc0vYwH+Syi2zmpoDXgE",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -24489,7 +24489,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$XY0POypMnCbEjGqFgORHrA$E7Ay8mdAaGXhSMpmdhTetK1mMLjPgzPrnjn2Potjj3s",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$JISFqOuqdJrZ2YtNaSkkyA$KaPP/2XTKDMMiJD6oB56Q+GlpkTNoLNj7VEI81q+sSM",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -24520,7 +24520,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Xoy5tRGTtnnpZWHsYCTF+g$H1igVLHKY4UMv2ZGPOWG4fzxFNCuS8KGoBvs8Wuep6I",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$KusfqK18B96MaP30DD2sgA$gu/I8qDetlHOLseYb/dLcAfEMnhJ8ZXb85o9rDeHhWI",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -24551,7 +24551,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$vkNMnDiNeojteXMhD4mddw$mhsnSA0t4lCHtZduJ0xmtyh+jWtMdFSggECOJw3iQx4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1qgff5FOxMi5frQ/U9id1w$b0ArVEIyZh4/WIOpT4GEQaYd1lus+RfOQ9MS3evy8O0",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -24590,7 +24590,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:iRSOwDeAeAmjEcQLw4iZzzNHz124u-OXtDi5u-ViHZstR9hC6kDmQnbRtdoyjw==",
+       "encrypted_service_token": "v1:66H820SelFBooVOLSg9Ijm_aaRkSO6lJFiTBTSAyJoq5S4VKFe7unDTjfDRtww==",
        "service_token_last_four": "1234"
       },
       {
@@ -24607,7 +24607,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:vNL0hnhBFmDeqGgY2PJ-lzbJcCHtkcntvCSG6aQBYoUf89CKDlynlQOw8KSB7A==",
+       "encrypted_service_token": "v1:RcgEfZv_nyiGgGtCuHhFCzyRsrH995j1r3alf0VotWI8RfeYV020zaKSOzPJLg==",
        "service_token_last_four": "1234"
       }
      ]
@@ -26073,7 +26073,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$71TU1EjgtRcsBZ3Tyt8lPA$1b+lRKgbU8WjK0e5pXlXtyhBalbWrTXb3fMUqKubB+Q",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$fA8A37Oo86AI16LSglkUgQ$0FJIES5SQPNc+xzH53WxQJqjYaAyubSIgk6aNEVvO9o",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -26104,7 +26104,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$gffq/36F154VcTxIvqLb+w$usXoZAq+sDNpV4QyGfD6laCi12NgAkYIYV0hig7zIyE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$5bkDf969sN0Z/qi/Go/W8w$ngzXJJkmP31XMiJ93cSXrWyxqlWuXae+eKcxzE4jzv0",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -26135,7 +26135,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$9nWUfbp5LztUPyzut/5EMA$nDyIXGa6YDpZVYxVHwYT6yml/7tEmgET8QkgJl0dXHc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$HYos4g/CigUk6voCtrdWeg$gFflfJIudccYRh9Uq/MlHQbNrzfmor1LuBS0C53uQmw",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -26166,7 +26166,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7wi+cjGGKev1thAzRWz5xQ$CxOMwo1Yufn+Svphui31Drh97fx0JUdbaniEcRthatI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$6gn7XjuWsD91jSwyYNwQ5w$0R45dOSD6PGuWFr9ntRtPPGTTGcPo22aGRXtpX3HVwU",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -26455,18 +26455,6 @@
           {
            "scope": "org",
            "org_id": "a1b2c3d4-0000-4000-8000-00000000c0de",
-           "role": "admin"
-          }
-         ]
-        }
-       },
-       {
-        "json": {
-         "email": "token@example.net",
-         "privileges": [
-          {
-           "scope": "org",
-           "org_id": "a1b2c3d4-0000-4000-8000-00000000c0de",
            "role": "helpdesk"
           }
          ]
@@ -26531,16 +26519,6 @@
      "csrf": true,
      "json": {
       "service_token": "tok-site-only"
-     }
-    },
-    {
-     "op": "request",
-     "client": "a",
-     "method": "POST",
-     "path": "/api/v1/organizations",
-     "csrf": true,
-     "json": {
-      "service_token": "tok-admin"
      }
     },
     {
@@ -27184,22 +27162,6 @@
       {
        "request": "GET /api/v1/self",
        "authorization": "Token tok-site-only"
-      }
-     ]
-    },
-    {
-     "status": 422,
-     "headers": {
-      "content-type": "application/json"
-     },
-     "cookies": [],
-     "body": {
-      "detail": "The stored service token must be read-only"
-     },
-     "mist": [
-      {
-       "request": "GET /api/v1/self",
-       "authorization": "Token tok-admin"
       }
      ]
     },
@@ -27900,7 +27862,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$R97+6vBjAubStKV2roF9HQ$ofH1IDKXRTfMpgCc0EcC/6Vdqr+ZbAnmQggQE1Zlgvs",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$4rd1i8edtlpAEifll4sQmw$KkJu0Q1AelS/MPiX86wUxfIsZM6x8FGFEvTtIs9LcFM",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -27931,7 +27893,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$oEYU7SqljdFK5lKJ1NSRlA$2jvwTmwGhRkJy0Zrsf+JxNwbsXr4K8Ya6QAd26n7F0w",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$GocVVCn2CFiYu7/rD7wRag$/FmeCMVxRGVSvffD8GLbtvpa2qYo+JxyP+RjXZo2Xxc",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -27962,7 +27924,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$oYMpDm31p7Wy2++Lmvgvhg$1CrAQLYHOtNP2p0nd2r3fpGIUlPqf63Pdf/43JJA3uU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Lri94ziCX43sF0oUQRaHGA$IjRoxfT7nHTWNHgb8gA7BS10+tUBQ9tlUpwKmB9zjuI",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -27993,7 +27955,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bAVjJ7zj4ASRpmFC6Ozn+Q$yVdr3xasHX2RIk0tmgUsxCzbttTPEOu7M+RYV2dEGhU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$kzBAzj0T2XbEhQZffyfY4A$hYYscr19/pJSs9CHv4PgnLPW+sE9C3oPnpAzL39CSqI",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -28032,7 +27994,7 @@
        "name": "Acme Corp",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:W7l9LGcC15q19FTXf_9VDNZmVuXJmgBVcnf4nekb6oVvRDIL9Vpfcd4=",
+       "encrypted_service_token": "v1:gJj5_zEd-Sb6HuZOZkJw1UUJ4jRZwcGC6DZQsgfUh0QGt3Q-MJxwOro=",
        "service_token_last_four": "1234",
        "credential_key_version": 1,
        "credential_verified_at": {
@@ -28070,7 +28032,7 @@
        "name": "Beta Ltd",
        "cloud_region": "europe",
        "status": "verified",
-       "encrypted_service_token": "v1:SkEpoYxg87iZaAEYjRHtRx_XIrsyDCjBEl9YvMrNCqhiZZdpLjgkPRc=",
+       "encrypted_service_token": "v1:MWMU53DH9ETnXJBz6Idl0UkqVJc_zjda2P3ffvF1nJJ4MBxWpHM8Q1c=",
        "service_token_last_four": "5678",
        "credential_key_version": 1,
        "credential_verified_at": {
@@ -28108,7 +28070,7 @@
        "name": "Gamma",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:6ANzubekNgcvA-8lRNtmxEp-3KU4o9wfNG-g5lIsKur2fKahbuFyREfx",
+       "encrypted_service_token": "v1:5o50pNSWK3nE0vQtj6SAApHzXCm5xRAcP1hMavya56hytiVmTBdF__tj",
        "service_token_last_four": "9012",
        "credential_key_version": 1,
        "credential_verified_at": {
@@ -28146,7 +28108,7 @@
        "name": "Delta",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:wm9M_rvgH9xLHVIa13cAZApzCUKrZniqbbjH-jvvwLM4iOc3l8tz0txR",
+       "encrypted_service_token": "v1:4ujr8Xl2lUoHy_OzfdJhB4mKDn56vN6gMT21t3W4xtmEtn7lOlAlR5gn",
        "service_token_last_four": "3456",
        "credential_key_version": 1,
        "credential_verified_at": {
@@ -28547,18 +28509,6 @@
           {
            "scope": "org",
            "org_id": "a1b2c3d4-0000-4000-8000-00000000c0de",
-           "role": "write"
-          }
-         ]
-        }
-       },
-       {
-        "json": {
-         "email": "token@example.net",
-         "privileges": [
-          {
-           "scope": "org",
-           "org_id": "a1b2c3d4-0000-4000-8000-00000000c0de",
            "role": "viewer",
            "org_name": "Renamed upstream"
           }
@@ -28576,16 +28526,6 @@
      "csrf": true,
      "json": {
       "service_token": "tok-beta-token"
-     }
-    },
-    {
-     "op": "request",
-     "client": "a",
-     "method": "PUT",
-     "path": "/api/v1/organizations/65a1f00000000000000000c1/service-token",
-     "csrf": true,
-     "json": {
-      "service_token": "tok-write-token"
      }
     },
     {
@@ -29427,22 +29367,6 @@
      },
      "cookies": [],
      "body": {
-      "detail": "The stored service token must be read-only"
-     },
-     "mist": [
-      {
-       "request": "GET /api/v1/self",
-       "authorization": "Token tok-write-token"
-      }
-     ]
-    },
-    {
-     "status": 422,
-     "headers": {
-      "content-type": "application/json"
-     },
-     "cookies": [],
-     "body": {
       "detail": "The replacement token belongs to a different organization"
      },
      "mist": [
@@ -29992,7 +29916,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1WHb76xVdIc4spDE5Qu/PA$GZwo22avG/y+O3Ye/6KQ1xBRmwZx/lU5oklNDwRdpnE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$luF8L7o8vm30pgOHmnOT6g$l+D3OO1qq/2K34hQkzOJrhR1vqKUZLiI4p7cUxsaY7s",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -30023,7 +29947,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$1DjP4mz0zwQv9aFoa+jtuQ$2T2HR0MSzwVX+VQYBLv360yVkHWXHgRaxtENRsrN5GE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$GkTofFIIwL+A58FLW8dFWw$14pptEbZFhRR8OM09hF6dLQ2B0NaksON20xd7eJriOw",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -30054,7 +29978,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$zC2TeX4I/wBRwx5XJTr7Cw$OpXTwX2kRismFubQzy1mmijcFFbDuz9teiMBVUOLRVw",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$rYzIMi1wu/3rpFGVDchVjg$VcmDp6sQ5nAfRLzMItb8XKIujgOb6NQ1hIMxBWa55I4",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -30085,7 +30009,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$TB6DTK/OLIjQ1qUft8m1KQ$tpbC/FI2hfkUbSD0sQx/1oMB+4G/4c30uympDC5Kfhc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Ob08xy5lkVSPPEyMzyLLFg$bI4ZrSBmOPqrl8lxcf9+M4zmK4Pr3kmHcK2d4hCjhs8",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -30117,7 +30041,7 @@
      "update": {
       "$set": {
        "totp": {
-        "encrypted_secret": "v1:LOCwjxuCRT3jQj9FLuyRYIvUaqlZo9DGyDhTsMO1PU063tNj18GF_HFiv2wE21O6U3BRv6897SGzbgMc",
+        "encrypted_secret": "v1:fekybscZHWCjHvlkITcfQchFSuHaWTvLatrFyl_olWrE795i9crdW223XCp_YPEzOYkEGnLomwqddSGA",
         "confirmed_at": {
          "$now": -60
         },
@@ -31782,7 +31706,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7vgBtACrpLar6hN11wyRow$VR2mWxPyLn54rzReUxsTCgBcD/pBPtU3c4FdDafHTkQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$HcfIxvrAUrCw9foLx6bqZQ$PMnFdC/7a7n7prGSSqa8KrVS1+UE0PUKA+0OJC5us0M",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -31813,7 +31737,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$rwGiiJ9R3kXlIqNgEYaVUQ$22HpEz6mIj/AA+kJlNE0PGcwr2BJOc9xNHaxzwGKZ5o",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Rk0UYJd/TTB6OybtduefMA$8WPk9PsQT3X3bq9EDVl92XC/g4cUJ7tcwRWQAl7Cz9g",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -31844,7 +31768,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$qNlsWn1D+qwsWgspPkI7gQ$K1HuutKEJXjHUO2KF5FAbPR4bORpzUN4FGrjGvg2kqc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8b5QBasPYakWqZwHf+Pgrw$GUlQAypqobzQS8sJtqRJBeTwYlbci7nBL092+P+ivlc",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -31875,7 +31799,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$mrtutkxQ+0RZq6nPOAMYrw$v1WlwIfpCJ/4UiOg7HeSpsjRLNwj+G+rTOcDjabwPbo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$liDDm+yW0T6KRuDnQQlt8w$f58tCAKzzBDj+VNV+GutDbUVlaTYGFeILn3hPEzfCuk",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -31914,7 +31838,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:z4mVUJwyl3MGZt1uTKjZzdlmTlfCPAwrNE8cXc5bzoC1DNhwW7cxPycyPymKXA==",
+       "encrypted_service_token": "v1:DrSVFQWG7Gofn9qDLmsUQGQsnP17WIuzb7Pdg0uZP0bSzTNY-bW0P2jl__i5Lw==",
        "service_token_last_four": "1234"
       },
       {
@@ -31931,7 +31855,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:Ib3UwHxiCFIJIHz2M5RiLCZk5d23zdzkiR7Bt2BYzqXjKNqJyOqspkG02yzqLg==",
+       "encrypted_service_token": "v1:bKmz9RMQyfSOuA7qNPUuWZhUOzB6m8A8cK9-y_DLLkvolFnfa7IDeC9ARwusPA==",
        "service_token_last_four": "1234"
       }
      ]
@@ -32262,7 +32186,7 @@
         "auth": {
          "type": "psk",
          "psk": {
-          "$encrypted": "v1:hvetwMKPDLR9dHr4tLYv0Ilr2E3zh9fysHHSCSeKz7dgRrG-7eo=",
+          "$encrypted": "v1:ijIeg1buf2pWZ7xpKxicHka1UA0jTHRLDs5ftcNnjpf2O_jvNsw=",
           "$fingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
          }
         },
@@ -32270,7 +32194,7 @@
          {
           "host": "10.0.0.1",
           "secret": {
-           "$encrypted": "v1:AEMRd8K97GV__ZkjCjFjURq85-F8439FtcmCwg8="
+           "$encrypted": "v1:i0n64nix-QGiEqXXFbjjReA6hGyqh4LhJd6ctEo="
           }
          },
          {
@@ -32293,7 +32217,7 @@
          }
         }
        },
-       "configuration_hash": "f3dae7f3f3ab75fd2f64544dadf59c7bab78471cdb1036352089325dd9beef29",
+       "configuration_hash": "0877dc2beada3079b058bf3f392f302f597d10a109e8a3fa8a704df30ba9c8bf",
        "changed_fields": [
         "enabled",
         "auth"
@@ -34963,7 +34887,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Jal17MxL8eyiNwQTUC2neQ$BfVJDAiEDqObARkMzDl7jZQ1rK98+S+3/vxWJDErXFQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Bo2xZOcW6EFgYbB72UHiQg$DcGk3WJ6w5texJnHJBq8meOqEPI6CvtX70/fUT6udXI",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -34994,7 +34918,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$9lHJknteqKVfR/vOG1A1yg$B4GVFaNblQAh3G/Kvvm9xgocPlo9yAKSNyH/S5AeDcA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$RZBdV62wZ22mc0Y0qXTp/A$6pC/NsXVjqbzsHRM2+mMh0NfluLu95Nm5i9yWMgrYKI",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -35025,7 +34949,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bhr+hCIeVKbGOHdaO42yUQ$pt6p0hFAKoyCJLxt06AzcJ0MuNEaQC13lXBI8azKT2o",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$EXY4r1pBvSVnvBa8VqBHew$YNnO6jurG7Kxbj5p0G6w01+J11SvF0cwmeuq8k7VpOs",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -35056,7 +34980,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$+nf+drjMWGt0zEmsvNAcgA$Hzuerbt1j3/oY8KqrpinqhwxjfonevFsZeNVxR4mOOE",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$O7bX5q/NYbSHebcOWs0peQ$0aqYIdSYgO/irxwBPa9bp7O631tH0Ev/zlrgvFgbXAY",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -35095,7 +35019,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:_JKqYDv14C28dIA2aH7gyv-6UWhp3QOVusKUu52M3Jka9KXzyBjQ9_G0qU3OOw==",
+       "encrypted_service_token": "v1:vg2_LbBM_pVmtobEnekeTo5ZttQ_Cm89XNhun6xm61Q5bx0arn7w6XSgPGNGSA==",
        "service_token_last_four": "1234"
       },
       {
@@ -35112,7 +35036,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:2xuqcx4fngexwuFgbrn73PBclfz7Xc4SdwqCWK4RClTb959LScVz9lLGQZsA1A==",
+       "encrypted_service_token": "v1:t73RyK6T67YelTKd1prXx6ZKtV3cZqv1Ph4C-udL1WsAEBnKJyBK22WCEyFgIw==",
        "service_token_last_four": "1234"
       }
      ]
@@ -35148,7 +35072,7 @@
         "auth": {
          "type": "psk",
          "psk": {
-          "$encrypted": "v1:8JULAOtge0LSQX2hg0GzZ6HuZKu2ucMtbxRxDaUZJz_IC8Oyjc4=",
+          "$encrypted": "v1:ADJSjLOaYOklOwkUKV_85DyqAOsaFDWNjCyUvZ2dl7XI7zXrtO4=",
           "$fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
          }
         },
@@ -35156,7 +35080,7 @@
          {
           "host": "10.0.0.1",
           "secret": {
-           "$encrypted": "v1:KQwAA3djhqLFMoCqB6_aHt2uO7NffkmxmQ_mAQmY"
+           "$encrypted": "v1:L5oodqcIMubP6icfZf5JGGMLOCRd0ciDN1EPL4Vf"
           }
          }
         ],
@@ -35178,7 +35102,7 @@
         "notes": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
         "image1_url": "https://example.net/1.png"
        },
-       "configuration_hash": "88283e03c02d0e167894fcc666ad5b8cd8c5e9ed93bf812443e5e395fafb1592",
+       "configuration_hash": "b3929219d5ee6d1d4840dc88ae37462942673272881705a927a04e1627889034",
        "changed_fields": [],
        "references": [],
        "is_deleted": false,
@@ -35214,7 +35138,7 @@
         "auth": {
          "type": "psk",
          "psk": {
-          "$encrypted": "v1:tgzUDTgqC7cl_T3ZbZCmUMbqNr-GSKbSpCUVMpOlwFuO7eIyak4=",
+          "$encrypted": "v1:00VGZWVMlandYYGTA_jo9KI7uOznFq4arTYBxZmzrnbyaDB_aTI=",
           "$fingerprint": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
          }
         },
@@ -35222,7 +35146,7 @@
          {
           "host": "10.0.0.1",
           "secret": {
-           "$encrypted": "v1:gvtdDGB4nXr1C7gm_37_Lr6cmjC0YkEF0JUCXsU_"
+           "$encrypted": "v1:SV40Ijr-87B0-nyyPLoj-aXFe3F6YZvmryzfxSsW"
           }
          }
         ],
@@ -35253,7 +35177,7 @@
         "a/b~c": {},
         "image1_url": "changed"
        },
-       "configuration_hash": "4877876045f69110e616f73fd5ae22c55f5a472e463deb5c3edba743773aac8a",
+       "configuration_hash": "12546a71e16cc3bc9c7c7a65a92ddea0e92be18b477c8d384023e6938ce09ec9",
        "changed_fields": [],
        "references": [],
        "is_deleted": false,
@@ -35394,7 +35318,7 @@
         "auth": {
          "type": "psk",
          "psk": {
-          "$encrypted": "v1:8JULAOtge0LSQX2hg0GzZ6HuZKu2ucMtbxRxDaUZJz_IC8Oyjc4=",
+          "$encrypted": "v1:ADJSjLOaYOklOwkUKV_85DyqAOsaFDWNjCyUvZ2dl7XI7zXrtO4=",
           "$fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
          }
         },
@@ -35402,7 +35326,7 @@
          {
           "host": "10.0.0.1",
           "secret": {
-           "$encrypted": "v1:KQwAA3djhqLFMoCqB6_aHt2uO7NffkmxmQ_mAQmY"
+           "$encrypted": "v1:L5oodqcIMubP6icfZf5JGGMLOCRd0ciDN1EPL4Vf"
           }
          }
         ],
@@ -35424,7 +35348,7 @@
         "notes": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
         "image1_url": "https://example.net/1.png"
        },
-       "configuration_hash": "88283e03c02d0e167894fcc666ad5b8cd8c5e9ed93bf812443e5e395fafb1592",
+       "configuration_hash": "b3929219d5ee6d1d4840dc88ae37462942673272881705a927a04e1627889034",
        "changed_fields": [],
        "references": [],
        "is_deleted": false,
@@ -35468,7 +35392,7 @@
          {
           "host": "10.0.0.1",
           "secret": {
-           "$encrypted": "v1:hS5YZWefr76bKwTq_vuHmvXHrlL6y2U5D_9_2jnD"
+           "$encrypted": "v1:_DaOEDkjlwfbd2DAM3jX8DKbULjIUHLq_Ursh7B2"
           }
          }
         ],
@@ -35486,7 +35410,7 @@
         "notes": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
         "image1_url": "https://example.net/1.png"
        },
-       "configuration_hash": "ed4a788e1ee93c7f0caafc3973e945fa0fa19356ad6eb5799116bf243731b1c8",
+       "configuration_hash": "7655dc26d70a76cf91be20b1d3fb2bd931e3e739d1b9fa4300236a211d3876f3",
        "changed_fields": [],
        "references": [],
        "is_deleted": false,
@@ -43724,7 +43648,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$29ZXKOky1zD3/Xm1z+E3dw$u4w8H6ZCdrocHo/h+zs6xuztwhxeeMvc7wo6xr2dARA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$PZ2ZmMmNsJxECpyvRPtIEw$fMIJkXri0PGtq+SV6d2ngbKywxN+uqMd2gIRV4Wncmw",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -43755,7 +43679,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$3WX8DL2NXiTTZQFpcXdosw$n53uz9R3okQupc3bqRUuaa9BKRSkjOdSTjp9MEfQhXg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$eeTIcPnZkuiHoTCMAaYE6w$6UGPjHEHqWBVTD5P3Xryi+WvXcbZBAWL7WZfUqqeLgM",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -43786,7 +43710,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$pM/aV2tbBGaNLeSedV8owA$J+FzuJYC7gWO9GzqlcUL2DonRlWwhXrqt0n8RHGOPIA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ljGD+KPODJr/5ZnRHnbdXQ$hGRSQS6yMy3NaHhZW7fQszVOutmm6tpJjJaCcaAgd1U",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -43817,7 +43741,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$cxYBzdJHbH630S5IkHj5Pg$liq/1eFCtVt6+H2Up8CiJRs8i7Fz9mC5DXuIudZZIl8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$XACWufMDFYbmP7whNFIcug$t24zsqi3FYpJxFS3vSLxw1s6UJvuDJ7l9rpI9X3F7Ow",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -43856,7 +43780,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:I0hhnAGBDRZBUjHYH15jX2mqs3zQM2NqLcmZJZaCLo18pTKWz6xLGummzMxPUw==",
+       "encrypted_service_token": "v1:lWUpmjwKdjcVAm-DDtmbMoho93dI_mr_nROQxTm1bSJEZhxWbBsCkm8Bb47Fhg==",
        "service_token_last_four": "1234"
       },
       {
@@ -43873,7 +43797,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:I8GU8-v5cANGhYyXPV-LJC7KOPkWUQJmT5a_kMHVAFwqf4hNILKdIFZ0mZsBjQ==",
+       "encrypted_service_token": "v1:CZhzO8Zfig6E7t3oP4axTDrIWm9vARekyJqRwVjYi9-uGlTqyYJLp_neS7nO9A==",
        "service_token_last_four": "1234"
       }
      ]
@@ -47940,7 +47864,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$P4whSIx4HcugI3GkT1BZXw$af8OPTw4FLu1xcSZ0vFOFIgYkTRiK/L4TqBwIeA1XP0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$kzXQRTEchE6tCl1eop1F5g$NJpsNYEU7Yb4sIQxmReENGfAMrVnjuc3L0EcEOhFjH4",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -47971,7 +47895,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$P8yHO9d14S9cOClP/ttG0w$3IQQwNV7ol3kGqsDgh8e7SNrCZ/OQhgsFls1gRF9FuM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$7RgraNbId1ICriBHB5W5bA$fWXmFEkSsKL+589CXcC+T6S4PD8ZptddVNdrdqOJYDQ",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -48002,7 +47926,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bkyqY3yNLyrIhcDolpiSng$efTvsZoPTBsxCnNTbSQB5o/49GAc6gUjMOvpqtoR3u4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0iBQFwgWxeLiiKeyGcIW3w$RlcskT9HTWPkacDAgbxjEqTOOB+Q+nYie3FRly+9JyA",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -48033,7 +47957,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bP2e2jKoLsskidH1EeqBAA$BZxZLSKjzVsUwybtHKrnUQzuXg8F6B2E/hGLZJP06Ik",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$UroLmc0q96IQ8mswSGm0Og$mv3V2Yn10f+8MrqraMMsmnqrQRPZ0mqdNft9gv1Vj5s",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -48072,7 +47996,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:9Cn8RbO3XAlAQVgimAgNGWIK7n0qpfMAwaaKmya7xLlLmwQwDCglSNZRXp7b8A==",
+       "encrypted_service_token": "v1:hXvjuAp1ztqFnqprjw1kdf3rfYxrRH1kD7ESbZVF8Tn21XV3G44vQDr_WrDZPw==",
        "service_token_last_four": "1234"
       },
       {
@@ -48089,7 +48013,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:OlGHwmJ4x_qlRSQxv0P_IH42zz2RvCXiUfAGSBE2pR2G0XYajxYDRrCyb1qpog==",
+       "encrypted_service_token": "v1:aYvjr_lIv6lnWJYinsZE2pF8LQKZxE2z765lOVkA_hCr-mpvJwoyVj52xtP_Iw==",
        "service_token_last_four": "1234"
       }
      ]
@@ -50511,7 +50435,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Mi4y8NyRHKMdCK8PwQygjg$Ayyd+UWjZtWsaivdUAynMz70bCvG6k+pZQhGYUkSQjg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$CleAiPbBKQTtaOnfD2V5Iw$ty0msfE9q58Q0C8whFnpDX745HhASAKxKYrPePBMYZQ",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -50542,7 +50466,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$uUoS3MI8CJp3vQ6LA53koQ$i7SBbOaoDmzlcTzZpfD1WCDsxhNfA7spUgR1ul2s3Xo",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$VQWvXxRtMK7oqjPoGF3xpg$ZWB6tb6gAEJQqOT7GpfQufMn7r+CuRlrmLhjDJGqpA8",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -50573,7 +50497,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jwHAHLDcXJ+Em2pa/3Gjzw$2ZxO5Sfj1EjWuj2F8iZXhU2m8zZF8c0HAuCPLhWC9NA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$0qyRjBxsTNmniQLcnvAUwg$CburSL6oQJniYEPTrE7S2iqJCZZ1tu3C4/6ycnd0tg0",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -50604,7 +50528,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$L8i+qNZKAuRNF9CSgFwXfw$J8ww4tnzq16zDKpbDjtTzjPgWIwK8GhJGkFosUHdBw4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$HlDCT0ssjSHdB6IKnTvhRQ$Kj8FOUnj/IIwHUdGkg86e0aHg55uVotmPOMlDCR2Hnw",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -50643,7 +50567,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:TpV4B-SD7H_b6ItVeRLqtlspJzR7RSD04zlP8cteqm3zxX8mBWBtAihgiKRwTA==",
+       "encrypted_service_token": "v1:1kPFcQOrPXG20iBuofCOGpFOM21usdY8d2uHcqVuNqa3qr7fx1f-rDLefE6Cfw==",
        "service_token_last_four": "1234"
       },
       {
@@ -50660,7 +50584,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:Chm9FOTZ99QrEQSwva7JzQBVDwQvgwywAtuT2RaqNgBUByDWYWNqXh9bLvnmkg==",
+       "encrypted_service_token": "v1:4ARIHJ5RimL7n76ItGXE28LSNSxl-gmPT9XEz5D5g93jeIba6tAzHO8yUKMr4Q==",
        "service_token_last_four": "1234"
       }
      ]
@@ -53742,7 +53666,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Ps5fN06nIEckA0p7I0S09w$djZbzVjhMrtrVgdEUsxkTPOM25gdTkeNhkdiKXzeVFQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$prPpXVlgg3DNm4CI5hdl5A$CB99zFfGLcudMV3XehQnKTDMmflra6Rn71XbnP4rIoc",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -53773,7 +53697,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$iQFUebzE0DQT0pgKDoWlpw$LTQpQuj3Oue3mB06Ek16JSGeYgrVerzmrLNNOz4YCLg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$4yOeUgDIuOV3KeEinUhHAw$MWALcXwPikNG788Ov7iIE1wE0hlLvnJ+UDSkt5XPZVM",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -53804,7 +53728,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$oIzriFYTxJ4Zx0m9HuhqpQ$hhjut+e/N/3rvLjaANpfVqpcwcUzQnvcEap8yZ4nd2o",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$JHx0AR5qwYurY/HlJClv7Q$MY9doDw7oZw0nrzF3/zZ5QYvznTWLki4or50UCc4voQ",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -53835,7 +53759,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$pzCZ6JacbxmNfs96NYJHHQ$4e78ku+uY9oWhbdlEvSY48t3YoTaIx+1QHbznQmBU5M",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$cX2d5B0CUqN/mwmWasjM3g$WH4crxpMpsa9klXqqpqS5oClvP0DxedlR4BW05UwhDI",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -53874,7 +53798,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:rUfg6-Htxx266M5BiL2gguAP1AfxGVhNol0tLFf84x4itnEE58rs4QdxRrRx0g==",
+       "encrypted_service_token": "v1:keaariZ8fvgbLxsrP_KBDFP3diHBt8YXsL4rDsfg-VE8EwIfNp5WzpGrO77RBg==",
        "service_token_last_four": "1234"
       },
       {
@@ -53891,7 +53815,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:bVKtwI2SbdmLBn_3J8AxkbeZKDg29c3TkLHvC2Xo3L2SXZjv81akfWDl6bTaeg==",
+       "encrypted_service_token": "v1:OZAaP9HLZ0k1SgwK5vaLZBamxkXMundF_ehEKC2JVlyz17S1ns34MAy750pfiw==",
        "service_token_last_four": "1234"
       }
      ]
@@ -56239,7 +56163,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SR51PHzehBNfRa2jUCMdEA$QbpXo9AIK3P2zVaxl4C7+a3qTuWqPiB3sB5BGxjGFCc",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$draq288w63k3ahPTfNHvJA$vJ4aCJWXLdZtb4RXZv1953FUgHYceJRcbNCS+dexgHM",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -56270,7 +56194,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$M2EwSuVsWlRwXfAVpvan+w$irrm+xSSVryQobeUY9by2bNpZUIRNKxaclbAIFSlI1M",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$gYp0dhfpE2AKub4DuBcr/w$IEZc4C/MABVQiCfQwTIENlDtiwHKqbQ1hvMR1uMKBz4",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -56301,7 +56225,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$sFUgv9FxGVQ30K7EWm7d1w$TxDtwmzbKxYOGzzjnFabYkmVSjWvPKSATJKXa/mr9gI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$lAOSRC0rst+5QoYlicoVtA$6hIBvGOhc725TRRcqAOe9OZjRC6s10nbbuPWF4RJE4s",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -56332,7 +56256,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$rUyee3RyaCB/dcN9tTQ01w$n8IIvSOnU3Y9vhsohR0KTvHFDjju0PBFDpeTkGXsDlA",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$cck+jESC5V9shbLgbH/1pw$TcGp5kAwzCJyKBT97n6xPnPvth9syET5MGYtuQfvAlo",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -56371,7 +56295,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:Ks2Efkb5-TAkWMvIJTAjvE_-qCAlmNvXiXHjspMLqklWbbtVIpodZHO58cDjLQ==",
+       "encrypted_service_token": "v1:v58sbB3H_4TzzcDFIVaPdLgjgJNh-bSSdQ1BDziu6OqvlX0gtC2599o0kYTg5w==",
        "service_token_last_four": "1234",
        "encrypted_webhook_secret": "v1:a-sealed-webhook-secret",
        "webhook_last_received_at": {
@@ -56400,7 +56324,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:_p86y7MqhjVQd2Bzf9GNv5Szvi8-s_i_LZ5f5D876_LyrCxEblDam0XCczmBqQ==",
+       "encrypted_service_token": "v1:tVWJrpanZhySAmBmfm37a_qyhJECyIUECuy346Y4zNx5dyaNgxAA69IeDiju0A==",
        "service_token_last_four": "1234"
       }
      ]
@@ -62761,7 +62685,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bOS9K5o5jqQVccbr9Dxacg$1cmF4kvyBYw+nmxU47AkbferuYc0sXKXOjWCGTPIAO0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Lnrs2r9TCzeJ0F15MtsJQw$aRN3AuSbvCCkPAmDuo+RiqhRzEYuwJ6lL+IT4sgFxnw",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -62792,7 +62716,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$o44McwmGlJxJTAL/k1km2A$AoEb5Q6V2NmiJmcSjPYhryhHQ97MMUaUYaObfG2vf3Y",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ALUFv1QLh4evqnwzRjRw3A$RC1/hsKz9BAMSe/W5XuSGlnodXe7vLiP6Ge/g2dxshE",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -62823,7 +62747,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ILcShZIvOE3uSucHYAhBfg$rbQJ1Di0xK0TjN5QiYKvk8HsPMTwCgQbyP6/FNIYH1A",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$BrIP9RGLfuNGJNrre17ssw$1GjAbJlKk52hFaFoOGBAc/kHChUX6skR3hhbQ7b4wac",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -62854,7 +62778,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$gONTZcmL+bklmndJzQiNvQ$0ThO+4q5Ca6u2FMhX7UTBXxPrH8iSXTm+89ky5WsRl4",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$UkbCznCmVPu4zkXOJ6TtJw$qndq4fMvvap9xx7MBnUtZyPVLKP2WAFyXsENI2tr+Z4",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -62893,7 +62817,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:xR8FiFlKEOWVBck7VtTD1hNaxJ-k6vepHYDtpdKST1ePJPxLwMQyrLf7J3rCIQ==",
+       "encrypted_service_token": "v1:sHiD6OOJmtQR8qBEav5r88mZGOiC7SFG8jNwyv0orcbN4pWeZ_WGQ9y2RMaVow==",
        "service_token_last_four": "1234"
       },
       {
@@ -62910,7 +62834,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:tqQyquKAExjXbeXlw-nnkDctqvC-vU1Cq9PPLFu6oojdTqnmTDrlBkcLc2BDuw==",
+       "encrypted_service_token": "v1:HSNMnFBC4wC4OQonC-L-9tSmI2dN3XAYKrjjM0fIu_JrIBjRF3uy8P4h717-5g==",
        "service_token_last_four": "1234"
       }
      ]
@@ -64267,7 +64191,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$a7sxvxz30xGoEnyz2Zr+Jw$34dps9OzKX6QsORvT5QdFpSnp2aU+9VwHykI2fFJj7I",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$acVRncekboEq8YIoxF5HdQ$JTWYQRldlxiHJ4YJfzN0rxe1CRbX62qMoJadok93X+o",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -64298,7 +64222,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$B865kfU6fKiat04Ie9ySNA$k4Xb0AhRUGDWnqP4XZL8Hxltmq7tS+R0YKWL4YgdLeQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ve7LnuQu9msbadLDRAIfgw$MRtAoFFj5LxgBSQhGSDKSPToyU/MlO2YpWcPywwI2RE",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -64329,7 +64253,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$BRrCDGUQTbJCXWv+UX9h/Q$7QxBlTw5+tCu/MOWa98ipr6jEFx87KZ4qCLbJTOPcpQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$CuSHseUh2uf/uLYDyD5Z2A$h4IW9x41bgNW30nBjWFk7GRgiXEe7554KqDA+ZUH+Y4",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -64360,7 +64284,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ox+z7i4uzQ5jxLY6H04Cvw$c5nmKUPyReTXeg4PRVYq0RYGqYSJQ2sT9OaXm67lTJQ",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$udmLjHlpsXrwZoA2KiVaSw$O1lJvpBeXYV1GRVRMjnw//yme5rdywul3SMTfQgdbqY",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -64397,7 +64321,7 @@
        },
        "email": "second@example.net",
        "display_name": "Second",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$g3dpGrAx6s4ewV/roFiD8A$lTE3ARxQMn4mgRVJwphuM13CfjBoZC0n38e17AymlQM",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bLa7eNFx/lZ2aQLq1s49gA$tNP/QxxZG7o48imvt2nI3jtn24PINPCXmGRatvUDbKo",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -64436,7 +64360,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:OKBZiPzfh0J4PMoTm_wNDOSUW2yiAhKTg5hK6XQHHzD7gpcmWDet0wp1eCZKcw==",
+       "encrypted_service_token": "v1:CVVlA9_wXhWevHCXyrT0TnXV1YEIEuq2Gz5SJoeP-FBr-i_QjXkefdJ7XD2kew==",
        "service_token_last_four": "1234",
        "approval_policy": {
         "enabled": true,
@@ -64463,7 +64387,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:O_pEd48bcGE0so4umgKlBkDK_G3TOJtMhmMCQdgArpdTVr5T3O3vEsHJe-pTQQ==",
+       "encrypted_service_token": "v1:Pk8k7qYG1adTwp06opOpE0Gv5CDSPNy1o5dcru236y0wRq3h0ZUr9GnsWltvBQ==",
        "service_token_last_four": "1234"
       }
      ]
@@ -69395,7 +69319,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:TvlNZgizhUX8IwtTkXzMP_wD95eMSVysyrHYUYIdsPWXf_lAfJoJ03so-ksmoA==",
+       "encrypted_service_token": "v1:XQstlVHkhgYRzrQ6nu--_KQ0Y9K1IHkoE_07cxixJy5HB4Jn-1Pr7m1qLI4F6g==",
        "service_token_last_four": "1234"
       },
       {
@@ -69412,7 +69336,7 @@
        "name": "Org mist-two",
        "cloud_region": "emea_01",
        "status": "verified",
-       "encrypted_service_token": "v1:5bkiSl1zEGQeeKc4wnu5166-aP-aQjprBVVzmtAVw2r1NnMhdXpZptVPTCnvzA==",
+       "encrypted_service_token": "v1:XcqLHmshhh1MjoCBHOLQNK_dCJjJ4fGN7yBNKiMrbqVCwwzBVlPOconAjNK1gw==",
        "service_token_last_four": "1234"
       },
       {
@@ -69429,7 +69353,7 @@
        "name": "Org mist-gone",
        "cloud_region": "mars_01",
        "status": "verified",
-       "encrypted_service_token": "v1:A59t-bvroUL_dvUs_T8JFSUe_Q5EvNxA-2JU2GRL8QFaXO_B5WPHD0TiUkZ7Jw==",
+       "encrypted_service_token": "v1:Eaxal40sEbhnaMs5X4ng87u0a2kEwCKmorblIXkUAk-sT1h9ino4UznIy1AFzw==",
        "service_token_last_four": "1234"
       }
      ]
@@ -69525,7 +69449,7 @@
        "warnings": [],
        "preflight_errors": [],
        "credential_actor": "admin@example.net",
-       "encrypted_delegated_credential": "v1:BzC-BqFT8pbE6OEQFB1PLjWKRFbVHV_cGR9R4WrTjZ6FT_mxixPXo--W1nz62fa23BAPEzTvzgl_SZyHccUm8f6iJHlMS5xfJaiv2wucVRWljSlVkGQTHDiojpDbp0HKGNWFZPRJJrXsDY0mhffpp_4=",
+       "encrypted_delegated_credential": "v1:FjJ6U-UFCHRaKLSvX73cMFqeNBHofgcFWtUtv3AdhlprbF5dnHe0XdTddPx0ZA1PBxh7O3YPl-ayxa4D8CIk2XrPWxM1j7gRwZdTberqjFXcXlZD7FkhDgywF1TAnp6gSExziFX812K4o3IRLpjbwNY=",
        "delegated_credential_expires_at": {
         "$now": -1
        },
@@ -69603,7 +69527,7 @@
        "warnings": [],
        "preflight_errors": [],
        "credential_actor": "admin@example.net",
-       "encrypted_delegated_credential": "v1:_vsN_EBDJDl10xAn1SB4H4Czl2S1YRIogGZ5s0JeYViUkb970Q756Q==",
+       "encrypted_delegated_credential": "v1:FFnCKxVY2IFY6TwjZARsrAL-hpiTnXPt4ix7DcRv5KDRyZ09_f9zWQ==",
        "delegated_credential_expires_at": {
         "$now": -5
        },
@@ -69681,7 +69605,7 @@
        "warnings": [],
        "preflight_errors": [],
        "credential_actor": "admin@example.net",
-       "encrypted_delegated_credential": "v1:_pyw83Fx4MCtgeckJXUEIPDUbjFcM52BFsrNkTEpVqF9tl4DFyOSFQw02O_UjI8oLMLvVShlEFLt9pdx0fnQ1nQ85jC7HMfIMfPboVhJihcUfNu38YeEcgomlUZji6oK8X9qn_oUfVv0i-R6Zwz8qmg=",
+       "encrypted_delegated_credential": "v1:-XFSfJVsdoLv8JihdzW6rtFHWkR0YmW5zBPLAFs_w1x7sNQ4knl34nPkkX5elCMOI6vSdiUZfF8iTLL2zgIlc5nbadTley_C2gSLVyOY_bnUjlzcIFGJiq63lzyIICBu08OXTMbRYLFn6mkqhRDwCuk=",
        "delegated_credential_expires_at": {
         "$now": 10
        },
@@ -69759,7 +69683,7 @@
        "warnings": [],
        "preflight_errors": [],
        "credential_actor": "admin@example.net",
-       "encrypted_delegated_credential": "v1:FlguL0txTJ1pKdjeHJH2v7NyW9FCAg25Za-FTUTrZyvLlspmFVqwInhGdDI_jQs7anrecOw4QCLTj2AtC6zcMygoQ14GtGLsG3XkvXqLRbc5dLIA6154o9iAiBO0Ox7B1ecp-XEvJi12iz2TpXno5mM=",
+       "encrypted_delegated_credential": "v1:T5DdxNWVuA1gh90xaUyMbe18KYPyWQvZ2WBV1gXeUMUhC2gtAlRT8a2ZqDoPLFcG7HMPsdwHDDoOxWfRR-V--DiivrAGl4OZAx7-bLzYBDsQvdd4Wgi_ftuhvU8PSjqLvG73ZH46lKkZnif_gkrWNSM=",
        "delegated_credential_expires_at": {
         "$now": -5
        },
@@ -69837,7 +69761,7 @@
        "warnings": [],
        "preflight_errors": [],
        "credential_actor": "admin@example.net",
-       "encrypted_delegated_credential": "v1:nVP25V5bgREMpYf_BTEz0CaKGj9n8gcIFALjNmdAkdFO8zUJuifQzAQD5v4C8qSVCt0N7ipWbLmbQAqhCXhDWIZ2I4R8-VMoVkw8fjzGV7m3olyplpNbNlNnpP0XeM8HYHyusjs73pg0j60CbULDoDE=",
+       "encrypted_delegated_credential": "v1:KfAXp313Uc4_AtqJ9BP4QVGjAdTXxpBvK9chT0oQOSAv7wjXBHFx0Dfns76CO5t4iibACB_j97gtNMUd8AlUIx40dxr0BTJCo2OHbgnPPNteGX8IwUMhZjz6J5oOd98QocHZq4U6CCWy_Oo3Igx17SE=",
        "delegated_credential_expires_at": {
         "$now": -5
        },
@@ -69993,7 +69917,7 @@
        "warnings": [],
        "preflight_errors": [],
        "credential_actor": "admin@example.net",
-       "encrypted_delegated_credential": "v1:MM_T50OoAQHxaHJBJRQmGLRVeok2W6D0Z1nYuMtCgZGa7yAT3CqHRyStr4LT07eY7ShdilCH3BVi3psx49W1AHnyflESD8A4Gz7WgIc2Sapp_CoSHZthAGXs4fIkd-jhVvtdqinwrf2R6uesxxyfAbs=",
+       "encrypted_delegated_credential": "v1:xs2GIzV8jxGYZXgY9o7agE8OMq-GTt9ywU6khSlKqfX7gloBGLg865DMW2JHOGaXis-KZvBbwSjbOWVTL4cZKS-GARs1zwkMQycoQEh6ahml2_ifc9ipP8p5XfTdCeUARySI2qSBD9AuHlMRn85t1Vc=",
        "delegated_credential_expires_at": {
         "$now": -5
        },
@@ -70071,7 +69995,7 @@
        "warnings": [],
        "preflight_errors": [],
        "credential_actor": "admin@example.net",
-       "encrypted_delegated_credential": "v1:E51TMnHrHgRUuPOfok52jsAR22S-d76JyLc4tbCCn99MJViNr6bGBmkxKSpiWw==",
+       "encrypted_delegated_credential": "v1:-wQzR3Ww0EoU8l4fvhX2ZmBSOTiqrj5BRjGwA0CXPgrBdh9T6A3Qi4rZmLKAxw==",
        "delegated_credential_expires_at": {
         "$now": -5
        },
@@ -70149,7 +70073,7 @@
        "warnings": [],
        "preflight_errors": [],
        "credential_actor": "admin@example.net",
-       "encrypted_delegated_credential": "v1:P9Lb05-TwUCFRTBmKn2kQdLOAqnASYKezGL5In2Jo0cE2SV1cSpVaFrE-UYIdhqDn5t-aos6c4sdQgljlomsO3jaVg3HX0vCOudxR2HOi-AcYRs9vOANl5JGBPv74opzr9qtDcMonWE3tovXnx3S_3o=",
+       "encrypted_delegated_credential": "v1:ikKxKozn9cLaJs_w_40NwW1xoRqRbx2yFuNYC4yqCWJLgcrSs2gHSTHP9BJv-AfcgRLeydH9P_GsNZCVltbXqNnLunibT-Y2D76O_KRokkqrFRngIEItdXfDheysWs2xe8cNdhBE1f2kOVFUGLUdnOM=",
        "delegated_credential_expires_at": {
         "$now": -5
        },
@@ -70227,7 +70151,7 @@
        "warnings": [],
        "preflight_errors": [],
        "credential_actor": "admin@example.net",
-       "encrypted_delegated_credential": "v1:50CH5feTtKVbmTuKL8B5s61yl6UtBhGlvN5YKe83C5vCD8BNUHxEerKlJYC25t43H9lfQ4imNVSOCKft-JfLAgm45K9pufjFyye29NgzQjuNnbatWmlxN88m41OAdLC4DqyqdV0VDwB2CZlZoAhMJn_WEQ==",
+       "encrypted_delegated_credential": "v1:4Ng4SPsWkJq_Wa4_AY6pgo-aYqgdXmLKrRxhNVX-hBchh4M_j6H15nFQKEe_cBtSAjdo-OFGIEi1PMuUBKq7LOfTPEoG5siE1onEMx1OfXwQBKK3W4jhfQazu7ht_OwOmbq3Gl1SCcY4z69kYrbGqe3x4w==",
        "delegated_credential_expires_at": {
         "$now": -5
        },
@@ -70305,7 +70229,7 @@
        "warnings": [],
        "preflight_errors": [],
        "credential_actor": "admin@example.net",
-       "encrypted_delegated_credential": "v1:lATM_yQEjQUCargP-yWbhbXj2BaoV6Sm_6SpZFtc1qMJWWIU9VXkAU0JEtB18ce-garwyLew5fQ4sS5QfsjOl5Kqi3a2devG1Qk8aqZ9mUkxNxZURgPzT2CUYFTF-6mp47r4GN91EmlhJyODy0pUaEHf2A==",
+       "encrypted_delegated_credential": "v1:mcjP2RYyFmEjMm7ab6Lwzw-jDlCSBfegkPhx5SIwE_sKyQKzBHxRYX3pMy-xbVJSOtNWw8tSRqUUmljA39ZVIySOIo-OZOTZtL5s9TZc-FWlg3qJ60jlGJU79fTNIToNr5-22e6RfMympmaKUt78gAAbhA==",
        "delegated_credential_expires_at": {
         "$now": -5
        },
@@ -70383,7 +70307,7 @@
        "warnings": [],
        "preflight_errors": [],
        "credential_actor": "admin@example.net",
-       "encrypted_delegated_credential": "v1:HEPPpMfo9sqq4fAjpAkVlE2k44_oFg7qMNrX6fRTCxrTntjYe5x55X9xYvzPzyHx4tom5O8S80vfkO_BURyVVelyI1yZELf9p5ZoxUHANui58A==",
+       "encrypted_delegated_credential": "v1:GPtKmJWCEvuhk-bx-EW_b-4mcMP0AfNDCWd1lJYR6Bbt1O1FF99OQ9_6vkywZvbizl0Lp8_xBjZyULegRgA4cZTHUKlSjt17C-b-m_zUbecl8w==",
        "delegated_credential_expires_at": {
         "$now": -5
        },
@@ -70461,7 +70385,7 @@
        "warnings": [],
        "preflight_errors": [],
        "credential_actor": "admin@example.net",
-       "encrypted_delegated_credential": "v1:CmJBhkjAKNMZXsqLu0awZ0GXcqMAiq3QPus-U2rqm1lSBuQYPqtuzlS9RDjN4QbI5DH7MdtTvW349YlAdPdO6sFszhlQNcb2136_VjQTzlg99x_vsPuqVIiQEvM5w_ix2eh_kz-2SGRduhWxfK2TRzmIXg==",
+       "encrypted_delegated_credential": "v1:3NHEuZbvZPcw1KF452YwSgvCFxnge0_K6iieP3U2dHmsJk3S8OwBBkuUK7gMhBGfnfqC7P-JuIys2gofJYhcl8a2uroZkqydyvVB-TE2R5m7gGzi9fvSWPVuTZ7sWKPa0501ueHuzehJgeXZtNAPy5ZShw==",
        "delegated_credential_expires_at": {
         "$now": -5
        },
@@ -70658,7 +70582,7 @@
        "warnings": [],
        "preflight_errors": [],
        "credential_actor": "admin@example.net",
-       "encrypted_delegated_credential": "v1:U0CyrHfBvJP5UL3Jgl_1kH4CosYbBcFAJhAEcpCGrpE-eAB3bzZnehuSZauLFI3l59HCBJw7-lhcDa_ktSkC1oBpU2c2DVcWzNP8qPItSAzSDW2hdGv7EQ0r8HmyIL5gTCNh9U-xI7FvY0JwmN72H2A=",
+       "encrypted_delegated_credential": "v1:AoiBfGBKXRWeAKwz3PH222OOI8e-KbPxIKcgPX4vThc5RwzOKXvE3jrzQLtpwCKn9TDq-k0PO4tIzN7TvDJG32Ahyu9sDE8zLxVqdzVnMpw0IEDvplT_oSc0kgYtMOqcF6XhTQUGytEkrmnnM4MMHgo=",
        "delegated_credential_expires_at": {
         "$now": 30
        },
@@ -70847,7 +70771,7 @@
        "warnings": [],
        "preflight_errors": [],
        "credential_actor": "admin@example.net",
-       "encrypted_delegated_credential": "v1:sHltXSpiDnnmCtOFvE1d4WlRvJffI-Ckbiz92x7EPriYyE98ecVWbTvjKFeOXZtJlsNcLjFR2873DVUcMsljn3B14kGp8WCxFMo8_Zlh5rAPSpncS84wn90bzCXPNwbfI3ZkftT7om6uCN4vT9yaxwQ=",
+       "encrypted_delegated_credential": "v1:MTagtypEHOiWEkvfGImh3j6bf4FWaSMbxEhLbM734UB49pepG1qHIn0du6tKmwCbZIW0slSfQ7BKcSoEU7ZMqeejx9zAWqxwgpNIIjn90rlEfAc1XpL2LcDrqRiyU-8nS0If6yRv1LhkGbbsZLfBCGE=",
        "delegated_credential_expires_at": null,
        "started_at": null,
        "completed_at": null,
@@ -70958,7 +70882,7 @@
        "warnings": [],
        "preflight_errors": [],
        "credential_actor": "admin@example.net",
-       "encrypted_delegated_credential": "v1:8HQHxMlOiPq2bQqrulOArc8dQk26_Iq2b4BO_y1awJAY9L7Kkjgt6aUTyErB-4Rh0z3vyrOq0Xg3QY4wQiKK6u5BKlrGb6-SjgsU3SJX5-jZdFlBGHvELD752JZayNIMTzfuFyNsYvGq8VFJPGJDijk=",
+       "encrypted_delegated_credential": "v1:3CcavPHz8rkwxeJM04V4xunRnQ0VJ0w-d-Tilj0iyd3farMl2MhvQ2nUv7B1qH-kpNmW3Mdfsf5fwO9CBxpaFV9OjCtVkCPpK0LO4u65e0V5wv78G7R-z4c-q47bYu9hcXvy-_iDlQqh8JTSU7One9s=",
        "delegated_credential_expires_at": null,
        "started_at": null,
        "completed_at": null,
@@ -71034,7 +70958,7 @@
        "warnings": [],
        "preflight_errors": [],
        "credential_actor": "admin@example.net",
-       "encrypted_delegated_credential": "v1:HOnU0fm338-SnOmV4768SDhko_WXVT8pEf6df8bGqkGhn9Ja0NM7Dm5FnKy0QNkwJg-eqEr02wJJgp1uDnT2B22GWqGrAC7AH7x8ZYsvBk_dt1nWi6NA6ixMzVXfDTFTc2enDhmuPZR_Wuy6gncfbUY=",
+       "encrypted_delegated_credential": "v1:W_erAAVkstlv5FkZXHQ8Xs4BmM6lUFhOalaIPUrQ_lFvU-zr_17D0JyKqF5X2Xi8iyqMxpuS9ZtIWt9XJEcWEKnN1zYKvbR42OffLwbHMfCcyQ9iCQ_CoR5ygd9y-5ySX8rBYa4E7VH63JzISDMeu5Q=",
        "delegated_credential_expires_at": null,
        "started_at": null,
        "completed_at": null,
@@ -72860,7 +72784,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$xwc4cvt89dABVDI5Lgip0Q$kIolYYFxjqzqmvWrd6o/nuBLkVQD7VFt4bQaly61Fv8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$p47OJP2+q5OKCudLm2r5wQ$/qduoiklTPX5/dlcrsTq4oCgr1aRv8U9wzW51qGn23M",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -72891,7 +72815,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$rWh6KaosvgB9ipnchXL2gQ$hnI2WyTpy8wHGyZWyT0KDs911MrPSG24TXkWazMghsg",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$wAPRtaKuxx0xlxcM4/uuEA$uUBV8lsKYz/47M3mRl6DqxIIEoKBy/1kriamBEQdVrM",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -72922,7 +72846,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$iGmmZMGcEizSZnnHk5QpUQ$/Qr0R6Jj8gvqkdM36yqdvVuY/4an9oWIQZKA6sRBVbU",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$wBBPzo8BWbGSkNQYRwan7A$xytydFLo5xKwQXJ2VdwIEYzgt2JZsNUeJ/2JOs27PhQ",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -72953,7 +72877,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$cQBm3rUzp0ILVmfDAPtWvw$8GJf3WrVgXG0fcSJjr5eDhSIVnuTax0BgJD264C8AhI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Hc9GtnkgMw/vspJ2IUb+2A$9fuzgm00jHHQSuk3SJuwcqvCiw53tquSd0yphikCaz8",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -72992,7 +72916,7 @@
        "name": "Org mist-one",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:35Amd2P3idNKXi8ypNrJF1OamrgYdsDZzMxscNozrYkUioEffllHIYkZzftN_Q==",
+       "encrypted_service_token": "v1:fC12gh7GFG7UhPJuZiZuKLXrhB8_nwun5RHvNidsbsJZbAun2HqWmn_6Nnr9Qg==",
        "service_token_last_four": "1234",
        "approval_policy": {
         "enabled": true,
@@ -73019,7 +72943,7 @@
        "name": "Org mist-two",
        "cloud_region": "global_01",
        "status": "verified",
-       "encrypted_service_token": "v1:wdYWX2uQz1Zal7J7exW0_fvLUQiC4AEbwhKKm2JQp5HBxRMJbF2JvmPe6d-fZw==",
+       "encrypted_service_token": "v1:vC5e7eML2WkkahtNLADf3S9Z54ZHh7HVaX-QgLdSw0Jq6nX7K9WCkq5bHnJjug==",
        "service_token_last_four": "1234"
       }
      ]
@@ -80487,7 +80411,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/5EekZefL5nuyBI/LiZkMg$MtK7OhmCeXpBbXoh6iMCSjCEAL/GZoss82ORENM/qgY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$tVB8SJCXbRhEOapPx4ckcg$Ew6FkFwc52pgE5cXgal9wg2M/mmy/aVgEind1c6DWh0",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -80518,7 +80442,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$u0S0IuZa2ApAR8huuO1Ogg$Z2tQDNOB8YQmu4t2dv5VXc/tvANmI5I2qUAVEKaa830",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$4SOJjH5ha4u7H7KjPp8k1Q$G3gkxiRs4WDgAu82Srp2RcvmzywF10C55W1o5Ps8Xuo",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -80549,7 +80473,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$sf3wwdHwATLvVON5nWIBkw$CzxO/5pMrUXbEJTUnGVn+FR1fQ0aEB1KoZx5NWvpBtI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8bK5wx/C6iALYU+kVlLtOw$M2/HtJvJ13bTcNhyqcTCo5gmGrY7+xRoDbwtpDWtit0",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -80580,7 +80504,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$LnHi3Nbk4PWsE6tJgxyzqg$Bow2C6VV5cQVcBzFa4cI/tpIybF7dKSHGiw7nGhSqe8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$tbIP62EatIoBf5EzHISpbg$xU3109Djxks7cOVniDT9xmTdIHbn8DtrppJ6BLON9wQ",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -81350,7 +81274,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/5EekZefL5nuyBI/LiZkMg$MtK7OhmCeXpBbXoh6iMCSjCEAL/GZoss82ORENM/qgY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$tVB8SJCXbRhEOapPx4ckcg$Ew6FkFwc52pgE5cXgal9wg2M/mmy/aVgEind1c6DWh0",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -81381,7 +81305,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$u0S0IuZa2ApAR8huuO1Ogg$Z2tQDNOB8YQmu4t2dv5VXc/tvANmI5I2qUAVEKaa830",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$4SOJjH5ha4u7H7KjPp8k1Q$G3gkxiRs4WDgAu82Srp2RcvmzywF10C55W1o5Ps8Xuo",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -81412,7 +81336,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$sf3wwdHwATLvVON5nWIBkw$CzxO/5pMrUXbEJTUnGVn+FR1fQ0aEB1KoZx5NWvpBtI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8bK5wx/C6iALYU+kVlLtOw$M2/HtJvJ13bTcNhyqcTCo5gmGrY7+xRoDbwtpDWtit0",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -81443,7 +81367,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$LnHi3Nbk4PWsE6tJgxyzqg$Bow2C6VV5cQVcBzFa4cI/tpIybF7dKSHGiw7nGhSqe8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$tbIP62EatIoBf5EzHISpbg$xU3109Djxks7cOVniDT9xmTdIHbn8DtrppJ6BLON9wQ",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -82173,7 +82097,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$/5EekZefL5nuyBI/LiZkMg$MtK7OhmCeXpBbXoh6iMCSjCEAL/GZoss82ORENM/qgY",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$tVB8SJCXbRhEOapPx4ckcg$Ew6FkFwc52pgE5cXgal9wg2M/mmy/aVgEind1c6DWh0",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -82204,7 +82128,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$u0S0IuZa2ApAR8huuO1Ogg$Z2tQDNOB8YQmu4t2dv5VXc/tvANmI5I2qUAVEKaa830",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$4SOJjH5ha4u7H7KjPp8k1Q$G3gkxiRs4WDgAu82Srp2RcvmzywF10C55W1o5Ps8Xuo",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -82235,7 +82159,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$sf3wwdHwATLvVON5nWIBkw$CzxO/5pMrUXbEJTUnGVn+FR1fQ0aEB1KoZx5NWvpBtI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8bK5wx/C6iALYU+kVlLtOw$M2/HtJvJ13bTcNhyqcTCo5gmGrY7+xRoDbwtpDWtit0",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -82266,7 +82190,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$LnHi3Nbk4PWsE6tJgxyzqg$Bow2C6VV5cQVcBzFa4cI/tpIybF7dKSHGiw7nGhSqe8",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$tbIP62EatIoBf5EzHISpbg$xU3109Djxks7cOVniDT9xmTdIHbn8DtrppJ6BLON9wQ",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
@@ -83026,7 +82950,7 @@
        },
        "email": "admin@example.net",
        "display_name": "Admin",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$jNJ7hKkIgAc+v9ya9jEr6w$nKIDlIQV107WJnqTTO2RwLEvkQJQG7x7GboE+RMgz/Y",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$m/KSASLNpWX83z8Ru6iz4Q$qd6Skk4Pig17EjQ8F1yZjdo2xZV2cHi3uyqzBnC1eqc",
        "role": "administrator",
        "is_active": true,
        "status": "active",
@@ -83057,7 +82981,7 @@
        },
        "email": "operator@example.net",
        "display_name": "Operator",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$x2vtEn9d/eKxYqNbiH3UQA$oqkN4LeNCCadBEElMK4rs8LqJCGj7ZHBcHX6ma11cVI",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$PyMSnozTxU2Qq5m5Lo2Hng$EFoR1u6iyAP8UBt2irUyWJVaTPPYb7XyUCiyl6m1+iI",
        "role": "operator",
        "is_active": true,
        "status": "active",
@@ -83088,7 +83012,7 @@
        },
        "email": "viewer@example.net",
        "display_name": "Viewer",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$M/+KOnQHNhW00IQ6WzeQHA$qz9Z2coXikdaZhlfhVkcGSIDSrlFlvsnkrr+MoQZkqk",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$bhMFnoZmUyHyc/0v+u5imw$HRfaxp+xt4RRISZLg1gZvlxVZWLRzii/EVLnu3IsIkM",
        "role": "viewer",
        "is_active": true,
        "status": "active",
@@ -83119,7 +83043,7 @@
        },
        "email": "gone@example.net",
        "display_name": "Gone",
-       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$RxV47VItC2+iJVHevrdDnA$qPOhNQiRjcIAlKk1xcBlBr8djQ3ttFzloHRnc2ILqK0",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$P4jwY3Nki8uYc07oUT0FZA$zVSiaI+dQNP4OXu6DpQvgtUsCCxniI0ZTakoZW2yCPg",
        "role": "operator",
        "is_active": false,
        "status": "deactivated",
