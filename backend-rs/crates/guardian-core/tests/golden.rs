@@ -1523,3 +1523,139 @@ fn guardian_agent_matches_python() {
         );
     }
 }
+
+#[test]
+fn guardian_compositions_match_python() {
+    use guardian_core::guardian::composition::{DeviceSeverity, Inputs, compose};
+    use guardian_core::guardian::contracts::{AgentConclusion, Conclusion, Coverage, Evidence};
+    use serde_json::json;
+
+    let rows = rows("guardian_composition.jsonl");
+    assert!(rows.len() >= 500);
+    let mut refused = 0;
+    let mut seen: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
+    for row in rows {
+        let case: Value = serde_json::from_str(row["composition"].as_str().unwrap()).unwrap();
+        let inputs = &case["inputs"];
+        let evidence: Vec<Evidence> = inputs["evidence"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|brief| {
+                let mut item = brief.clone();
+                item["title"] = json!("t");
+                item["captured_at"] = json!("2026-09-16T05:41:35Z");
+                item["representation"] = json!("full");
+                if item["collection"] == "error" {
+                    item["detail"] = json!("failed");
+                }
+                serde_json::from_value(item).unwrap()
+            })
+            .collect();
+        let monitoring: Option<Conclusion> =
+            serde_json::from_value(inputs["monitoring"].clone()).unwrap();
+        let deployment: Option<Conclusion> =
+            serde_json::from_value(inputs["deployment"].clone()).unwrap();
+        let rules: indexmap::IndexMap<String, Conclusion> =
+            serde_json::from_value(inputs["rules"].clone()).unwrap();
+        let agent: Option<AgentConclusion> =
+            serde_json::from_value(inputs["agent"].clone()).unwrap();
+        let devices: Vec<DeviceSeverity> =
+            serde_json::from_value(inputs["devices"].clone()).unwrap();
+        let coverage: Coverage = serde_json::from_value(inputs["coverage"].clone()).unwrap();
+        let verdict = compose(
+            coverage,
+            &Inputs {
+                monitoring: monitoring.as_ref(),
+                deployment: deployment.as_ref(),
+                rules: Some(&rules),
+                agent: agent.as_ref(),
+                evidence: &evidence,
+                devices: &devices,
+                core_gaps: &strings(&inputs["core_gaps"]),
+            },
+        );
+        match verdict {
+            Ok(verdict) => {
+                assert_eq!(
+                    written(&serde_json::to_value(&verdict).unwrap()),
+                    written(&case["verdict"]),
+                    "{case}"
+                );
+                let texts: Vec<&str> = verdict.gaps.iter().map(|g| g.text.as_str()).collect();
+                for (key, hit) in [
+                    (
+                        "medium",
+                        verdict.confidence
+                            == guardian_core::guardian::contracts::Confidence::Medium,
+                    ),
+                    ("agent", verdict.sources.iter().any(|s| s == "agent")),
+                    ("omitted", verdict.impacted_devices_omitted > 0),
+                    ("truncated", texts.iter().any(|t| t.contains("further gap"))),
+                    (
+                        "unidentified",
+                        texts.iter().any(|t| t.contains("could not be listed")),
+                    ),
+                    (
+                        "below",
+                        texts.iter().any(|t| t.contains("below the published")),
+                    ),
+                    (
+                        "not exercised",
+                        verdict.summary.starts_with("The change was not"),
+                    ),
+                ] {
+                    *seen.entry(key).or_default() += usize::from(hit);
+                }
+            }
+            Err(error) => {
+                assert!(case["verdict"].get("error").is_some(), "{error}: {case}");
+                refused += 1;
+            }
+        }
+    }
+    assert_eq!(refused, 0);
+    for key in [
+        "medium",
+        "agent",
+        "omitted",
+        "truncated",
+        "unidentified",
+        "below",
+        "not exercised",
+    ] {
+        assert!(seen.get(key).copied().unwrap_or(0) >= 10, "{key}: {seen:?}");
+    }
+}
+
+#[test]
+fn guardian_reports_match_python() {
+    use guardian_core::guardian::report::{ReportedRun, render_report};
+
+    let rows = rows("guardian_report.jsonl");
+    assert!(rows.len() >= 200);
+    let mut seen: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
+    for row in rows {
+        let case: Value = serde_json::from_str(row["report"].as_str().unwrap()).unwrap();
+        let run: ReportedRun = serde_json::from_value(case["run"].clone()).unwrap();
+        let mut report = serde_json::to_value(render_report(&run)).unwrap();
+        // The outage sites replace Python's per-device monitoring rows, so that section is checked on its own.
+        report.as_object_mut().unwrap().shift_remove("sites");
+        assert_eq!(written(&report), written(&case["report"]), "{case}");
+        for (key, hit) in [
+            ("no verdict", report["header"].is_null()),
+            ("ai summary", !report["summary"]["ai"].is_null()),
+            ("cut", report["change"]["omitted"].as_i64() > Some(0)),
+            (
+                "findings",
+                !report["findings"]["items"].as_array().unwrap().is_empty(),
+            ),
+            ("unfound", !report["findings"]["explanation"].is_null()),
+        ] {
+            *seen.entry(key).or_default() += usize::from(hit);
+        }
+    }
+    for key in ["no verdict", "ai summary", "cut", "findings", "unfound"] {
+        assert!(seen.get(key).copied().unwrap_or(0) >= 10, "{key}: {seen:?}");
+    }
+}

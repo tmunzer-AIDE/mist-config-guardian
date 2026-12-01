@@ -6,6 +6,7 @@
 
 pub mod agent;
 pub mod change;
+pub mod composition;
 pub mod contracts;
 pub mod deployment;
 pub mod evidence;
@@ -16,3 +17,4 @@ pub mod outage;
 pub mod payloads;
 pub mod plugins;
 pub mod reader;
+pub mod report;
