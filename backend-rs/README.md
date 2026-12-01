@@ -124,7 +124,10 @@ that were assigned to a deleted target when it was deleted, with its id added ba
 NAC rules that applied to it), and the devices of a deleted site. Optional, unticked: live objects a restored version
 requires that changed since. Not restorable: what the registry cannot write, with the reason. A selection becomes
 the ordered actions an operation stores, tier by tier (design section 6) with dependencies first; an id that stays
-deleted is dropped where it is only assigned and blocks the plan where it is required. `src/api/bundles.rs` serves
+deleted is dropped where it is only assigned and blocks the plan where it is required. A site and its information
+(`sites` and `info`) are one Mist object, so a plan that would update both writes it once: a restore of a version wins
+over a reference rewrite, the site's is kept otherwise, and two restores that would write different configurations
+are refused. `src/api/bundles.rs` serves
 it (below), and the routes in `src/api/restore_execution.rs` prepare and execute it.
 
 A device of a deleted site went back to the organization's inventory with it, so it is never created: it is
@@ -143,7 +146,8 @@ names which secrets were typed, never their values, and a secret typed for a val
 refused.
 
 The restore's writes go through `src/mist_write.rs`, the port of Python's mutation client: create, read, list, update
-and delete for every registry type, Python's retries (GET, PUT and DELETE
+and delete for every registry type (a site is read, updated and deleted at `/sites/{id}`, since Mist answers 404 under
+`/orgs/{org_id}/sites/{id}`, where Python looks for it), Python's retries (GET, PUT and DELETE
 on 429, 502, 503, 504 and transport failures, POST only on 429, three attempts, a numeric `Retry-After` honoured up
 to 30 s), a write whose outcome Mist did not confirm marked as unknown, and a delegated administrator's Mist session
 (cookie, CSRF token, referer) signed out on close. Before anything is written, `src/restore_safety.rs` records the pre-restore safety snapshot (what each target
@@ -171,7 +175,7 @@ A plan reaches the executor only through `src/restore_authorization.rs`, the por
 and fresh-baseline services. Preparing a plan takes an administrator's own write credential (an API token, or a Mist
 sign-in whose session is kept), or, when neither is given, the organization's stored service token, which must then
 be able to write (a read-only one asks for the administrator's credential): it refuses while another restore of the organization runs, backs up the live state
-of every object in the plan's bundle with that identity (a new version only where Mist differs from history; an
+of every object the review kept in the plan's bundle with that identity (Python backs up every object in its plan) (a new version only where Mist differs from history; an
 object created or deleted since the last backup, or a masked secret in the answer, refuses the backup), then builds
 and plans the bundle again over that backup and stores it as a new plan naming the backup. The draft is retired in
 the same step, its approval follows the new plan only when the backup left what would be done unchanged, and the
@@ -551,7 +555,8 @@ Python's site cascade while it is off.
 
 `tests/bundle.rs` checks the bundle against history written by the capture code: a deleted WLAN template with its
 WLANs, rules and tunnel, a deleted site with its content and assignments, children kept to their own site and parent,
-live objects, instants, ticks that are refused, masked secrets and the order the actions run in.
+live objects, instants, ticks that are refused, masked secrets, a site and its information written once, and the
+order the actions run in.
 `tests/bundle_routes.rs` drives its routes through the router: roles, validation, a preview that stores nothing,
 the stored plan with its approval rules and digest, the plan read back, and secrets typed at review.
 `tests/restore_executor.rs` and `tests/mist_write.rs` cover a device assigned through the inventory, left where an
@@ -620,7 +625,8 @@ compensable outcomes, redelivery, credentials, a busy organization, the janitor 
 heartbeat, identities, recreated sites and remapped ids. `tests/restore_verification.rs` covers each verification
 check, the reconciling snapshot (queued, skipped while another runs, closed when the queue refuses it) and the
 monitoring windows. `tests/restore_execution.rs` drives prepare and execute through the router against MongoDB and a
-scripted Mist over HTTP: the credential's validation, the backup and the plan built over it, refusals that sign the
+scripted Mist over HTTP: the credential's validation, the backup and the plan built over it (objects left out at
+review are not backed up), refusals that sign the
 session out, the approval that follows or does not, the reservation and its release, the job running the plan, and compensation: what is reversed and how, unconfirmed
 writes, masked secrets, earlier compensations and execution with a fresh credential.
 
