@@ -353,6 +353,7 @@ def main(out):
     write(out / "guardian_registry.jsonl", guardian_registry_rows(150))
     write(out / "guardian_ledger.jsonl", guardian_ledger_rows(350))
     write(out / "guardian_reader.jsonl", guardian_reader_rows(260))
+    write(out / "guardian_plugins.jsonl", guardian_plugin_rows(400))
 
 
 def action_rows(count):
@@ -1967,6 +1968,408 @@ def guardian_reader_rows(count):
     while len(rows) < count:
         # The session keeps its key order (arguments, schemas and results are read in order), so it is one string.
         rows.append({"session": json.dumps(asyncio.run(session()), ensure_ascii=False)})
+    return rows
+
+
+def guardian_plugin_rows(count):
+    """Rule plug-in runs: random change sets of WLANs, switch ports and DNS settings, the expected devices, and every
+    plug-in planned, collected through a Reader whose rule transport answers each read from its path and window, and
+    evaluated. The answers are recorded in call order, so a replay hands them back in the same order."""
+    import asyncio  # noqa: PLC0415
+    from datetime import UTC, datetime, timedelta  # noqa: PLC0415
+
+    from pydantic import ValidationError  # noqa: PLC0415
+    from pydantic_core import to_json  # noqa: PLC0415
+
+    from mist_config_guardian_backend.guardian.change import ObjectChange, build_change_set  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.contracts import ExpectedDevice  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.evidence import EvidenceRegistry  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.plugins import PLUGINS, base  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.reader import (  # noqa: PLC0415
+        Reader,
+        SiteAuthority,
+        TransportError,
+        evidence_windows,
+    )
+
+    rng = random.Random(20261201)
+    org = "4ac1dcf4-9d8b-7211-65c4-057819f0862b"
+    sites = ["978c48e6-6ef6-11e6-8bbf-02e208b2d34f", "a1b2c3d4-0000-1111-2222-333344445555"]
+    wlan_ids = ["8c1a7c3e-0000-4000-8000-000000000001", "8c1a7c3e-0000-4000-8000-000000000002",
+                "8c1a7c3e-0000-4000-8000-000000000003"]
+    aps = ["5c5b35000001", "5c5b35000002", "5c5b35000003", "5c5b35000004"]
+    switches = ["d0dd49000001", "d0dd49000002"]
+    gateways = ["3c08cd000001"]
+    clients = ["a0b1c2000001", "a0b1c2000002", "a0b1c2000003", "a0b1c2000004", "a0b1c2000005"]
+    ports = ["ge-0/0/1", "ge-0/0/2", "xe-0/1/0", "et-1/0/47", "ge-0/0/1-3", "ge-0/0/1,ge-0/0/4", "ae0",
+             "ge-1000/0/1", "Ge-0/0/1"]
+    secret = "s3cr3t-T0KEN-value"
+
+    def colon(mac):
+        return ":".join(mac[i:i + 2] for i in range(0, 12, 2))
+
+    def variant(mac):
+        if rng.random() < 0.03:
+            return rng.choice(["zz", None, 5])
+        return rng.choice([mac, mac, mac, mac.upper(), colon(mac), colon(mac).upper()])
+
+    def wlan_config():
+        config = {"ssid": rng.choice(["Corp", "Guest", "IoT"])}
+        if rng.random() < 0.85:
+            config["enabled"] = rng.choice([True, False])
+        if rng.random() < 0.5:
+            config["auth"] = rng.choice([{"type": "psk", "psk": "x"}, {"type": "eap"}, {"type": "open"}])
+        for key, values in (("auth_servers", [[{"host": "10.0.0.1"}], [{"host": "10.0.0.2"}], []]),
+                            ("auth_servers_timeout", [5, 10]), ("dynamic_psk", [{"enabled": True}, {"enabled": False}]),
+                            ("vlan_id", [10, 20]), ("dns_server_rewrite", [{"enabled": True}, None]),
+                            ("no_static_dns", [True, False]), ("auth_server_selection", ["ordered", "unordered"])):
+            if rng.random() < 0.15:
+                config[key] = rng.choice(values)
+        return config
+
+    def wlan_mutate(before):
+        after = dict(before)
+        for _ in range(rng.randint(1, 3)):
+            key = rng.choice(["enabled", "enabled", "auth", "auth_servers", "dynamic_psk", "vlan_id", "ssid",
+                              "no_static_dns", "auth_servers_nas_id"])
+            after[key] = {
+                "enabled": not after.get("enabled", True) if rng.random() < 0.8 else rng.choice([True, False, None]),
+                "auth": rng.choice([{"type": "psk", "psk": "y"}, {"type": "eap"}]),
+                "auth_servers": [{"host": f"10.0.0.{rng.randint(1, 9)}"}],
+                "dynamic_psk": {"enabled": rng.choice([True, False])},
+                "vlan_id": rng.randint(1, 99),
+                "ssid": rng.choice(["Corp2", "Guest2"]),
+                "no_static_dns": rng.choice([True, False]),
+                "auth_servers_nas_id": "nas",
+            }[key]
+        return after
+
+    def port_config(names):
+        return {name: {"usage": "ap", "disabled": rng.choice([True, False]), "poe_disabled": rng.choice([True, False])}
+                for name in names}
+
+    def device_config():
+        config = {"name": "sw"}
+        names = rng.sample(ports[:4] if rng.random() < 0.75 else ports, rng.randint(1, 3))
+        config[rng.choice(["port_config", "port_config", "port_config_overwrite"])] = port_config(names)
+        if rng.random() < 0.25:
+            config["ip_config"] = {"dns": ["8.8.8.8"], "type": "dhcp"}
+        if rng.random() < 0.2:
+            config["dns_servers"] = ["1.1.1.1"]
+        return config
+
+    def device_mutate(before):
+        after = json.loads(json.dumps(before))
+        for container in ("port_config", "port_config_overwrite"):
+            for entry in after.get(container, {}).values():
+                for key in ("disabled", "poe_disabled"):
+                    if rng.random() < 0.5:
+                        entry[key] = not entry[key]
+                if rng.random() < 0.1:
+                    entry["usage"] = "trunk"
+        if rng.random() < 0.15:
+            after.setdefault("port_config", {})[rng.choice(ports)] = {"disabled": True}
+        if "ip_config" in after and rng.random() < 0.6:
+            after["ip_config"]["dns"] = ["9.9.9.9"]
+        if rng.random() < 0.2:
+            after["dns_servers"] = ["8.8.4.4"]
+        return after
+
+    def objects():
+        made = []
+        for position in range(rng.randint(1, 4)):
+            roll = rng.random()
+            odd = rng.random() < 0.1
+            if roll < 0.45:
+                scope = "org" if rng.random() < 0.12 else "site"
+                before = wlan_config()
+                after = wlan_mutate(before)
+                kind = rng.random()
+                if kind < 0.12:
+                    after = {}
+                elif kind < 0.2:
+                    before = {}
+                made.append({
+                    "logical_object_id": f"lo{9 - position}", "scope": scope, "object_type": "wlans",
+                    "name": rng.choice(["Corp", "Guest WLAN", "n" * 140, "café"]), "version": rng.randint(1, 3),
+                    "before": before, "after": after,
+                    "site_id": rng.choice([None, ""]) if odd else (None if scope == "org" else rng.choice(sites)),
+                    "device_mac": None,
+                    "mist_id": None if odd and rng.random() < 0.5 else rng.choice(wlan_ids),
+                })
+            elif roll < 0.85:
+                before = device_config()
+                after = device_mutate(before)
+                made.append({
+                    "logical_object_id": f"lo{9 - position}", "scope": "site", "object_type": "devices",
+                    "name": "switch", "version": rng.randint(1, 3), "before": before, "after": after,
+                    "site_id": rng.choice([None, ""]) if odd else rng.choice(sites),
+                    "device_mac": rng.choice([*switches * 5, aps[0], "0011223344ff"]) if not odd or
+                    rng.random() < 0.5 else None,
+                    "mist_id": None,
+                })
+            else:
+                scope, object_type, key, value = rng.choice([
+                    ("org", "networktemplates", "dns_servers", ["1.1.1.1"]),
+                    ("org", "deviceprofiles", "ip_config", {"dns": ["1.1.1.1"]}),
+                    ("site", "settings", "switch", {"dns_servers": ["1.1.1.1"]}),
+                    ("org", "gatewaytemplates", "dnsOverride", True),
+                    ("org", "mxedges", "oob_ip_config", {"dns": ["1.1.1.1"]}),
+                ])
+                made.append({
+                    "logical_object_id": f"lo{9 - position}", "scope": scope, "object_type": object_type,
+                    "name": "dns", "version": 1, "before": {key: value}, "after": {key: rng.choice([None, "x"])},
+                    "site_id": rng.choice(sites) if scope == "site" else None, "device_mac": None, "mist_id": None,
+                })
+        return made
+
+    def devices():
+        pool = ([(mac, "ap") for mac in aps] + [(mac, "switch") for mac in switches]
+                + [(mac, "gateway") for mac in gateways])
+        chosen = rng.sample(pool, rng.randint(0, len(pool)))
+        if rng.random() < 0.8:
+            chosen = [item for item in chosen if item[1] != "switch"] + [(mac, "switch") for mac in switches]
+        return [{"mac": mac, "site_id": rng.choice(sites), "device_type": kind if rng.random() < 0.9 else None}
+                for mac, kind in chosen]
+
+    def moment(value):
+        return value.timestamp()
+
+    def at(start, end):
+        # Seconds within a window, now and then on its edges or just outside, sometimes fractional.
+        roll = rng.random()
+        if roll < 0.08:
+            return moment(start) - rng.choice([1, 0.5, 600])
+        if roll < 0.15:
+            return moment(end) + rng.choice([1, 0.5])
+        if roll < 0.22:
+            return rng.choice([moment(start), moment(end)])
+        value = moment(start) + rng.random() * (moment(end) - moment(start))
+        return rng.choice([float(int(value)), round(value, 3), value, int(value)])
+
+    def results(rows):
+        roll = rng.random()
+        if roll < 0.06:
+            return rng.choice(["connection reset", f"HTTP 500 {secret}", ""])
+        if roll < 0.1:
+            return rng.choice([{"results": "x"}, {"other": []}, {"results": rows, "total": len(rows) + 3}, []])
+        payload = {"results": rows}
+        if rng.random() < 0.2:
+            payload["total"] = len(rows)
+        return payload
+
+    def wlan_id(params):
+        roll = rng.random()
+        if roll < 0.015:
+            return rng.choice(wlan_ids)
+        if roll < 0.02:
+            return rng.choice([None, "", 5])
+        return params.get("wlan_id")
+
+    def sessions(windows, params):
+        rows = []
+        for _ in range(rng.choice([0, 1, 2, 4, 8])):
+            row = {"mac": variant(rng.choice(clients)), "ap": variant(rng.choice(aps)), "wlan_id": wlan_id(params)}
+            if base.mac(row["mac"]) is None:
+                row["ap"] = None
+            connect = at(windows.combined.start - timedelta(minutes=30), windows.changed_at)
+            disconnect = at(windows.changed_at, windows.after.end)
+            if rng.random() < 0.3:
+                connect, disconnect = disconnect, connect
+            row["connect"] = connect if rng.random() > 0.05 else rng.choice([None, "1", True])
+            row["disconnect"] = disconnect if rng.random() > 0.05 else rng.choice([None, "1"])
+            if row["wlan_id"] is None:
+                row.pop("wlan_id")
+            rows.append(row)
+        return results(rows)
+
+    def auth_events(windows, params, window):
+        rows = []
+        span = windows.before if window == "before" else windows.after
+        for _ in range(rng.choice([0, 1, 2, 3, 6, 10])):
+            row = {
+                "type": rng.choice(["CLIENT_AUTHENTICATED", "CLIENT_AUTH_ASSOCIATION", "CLIENT_AUTH_REASSOCIATION"]
+                                   if window == "before" and rng.random() < 0.6 else
+                                   ["CLIENT_AUTHENTICATED", "CLIENT_AUTH_ASSOCIATION", "CLIENT_AUTH_REASSOCIATION",
+                                    "MARVIS_EVENT_CLIENT_AUTH_FAILURE", "MARVIS_EVENT_CLIENT_AUTH_DENIED",
+                                    "MARVIS_EVENT_CLIENT_MAC_AUTH_FAILURE", "CLIENT_DEAUTHENTICATED", None]),
+                "mac": variant(rng.choice(clients[:3])) if rng.random() < 0.99 else None,
+                "timestamp": float(int(at(span.start, span.end))) if rng.random() > 0.01 else None,
+                "ap": variant(rng.choice(aps)),
+                "wlan_id": wlan_id(params),
+            }
+            rows.append({key: value for key, value in row.items() if value is not None or rng.random() < 0.3})
+        if rows and rng.random() < 0.1:
+            twin = dict(rows[0])
+            twin["type"] = rng.choice(["CLIENT_AUTHENTICATED", "MARVIS_EVENT_CLIENT_AUTH_FAILURE"])
+            rows.append(twin)
+        return results(rows)
+
+    def port_events(windows, params, planned):
+        rows = []
+        port = planned if planned and rng.random() < 0.9 else rng.choice(ports[:4])
+
+        def inside(start, end):
+            return at(start, end) if rng.random() < 0.1 else (
+                moment(start) + rng.random() * (moment(end) - moment(start)))
+
+        def event(kind, start, end):
+            return {
+                "type": kind,
+                "port_id": port if rng.random() < 0.95 else "ge-0/0/9",
+                "mac": variant(params.get("mac")) if rng.random() < 0.98 else variant(rng.choice(switches)),
+                "timestamp": rng.choice([float(int(inside(start, end))), round(inside(start, end), 6)])
+                if rng.random() > 0.01 else None,
+            }
+
+        if rng.random() < 0.5:
+            # A story: service before the change, a loss after it, and sometimes a recovery later.
+            link = rng.random() < 0.5
+            up, down = ("SW_PORT_UP", "SW_PORT_DOWN") if link else ("SW_POE_PORT_ENABLED", "SW_POE_PORT_DISABLED")
+            if rng.random() < 0.85:
+                rows.append(event(up if rng.random() < 0.85 else down, windows.before.start, windows.changed_at))
+            rows.append(event(down, windows.changed_at, windows.after.end))
+            if rng.random() < 0.4:
+                loss = rows[-1]["timestamp"] if isinstance(rows[-1]["timestamp"], float) else moment(windows.changed_at)
+                rows.append(event(up, datetime.fromtimestamp(loss, tz=UTC) + timedelta(seconds=1), windows.after.end))
+            if rng.random() < 0.3:
+                rows.append(event(rng.choice(["SW_PORT_DOWN", "SW_PORT_UP", "SW_POE_PORT_DISABLED", "SW_CONFIGURED"]),
+                                  windows.combined.start, windows.combined.end))
+        else:
+            for _ in range(rng.choice([0, 1, 2, 3, 5, 8])):
+                rows.append(event(rng.choice(["SW_PORT_DOWN", "SW_PORT_UP", "SW_POE_PORT_DISABLED",
+                                              "SW_POE_PORT_ENABLED", "SW_PORT_DOWN", "SW_POE_PORT_DISABLED",
+                                              "SW_CONFIGURED"]), windows.combined.start, windows.combined.end))
+        rows.sort(key=lambda row: row["timestamp"] if isinstance(row["timestamp"], (int, float)) else 0)
+        if rows and rng.random() < 0.06:
+            twin = dict(rows[-1])
+            twin["type"] = rng.choice(["SW_PORT_UP", "SW_POE_PORT_ENABLED"])
+            rows.append(twin)
+        if rows and rng.random() < 0.06:
+            rows.append(dict(rows[0]))
+        return results(rows)
+
+    def port_snapshot(windows, params):
+        rows = []
+        for _ in range(rng.choice([0, 1, 1, 1, 1, 2])):
+            offset = rng.choice([0, 1, 30, 30, 120, 299.5, 300, 300.001, 900, -5])
+            rows.append({
+                "port_id": params.get("port_id"), "mac": params.get("mac"),
+                "poe_on": rng.choice([True, True, True, False, "true", None]),
+                "power_draw": rng.choice([0, 4.5, 12.25, 12.25, None, "3"]),
+                "timestamp": rng.choice([moment(windows.changed_at) - offset, moment(windows.changed_at) - offset,
+                                         0, None]),
+                "neighbor_mac": rng.choice(aps), "neighbor_port_id": "eth0",
+            })
+        return results(rows)
+
+    def access_points(target_mac, target_port):
+        if rng.random() < 0.05:
+            return rng.choice(["connection reset", {"x": 1}])
+        rows = []
+        for _ in range(rng.choice([0, 1, 2, 3, 50, 51])):
+            link = {"chassis_id": rng.choice([target_mac, colon(target_mac or "000000000000"), switches[0],
+                                              None]),
+                    "port_id": rng.choice([target_port, target_port, "ge-0/0/9"])}
+            row = {"mac": variant(rng.choice(aps)), "type": "ap", "site_id": rng.choice(sites)}
+            if rng.random() < 0.6:
+                row["lldp_stat"] = link if rng.random() > 0.1 else "x"
+            else:
+                row["lldp_stats"] = {"0": link, "1": {"chassis_id": "x"}} if rng.random() > 0.1 else [link]
+            rows.append(row)
+        return rows
+
+    class Rules:
+        def __init__(self, windows, ports_of):
+            self.windows = windows
+            self.ports_of = ports_of
+            self.requests = []
+            self.answers = []
+
+        async def fetch(self, path, params, *, timeout, max_bytes):
+            self.requests.append(["fetch", path, dict(params), timeout, max_bytes])
+            window = None
+            if "start" in params:
+                window = "before" if int(params["start"]) < self.windows.changed_at.timestamp() - 1 else "after"
+            if path.endswith("/clients/sessions/search"):
+                answer = sessions(self.windows, params)
+            elif path.endswith("/clients/events/search"):
+                answer = auth_events(self.windows, params, window)
+            elif path.endswith("/devices/events/search"):
+                answer = port_events(self.windows, params, self.ports_of()[1])
+            elif path.endswith("/stats/ports/search"):
+                answer = port_snapshot(self.windows, params)
+            elif path.endswith("/stats/devices"):
+                answer = access_points(*self.ports_of())
+            else:
+                answer = {"results": []}
+            self.answers.append(answer)
+            if isinstance(answer, str):
+                raise TransportError(answer)
+            return answer
+
+    async def run(made, expected):
+        changed_at = datetime(2026, 9, 16, 4, 41, 35, rng.choice([0, 0, 999999, 500000]), tzinfo=UTC)
+        as_of = changed_at + timedelta(minutes=rng.choice([5, 30, 60, 90]))
+        windows = evidence_windows(changed_at, as_of)
+        change = build_change_set([ObjectChange(**item) for item in made])
+        device_list = [ExpectedDevice(**item) for item in expected]
+        authority = {"site_ids": sorted(rng.choice([sites, sites, sites, [sites[0]], [sites[1]]])),
+                     "org_wide": rng.random() < 0.3}
+        state = {}
+        has_rules = rng.random() < 0.97
+        rules = Rules(windows, lambda: (state.get("mac"), state.get("port")))
+        reader = Reader(
+            org_id=org,
+            authority=SiteAuthority(site_ids=frozenset(authority["site_ids"]), org_wide=authority["org_wide"]),
+            windows=windows,
+            registry=EvidenceRegistry(),
+            deadlines={"rule": 1000.0, "agent": 1000.0},
+            rule_allowances=base.rule_allowances(PLUGINS),
+            mcp_transport=None,
+            rule_transport=rules if has_rules else None,
+            clock=lambda: 0.0,
+            secrets=[secret],
+        )
+        # The neighbour answer names the planned port, which the switch rule's plan fixes before it reads.
+        for plugin in PLUGINS:
+            if plugin.id == "switch-port":
+                try:
+                    plan = plugin.plan(change, device_list)
+                except Exception:  # noqa: BLE001
+                    plan = None
+                if plan is not None and getattr(plan, "port_id", None):
+                    state["mac"], state["port"] = plan.device_mac, plan.port_id
+        result = await base.run_rules(PLUGINS, change, device_list, reader)
+        return {
+            "org": org,
+            "authority": authority,
+            "changed_at": changed_at.isoformat().replace("+00:00", "Z"),
+            "as_of": as_of.isoformat().replace("+00:00", "Z"),
+            "rules": has_rules,
+            "answers": rules.answers,
+            "requests": rules.requests,
+            "plans": {key: plan.model_dump(mode="json") for key, plan in result.plans.items()},
+            "evidence": {key: [to_json(item).decode() for item in items] for key, items in result.evidence.items()},
+            "conclusions": {key: to_json(item).decode() for key, item in result.conclusions.items()},
+        }
+
+    rows = []
+    built = 0
+    while len(rows) < count:
+        made = objects()
+        expected = devices()
+        try:
+            build_change_set([ObjectChange(**item) for item in made])
+            [ExpectedDevice(**item) for item in expected]
+        except (ValueError, ValidationError, IndexError):
+            continue
+        built += 1
+        session = asyncio.run(run(made, expected))
+        session["changes"] = [item | {"before": json.dumps(item["before"]), "after": json.dumps(item["after"])}
+                              for item in made]
+        session["devices"] = expected
+        rows.append({"session": json.dumps(session, ensure_ascii=False)})
     return rows
 
 

@@ -1024,3 +1024,181 @@ fn guardian_reader_matches_python() {
     );
     assert!(calls[2] + reads[2] > 30 && invalid > 50 && catalogues > 200);
 }
+
+/// A rule transport that hands back recorded answers in call order and records every request.
+struct Answers<'a>(&'a std::sync::Mutex<(std::collections::VecDeque<Value>, Vec<Value>)>);
+
+impl guardian_core::guardian::reader::RuleTransport for Answers<'_> {
+    fn fetch<'a>(
+        &'a self,
+        path: &'a str,
+        params: &'a indexmap::IndexMap<String, String>,
+        timeout: f64,
+        max_bytes: usize,
+    ) -> guardian_core::guardian::reader::BoxFuture<
+        'a,
+        Result<Value, guardian_core::guardian::reader::TransportError>,
+    > {
+        let mut state = self.0.lock().unwrap();
+        state.1.push(serde_json::json!([
+            "fetch", path, params, timeout, max_bytes
+        ]));
+        let answer = state.0.pop_front().expect("a recorded answer");
+        scripted(&answer)
+    }
+}
+
+#[test]
+fn guardian_plugins_match_python() {
+    use guardian_core::guardian::change::{ObjectChange, Scope, build_change_set};
+    use guardian_core::guardian::contracts::ExpectedDevice;
+    use guardian_core::guardian::evidence::EvidenceRegistry;
+    use guardian_core::guardian::moment::Moment;
+    use guardian_core::guardian::plugins::{base, plugins};
+    use guardian_core::guardian::reader::{
+        Deadlines, Reader, ReaderSetup, SiteAuthority, evidence_windows,
+    };
+    use std::sync::Mutex;
+
+    let rows = rows("guardian_plugins.jsonl");
+    assert!(rows.len() >= 300);
+    let text = |v: &Value| v.as_str().map(str::to_string);
+    let mut seen = std::collections::BTreeMap::<String, usize>::new();
+    for row in rows {
+        let session: Value = serde_json::from_str(row["session"].as_str().unwrap()).unwrap();
+        let changes = session["changes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| ObjectChange {
+                logical_object_id: text(&item["logical_object_id"]).unwrap(),
+                scope: if item["scope"] == "site" {
+                    Scope::Site
+                } else {
+                    Scope::Org
+                },
+                object_type: text(&item["object_type"]).unwrap(),
+                name: text(&item["name"]).unwrap(),
+                version: item["version"].as_i64().unwrap(),
+                before: configuration(&item["before"]),
+                after: configuration(&item["after"]),
+                site_id: text(&item["site_id"]),
+                device_mac: text(&item["device_mac"]),
+                mist_id: text(&item["mist_id"]),
+            })
+            .collect();
+        let change = build_change_set(changes).unwrap();
+        let devices: Vec<ExpectedDevice> =
+            serde_json::from_value(session["devices"].clone()).unwrap();
+        let answers = Mutex::new((
+            session["answers"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .cloned()
+                .collect(),
+            Vec::new(),
+        ));
+        let authority = &session["authority"];
+        let mut registry = EvidenceRegistry::new();
+        let set = plugins();
+        let mut reader = Reader::new(
+            ReaderSetup {
+                org_id: session["org"].as_str().unwrap().to_string(),
+                authority: SiteAuthority {
+                    site_ids: strings(&authority["site_ids"]).into_iter().collect(),
+                    org_wide: authority["org_wide"].as_bool().unwrap(),
+                },
+                windows: evidence_windows(
+                    Moment::parse(session["changed_at"].as_str().unwrap()).unwrap(),
+                    Moment::parse(session["as_of"].as_str().unwrap()).unwrap(),
+                ),
+                deadlines: Deadlines {
+                    rule: 1000.0,
+                    agent: 1000.0,
+                },
+                rule_allowances: base::rule_allowances(&set).unwrap(),
+                mcp: None,
+                rules: (session["rules"] == true).then(|| {
+                    Box::new(Answers(&answers))
+                        as Box<dyn guardian_core::guardian::reader::RuleTransport>
+                }),
+                clock: Box::new(|| 0.0),
+                secrets: vec!["s3cr3t-T0KEN-value".to_string()],
+            },
+            &mut registry,
+        );
+        let run = ready(base::run_rules(&set, &change, &devices, &mut reader));
+        let state = answers.lock().unwrap();
+        assert!(state.0.is_empty(), "{session}");
+        assert_eq!(
+            written(&Value::Array(state.1.clone())),
+            written(&session["requests"]),
+            "{session}"
+        );
+        let plans: serde_json::Map<String, Value> = run
+            .plans
+            .iter()
+            .map(|(id, plan)| (id.clone(), plan.to_value()))
+            .collect();
+        assert_eq!(
+            written(&Value::Object(plans)),
+            written(&session["plans"]),
+            "{session}"
+        );
+        let evidence: serde_json::Map<String, Value> = run
+            .evidence
+            .iter()
+            .map(|(id, items)| {
+                let items = items
+                    .iter()
+                    .map(|item| Value::String(written(&serde_json::to_value(item).unwrap())))
+                    .collect();
+                (id.clone(), Value::Array(items))
+            })
+            .collect();
+        assert_eq!(
+            written(&Value::Object(evidence)),
+            written(&session["evidence"]),
+            "{session}"
+        );
+        for (id, conclusion) in &run.conclusions {
+            let made = written(&serde_json::to_value(conclusion).unwrap());
+            assert_eq!(
+                Some(made.as_str()),
+                session["conclusions"][id].as_str(),
+                "{id}: {session}"
+            );
+            let peak = serde_json::to_value(conclusion.peak).unwrap();
+            *seen
+                .entry(format!("{id} {}", peak.as_str().unwrap()))
+                .or_default() += 1;
+            for status in conclusion.statuses.values() {
+                let status = serde_json::to_value(status.status).unwrap();
+                *seen
+                    .entry(format!("{id} {}", status.as_str().unwrap()))
+                    .or_default() += 1;
+            }
+        }
+        assert_eq!(
+            run.conclusions.len(),
+            session["conclusions"].as_object().unwrap().len()
+        );
+    }
+    for (key, least) in [
+        ("switch-port warning", 5),
+        ("switch-port critical", 1),
+        ("switch-port satisfied", 5),
+        ("wlan-auth warning", 3),
+        ("wlan-auth not_exercised", 2),
+        ("wlan-auth satisfied", 30),
+        ("wlan-removal warning", 10),
+        ("wlan-removal satisfied", 40),
+        ("dns none", 50),
+    ] {
+        assert!(
+            seen.get(key).copied().unwrap_or(0) >= least,
+            "{key}: {seen:?}"
+        );
+    }
+}
