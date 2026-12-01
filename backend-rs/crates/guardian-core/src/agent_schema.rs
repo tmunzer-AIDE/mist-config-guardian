@@ -187,6 +187,231 @@ fn evidence_id(id: &str) -> bool {
         && !digits.starts_with('0')
 }
 
+/// `action_error`: why one parsed answer is not an action of this schema, safe to show, or `None` when it is one.
+///
+/// Python picks the error with `jsonschema.best_match`. The root `oneOf` fails with the errors of both branches as its
+/// context, and `best_match` descends into the one context error that is strictly most relevant: the deepest instance
+/// path, then the earliest path, then one whose subschema's `type` the instance matches. When two context errors tie,
+/// it keeps the `oneOf` error itself, whose location is the answer itself. The errors below are the ones Python's
+/// validator yields for each branch, with the path and type match `best_match` ranks them by.
+pub fn action_error(action: &Value) -> Option<String> {
+    let mut call = Vec::new();
+    call_errors(action, &mut Vec::new(), &mut call);
+    let mut report = Vec::new();
+    report_errors(action, &mut Vec::new(), &mut report);
+    if call.is_empty() || report.is_empty() {
+        return None;
+    }
+    let errors: Vec<SchemaError> = call.into_iter().chain(report).collect();
+    let best = errors.iter().min_by(|a, b| a.rank().cmp(&b.rank()))?;
+    let ties = errors.iter().filter(|e| e.rank() == best.rank()).count();
+    let location = if ties > 1 || best.path.is_empty() {
+        "the answer itself".to_string()
+    } else {
+        best.path
+            .iter()
+            .map(|part| match part {
+                Part::Key(key) => (*key).to_string(),
+                Part::Index(index) => index.to_string(),
+            })
+            .collect::<Vec<_>>()
+            .join(".")
+    };
+    Some(format!(
+        "The answer is not one call or one report: it does not match the schema at {location}."
+    ))
+}
+
+/// One step of an error's instance path. The keys are the schema's own property names, so none needs masking.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum Part {
+    Key(&'static str),
+    Index(usize),
+}
+
+/// One validation error: where it is, and whether the instance there has the type its subschema names.
+struct SchemaError {
+    path: Vec<Part>,
+    matches_type: bool,
+}
+
+impl SchemaError {
+    /// `relevance`, as `heapq.nsmallest` orders it: deeper first, then the earlier path, then a type match.
+    fn rank(&self) -> (std::cmp::Reverse<usize>, &[Part], bool) {
+        (
+            std::cmp::Reverse(self.path.len()),
+            &self.path,
+            !self.matches_type,
+        )
+    }
+}
+
+fn fail(path: &[Part], matches_type: bool, out: &mut Vec<SchemaError>) {
+    out.push(SchemaError {
+        path: path.to_vec(),
+        matches_type,
+    });
+}
+
+type Check = fn(&Value, &mut Vec<Part>, &mut Vec<SchemaError>);
+
+/// An object schema: `type`, `properties` in schema order, `required` and `additionalProperties: false`.
+fn object_errors(
+    value: &Value,
+    path: &mut Vec<Part>,
+    properties: &[(&'static str, Check)],
+    required: &[&str],
+    out: &mut Vec<SchemaError>,
+) {
+    let Some(fields) = value.as_object() else {
+        return fail(path, false, out);
+    };
+    for (name, check) in properties {
+        if let Some(item) = fields.get(*name) {
+            path.push(Part::Key(name));
+            check(item, path, out);
+            path.pop();
+        }
+    }
+    for name in required {
+        if !fields.contains_key(*name) {
+            fail(path, true, out);
+        }
+    }
+    if fields
+        .keys()
+        .any(|key| !properties.iter().any(|(name, _)| name == key))
+    {
+        fail(path, true, out);
+    }
+}
+
+/// `{"type": "string", "minLength": min, "maxLength": max}`.
+fn string_errors(value: &Value, path: &[Part], min: usize, max: usize, out: &mut Vec<SchemaError>) {
+    match value.as_str() {
+        None => fail(path, false, out),
+        Some(text) if !(min..=max).contains(&text.chars().count()) => fail(path, true, out),
+        Some(_) => {}
+    }
+}
+
+/// `{"enum": [...]}` or `{"const": ...}`: no `type`, so the instance never matches one.
+fn choice_errors(value: &Value, path: &[Part], allowed: &[&str], out: &mut Vec<SchemaError>) {
+    if !one_of(value, allowed) {
+        fail(path, false, out);
+    }
+}
+
+/// `{"type": "array", "items": ..., "maxItems": 20}`.
+fn array_errors(value: &Value, path: &mut Vec<Part>, item: Check, out: &mut Vec<SchemaError>) {
+    let Some(list) = value.as_array() else {
+        return fail(path, false, out);
+    };
+    for (index, entry) in list.iter().enumerate() {
+        path.push(Part::Index(index));
+        item(entry, path, out);
+        path.pop();
+    }
+    if list.len() > MAX_ITEMS {
+        fail(path, true, out);
+    }
+}
+
+fn call_errors(value: &Value, path: &mut Vec<Part>, out: &mut Vec<SchemaError>) {
+    object_errors(
+        value,
+        path,
+        &[
+            ("action", |v, p, o| choice_errors(v, p, &["call"], o)),
+            ("tool", |v, p, o| string_errors(v, p, 1, MAX_TOOL_CHARS, o)),
+            ("arguments", |v, p, o| {
+                if !v.is_object() {
+                    fail(p, false, o);
+                }
+            }),
+            ("purpose", |v, p, o| {
+                string_errors(v, p, 0, MAX_TEXT_CHARS, o)
+            }),
+        ],
+        &["action", "tool", "arguments"],
+        out,
+    );
+}
+
+fn report_errors(value: &Value, path: &mut Vec<Part>, out: &mut Vec<SchemaError>) {
+    object_errors(
+        value,
+        path,
+        &[
+            ("action", |v, p, o| choice_errors(v, p, &["report"], o)),
+            ("peak_impact", |v, p, o| choice_errors(v, p, &BANDS, o)),
+            ("current_impact", |v, p, o| choice_errors(v, p, &BANDS, o)),
+            ("confidence", |v, p, o| choice_errors(v, p, &CONFIDENCES, o)),
+            ("summary", |v, p, o| {
+                string_errors(v, p, 0, MAX_SUMMARY_CHARS, o)
+            }),
+            ("evidence", evidence_errors),
+            ("findings", |v, p, o| array_errors(v, p, finding_errors, o)),
+            ("impacted_devices", |v, p, o| {
+                array_errors(v, p, device_errors, o)
+            }),
+            ("gaps", |v, p, o| {
+                array_errors(v, p, |g, p, o| string_errors(g, p, 0, MAX_TEXT_CHARS, o), o);
+            }),
+        ],
+        &[
+            "action",
+            "peak_impact",
+            "current_impact",
+            "confidence",
+            "summary",
+            "evidence",
+        ],
+        out,
+    );
+}
+
+fn evidence_errors(value: &Value, path: &mut Vec<Part>, out: &mut Vec<SchemaError>) {
+    array_errors(
+        value,
+        path,
+        |id, p, o| match id.as_str() {
+            None => fail(p, false, o),
+            Some(text) if !evidence_id(text) => fail(p, true, o),
+            Some(_) => {}
+        },
+        out,
+    );
+}
+
+fn finding_errors(value: &Value, path: &mut Vec<Part>, out: &mut Vec<SchemaError>) {
+    object_errors(
+        value,
+        path,
+        &[
+            ("text", |v, p, o| string_errors(v, p, 1, MAX_TEXT_CHARS, o)),
+            ("impact", |v, p, o| choice_errors(v, p, &BANDS, o)),
+            ("evidence", evidence_errors),
+        ],
+        &["text", "impact"],
+        out,
+    );
+}
+
+fn device_errors(value: &Value, path: &mut Vec<Part>, out: &mut Vec<SchemaError>) {
+    object_errors(
+        value,
+        path,
+        &[
+            ("mac", |v, p, o| string_errors(v, p, 1, MAX_MAC_CHARS, o)),
+            ("impact", |v, p, o| choice_errors(v, p, &BANDS, o)),
+            ("evidence", evidence_errors),
+        ],
+        &["mac", "impact"],
+        out,
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
