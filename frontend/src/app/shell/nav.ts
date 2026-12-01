@@ -16,7 +16,7 @@ export interface NavItem {
 
 /**
  * The primary navigation, shared by the desktop rail, the phone's bottom bar
- * and its More dialog. Sites & devices stays until Incidents replaces it.
+ * and its More dialog.
  */
 export const NAV: readonly NavItem[] = [
   { label: 'Overview', path: '/', exact: true, icon: 'overview', role: 'viewer', bottomBar: true },
@@ -29,20 +29,20 @@ export const NAV: readonly NavItem[] = [
     bottomBar: true,
   },
   {
+    label: 'Impact',
+    path: '/impact',
+    exact: false,
+    icon: 'impact',
+    role: 'viewer',
+    bottomBar: true,
+  },
+  {
     label: 'Configuration',
     path: '/configuration',
     exact: false,
     icon: 'configuration',
     role: 'viewer',
     bottomBar: true,
-  },
-  {
-    label: 'Sites & devices',
-    path: '/impact',
-    exact: false,
-    icon: 'impact',
-    role: 'viewer',
-    bottomBar: false,
   },
   {
     label: 'Restores',

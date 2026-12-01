@@ -70,9 +70,18 @@ function outageDetail(): OutageDetail {
         onset: '2026-09-07T09:13:00Z',
         reason: 'AP disconnected on 3 devices after the push.',
         overlapping: false,
-        devices: 5,
+        devices: Array.from({ length: 5 }, (_, i) => ({
+          device_type: 'switch',
+          device_mac: `aa0${i}`,
+        })),
+        scope: [],
+        signals: [],
+        device_evidence: [],
+        client_evidence: [],
+        expected: [],
       },
     ],
+    feedback_entries: [],
   };
 }
 

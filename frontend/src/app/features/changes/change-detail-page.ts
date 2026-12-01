@@ -16,10 +16,10 @@ import { ChangedObject, ChangeGroupDetail } from '../../core/change-group.model'
 import { ChangeGroupService } from '../../core/change-group.service';
 import { AuthService } from '../../core/auth.service';
 import { ClockService } from '../../core/clock.service';
-import { RestoreDialogService } from '../restore/restore-dialog.service';
+import { RestoreDialogService, revertChoices } from '../restore/restore-dialog.service';
 import { formatCount, formatRelative } from '../../core/format';
 import { OrganizationContextService } from '../../core/organization-context.service';
-import { OutageDetail, OutageSite } from '../../core/outage.model';
+import { GRADE_LABELS, OutageDetail, OutageSite } from '../../core/outage.model';
 import { OutageService } from '../../core/outage.service';
 import { TimeContextService } from '../../core/time-context.service';
 import { UiStateService } from '../../core/ui-state.service';
@@ -35,17 +35,6 @@ const SOURCES: Record<string, string> = {
   reconcile: 'Periodic full check',
   restore: 'A restore from this service',
   snapshot: 'Snapshot',
-};
-
-/** How the outage detection's grades read at one site. */
-const GRADES: Record<string, string> = {
-  likely: 'Likely caused an outage',
-  possibly: 'Possibly caused an outage',
-  expected_effect: 'Expected effect',
-  unrelated: 'Effect not related',
-  no_impact: 'No impact detected',
-  not_enough_data: 'Not enough data',
-  not_monitored: 'Not monitored',
 };
 
 /** One site the change reached, as the "Where it applies" table shows it. */
@@ -180,7 +169,7 @@ export class ChangeDetailPage {
       rows.push({
         id: verdict.site_id,
         name: verdict.site_name,
-        devices: verdict.devices,
+        devices: verdict.devices.length,
         unmonitored: 0,
         ...this.siteResult(verdict, []),
       });
@@ -300,7 +289,7 @@ export class ChangeDetailPage {
         };
       }
       return {
-        result: GRADES[verdict.grade ?? ''] ?? 'Not evaluated',
+        result: verdict.grade ? GRADE_LABELS[verdict.grade] : 'Not evaluated',
         pill: null,
         note: verdict.reason ?? '',
       };
@@ -335,31 +324,13 @@ export class ChangeDetailPage {
 
   protected readonly sentence = sentence;
 
-  /**
-   * Revert: each object the change touched, as it was just before the change.
-   * The instant is one millisecond before the change, so the version it
-   * replaced is the one restored.
-   */
+  /** Revert: each object the change touched, as it was just before the change. */
   protected revert(): void {
     const change = this.detail();
     if (!change || !this.canRevert()) return;
-    const before = new Date(Date.parse(change.occurred_at) - 1).toISOString();
-    const by = change.actor ? ` by ${change.actor}` : '';
     this.restoreDialog.open({
       kind: 'restore',
-      choices: change.changed_objects.map((object) => {
-        const deleted = object.event === 'delete' || object.event === 'deleted';
-        return {
-          logical_object_id: object.logical_object_id,
-          object_type: object.object_type,
-          name: object.object_name,
-          at: before,
-          context: `${deleted ? 'Deleted' : 'Changed'} ${this.clock.when(change.occurred_at)}${by}. Restores it as it was just before.`,
-          unavailable: object.before_version_id
-            ? undefined
-            : 'This change created it, and a restore does not delete objects. Delete it in Mist if it should go.',
-        };
-      }),
+      choices: revertChoices(change, (value) => this.clock.when(value)),
     });
   }
 }

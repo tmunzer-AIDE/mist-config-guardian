@@ -22,6 +22,43 @@ export class OutageService {
     );
   }
 
+  /** The changes in the window whose rollup matches `grade`, newest first. */
+  list(
+    organizationId: string,
+    query: { range: TimeRange; grade?: string; skip?: number; limit?: number },
+  ): Promise<OutagePage> {
+    const params = new HttpParams()
+      .set('range', query.range)
+      .set('grade', query.grade ?? 'attention')
+      .set('skip', query.skip ?? 0)
+      .set('limit', query.limit ?? 200);
+    return firstValueFrom(
+      this.http.get<OutagePage>(orgPath(organizationId, '/outages'), { params }),
+    );
+  }
+
+  /** The operator's answer to "did this change cause it?", replacing an earlier one. */
+  answer(
+    organizationId: string,
+    changeGroupId: string,
+    verdict: 'related' | 'not_related',
+    note: string | null = null,
+  ): Promise<unknown> {
+    return firstValueFrom(
+      this.http.put(orgPath(organizationId, `/outages/${changeGroupId}/feedback`), {
+        verdict,
+        ...(note ? { note } : {}),
+      }),
+    );
+  }
+
+  /** Withdraw the operator's answer. */
+  withdraw(organizationId: string, changeGroupId: string): Promise<unknown> {
+    return firstValueFrom(
+      this.http.delete(orgPath(organizationId, `/outages/${changeGroupId}/feedback`)),
+    );
+  }
+
   /** One change's verdict at each site, or null when the detection never evaluated it. */
   async detail(organizationId: string, changeGroupId: string): Promise<OutageDetail | null> {
     try {

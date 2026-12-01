@@ -122,8 +122,8 @@ export class OverviewPage {
         context: plural(outage.affected_sites || outage.sites, 'site'),
         title: outage.reason ?? 'The outage detection flagged an effect after this change.',
         detail: `Suspected change: ${titles.get(outage.change_group_id) ?? outageTitle(outage, typeLabel)}${outage.actor ? ` by ${outage.actor}` : ''}, ${this.clock.when(outage.occurred_at)}.`,
-        action: 'Review change',
-        link: ['/changes', outage.change_group_id],
+        action: 'Review impact',
+        link: ['/impact', outage.change_group_id],
       });
     }
     for (const restore of model.failed_restores) {
@@ -302,8 +302,8 @@ export class OverviewPage {
             : incidents.length
               ? `${ongoing} ongoing · ${recovered} recovered`
               : 'No impact detected',
-        link: model.historical ? null : ['/changes'],
-        query: { show: 'impact' },
+        link: model.historical ? null : ['/impact'],
+        query: {},
       },
       {
         key: 'approvals',

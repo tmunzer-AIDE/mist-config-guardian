@@ -1,0 +1,346 @@
+<div class="page">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <ol>
+      <li><a routerLink="/impact">Impact</a></li>
+      <li aria-current="page">{{ title() }}</li>
+    </ol>
+  </nav>
+
+  @if (time.isHistorical()) {
+    <section class="card card-pad stack empty-state">
+      <h1 class="h2">Impact is not shown for a past instant</h1>
+      <p class="ink2">Return to now to see what the outage detection found after this change.</p>
+    </section>
+  } @else if (state() === 'missing') {
+    <section class="card card-pad stack empty-state">
+      <h1 class="h2">The outage detection did not evaluate this change</h1>
+      <p class="ink2">
+        It may reach no device, belong to another organization, or have been made before the
+        detection was turned on.
+      </p>
+      <div class="row">
+        <a class="btn" [routerLink]="['/changes', id()]">Open the change</a>
+      </div>
+    </section>
+  } @else if (state() === 'failed') {
+    <div class="alert error-alert" role="alert">
+      This impact could not be loaded.
+      <button class="btn btn-sm" type="button" (click)="reload.set(reload() + 1)">Try again</button>
+    </div>
+  } @else if (outage(); as current) {
+    <div class="page-head">
+      <div class="page-title">
+        <div class="row">
+          @if (status(); as badge) {
+            <span class="pill" [class]="badge.pill">{{ badge.label }}</span>
+          }
+          <span class="small muted">{{ meta() }}</span>
+        </div>
+        <h1 class="h1">{{ title() }}</h1>
+        @if (current.reason) {
+          <p class="ink2">{{ current.reason }}</p>
+        }
+      </div>
+      <div class="page-tools">
+        <a class="btn" [routerLink]="['/changes', current.change_group_id]">Open change</a>
+        @if (canRevert()) {
+          <button class="btn btn-primary" type="button" (click)="revert()">
+            Revert this change
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="split-main stack gap-20">
+        @for (site of siteCards(); track site.id) {
+          <section class="card" [attr.aria-labelledby]="'site-' + site.id">
+            <div class="card-head">
+              <h2 class="h2" [id]="'site-' + site.id">What happened at {{ site.name }}</h2>
+              @if (site.pill) {
+                <span class="pill" [class]="site.pill.pill">{{ site.pill.label }}</span>
+              }
+            </div>
+            <div class="card-body stack gap-16">
+              @if (site.grade || site.reason) {
+                <p>
+                  @if (site.grade) {
+                    <strong>{{ site.grade }}.</strong>
+                  }
+                  {{ site.reason }}
+                </p>
+              }
+
+              @if (site.devices.length) {
+                <div class="stack gap-8">
+                  <h3 class="h3">Devices that reported a problem</h3>
+                  <div
+                    class="table-wrap"
+                    role="region"
+                    [attr.aria-label]="'Device evidence at ' + site.name"
+                    tabindex="0"
+                  >
+                    <table class="tbl">
+                      <thead>
+                        <tr>
+                          <th scope="col">Device</th>
+                          <th scope="col">Event</th>
+                          <th scope="col">At</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (device of site.devices; track $index) {
+                          <tr>
+                            <th scope="row">{{ device.name }}</th>
+                            <td>{{ device.event }}</td>
+                            <td class="tabular">{{ device.at }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              }
+
+              @if (site.clients.length) {
+                <ul class="plain-list">
+                  @for (line of site.clients; track $index) {
+                    <li>{{ line }}</li>
+                  }
+                </ul>
+              }
+
+              @if (site.signals.length) {
+                <div class="stack gap-8">
+                  <h3 class="h3">Service levels compared before and after the push</h3>
+                  <div
+                    class="table-wrap"
+                    role="region"
+                    [attr.aria-label]="'Service levels at ' + site.name"
+                    tabindex="0"
+                  >
+                    <table class="tbl">
+                      <thead>
+                        <tr>
+                          <th scope="col">Signal</th>
+                          <th scope="col" class="num">Degraded before</th>
+                          <th scope="col" class="num">After</th>
+                          <th scope="col">Verdict</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (signal of site.signals; track $index) {
+                          <tr>
+                            <th scope="row">
+                              {{ signal.metric }}
+                              @if (signal.effect) {
+                                <span class="sub">{{ signal.effect }}</span>
+                              }
+                            </th>
+                            <td class="num tabular">{{ signal.before }}</td>
+                            <td class="num tabular">
+                              {{ signal.after }}
+                              @if (signal.classifier) {
+                                <span class="sub">mostly {{ signal.classifier }}</span>
+                              }
+                            </td>
+                            <td>
+                              @if (signal.flagged) {
+                                <strong>{{ signal.verdict }}</strong>
+                              } @else {
+                                <span class="muted">{{ signal.verdict }}</span>
+                              }
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                @for (signal of site.signals; track $index) {
+                  @if (signal.tests.length && signal.flagged) {
+                    <div class="stack gap-8">
+                      <h3 class="h3">Tests behind {{ signal.metric }}</h3>
+                      <ul class="reason-list">
+                        @for (test of signal.tests; track test.label) {
+                          <li>
+                            @switch (test.icon) {
+                              @case ('yes') {
+                                <svg class="ui-icon is-yes" viewBox="0 0 24 24" aria-hidden="true">
+                                  <path d="m5 12 5 5 9-10" />
+                                </svg>
+                              }
+                              @case ('no') {
+                                <svg class="ui-icon is-no" viewBox="0 0 24 24" aria-hidden="true">
+                                  <path d="m6 6 12 12M18 6 6 18" />
+                                </svg>
+                              }
+                              @default {
+                                <svg
+                                  class="ui-icon is-unknown"
+                                  viewBox="0 0 24 24"
+                                  aria-hidden="true"
+                                >
+                                  <circle cx="12" cy="12" r="6" />
+                                </svg>
+                              }
+                            }
+                            <span
+                              >{{ test.label }}
+                              <span class="muted">· {{ test.outcome }}</span></span
+                            >
+                          </li>
+                        }
+                      </ul>
+                    </div>
+                  }
+                }
+              }
+
+              @if (site.expected.length) {
+                <ul class="plain-list">
+                  @for (line of site.expected; track $index) {
+                    <li>{{ line }}</li>
+                  }
+                </ul>
+              }
+
+              @if (site.error) {
+                <p class="small muted">The latest check could not run: {{ site.error }}</p>
+              }
+            </div>
+          </section>
+        } @empty {
+          <section class="card card-pad stack">
+            <h2 class="h2">Nothing flagged right now</h2>
+            <p class="ink2">No site currently shows evidence against this change.</p>
+          </section>
+        }
+
+        <section class="card card-pad stack" aria-labelledby="others-heading">
+          <h2 class="h2" id="others-heading">Other changes at these sites</h2>
+          @if (current.overlapping_change_group_ids.length) {
+            <p class="ink2">
+              Made from an hour before the push to the latest check. Weigh them before reverting.
+            </p>
+            <ol class="timeline">
+              @for (other of others(); track other.id) {
+                <li class="is-neutral">
+                  <a [routerLink]="['/changes', other.id]">{{ other.title }}</a>
+                  <time>{{ other.when }}</time>
+                </li>
+              }
+            </ol>
+          } @else {
+            <p class="ink2">
+              No other change touched these sites from an hour before the push to the latest check.
+            </p>
+          }
+        </section>
+      </div>
+
+      <aside class="split-side stack gap-20">
+        <section class="card card-pad stack" aria-labelledby="timeline-heading">
+          <h2 class="h2" id="timeline-heading">Timeline</h2>
+          <ol class="timeline">
+            @for (entry of timeline(); track $index) {
+              <li [class]="entry.tone">
+                {{ entry.label }}
+                <time>{{ entry.time }}</time>
+              </li>
+            }
+          </ol>
+        </section>
+
+        <section class="card card-pad stack" aria-labelledby="sites-heading">
+          <h2 class="h2" id="sites-heading">Sites it reached</h2>
+          <dl class="facts">
+            @for (site of siteRows(); track site.id) {
+              <dt>{{ site.name }}</dt>
+              <dd>
+                {{ site.verdict }}
+                <span class="sub">{{ site.devices }} · {{ site.checks }}</span>
+              </dd>
+            }
+          </dl>
+        </section>
+
+        @if (feedback(); as answers) {
+          <section class="card card-pad stack" aria-labelledby="feedback-heading">
+            <h2 class="h2" id="feedback-heading">Did this change cause it?</h2>
+            <p class="ink2">
+              Answers are kept with the verdict, so false alarms can be measured and the detection
+              tuned.
+            </p>
+            @if (canAnswer()) {
+              <div class="row">
+                <button
+                  class="btn btn-sm"
+                  type="button"
+                  [attr.aria-pressed]="answers.mine === 'related'"
+                  [disabled]="answering()"
+                  (click)="answer('related')"
+                >
+                  Yes, it did
+                </button>
+                <button
+                  class="btn btn-sm"
+                  type="button"
+                  [attr.aria-pressed]="answers.mine === 'not_related'"
+                  [disabled]="answering()"
+                  (click)="answer('not_related')"
+                >
+                  No, not related
+                </button>
+                @if (answers.mine) {
+                  <button
+                    class="text-button"
+                    type="button"
+                    [disabled]="answering()"
+                    (click)="answer(null)"
+                  >
+                    Withdraw my answer
+                  </button>
+                }
+              </div>
+            }
+            @if (answerFailed()) {
+              <p class="small error-text" role="alert">
+                Your answer could not be saved. Try again.
+              </p>
+            }
+            @if (answers.entries.length) {
+              <ul class="plain-list feedback-list">
+                @for (entry of answers.entries; track $index) {
+                  <li>
+                    <strong>{{ entry.who }}</strong> {{ entry.said }}
+                    <span class="muted">· {{ entry.when }}</span>
+                    @if (entry.note) {
+                      <span class="sub">{{ entry.note }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="small muted">No one has answered yet.</p>
+            }
+          </section>
+        }
+      </aside>
+    </div>
+  } @else {
+    <div class="stack gap-20" aria-busy="true" aria-label="Loading the impact">
+      <div class="skeleton" data-slot="skeleton" style="height: 72px; width: 60%"></div>
+      <div class="split">
+        <div class="split-main stack gap-20">
+          <div class="skeleton" data-slot="skeleton" style="height: 260px"></div>
+          <div class="skeleton" data-slot="skeleton" style="height: 120px"></div>
+        </div>
+        <div class="split-side stack gap-20">
+          <div class="skeleton" data-slot="skeleton" style="height: 200px"></div>
+          <div class="skeleton" data-slot="skeleton" style="height: 160px"></div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

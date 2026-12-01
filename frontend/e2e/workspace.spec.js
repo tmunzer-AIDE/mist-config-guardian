@@ -313,97 +313,6 @@ test.beforeEach(async ({ page }) => {
     await route.fulfill({ json });
   });
 });
-test('four selection states, safe panning, zoom, clearing and site isolation', async ({
-  page,
-}, info) => {
-  const errors = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  await page.goto('/impact');
-  await page.getByRole('button', { name: 'Topology', exact: true }).click();
-  await expect(page.locator('.node')).toHaveCount(6);
-  const panel = page.locator('.details');
-  await expect(panel).toHaveAttribute('data-panel', 'site');
-  await page.screenshot({ path: info.outputPath('site-rollup.png') });
-  await page.locator('.change-row').first().click();
-  await expect(panel).toHaveAttribute('data-panel', 'change');
-  const switchNode = page.getByRole('button', { name: 'Access switch 1, critical', exact: true });
-  await switchNode.click();
-  await expect(panel).toHaveAttribute('data-panel', 'device-change');
-  await expect(panel).toContainText('PoE stopped supplying');
-  await page.screenshot({ path: info.outputPath('device-change.png') });
-  const transform = await page.locator('.canvas').getAttribute('style');
-  await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
-  await expect(page.locator('.canvas')).not.toHaveAttribute('style', transform);
-  await page.getByRole('button', { name: 'Fit', exact: true }).click();
-  const node = page.getByRole('button', { name: /Lobby AP,/ });
-  const rect = await node.boundingBox();
-  await page.mouse.move(rect.x + 10, rect.y + 10);
-  await page.mouse.down();
-  await page.mouse.move(rect.x + 55, rect.y + 30, { steps: 5 });
-  await page.mouse.up();
-  await expect(panel).toHaveAttribute('data-panel', 'device-change');
-  await node.click();
-  await expect(panel).toHaveAttribute('data-panel', 'device');
-  await expect(panel).toContainText('Not in the scope');
-  await page.locator('.history-row:visible').click();
-  await expect(panel).toHaveAttribute('data-panel', 'device-change');
-  await page.screenshot({ path: info.outputPath('ap-change.png') });
-  await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
-  await expect(page.locator('.zoom output')).toHaveText('125%');
-  // Each site starts with its own fitted view, not the previous site's zoom.
-  await page.locator('#impact-site').selectOption('site2');
-  await expect(page.locator('.node')).toHaveCount(0);
-  await expect(panel).toHaveAttribute('data-panel', 'site');
-  await page.locator('#impact-site').selectOption('site1');
-  await expect(page.locator('.zoom output')).toHaveText('100%');
-  expect(errors).toEqual([]);
-});
-test('overlay breakpoints, mobile navigation, exact UTC time and keyboard controls', async ({
-  page,
-}, info) => {
-  await page.goto('/impact');
-  await page.getByRole('button', { name: 'Topology', exact: true }).click();
-  await expect(page.locator('.node')).toHaveCount(6);
-  for (const width of [1257, 1255]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.waitForTimeout(100);
-    const hostWidth = await page.locator('app-site-impact-page').evaluate((el) => el.clientWidth);
-    await expect(page.locator('.details')).toBeVisible({ visible: hostWidth >= 1040 });
-  }
-  await page.locator('.change-row').first().click();
-  await expect(page.locator('.details')).toBeVisible();
-  await page.screenshot({ path: info.outputPath('overlay.png') });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator('.mobile-toolbar').getByRole('button', { name: 'Clear', exact: true }).click();
-  await page
-    .locator('.mobile-toolbar')
-    .getByRole('button', { name: /Changes/ })
-    .click();
-  await page.locator('.change-row').first().click();
-  await expect(page.locator('.details')).toBeVisible();
-  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: info.outputPath('mobile.png') });
-  await page.locator('.exact-time summary').click();
-  await page.locator('#view-at-time').fill('2026-09-09T10:00');
-  await page.getByRole('button', { name: 'View configuration', exact: true }).click();
-  await expect(page.locator('.context-note')).toContainText('Historical inventory');
-  await page.getByRole('button', { name: 'Live', exact: true }).click();
-  await expect(page.locator('.context-note')).toHaveCount(0);
-  await page.setViewportSize({ width: 1600, height: 1000 });
-  await page.getByRole('button', { name: 'Explore time' }).click();
-  await expect(page.locator('.track-seek')).toBeVisible();
-  await page.locator('.track-seek').focus();
-  await page.keyboard.press('Home');
-  await expect(page.locator('.exact-time summary')).toContainText('08 SEP');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Live', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-});
 test('other workspaces retain bounded tables, immediately visible details and mobile layouts', async ({
   page,
 }, info) => {
@@ -467,89 +376,112 @@ test('a long restore plan flows on its page and the restore dialog scrolls insid
   await expect(dialog).toBeHidden();
 });
 
-test('failed discovery stays unknown and can be retried without reloading the page', async ({
-  page,
-}) => {
-  await page.route(
-    '**/impact/sites',
-    (route) => route.fulfill({ status: 503, json: { detail: 'Unavailable' } }),
-    { times: 1 },
-  );
+const impactRow = {
+  change_group_id: 'cg-impact', audit_id: 'audit-impact', actor: 'sam@example.com', occurred_at: now, summary: null,
+  objects: [{ object_type: 'networktemplates', object_name: 'Campus access' }], grade: 'likely', flagged: 'likely',
+  state: 'ongoing', since: now, status: 'active', sites: 2, affected_sites: 1, devices: 4,
+  reason: 'AP disconnected on 3 devices after the push.', feedback: { related: 0, not_related: 0, mine: null },
+};
+const impactSite = (overrides) => ({
+  site_id: 'site1', site_name: 'Paris lab', status: 'active', checks: 4, pushed_at: now, next_check_at: now,
+  last_error: null, grade: 'likely', flagged: 'likely', flagged_at: now, recovered_at: null, onset: now,
+  reason: 'AP disconnected on 3 devices after the push.', overlapping: false,
+  devices: [{ device_type: 'switch', device_mac: 'aabbccddee02' }], scope: [],
+  signals: [{
+    metric: 'switch-health', effect: 'switch_ports', grade: 'likely', before: 0.012, after: 0.214, classifier: 'PoE power',
+    degraded_since: now, tests: [{ test: 'magnitude', outcome: 'passed' }, { test: 'control_group', outcome: 'not_measured' }],
+  }],
+  device_evidence: ['aabbccddee03', 'aabbccddee04'].map((mac) => ({ event_type: 'AP disconnected', device_mac: mac, at: now })),
+  client_evidence: [], expected: [],
+  ...overrides,
+});
+
+test('Impact lists flagged changes and opens one with its evidence and feedback', async ({ page }, info) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const answers = [];
+  let mine = null;
+  await page.route('**/outages?**', (route) => route.fulfill({
+    json: {
+      items: [
+        impactRow,
+        { ...impactRow, change_group_id: 'cg-old', state: 'recovered', flagged: 'possibly', grade: 'no_impact',
+          objects: [{ object_type: 'wlans', object_name: 'Guest' }], feedback: { related: 0, not_related: 2, mine: null } },
+      ],
+      total: 2,
+      feedback: { possibly: { related: 1, not_related: 2 } },
+    },
+  }));
+  await page.route('**/outages/cg-impact/feedback', async (route) => {
+    answers.push(route.request().method());
+    mine = route.request().method() === 'PUT' ? route.request().postDataJSON().verdict : null;
+    await route.fulfill(route.request().method() === 'PUT' ? { json: {} } : { status: 204 });
+  });
+  await page.route('**/outages/cg-impact', (route) => route.fulfill({
+    json: {
+      ...impactRow, feedback: { related: mine === 'related' ? 1 : 0, not_related: 0, mine },
+      message: null, overlapping_change_group_ids: [],
+      site_details: [impactSite({}), impactSite({ site_id: 'site2', site_name: 'Lyon lab', grade: 'no_impact', flagged: null, flagged_at: null, onset: null, reason: 'The signals this change can move did not degrade.', signals: [], device_evidence: [] })],
+      feedback_entries: mine ? [{ user_id: 'u1', display_name: 'Alex', email: null, verdict: mine, grade: 'likely', note: null, updated_at: now }] : [],
+    },
+  }));
+  await page.route('**/change-groups/cg-impact', (route) => route.fulfill({
+    json: {
+      ...groups[0], id: 'cg-impact', title: 'Network template updated', message: null, method: 'PUT',
+      baseline_confidence: 'high', deterministic_assessment: null, evidence: [], competing_change_group_ids: [],
+      affected_devices: [{ device_mac: 'aabbccddee03', device_name: 'Lobby AP', device_type: 'ap', site_mist_id: 'site1' }],
+      changed_objects: [{
+        logical_object_id: 'o1', object_type: 'networktemplates', object_name: 'Campus access', scope: 'org', site_mist_id: null,
+        event: 'updated', before_version_id: 'v1', after_version_id: 'v2', before_version: 1, after_version: 2, changed_fields: [],
+      }],
+    },
+  }));
   await page.goto('/impact');
-  await expect(page.getByRole('alert')).toContainText('Sites could not be loaded');
-  await expect(
-    page.getByText('This organization has no stored sites yet.', { exact: false }),
-  ).toHaveCount(0);
-  await page.getByRole('button', { name: 'Retry', exact: true }).click();
-  await page.getByRole('button', { name: 'Topology', exact: true }).click();
-  await expect(page.locator('.node')).toHaveCount(6);
+  const rows = page.locator('.impact-table tbody tr');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText('Ongoing');
+  await expect(rows.nth(1)).toContainText('Not related');
+  await expect(page.getByText('called unrelated 2 times', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: /^Ongoing/ }).click();
+  await expect(page).toHaveURL(/status=ongoing/);
+  await expect(rows).toHaveCount(1);
+  await page.screenshot({ path: info.outputPath('impact-list.png') });
+
+  await rows.first().locator('a.row-title').click();
+  await expect(page).toHaveURL(/\/impact\/cg-impact$/);
+  await expect(page.getByRole('heading', { name: 'What happened at Paris lab' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What happened at Lyon lab' })).toHaveCount(0);
+  await expect(page.locator('.reason-list li')).toHaveCount(2);
+  await expect(page.locator('.reason-list')).toContainText('could not be measured');
+  await expect(page.getByRole('heading', { name: 'Network template updated', level: 1 })).toBeVisible();
+  await expect(page.locator('.split-main tbody th').first()).toHaveText('Lobby AP');
+  await expect(page.getByRole('button', { name: 'Revert this change' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('impact-detail.png') });
+
+  await page.getByRole('button', { name: 'Yes, it did' }).click();
+  await expect(page.getByRole('button', { name: 'Yes, it did' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.feedback-list')).toContainText('Alex confirmed it');
+  await page.getByRole('button', { name: 'Withdraw my answer' }).click();
+  await expect(page.getByText('No one has answered yet.')).toBeVisible();
+  expect(answers).toEqual(['PUT', 'DELETE']);
+  expect(errors).toEqual([]);
 });
 
-test('existing monitoring links keep the detailed evidence accessible', async ({ page }) => {
-  await page.goto('/impact?session=s1');
-  await expect(page).toHaveURL(/\/impact\/sessions\?session=s1/);
-  await page.getByText('Monitoring details & timeline', { exact: true }).click();
-  await expect(page.locator('app-configuration-timeline')).toBeVisible();
+test('old monitoring links open Impact', async ({ page }) => {
+  await page.goto('/impact/sessions?session=s1');
+  await expect(page).toHaveURL(/\/impact$/);
+  await expect(page.getByRole('heading', { name: 'Impact', exact: true })).toBeVisible();
 });
 
-
-test('gateway and switch neighbor edges expose observed ports without inventing link health', async ({ page }, info) => {
-  await page.goto('/impact');
-  await page.getByRole('button', { name: 'Topology', exact: true }).click();
-  await expect(page.locator('.links path')).toHaveCount(5);
-  await page.getByRole('button', { name: /Paris gateway,/ }).click();
-  await page.getByText('Observed neighbors · 1', { exact: true }).click();
-  const neighbors = page.locator('details.detail-section');
-  await expect(neighbors).toContainText('ge-0/0/0 → ge-0/0/48');
-  await neighbors.getByRole('button', { name: /Access switch 1/ }).click();
-  await expect(page.locator('.detail-head h2')).toHaveText('Access switch 1');
-  await expect(neighbors).toContainText('Observed neighbors · 4');
-  await expect(neighbors).toContainText('do not establish current link health');
-  await page.screenshot({ path: info.outputPath('switch-neighbors.png') });
-});
-
-test('device evidence shows one session and one finding with capture history on demand', async ({ page }, info) => {
-  const finding = {
-    kind: 'ssid', subject: 'BYOD-IOT', before: 'configured', after: 'removed or disabled',
-    severity: 'warning', detail: 'SSID removed or disabled; no clients were observed at the initial capture.', affected_clients: 0,
-  };
-  const evidence = {
-    ...sessions[0], id: 'evidence1', device_name: 'Meeting room AP', device_mac: 'aabbccddee04', device_type: 'ap',
-    status: 'completed', impact_severity: 'warning', peak_impact_severity: 'warning',
-    completed_at: '2026-09-09T13:30:00Z', audit_ids: ['a1', 'a2', 'a3', 'a4', 'a5'],
-    baseline: { captured_at: now, values: {}, errors: [], no_data: ['roaming', 'ap-health'] },
-    observations: [],
-    device_comparisons: Array.from({ length: 5 }, (_, i) => ({
-      ...sessions[0].device_comparisons[0],
-      triggered_at: `2026-09-09T12:0${i}:00Z`, recovered_at: null,
-      findings: i < 4 ? [finding] : [], current_findings: i < 4 ? [finding] : [],
-    })),
-    ai_assessment: { explanation: 'The SSID configuration changed. Confirm that its removal was intended.' },
-  };
-  const reads = [];
-  page.on('request', (request) => { if (request.url().includes('/monitoring')) reads.push(new URL(request.url()).pathname); });
-  await page.route('**/monitoring/evidence1', (route) => route.fulfill({ json: evidence }));
-  await page.goto('/impact/sessions?session=evidence1');
-  await expect(page.getByRole('heading', { name: 'Meeting room AP', exact: true })).toBeVisible();
-  await expect(page.locator('app-impact-page .rail')).toHaveCount(0);
-  await expect(page.locator('.findings-summary .finding')).toHaveCount(1);
-  await expect(page.locator('.findings-summary')).toContainText('Reported in 4 captures');
-  await expect(page.locator('.capture-history')).not.toHaveAttribute('open');
-  await expect(page.getByText('No network-metric comparison available', { exact: true })).toBeVisible();
-  await expect(page.getByText('One monitoring window covers', { exact: false })).toBeVisible();
-  expect(reads.every((path) => path.endsWith('/monitoring/evidence1'))).toBe(true);
-  await page.screenshot({ path: info.outputPath('evidence-desktop.png'), fullPage: true });
-  await page.locator('.capture-history > summary').click();
-  await page.getByLabel('Configuration trigger').selectOption('4');
-  await expect(page.locator('.capture-history')).toContainText('No disruption detected');
-  await expect(page.locator('.findings-summary .finding')).toHaveCount(1);
-  await page.locator('.capture-history > summary').click();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole('heading', { name: 'Meeting room AP', exact: true })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.screenshot({ path: info.outputPath('evidence-mobile.png'), fullPage: true });
-  await page.getByRole('button', { name: 'Back to sites & devices', exact: false }).click();
-  await expect(page).toHaveURL(/\/impact\?site=site1&device=aabbccddee04/);
+test('the time explorer answers the keyboard', async ({ page }) => {
+  await page.goto('/overview');
+  await page.getByRole('button', { name: 'Explore time' }).click();
+  await expect(page.locator('.track-seek')).toBeVisible();
+  await page.locator('.track-seek').focus();
+  await page.keyboard.press('Home');
+  await expect(page.locator('.live-button')).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Live', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('time explorer previews dragging, commits on release, and stays usable on mobile', async ({ page }, info) => {
@@ -920,7 +852,7 @@ test('the frame stays fixed while work areas scroll with thin rails', async ({ p
   page.on('pageerror', error => errors.push(error.message));
   for (const viewport of [{ width: 1600, height: 900 }, { width: 768, height: 600 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
     await page.setViewportSize(viewport);
-    for (const path of ['/overview', '/changes', '/configuration', '/impact', '/settings', '/account', '/restores/op-scroll', '/impact/sessions?session=s0']) {
+    for (const path of ['/overview', '/changes', '/configuration', '/impact', '/settings', '/account', '/restores/op-scroll', '/impact/cg-none']) {
       await page.goto(path);
       await expect(page.locator('.page-host--hidden')).toHaveCount(0);
       const frame = await page.evaluate(() => ({
