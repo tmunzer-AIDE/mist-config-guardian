@@ -202,4 +202,9 @@
   .object-head { align-items: flex-start; }
   .version-list { flex: 0 1 250px; min-width: 210px; }
   .version-diff { flex: 999 1 420px; min-width: 0; }
+
+  /* Settings and Your account */
+  .stack > .seg, .stack > .theme-switch { align-self: flex-start; }
+  .text-button.red-text { color: var(--red); }
+  .text-button:disabled { opacity: .45; cursor: not-allowed; }
 }
