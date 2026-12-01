@@ -113,20 +113,15 @@ be derived from a single unambiguous choice.
 
 ## Interface design
 
-The interface is being rebuilt on the Homelab UI design system, one step at a
-time (shell, Overview and Changes, Restore, Configuration, Impact, cleanup).
-The redesign proposal and mockups are linked from the project's design notes.
+The interface is built on the Homelab UI design system. Every screen uses it;
+the original token, primitive and legacy style files are gone. The redesign
+proposal and mockups are linked from the project's design notes.
 
 - `frontend/src/styles/homelab/` holds the design system's `homelab-ui.css` and
   `components.css`, shipped unchanged, plus the bundled Manrope font and its
   licence. They are imported into the `homelab` cascade layer, so project and
   component styles win over them without extra specificity.
 - `frontend/src/styles/_project.scss` adapts the shell to this app.
-- Settings, Your account, Search, the time bar, the notification drawer, the
-  Guardian panel and the device measurements of a change still use the original
-  styles: `_tokens.scss` maps the original token names to the Homelab ones (so
-  they follow the theme) and `_legacy.scss` keeps the generic Homelab classes
-  from restyling them. Both go once those are rebuilt.
 - The theme (System, Light or Dark) is chosen in Your account and remembered in
   the browser; `frontend/public/theme-init.js` applies it before first paint.
 - No deployment contacts an external font CDN.
