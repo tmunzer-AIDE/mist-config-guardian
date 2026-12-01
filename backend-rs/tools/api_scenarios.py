@@ -22,6 +22,9 @@ of the service for that scenario. Steps:
   the recorder runs, or with ``closed`` at a port nothing listens on, and script its ``replies``. Messages it
   receives during a request are recorded with that request; a request's ``save_mail`` saves the activation token of
   the last message under that name.
+- ``provider``: script the AI provider as ``mist`` scripts Mist (``routes`` by ``"METHOD /path"``). It answers at the
+  origin ``{ai}`` names, shown as ``<ai>`` in the recording; the requests it receives are recorded with the request
+  that caused them.
 - ``job``: one run of the periodic job ``name`` (``restores.expire_credentials``, ``restores.recover_interrupted``,
   ``restores.expire_approvals``), recording what it returned and what it asked Mist.
 - ``token``: sign a bearer token with ``claims`` (``iat`` and ``exp`` in minutes from now), under the service's secret
@@ -1000,6 +1003,161 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
             # Without a public URL, no invitation link can be built, so mail cannot be enabled.
             put("/settings/smtp", {"enabled": True, "host": "mail.example.net", "from_address": "g@example.net"}),
             get("a", "/settings/smtp"),
+        ],
+    }
+
+    def completion(content: object, **fields: object) -> dict:
+        """A chat completion envelope as an OpenAI-compatible provider answers one."""
+        envelope = {"id": "c1", "object": "chat.completion", "model": "gpt-test-2024",
+                    "choices": [{"index": 0, "message": {"role": "assistant", "content": content},
+                                 "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 12, "completion_tokens": 3, "total_tokens": 15}}
+        envelope.update(fields)
+        return {"json": envelope}
+
+    report = json.dumps({"action": "report", "peak_impact": "none", "current_impact": "none", "confidence": "low",
+                         "summary": "capability probe", "evidence": []})
+    chat = "POST /v1/chat/completions"
+    saved = {"base_url": "{ai}/v1", "model": "gpt-test"}
+
+    def test(body: object = None, client: str = "a") -> dict:
+        return post(client, "/ai/settings/test", csrf=True, **({} if body is None else {"json": body}))
+
+    ai_provider = {
+        "name": "the AI provider settings, their connection test and the provider's models",
+        "steps": [
+            staff(hash_password),
+            login("a", "admin@example.net"),
+            login("o", "operator@example.net"),
+            login("v", "viewer@example.net"),
+            get("n", "/ai/settings"),
+            get("o", "/ai/settings"),
+            get("n", "/ai/status"),
+            # Any role reads whether AI is on, which creates the settings with every default.
+            get("v", "/ai/status"),
+            get("a", "/ai/settings"),
+            put("/ai/settings", {"enabled": True}, client="o"),
+            put("/ai/settings", {"max_response_tokens": 255, "enabled": "maybe", "base_url": 5}),
+            put("/ai/settings", {"max_response_tokens": 32_001, "model": "m" * 256, "api_key": "k" * 4097}),
+            put("/ai/settings", {"max_response_tokens": 2.5, "automatic_summaries": "sometimes"}),
+            put("/ai/settings", ["enabled"]),
+            send("a", "PUT", "/ai/settings"),
+            put("/ai/settings", {"enabled": True, "model": "gpt-test"}),
+            put("/ai/settings", {"base_url": "ftp://ai.example.net", "model": "m"}),
+            put("/ai/settings", {"api_key": "sk-1234", "clear_api_key": True}),
+            put("/ai/settings", {"api_key": "sk-\u200b1234"}),
+            put("/ai/settings", {"api_key": "sk-caf\u00e9"}),
+            # A blank key is no key, so clearing in the same request is not a contradiction.
+            put("/ai/settings", {"api_key": "   ", "clear_api_key": True, "max_response_tokens": 256}),
+            # Nothing configured to test or list yet.
+            test(),
+            get("a", "/ai/models"),
+            put("/ai/settings", {"enabled": True, "base_url": " {ai}/v1/// ", "model": " gpt-test ",
+                                 "api_key": "sk-test-key-1234", "max_response_tokens": "2048",
+                                 "automatic_summaries": "yes"}),
+            get("v", "/ai/status"),
+            get("a", "/ai/settings"),
+            # The provider answers nothing at that path.
+            test(),
+            # Connected; the schema probe answers prose and the plain JSON probe a valid report.
+            {"op": "provider", "routes": {chat: [completion("OK"), completion("Sure, here it is."),
+                                                 completion(report)]}},
+            test(),
+            get("a", "/ai/settings"),
+            # The saved form unchanged is the saved provider: it probes and records.
+            {"op": "provider", "routes": {chat: [completion("OK", model=0), completion(report)]}},
+            test(saved),
+            get("a", "/ai/settings"),
+            # Neither probe validates: nothing is kept.
+            {"op": "provider", "routes": {chat: [completion("OK", model=5, usage={"prompt_tokens": 2.0}),
+                                                 {"status": 500, "json": {"error": "boom"}},
+                                                 completion(json.dumps({"action": "report"}))]}},
+            test(),
+            get("a", "/ai/settings"),
+            # Failures the connection check reports.
+            {"op": "provider", "routes": {chat: [{"status": 401, "json": {}}]}},
+            test(),
+            {"op": "provider", "routes": {chat: [{"status": 403, "body": "no"}, {"status": 429, "json": {}},
+                                                 {"status": 503, "json": {}}, {"status": 302, "body": ""},
+                                                 {"status": 418, "json": {}}]}},
+            test(), test(), test(), test(), test(),
+            {"op": "provider", "routes": {chat: [{"body": "not json"}, {"json": []}, {"json": {"choices": []}},
+                                                 {"json": {"choices": [{"message": "OK"}]}},
+                                                 completion(None), completion(["OK"]),
+                                                 {"json": {"choices": [{"message": {"content": "OK"},
+                                                                        "finish_reason": "x" * 33}]}}]}},
+            test(), test(), test(), test(), test(), test(),
+            # A provider that answers without a model or finish reason worth keeping is the configured model.
+            {"op": "provider", "routes": {chat: [{"json": {"choices": [{"message": {"content": "OK"},
+                                                                        "finish_reason": "x" * 33}]}},
+                                                 completion(report)]}},
+            # A JSON null body is no draft: the saved provider is tested.
+            post("a", "/ai/settings/test", csrf=True, body="null", headers={"content-type": "application/json"}),
+            test(client="o"),
+            # Drafts: probed, never recorded on the settings, and never handed the saved key at another endpoint.
+            {"op": "provider", "routes": {"POST /v2/chat/completions": [{"status": 401, "json": {}}],
+                                          chat: [completion("OK", model="gpt-other")],
+                                          "GET /v3/models": [{"json": {"data": ["m1"]}}]}},
+            test({"base_url": "{ai}/v2", "model": "other"}),
+            test({"base_url": " {ai}/v1/ ", "model": "gpt-other"}),
+            test({"base_url": "{ai}/v3", "api_key": "sk-draft-9999"}),
+            test({"base_url": "{ai}/v3", "api_key": "  ", "model": ""}),
+            test({"base_url": "ftp://ai.example.net"}),
+            test({"model": "gpt-test"}),
+            test({"base_url": "{ai}/v1", "api_key": "sk-caf\u00e9"}),
+            test({"base_url": "{ai}/v1", "model": 5, "api_key": 7}),
+            test(["base_url"]),
+            # The saved form with a key of its own, or at another endpoint, is a draft.
+            test({"base_url": "{ai}/v1", "model": "gpt-test", "api_key": "sk-new-0000"}),
+            test({"base_url": "{ai}/v2", "model": "gpt-test"}),
+            get("a", "/ai/settings"),
+            # Models: sorted, a bare name kept, an entry without a usable id dropped.
+            {"op": "provider", "routes": {"GET /v1/models": [
+                {"json": {"object": "list", "data": [
+                    {"id": "b", "owned_by": "me", "context_length": 8192}, "a", {"id": ""}, 5, None,
+                    {"id": "c", "owned_by": 3, "context_window": True},
+                    {"id": "d", "context_window": 0, "context_length": 4096},
+                    {"id": "e", "context_window": 4.5}]}},
+                {"json": {"data": {"id": "x"}}}, {"json": {"models": []}}, {"body": "nope"},
+                {"status": 401, "json": {}}],
+                "GET /v3/models": [{"json": {"data": [{"id": "m2", "owned_by": "draft"}]}}]}},
+            get("a", "/ai/models"), get("a", "/ai/models"), get("a", "/ai/models"), get("a", "/ai/models"),
+            get("a", "/ai/models"),
+            get("o", "/ai/models"),
+            post("a", "/ai/models", csrf=True, json={"base_url": "{ai}/v3", "api_key": "sk-draft-9999"}),
+            post("a", "/ai/models", csrf=True, json={"base_url": "{ai}/v4"}),
+            post("a", "/ai/models", csrf=True),
+            post("a", "/ai/models", csrf=True, json={"base_url": "mailto:x"}),
+            # A record proved for another model no longer fits.
+            put("/ai/settings", {"enabled": True, "base_url": "{ai}/v1", "model": "gpt-other"}),
+            get("a", "/ai/settings"),
+            # A key saved by the impact settings opens under its own context.
+            {"op": "update", "collection": "application_configuration", "filter": {"key": "global"},
+             "update": {"$set": {"encrypted_impact_ai_api_key": seal("sk-old-5678", "impact-ai-api-key")}}},
+            {"op": "provider", "routes": {"GET /v1/models": [{"json": {"data": []}}]}},
+            get("a", "/ai/models"),
+            # A key that opens under neither context.
+            {"op": "update", "collection": "application_configuration", "filter": {"key": "global"},
+             "update": {"$set": {"encrypted_impact_ai_api_key": seal("sk-x", "smtp-password")}}},
+            test(),
+            get("a", "/ai/models"),
+            test({"base_url": "{ai}/v1", "model": "gpt-third"}),
+            post("a", "/ai/models", csrf=True, json={"base_url": "{ai}/v1"}),
+            post("a", "/ai/models", csrf=True, json={"base_url": "{ai}/v3"}),
+            # An endpoint without a model can list models but not be tested.
+            {"op": "update", "collection": "application_configuration", "filter": {"key": "global"},
+             "update": {"$set": {"impact_ai_model": "", "encrypted_impact_ai_api_key": None}}},
+            test(),
+            get("a", "/ai/models"),
+            # A draft without a model is never the saved provider, even when the saved one has none either.
+            test({"base_url": "{ai}/v1"}),
+            {"op": "update", "collection": "application_configuration", "filter": {"key": "global"},
+             "update": {"$set": {"impact_ai_base_url": ""}}},
+            test(),
+            get("a", "/ai/models"),
+            # Clearing the key.
+            put("/ai/settings", {"clear_api_key": "on"}),
+            get("v", "/ai/status"),
         ],
     }
 
@@ -2834,7 +2992,7 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
 
     return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, passkeys,
             passkey_sign_in, profile, email_change, password, sessions, administration, invitations, delivery,
-            single_origin, ai_settings, smtp_settings, production_mail, refused_mail, notifications, onboarding, managing, mist_sign_in,
+            single_origin, ai_settings, ai_provider, smtp_settings, production_mail, refused_mail, notifications, onboarding, managing, mist_sign_in,
             history, diffs, change_list, change_detail, search, point_in_time, overview, snapshots, approvals, janitors,
             restore_reads,
             behind_proxy, trusted_network, trusting_all, guard, cors]

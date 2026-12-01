@@ -260,6 +260,16 @@ the latest check. Operators answer "related" or "not related" with `PUT .../outa
 (`DELETE` withdraws it), kept in `outage_feedback` with the grade the change had then; each row counts the answers,
 and the list sums them per grade over its window, the false positive rate to tune against.
 
+Guardian AI (phase 7) calls an OpenAI-compatible provider. `src/ai_provider.rs` (`integrations/ai_provider.py`)
+sends chat completions at temperature 0 with a token bound, optionally asking for a JSON object or a named JSON
+schema, reads at most 1 MiB of answer, lists the provider's models, and words every failure as Python does: a refused
+key, a missing model, rate limiting, a server error, an unusable envelope, a timeout. `src/ai_settings.rs` decrypts
+the saved provider (a key sealed by the older impact settings still opens), and runs the connection check and the
+structured-output probe: it asks for Guardian's action schema (`guardian_core::agent_schema`, the same text and
+verdicts as Python's `jsonschema`), then for any JSON object, and keeps the first mode whose answer validates, bound
+to the endpoint, model and schema version. Every outbound request is audited in `ai_request_audits`, never with its
+prompt.
+
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of
 the family's metrics the scope supports and has enabled, under either spelling Mist advertises, then reads each one's
@@ -390,6 +400,8 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `POST /auth/passkey/options`, `POST /auth/passkey/verify` | passwordless sign-in with a passkey |
 | `GET`/`POST /account/passkeys`, `POST /account/passkeys/options` | the account's passkeys, and registering one after the password and a fresh step-up |
 | `PATCH`/`DELETE /account/passkeys/{credential_id}` | renaming a passkey, or removing it after the password |
+| `GET`/`PUT /ai/settings`, `GET /ai/status` | the AI provider (address, model, key replaced or cleared, response bound, automatic summaries) for administrators, and whether AI is on for every role |
+| `POST /ai/settings/test`, `GET`/`POST /ai/models` | checking the saved provider (recorded, with its structured-output probe) or an unsaved draft (recorded only in the audit), and listing either one's models |
 | `GET`/`PUT /settings/impact-ai` | the AI impact provider: address, model, and its API key replaced or cleared, sealed for its own context |
 | `GET`/`PUT /settings/smtp`, `POST /settings/smtp/test` | the mail server, refused when it cannot deliver safely, and a connection test that sends nothing |
 | `GET`/`POST /organizations`, `GET`/`PATCH /organizations/{organization_id}` | managed organizations: onboarding with a token Mist vouches for (exactly one organization, a read-only role or one that can write), listing, and renaming, schedule and retention |
@@ -457,6 +469,9 @@ Where Rust answers differently, on purpose:
 - Mist answering a sign-in with a body that is not JSON: Python reports the JSON decoder's message
   (`Expecting value: line 1 column 1 (char 0)`), Rust says `Mist returned an invalid login response` or
   `Mist returned an invalid identity response`.
+- An AI provider the client cannot reach: Python names httpx's exception, which reqwest does not distinguish as
+  finely. A refused or unresolved connection reads `ConnectError`, a connection closed early `RemoteProtocolError`,
+  and an address that is not a usable URL `UnsupportedProtocol`, where Python fails with 500.
 - A time zone that exists only in the host's own zoneinfo (`localtime`, on a host that has one) is refused: Python
   also accepts the names under its `TZPATH`, which depend on the machine, and the Python image has none beyond
   `tzdata`'s.
@@ -502,7 +517,8 @@ distance from the start in minutes. `tests/api.rs` sends the same requests to th
 The Python comparison re-exports the registry and the time zone list from the Python code and requires them to match
 `crates/guardian-core/data/registry.json` and `crates/guardian-server/data/timezones.txt`, and generates fresh golden values with the Python code
 (`tools/gen_golden.py`) that the Rust tests must pass, among them a thousand structured diffs, raw views and JSON Patches
-between related configurations. `tools/seed_python_fixtures.py` writes every collection through
+between related configurations, and two thousand answers to the agent's action schema, near its valid shapes, with
+the verdict Python's `jsonschema` gives each. `tools/seed_python_fixtures.py` writes every collection through
 the Python models for the gate. `.github/workflows/backend-rs.yml` runs all of it on every pull request that touches
 either backend.
 
@@ -563,6 +579,12 @@ and organization and pages; a change at several sites takes the worst grade, the
 recovery; the detail shows each site's signals, tests, evidence, intended effects and scope, and the overlapping
 changes at its window's edges; operators give, replace and withdraw feedback while viewers may not; and each grade
 reads as one sentence.
+
+`tests/ai_provider.rs` drives the AI provider client against a provider on loopback: the request it sends, with and
+without a key, a key that cannot be a header, connections refused, dropped or stalling, the response limit and a
+byte order mark. The API replay scripts the provider as it scripts Mist, so the settings, connection test, probe and
+model routes are compared with Python's answers request by request, with the requests the provider received and the
+audit rows.
 
 `tests/mist_stats.rs` ports Python's SLE and telemetry client tests against a scripted HTTP server: discovery and
 its failures, spellings and scopes, quiet and malformed answers, the anchored baseline and its sample counts, the

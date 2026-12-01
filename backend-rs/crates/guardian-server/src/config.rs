@@ -42,6 +42,10 @@ pub struct Settings {
     pub secret_key: String,
     pub bootstrap_admin_token: String,
     pub guardian_enabled: bool,
+    /// `AI_REQUEST_TIMEOUT_SECONDS`, default 45: how long a provider request may wait to connect and for each read.
+    pub ai_request_timeout: Duration,
+    /// `AI_MAX_RESPONSE_TOKENS`, default 1500: the response bound when the stored settings name none.
+    pub ai_max_response_tokens: i64,
     /// `DELETION_TRACKING`, default off: record deletions beyond Python's site cascade (see
     /// `capture::Recorder::track_deletions`). Turned on once this backend replaces Python's capture.
     pub deletion_tracking: bool,
@@ -164,6 +168,8 @@ impl Settings {
             bootstrap_admin_token: get("BOOTSTRAP_ADMIN_TOKEN", ""),
             guardian_enabled: parse_bool(&get("GUARDIAN_ENABLED", "false"))
                 .context("GUARDIAN_ENABLED")?,
+            ai_request_timeout: seconds("AI_REQUEST_TIMEOUT_SECONDS", "45")?,
+            ai_max_response_tokens: integer(&get, "AI_MAX_RESPONSE_TOKENS", "1500")?,
             deletion_tracking: parse_bool(&get("DELETION_TRACKING", "false"))
                 .context("DELETION_TRACKING")?,
             extended_coverage: parse_bool(&get("EXTENDED_COVERAGE", "false"))
@@ -378,6 +384,8 @@ mod tests {
         assert_eq!(s.api_v1_prefix, "/api/v1");
         assert_eq!(s.listen.port(), 8000);
         assert!(!s.guardian_enabled);
+        assert_eq!(s.ai_request_timeout, Duration::from_secs(45));
+        assert_eq!(s.ai_max_response_tokens, 1500);
         // This backend's own capture changes stay off until it replaces Python's capture.
         assert!(!s.deletion_tracking && !s.extended_coverage && !s.side_content);
         assert!(s.side_content_hosts.is_empty());

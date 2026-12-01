@@ -58,9 +58,11 @@ const DUMPED: &[&str] = &[
     "restore_operations",
     "restore_operation_state",
     "restore_leases",
+    "ai_request_audits",
 ];
 /// A sealed value in these contexts is shown opened, as `SEALED_CONTEXTS` in `gen_api.py`.
 const SEALED_CONTEXTS: &[&str] = &[
+    "ai-provider-key",
     "impact-ai-api-key",
     "smtp-password",
     "mist-api-credential",
@@ -71,6 +73,8 @@ const SEALED_CONTEXTS: &[&str] = &[
 /// Labels by first appearance, exactly as `Normalizer` in `gen_api.py`.
 struct Normalizer {
     vault: Vault,
+    /// Where the scripted AI provider answers, shown as `<ai>`, as `AI_ORIGIN` in `gen_api.py`.
+    ai_origin: String,
     /// The fake mail server's ports, which differ between runs.
     ports: std::collections::HashSet<i64>,
     start_ms: i64,
@@ -98,6 +102,7 @@ impl Normalizer {
     fn new(start_ms: i64, secret_key: &str, vault: Vault) -> Self {
         Self {
             vault,
+            ai_origin: "<unset>".into(),
             ports: std::collections::HashSet::new(),
             start_ms,
             first_step: start_ms.div_euclid(30_000),
@@ -192,9 +197,18 @@ impl Normalizer {
 
     fn json(&mut self, value: &Value) -> Value {
         match value {
-            Value::Object(map) => {
-                Value::Object(map.iter().map(|(k, v)| (k.clone(), self.json(v))).collect())
-            }
+            Value::Object(map) => Value::Object(
+                map.iter()
+                    .map(|(k, v)| {
+                        let shown = if k == "duration_ms" && v.is_i64() {
+                            json!("<ms>")
+                        } else {
+                            self.json(v)
+                        };
+                        (k.clone(), shown)
+                    })
+                    .collect(),
+            ),
             Value::Array(items) => Value::Array(items.iter().map(|v| self.json(v)).collect()),
             Value::String(s) => self.string(s),
             Value::Number(n) if n.as_i64().is_some_and(|n| self.ports.contains(&n)) => {
@@ -211,6 +225,10 @@ impl Normalizer {
                     .map(|(k, v)| {
                         let shown = if k == "totp_last_used_step" {
                             self.step(v)
+                        } else if k == "duration_ms" && matches!(v, Bson::Int32(_) | Bson::Int64(_))
+                        {
+                            // How long a provider request took, which no two runs agree on.
+                            json!("<ms>")
                         } else {
                             self.bson(v)
                         };
@@ -236,6 +254,9 @@ impl Normalizer {
     fn string(&mut self, text: &str) -> Value {
         if let Some(label) = self.secrets.get(text) {
             return json!(label);
+        }
+        if let Some(rest) = text.strip_prefix(self.ai_origin.as_str()) {
+            return json!(format!("<ai>{rest}"));
         }
         if text.starts_with("<svg") {
             return json!("<svg>");
@@ -1098,13 +1119,14 @@ async fn run(
     scenario: &Value,
     secret_key: &str,
     smtp: &FakeSmtp,
-    mist: &FakeMist,
+    (mist, ai): (&FakeMist, &FakeMist),
     janitor: &guardian_server::restores::Janitor,
 ) -> (Vec<Value>, Value) {
     let start_ms = DateTime::now().timestamp_millis();
     let mut norm = Normalizer::new(start_ms, secret_key, janitor.vault.clone());
+    norm.ai_origin = ai.origin.clone();
     let mut clients: HashMap<String, Client> = HashMap::new();
-    let mut variables: HashMap<String, Value> = HashMap::new();
+    let mut variables: HashMap<String, Value> = HashMap::from([("ai".into(), json!(ai.origin))]);
     let mut results = Vec::new();
     for step in scenario["steps"].as_array().unwrap() {
         let now_ms = DateTime::now().timestamp_millis();
@@ -1194,6 +1216,10 @@ async fn run(
             }
             "mist" => {
                 mist.script(step.get("routes").unwrap_or(&json!({})));
+                results.push(Value::Null);
+            }
+            "provider" => {
+                ai.script(step.get("routes").unwrap_or(&json!({})));
                 results.push(Value::Null);
             }
             "job" => {
@@ -1356,6 +1382,7 @@ async fn run(
                     .insert(ConnectInfo(SocketAddr::from(([127, 0, 0, 1], 123))));
                 let delivered = smtp.received();
                 let asked = mist.asked();
+                let asked_ai = ai.asked();
                 let response = app.clone().oneshot(request).await.unwrap();
                 let status = response.status().as_u16();
                 let cookies: Vec<String> = response
@@ -1444,6 +1471,10 @@ async fn run(
                 if !sent.is_empty() {
                     recorded["mist"] = norm.json(&Value::Array(sent));
                 }
+                let sent = ai.since(asked_ai);
+                if !sent.is_empty() {
+                    recorded["ai"] = norm.json(&Value::Array(sent));
+                }
                 if let Some(name) = step["save_mail"].as_str() {
                     let token = if mail.is_empty() {
                         Value::Null
@@ -1517,6 +1548,8 @@ async fn every_recorded_request_is_answered_as_python_answered_it() {
         .await;
     let smtp = FakeSmtp::start().await;
     let mist = FakeMist::start().await;
+    // The AI provider, scripted by `provider` steps.
+    let ai = FakeMist::start().await;
     let mut failures = Vec::new();
     for scenario in fixture["scenarios"].as_array().unwrap() {
         store.database().drop().await.unwrap();
@@ -1545,13 +1578,14 @@ async fn every_recorded_request_is_answered_as_python_answered_it() {
         });
         smtp.mailbox.lock().unwrap().received.clear();
         mist.script(&json!({}));
+        ai.script(&json!({}));
         let (results, dump) = run(
             &app,
             &store,
             scenario,
             &secret_key,
             &smtp,
-            &mist,
+            (&mist, &ai),
             &guardian_server::restores::Janitor {
                 store: store.clone(),
                 vault: Vault::new(&settings.credential_encryption_key),
