@@ -7,14 +7,13 @@
 // Homelab stylesheet defines itself (`--ink`, `--surface`, `--shadow`) are not
 // redefined: this block is unlayered and would win over both themes.
 //
-// Remove a token once nothing reads it; the cleanup step removes this file.
+// Remove a token once nothing reads it, and this file once the last page
+// that reads them (see _legacy.scss) is rebuilt.
 
 :root {
   // ---- Typography ----
   --font-sans: var(--font);
   --font-mono: var(--mono);
-  --text-base: 14px;
-  --leading-base: 1.5;
 
   // ---- Neutral ink ----
   --ink-muted: var(--ink2);
@@ -30,14 +29,11 @@
   --surface-warm: var(--raised);
   --surface-selected: var(--accent-soft);
   --surface-selected-soft: var(--raised);
-  --surface-brand-soft: var(--accent-soft);
-  --app-background: var(--bg);
 
   // ---- Rules and borders ----
   --rule: var(--line2);
   --rule-strong: var(--line);
   --rule-soft: var(--line2);
-  --rule-track: var(--line);
   --rule-heavy: var(--control-line);
   --hairline: var(--line2);
   --hairline-strong: var(--line);
@@ -48,25 +44,10 @@
   // ---- Brand (now the accent blue) ----
   --brand: var(--accent-text);
   --brand-hover: var(--accent-text);
-  --brand-light: var(--accent-text);
   --brand-soft: var(--accent-soft);
   --brand-line: var(--line);
-  --brand-tint: var(--accent-soft);
-  --brand-tint-deep: var(--accent-soft);
   --brand-gradient: var(--accent);
   --brand-gradient-hover: var(--accent-hover);
-
-  // ---- Sidebar (the old sidebar is gone; kept for pages that borrow these) ----
-  --nav-background: transparent;
-  --nav-rule: transparent;
-  --nav-ink: var(--ink2);
-  --nav-ink-hover: var(--ink);
-  --nav-ink-active: var(--nav-current-text);
-  --nav-brand-ink: var(--ink);
-  --nav-meta: var(--muted);
-  --nav-accent: var(--accent-text);
-  --nav-accent-dim: var(--muted);
-  --nav-active-fill: var(--accent-soft);
 
   // ---- Semantic tones ----
   --tone-critical-ink: var(--red);
@@ -75,12 +56,10 @@
   --tone-critical-hover: var(--danger-hover);
   --tone-critical-gradient: var(--danger);
   --tone-critical-gradient-hover: var(--danger-hover);
-  --tone-critical-wash: var(--red-soft);
 
   --tone-warning-ink: var(--amber);
   --tone-warning-soft: var(--amber-soft);
   --tone-warning-line: var(--amber);
-  --tone-warning-solid: var(--amber);
   --tone-warning-wash: var(--amber-soft);
 
   --tone-ok-ink: var(--green);
@@ -90,7 +69,6 @@
   --tone-none-ink: var(--ink2);
   --tone-none-soft: var(--raised);
   --tone-none-line: var(--line);
-  --tone-none-mark: var(--stop);
 
   --tone-info-ink: var(--blue);
   --tone-info-soft: var(--blue-soft);
@@ -101,25 +79,13 @@
   --glass-border: var(--line2);
   --glass-blur: none;
 
-  --header-fill: transparent;
-  --header-fill-past: transparent;
-  --header-rule: transparent;
-  --header-rule-past: transparent;
-  --track-fill: var(--surface);
-  --track-fill-past: var(--amber-soft);
-
   // ---- Elevation: the Homelab surfaces are flat, with one menu shadow ----
   --shadow-hairline: none;
-  --shadow-raised: var(--shadow);
   --shadow-card: none;
   --shadow-menu: var(--shadow);
   --shadow-brand: none;
 
   // ---- Geometry ----
-  --sidebar-width: 248px;
-  --sidebar-rail: 64px;
-  --header-height: 64px;
-  --track-height: 58px;
   --radius-xs: 2px;
   --radius-sm: 6px;
   --radius: var(--control-radius);

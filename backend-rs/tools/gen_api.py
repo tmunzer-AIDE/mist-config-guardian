@@ -55,6 +55,8 @@ from cryptography.hazmat.primitives.asymmetric import ec, ed25519, padding  # no
 from pymongo import AsyncMongoClient  # noqa: E402
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware  # noqa: E402
 
+import mist_config_guardian_backend.integrations.ai_provider as ai_provider  # noqa: E402
+import mist_config_guardian_backend.services.ai_assist as ai_assist  # noqa: E402
 import mist_config_guardian_backend.integrations.mist as mist_integration  # noqa: E402
 from mist_config_guardian_backend.main import create_app  # noqa: E402
 from mist_config_guardian_backend.config import get_settings  # noqa: E402
@@ -82,11 +84,13 @@ DUMPED = [
     "restore_operations",
     "restore_operation_state",
     "restore_leases",
+    "ai_request_audits",
 ]
 # A sealed value in these contexts is shown opened, so a secret stored under the wrong context or a stale one shows.
 # The Mist organization the scenarios' tokens belong to, whose webhook secret is shown opened.
 MIST_ORG = "a1b2c3d4-0000-4000-8000-00000000c0de"
 SEALED_CONTEXTS = [
+    "ai-provider-key",
     "impact-ai-api-key",
     "smtp-password",
     "mist-api-credential",
@@ -120,6 +124,8 @@ DAY = re.compile(r"^(\d\d) (" + "|".join(MONTHS) + ")$")
 ISO = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{6})?(Z|[+-]\d\d:\d\d)$")
 # The seconds left in a throttle window, which depend on when the request lands inside it.
 TOKEN_IN_LINK = re.compile(r"#token=([A-Za-z0-9_.~%-]+)")
+# Where the scripted AI provider answers: the ``{ai}`` placeholder, shown as ``<ai>`` wherever it is stored or sent.
+AI_ORIGIN = "http://ai.test"
 WINDOW = re.compile(r"^Too many attempts; try again in (\d+) seconds$")
 
 
@@ -166,7 +172,10 @@ class Normalizer:
     def value(self, value: object) -> object:
         if isinstance(value, dict):
             return {
-                key: self.step(item) if key == "totp_last_used_step" else self.value(item)
+                key: self.step(item) if key == "totp_last_used_step"
+                # How long a provider request took, which no two runs agree on.
+                else "<ms>" if key == "duration_ms" and isinstance(item, int) and not isinstance(item, bool)
+                else self.value(item)
                 for key, item in value.items()
             }
         if isinstance(value, list):
@@ -187,6 +196,8 @@ class Normalizer:
     def string(self, text: str) -> object:
         if text in self.secrets:
             return self.secrets[text]
+        if text.startswith(AI_ORIGIN):
+            return "<ai>" + text[len(AI_ORIGIN):]
         if text.startswith("<svg"):
             return "<svg>"
         if "#token=" in text:
@@ -428,6 +439,8 @@ class FakeMist:
 
 
 MIST = FakeMist()
+# The AI provider, scripted the same way by a ``provider`` step.
+AI = FakeMist()
 
 
 def b64url(data: bytes) -> str:
@@ -594,7 +607,7 @@ async def run_scenario(app: object, database: object, scenario: dict, smtp: Fake
     start = dt.datetime.now(dt.UTC)
     norm = Normalizer(start, vault)
     clients: dict[str, Client] = {}
-    variables: dict[str, object] = {}
+    variables: dict[str, object] = {"ai": AI_ORIGIN}
     results: list[object] = []
     transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 123), raise_app_exceptions=False)
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as http:
@@ -632,6 +645,9 @@ async def run_scenario(app: object, database: object, scenario: dict, smtp: Fake
                 results.append(None)
             elif op == "mist":
                 MIST.script(step.get("routes", {}))
+                results.append(None)
+            elif op == "provider":
+                AI.script(step.get("routes", {}))
                 results.append(None)
             elif op == "job":
                 # One run of a periodic job, as Celery beat starts it, with what it asked Mist.
@@ -674,6 +690,7 @@ async def run_scenario(app: object, database: object, scenario: dict, smtp: Fake
                     kwargs["params"] = {key: instant_text(item) for key, item in resolve(step["query"], variables).items()}
                 delivered = len(smtp.received)
                 asked = len(MIST.log)
+                asked_ai = len(AI.log)
                 response = await http.request(step["method"], resolve(step["path"], variables), **kwargs)
                 # Each scripted client keeps its own cookies; httpx's shared jar would hand them to every other.
                 http.cookies.clear()
@@ -710,6 +727,8 @@ async def run_scenario(app: object, database: object, scenario: dict, smtp: Fake
                     recorded["mail"] = mail
                 if len(MIST.log) > asked:
                     recorded["mist"] = norm.value(MIST.log[asked:])
+                if len(AI.log) > asked_ai:
+                    recorded["ai"] = norm.value(AI.log[asked_ai:])
                 if "save_mail" in step:
                     variables[step["save_mail"]] = (
                         unquote(TOKEN_IN_LINK.findall(mail[-1]["text"] and smtp.received[-1]["text"])[0])
@@ -749,6 +768,14 @@ async def main(out_dir: Path) -> None:
             super().__init__(*args, transport=mock, **kwargs)
 
     mist_integration.httpx = types.SimpleNamespace(**{**vars(httpx), "AsyncClient": MistClient})
+    # Every request to the AI provider goes to the scripted provider.
+    ai_mock = httpx.MockTransport(AI.handle)
+
+    class ProviderClient(httpx.AsyncClient):
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            super().__init__(*args, transport=ai_mock, **kwargs)
+
+    ai_provider.httpx = types.SimpleNamespace(**{**vars(httpx), "AsyncClient": ProviderClient})
     # Restore cleanup signs captured Mist sessions out with its own client.
     import mist_config_guardian_backend.services.restore_authorization as restore_authorization  # noqa: PLC0415
 
@@ -779,6 +806,9 @@ async def main(out_dir: Path) -> None:
             get_settings.cache_clear()
             smtp.received.clear()
             MIST.script({})
+            AI.script({})
+            # Python keeps recent AI summaries in its process; each Rust scenario starts a new application.
+            ai_assist._SUMMARY_CACHE.clear()
             # Served by uvicorn, the API sees the client a trusted proxy forwards.
             app = ProxyHeadersMiddleware(create_app(), trusted_hosts=os.environ.get("FORWARDED_ALLOW_IPS", "127.0.0.1"))
             out.append(await run_scenario(app, database, scenario, smtp, vault))

@@ -1,98 +1,52 @@
-:host { display: block; height: 100%; min-height: 0; }
-.page {
-  height: 100%; min-height: 0; overflow: hidden;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-  animation: cg-in 0.2s ease-out;
-  max-width: 860px;
+.seg {
+  align-self: flex-start;
 }
 
-.head {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.head-sub {
-  font-size: 12.5px;
-  color: var(--ink-soft);
-  padding-bottom: 2px;
-  margin: 0;
-}
-
-.filters {
-  display: flex;
-  gap: 7px;
-  flex-wrap: wrap;
+.page > .seg {
+  margin-bottom: 16px;
 }
 
 .results {
-  flex: 1; min-height: 0;
   list-style: none;
   margin: 0;
   padding: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-
-  li + li .row {
-    border-top: 1px solid var(--hairline);
-  }
 }
 
-.row {
+.results li + li {
+  border-top: 1px solid var(--line2);
+}
+
+.result {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 14px;
   width: 100%;
-  text-align: left;
-  padding: 12px 15px;
+  padding: 14px 20px;
   border: 0;
-  background: none;
-  cursor: pointer;
+  background: transparent;
   color: var(--ink);
-
-  &:hover {
-    background: var(--surface-selected);
-  }
+  text-align: left;
+  cursor: pointer;
 }
 
-.row-kind {
+.result:hover {
+  background: var(--raised);
+}
+
+.results li:first-child .result {
+  border-radius: 16px 16px 0 0;
+}
+
+.results li:last-child .result {
+  border-radius: 0 0 16px 16px;
+}
+
+.results li:only-child .result {
+  border-radius: 16px;
+}
+
+.result .tag {
   flex: none;
-  min-width: 62px;
-  text-align: center;
-}
-
-.row-text {
-  min-width: 0;
-}
-
-.row-title {
-  display: block;
-  font-weight: 600;
-  font-size: 12.5px;
-}
-
-.row-subtitle {
-  display: block;
-  font-size: 11.5px;
-  color: var(--ink-muted);
-  margin-top: 3px;
-}
-
-.row-meta {
-  margin-left: auto;
-  font: 400 10.5px var(--font-mono);
-  color: var(--ink-soft);
-  flex: none;
-}
-
-.empty {
-  font-size: 12.5px;
-  color: var(--ink-muted);
-  line-height: 1.6;
-  max-width: 560px;
-  margin: 0;
+  min-width: 96px;
+  justify-content: center;
 }

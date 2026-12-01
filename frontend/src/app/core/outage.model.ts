@@ -1,0 +1,154 @@
+/**
+ * The outage detection read model (Rust backend, `/outages`).
+ *
+ * One row is one change, graded by the most alarming verdict among the sites
+ * it reached. A change flagged `likely` or `possibly` is an incident: `ongoing`
+ * while a site still shows the effect, `recovered` once every check cleared.
+ */
+
+export type OutageGrade =
+  | 'likely'
+  | 'possibly'
+  | 'expected_effect'
+  | 'unrelated'
+  | 'no_impact'
+  | 'not_enough_data'
+  | 'not_monitored';
+
+export type OutageState = 'ongoing' | 'recovered';
+
+export interface OutageFeedbackCounts {
+  related: number;
+  not_related: number;
+  mine: 'related' | 'not_related' | null;
+}
+
+export interface OutageSummary {
+  change_group_id: string;
+  audit_id: string;
+  actor: string | null;
+  occurred_at: string;
+  summary: string | null;
+  objects: { object_type: string; object_name: string }[];
+  grade: OutageGrade | null;
+  flagged: OutageGrade | null;
+  state: OutageState | null;
+  since: string | null;
+  status: 'active' | 'final';
+  sites: number;
+  affected_sites: number;
+  devices: number;
+  reason: string | null;
+  feedback: OutageFeedbackCounts;
+}
+
+/** Answers given over the list's window, per grade the change had when answered. */
+export type OutageFeedbackSummary = Record<string, { related: number; not_related: number }>;
+
+export interface OutagePage {
+  items: OutageSummary[];
+  total: number;
+  feedback?: OutageFeedbackSummary;
+}
+
+/** A device the change reached at a site. */
+export interface OutageDevice {
+  device_type: string;
+  device_mac: string;
+}
+
+export type OutageTestOutcome = 'passed' | 'failed' | 'not_measured';
+
+/** One watched SLE metric, compared over equal windows before and after the push. */
+export interface OutageSignal {
+  metric: string;
+  effect: string | null;
+  grade: OutageGrade;
+  /** Degraded share of samples (0 to 1), when both windows were read. */
+  before: number | null;
+  after: number | null;
+  classifier: string | null;
+  degraded_since: string | null;
+  tests: { test: string; outcome: OutageTestOutcome }[];
+}
+
+/** One item of the change's scope at a site: what it can affect, and the object it came from. */
+export interface OutageScopeItem {
+  effect: string;
+  families?: string[];
+  ssid?: string | null;
+  ports?: string[];
+  port_profiles?: string[];
+  bands?: string[];
+  expected?: string | null;
+  confidence?: string;
+  paths?: string[];
+  object: { logical_object_id: string; object_type: string; object_name: string } | null;
+}
+
+export interface OutageSite {
+  site_id: string;
+  site_name: string;
+  status: string;
+  checks: number;
+  pushed_at: string | null;
+  next_check_at: string | null;
+  last_error: string | null;
+  grade: OutageGrade | null;
+  flagged: OutageGrade | null;
+  flagged_at: string | null;
+  recovered_at: string | null;
+  onset: string | null;
+  reason: string | null;
+  overlapping: boolean;
+  devices: OutageDevice[];
+  scope: OutageScopeItem[];
+  signals: OutageSignal[];
+  device_evidence: { event_type: string; device_mac: string; at: string }[];
+  client_evidence: { effect: string | null; kind: string; before: number; after: number }[];
+  expected: { effect: string | null; expected: string | null; ssid: string | null }[];
+}
+
+export interface OutageFeedbackEntry {
+  user_id: string;
+  display_name: string | null;
+  email: string | null;
+  verdict: 'related' | 'not_related';
+  grade: string | null;
+  note: string | null;
+  updated_at: string;
+}
+
+export interface OutageDetail extends OutageSummary {
+  message: string | null;
+  site_details: OutageSite[];
+  overlapping_change_group_ids: string[];
+  feedback_entries: OutageFeedbackEntry[];
+}
+
+/** How the outage detection's grades read at one site. */
+export const GRADE_LABELS: Record<OutageGrade, string> = {
+  likely: 'Likely caused an outage',
+  possibly: 'Possibly caused an outage',
+  expected_effect: 'Expected effect',
+  unrelated: 'Effect not related',
+  no_impact: 'No impact detected',
+  not_enough_data: 'Not enough data',
+  not_monitored: 'Not monitored',
+};
+
+/** Whether the people who answered mostly said the change did not cause it. */
+export function dismissed(outage: Pick<OutageSummary, 'feedback'>): boolean {
+  return outage.feedback.not_related > outage.feedback.related;
+}
+
+/** A heading for a flagged change from the objects it changed: "Network template · Campus access". */
+export function outageTitle(
+  outage: Pick<OutageSummary, 'objects'>,
+  label: (type: string) => string = (t) => t,
+): string {
+  const [first, ...rest] = outage.objects;
+  if (!first) return 'Configuration change';
+  const name = `${label(first.object_type)} · ${first.object_name}`;
+  return rest.length ? `${name} · ${rest.length + 1} objects` : name;
+}

@@ -3,28 +3,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  effect,
   ElementRef,
   inject,
   Injector,
   input,
   signal,
 } from '@angular/core';
-import { Router } from '@angular/router';
 import { ChangeGroupDetail, ChangeSiteImpact } from '../../core/change-group.model';
-import { OrganizationContextService } from '../../core/organization-context.service';
-import { TimeContextService } from '../../core/time-context.service';
 import { rememberFocus, restoreFocus } from '../../core/focus';
-import { SiteImpactService } from '../impact/site-impact.service';
-import {
-  DeviceImpact,
-  Health,
-  SiteTopology,
-  TopologyDevice,
-  evidenceValue,
-} from '../impact/site-impact.model';
-import { TopologyCanvas } from '../impact/topology-canvas';
-import { metricLabel } from '../impact/monitoring.model';
+import { Health, evidenceValue } from '../impact/site-impact.model';
+import { metricLabel } from './metric-labels';
 import { measuredDegradation } from './change-outcome.model';
 
 const mac = (value: string) => value.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
@@ -32,28 +20,17 @@ const severityRank: Health[] = ['critical', 'error', 'warning', 'unknown', 'ok']
 
 @Component({
   selector: 'app-change-impact',
-  imports: [TopologyCanvas],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './change-impact.html',
   styleUrl: './change-impact.scss',
 })
 export class ChangeImpact {
   readonly detail = input.required<ChangeGroupDetail>();
-  private readonly api = inject(SiteImpactService);
-  private readonly orgs = inject(OrganizationContextService);
-  private readonly time = inject(TimeContextService);
-  private readonly router = inject(Router);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private deviceTrigger: HTMLElement | null = null;
   protected readonly siteId = signal('');
-  protected readonly mode = signal<'devices' | 'topology'>('devices');
   protected readonly deviceId = signal<string | null>(null);
-  protected readonly topology = signal<SiteTopology | null>(null);
-  protected readonly busy = signal(false);
-  protected readonly error = signal('');
-  protected readonly refresh = signal(0);
-  protected readonly increment = (n: number) => n + 1;
   protected readonly historical = computed(() => this.detail().impact_known === false);
   protected readonly sites = computed<ChangeSiteImpact[]>(() => {
     const detail = this.detail();
@@ -89,9 +66,7 @@ export class ChangeImpact {
     () =>
       new Set(
         this.sites().flatMap((s) =>
-          s.devices
-            .filter((d) => measuredDegradation(d.metrics))
-            .map((d) => mac(d.device_id)),
+          s.devices.filter((d) => measuredDegradation(d.metrics)).map((d) => mac(d.device_id)),
         ),
       ).size,
   );
@@ -116,40 +91,26 @@ export class ChangeImpact {
         ]
       : [],
   );
-  protected readonly devices = computed<TopologyDevice[]>(() => {
-    const devices = new Map(
-      (this.topology()?.devices ?? []).map((d) => [
-        mac(d.id),
-        {
-          ...d,
-          id: mac(d.id),
-          health: 'unknown' as Health,
-          health_label: 'No evidence for this change',
-        },
-      ]),
-    );
+  /** The site's linked devices, by normalized MAC, with the name to show. */
+  protected readonly devices = computed(() => {
     const site = this.site();
-    const linked = [
-      ...(site?.devices.map((d) => ({ id: mac(d.device_id), name: d.device_name })) ?? []),
-      ...(site?.unmonitored_devices.map((d) => ({ id: mac(d.device_mac), name: d.device_name })) ??
-        []),
-    ];
-    for (const d of linked)
-      if (!devices.has(d.id))
-        devices.set(d.id, {
-          ...d,
-          mac: d.id,
-          kind: 'unknown',
-          model: '',
-          ip: null,
-          clients: null,
-          parent: null,
-          uplink: null,
-          tier: 3,
-          health: 'unknown',
-          health_label: 'Topology unavailable',
-          last_seen: null,
+    const devices = new Map<string, { id: string; name: string; mac: string }>();
+    for (const d of site?.devices ?? []) {
+      devices.set(mac(d.device_id), {
+        id: mac(d.device_id),
+        name: d.device_name,
+        mac: d.device_id,
+      });
+    }
+    for (const d of site?.unmonitored_devices ?? []) {
+      if (!devices.has(mac(d.device_mac))) {
+        devices.set(mac(d.device_mac), {
+          id: mac(d.device_mac),
+          name: d.device_name,
+          mac: d.device_mac,
         });
+      }
+    }
     return [...devices.values()];
   });
   protected readonly health = computed<Partial<Record<string, Health>>>(() => {
@@ -188,15 +149,14 @@ export class ChangeImpact {
   }
   protected affected(site: ChangeSiteImpact) {
     return new Set(
-      site.devices
-        .filter((d) => measuredDegradation(d.metrics))
-        .map((d) => mac(d.device_id)),
+      site.devices.filter((d) => measuredDegradation(d.metrics)).map((d) => mac(d.device_id)),
     ).size;
   }
   protected verdict(site: ChangeSiteImpact) {
     const disrupted = this.affected(site);
     if (disrupted) return `${disrupted} with measured degradation`;
-    if (site.devices.some(d => ['critical', 'warning'].includes(d.severity))) return 'Recorded findings · metric degradation not established';
+    if (site.devices.some((d) => ['critical', 'warning'].includes(d.severity)))
+      return 'Recorded findings · metric degradation not established';
     if (!site.devices.length) return 'No measurements';
     if (
       site.unmonitored_devices.length ||
@@ -227,39 +187,5 @@ export class ChangeImpact {
   }
   protected deviceName(id: string) {
     return this.devices().find((d) => d.id === id)?.name || id;
-  }
-  protected async openEvidence(device: DeviceImpact) {
-    await this.router.navigate(['/impact/sessions'], {
-      queryParams: { session: device.session_id, fromChange: this.detail().id },
-    });
-  }
-  constructor() {
-    effect((cleanup) => {
-      const org = this.orgs.selected()?.id,
-        site = this.site()?.site_id;
-      const topologyRequested = this.mode() === 'topology';
-      this.refresh();
-      this.topology.set(null);
-      this.error.set('');
-      this.deviceId.set(null);
-      this.busy.set(false);
-      if (!org || !site || !topologyRequested) return;
-      this.busy.set(true);
-      const subscription = this.api
-        .topology(org, site, this.time.asOf()?.toISOString() ?? null)
-        .subscribe({
-          next: (topology) => {
-            this.topology.set(topology);
-            this.busy.set(false);
-          },
-          error: () => {
-            this.error.set(
-              'Topology could not be loaded. Device evidence is still available below.',
-            );
-            this.busy.set(false);
-          },
-        });
-      cleanup(() => subscription.unsubscribe());
-    });
   }
 }

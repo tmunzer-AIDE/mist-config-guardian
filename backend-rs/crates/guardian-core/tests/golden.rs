@@ -286,3 +286,110 @@ fn configuration_diffs_match_python() {
         );
     }
 }
+
+#[test]
+fn agent_actions_validate_like_python() {
+    use guardian_core::agent_schema::{
+        ACTION_SCHEMA, ACTION_SCHEMA_VERSION, capability_fingerprint, probe_request,
+        validates_as_action,
+    };
+    let rows = rows("agent_schema.jsonl");
+    let mut checked = 0;
+    for row in &rows {
+        if let Some(schema) = row.get("schema") {
+            assert_eq!(schema, ACTION_SCHEMA);
+            assert_eq!(row["version"], ACTION_SCHEMA_VERSION);
+            assert_eq!(row["probe_request"], probe_request().as_str());
+            for case in row["fingerprints"].as_array().unwrap() {
+                let [url, model, expected] = [0, 1, 2].map(|i| case[i].as_str().unwrap());
+                assert_eq!(
+                    capability_fingerprint(url, model, ACTION_SCHEMA_VERSION),
+                    expected
+                );
+            }
+            continue;
+        }
+        let content = row["content"].as_str().unwrap();
+        assert_eq!(
+            validates_as_action(content),
+            row["valid"].as_bool().unwrap(),
+            "{content}"
+        );
+        checked += 1;
+    }
+    assert!(checked >= 1000);
+}
+
+/// One attempt to build a prompt, as the golden row records it: the text, or the refusal.
+fn attempted(result: Result<String, guardian_core::ai_evidence::EvidenceError>) -> Value {
+    match result {
+        Ok(text) => serde_json::json!({ "text": text }),
+        Err(error) => serde_json::json!({ "error": error.to_string() }),
+    }
+}
+
+#[test]
+fn ai_evidence_matches_python() {
+    use guardian_core::ai_evidence::{
+        FOLLOWUP_SYSTEM_PROMPT, MAX_EVIDENCE_ENTRIES, SUMMARY_SYSTEM_PROMPT, evidence_json,
+        followup_prompt, summary_prompt,
+    };
+    use guardian_core::diffing::diff_configurations;
+    let rows = rows("ai_evidence.jsonl");
+    assert!(rows.len() > 500);
+    assert_eq!(rows[0]["summary_system"], SUMMARY_SYSTEM_PROMPT);
+    assert_eq!(rows[0]["followup_system"], FOLLOWUP_SYSTEM_PROMPT);
+    let (mut refused, mut cut, mut followups) = (0, 0, 0);
+    for (i, row) in rows.iter().enumerate().skip(1) {
+        let sections = row["sections"]
+            .as_array()
+            .map(|_| strings(&row["sections"]));
+        let diff = diff_configurations(
+            &configuration(&row["before"]),
+            &configuration(&row["after"]),
+            row["include_entries"].as_bool().unwrap(),
+            sections.as_deref(),
+            usize::try_from(row["max_entries"].as_u64().unwrap()).unwrap(),
+        );
+        let limit = usize::try_from(row["limit"].as_u64().unwrap()).unwrap();
+        let evidence = attempted(evidence_json(&diff, limit));
+        assert_eq!(evidence, row["evidence"], "row {i}: evidence");
+        refused += usize::from(evidence.get("error").is_some());
+        cut += usize::from(diff.counts.changed > limit as i64);
+        let summary = attempted(summary_prompt(&diff));
+        if limit == MAX_EVIDENCE_ENTRIES {
+            assert_eq!(summary, evidence, "row {i}: summary");
+        } else {
+            assert_eq!(summary, row["summary"], "row {i}: summary");
+        }
+        if let Some(expected) = row.get("followup") {
+            let question = row["question"].as_str().unwrap();
+            assert_eq!(
+                attempted(followup_prompt(&diff, question)),
+                *expected,
+                "row {i}: followup"
+            );
+            followups += 1;
+        }
+    }
+    assert!(
+        refused > 0 && cut > 50 && followups > 10,
+        "{refused} {cut} {followups}"
+    );
+}
+
+#[test]
+fn ai_summaries_parse_like_python() {
+    use guardian_core::ai_evidence::parse_summary;
+    let rows = rows("ai_summary.jsonl");
+    assert!(rows.len() > 1000);
+    for (i, row) in rows.iter().enumerate() {
+        let (summary, cards) = parse_summary(row["content"].as_str().unwrap());
+        assert_eq!(summary, row["summary"], "row {i}: summary");
+        assert_eq!(
+            serde_json::to_value(&cards).unwrap(),
+            row["cards"],
+            "row {i}: cards"
+        );
+    }
+}

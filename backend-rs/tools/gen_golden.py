@@ -345,6 +345,104 @@ def main(out):
     write(out / "ingest.jsonl", asyncio.run(ingest_rows(1500)))
     write(out / "diff.jsonl", diff_rows(1000))
     write(out / "approvals.jsonl", approval_rows(300))
+    write(out / "agent_schema.jsonl", action_rows(2000))
+    write(out / "ai_evidence.jsonl", evidence_rows(600))
+    write(out / "ai_summary.jsonl", summary_rows(1500))
+
+
+def action_rows(count):
+    """Candidate answers to the agent's action schema, near the valid shapes, and whether Python accepts each."""
+    from mist_config_guardian_backend.guardian.agent_schema import (  # noqa: PLC0415
+        ACTION_SCHEMA,
+        ACTION_SCHEMA_VERSION,
+        capability_fingerprint,
+        probe_request,
+        validates_as_action,
+    )
+
+    rng = random.Random(20261130)
+    bands = ["none", "info", "warning", "critical"]
+    texts = ["", "x", "é", "😀", "a" * 499, "a" * 500, "a" * 501, "😀" * 500, "😀" * 501, "a" * 64, "a" * 65,
+             "a" * 32, "a" * 33, "a" * 2000, "a" * 2001, "é" * 2000, "\n", " "]
+    ids = ["E1", "E9", "E10", "E999999", "E1000000", "E0", "E01", "e1", "E", "E1\n", "E1\n\n", "\nE1", "E1 ", "E١",
+           "E１", 1, None]
+    junk = [None, True, False, 0, 1, 1.5, "", "none", "call", "report", [], {}, ["E1"], {"a": 1}]
+
+    short = [t for t in texts if len(t) < 30]
+
+    def some(values):
+        return rng.choice(values)
+
+    def listed():
+        """Text inside a list: the long boundary values only now and then, so the file stays small."""
+        return some(texts) if rng.random() < 0.05 else some(short)
+
+    def evidence():
+        return [some(ids) if rng.random() < 0.3 else rng.choice(["E1", "E2", "E35"]) for _ in range(rng.choice([0, 1, 2, 19, 20, 21]))]
+
+    def cited(name):
+        item = {name: listed() if rng.random() < 0.3 else "ok", "impact": some(bands)}
+        if rng.random() < 0.5:
+            item["evidence"] = evidence()
+        return item
+
+    def call():
+        action = {"action": "call", "tool": some(texts) if rng.random() < 0.3 else "mist_get_sle",
+                  "arguments": rng.choice([{}, {"site_id": "s"}, {"a": [1, {"b": None}]}])}
+        if rng.random() < 0.5:
+            action["purpose"] = some(texts)
+        return action
+
+    def report():
+        action = {"action": "report", "peak_impact": some(bands), "current_impact": some(bands),
+                  "confidence": rng.choice(["low", "medium"]), "summary": some(texts) if rng.random() < 0.3 else "fine",
+                  "evidence": evidence()}
+        for key, make in (("findings", lambda: cited("text")), ("impacted_devices", lambda: cited("mac")),
+                          ("gaps", listed)):
+            if rng.random() < 0.5:
+                action[key] = [make() for _ in range(rng.choice([0, 1, 3, 20, 21]))]
+        return action
+
+    def mutate(value, depth=0):
+        if isinstance(value, dict) and value:
+            key = rng.choice(list(value))
+            choice = rng.random()
+            if choice < 0.25:
+                del value[key]
+            elif choice < 0.45:
+                value[rng.choice(["extra", "Action", "tool", "evidence", "findings", "confidence"])] = some(junk)
+            elif choice < 0.8 and depth < 3:
+                value[key] = mutate(value[key], depth + 1)
+            else:
+                value[key] = some(junk)
+        elif isinstance(value, list) and value:
+            index = rng.randrange(len(value))
+            value[index] = mutate(value[index], depth + 1) if rng.random() < 0.6 else some(junk)
+        else:
+            value = some(junk)
+        return value
+
+    rows = []
+    for _ in range(count):
+        action = call() if rng.random() < 0.35 else report()
+        for _ in range(rng.choice([0, 0, 1, 1, 2])):
+            action = mutate(action)
+        kind = rng.random()
+        if kind < 0.85:
+            content = json.dumps(action, ensure_ascii=rng.random() < 0.5)
+        elif kind < 0.9:
+            content = "```json\n" + json.dumps(action) + "\n```"
+        elif kind < 0.95:
+            content = json.dumps([action])
+        else:
+            content = "  " + json.dumps(action, indent=1) + "\n"
+        rows.append({"content": content, "valid": validates_as_action(content)})
+    rows.append({"schema": json.dumps(ACTION_SCHEMA, separators=(",", ":")), "version": ACTION_SCHEMA_VERSION,
+                 "probe_request": probe_request(),
+                 "fingerprints": [[url, model, capability_fingerprint(base_url=url, model=model)]
+                                  for url, model in [("http://x/v1", "m"), ("https://api.example/v1/", "gpt-4o"),
+                                                     ("http://127.0.0.1:8000///", "é 😀"), ("", "")]]})
+    return rows
 
 
 APPROVAL_TYPES = ["wlans", "sites", "networktemplates", "rftemplates", "WLANs", "devices", "maps", "psks", "İd", "ﬁ"]
@@ -557,6 +655,125 @@ def diff_rows(count):
                      "redacted": redact_document(after)})
     return rows
 
+
+
+def evidence_rows(count):
+    """What AI assistance sends about a comparison: the evidence at a given limit, and both prompts.
+
+    The diffs are built like ``diff_rows``, every shape of entry list and section filter included, some wide enough
+    to pass the evidence limit and some with a display value that still names a marker.
+    """
+    from mist_config_guardian_backend.services.ai_assist import (  # noqa: PLC0415
+        _FOLLOWUP_SYSTEM_PROMPT,
+        _SUMMARY_SYSTEM_PROMPT,
+        MAX_EVIDENCE_ENTRIES,
+        AiEvidenceError,
+        build_evidence,
+        build_followup_messages,
+        build_summary_messages,
+    )
+    from mist_config_guardian_backend.services.diff import diff_configurations  # noqa: PLC0415
+
+    def attempt(build):
+        try:
+            return {"text": build()}
+        except AiEvidenceError as exc:
+            return {"error": str(exc)}
+
+    rng = random.Random(20261201)
+    questions = ["What changed?", "Pourquoi « ça » a changé ?", "q" * 500, "tab\tnl\n \"quote\" back\\ 😀 \x7f",
+                 "Is $encrypted sent?"]
+    rows = [{"summary_system": _SUMMARY_SYSTEM_PROMPT, "followup_system": _FOLLOWUP_SYSTEM_PROMPT}]
+    for index in range(count):
+        before = {rng.choice(DIFF_KEYS): diff_value(rng) for _ in range(rng.randint(0, 7))}
+        if index % 4 == 0:
+            identity = rng.choice(["id", "name", "mac"])
+            before["networks"] = [{identity: f"k{i % rng.randint(1, 8)}", "vlan": diff_scalar(rng),
+                                   "psk": diff_secret(rng)} for i in range(rng.randint(1, 8))]
+        if index % 15 == 0:
+            before |= {f"w{i:03d}": rng.choice(DIFF_SCALARS) for i in range(rng.randint(100, 180))}
+        after = diff_mutate(rng, before)
+        if not isinstance(after, dict):
+            after = {"replaced": after}
+        if index % 15 == 0:
+            after |= {f"w{i:03d}": rng.choice(DIFF_SCALARS) for i in range(0, 180, rng.choice([1, 2, 3]))}
+        if rng.random() < 0.05:
+            after[rng.choice(DIFF_KEYS)] = rng.choice(["$encrypted", "a $fingerprint b", "$Encrypted", "$finger"])
+        if index % 7 == 0:
+            before, after = after, before
+        default = rng.random() < 0.5
+        include_entries = True if default else rng.random() < 0.8
+        sections = None if default else rng.choice([None, [], [rng.choice(DIFF_KEYS)], list(before)[:2]])
+        max_entries = 5000 if default else rng.choice([5000, 3, 1, 0])
+        limit = rng.choice([120, 120, 0, 1, 2, 5, 30])
+        question = rng.choice(questions)
+        diff = diff_configurations(before, after, include_entries=include_entries, sections=sections,
+                                   max_entries=max_entries)
+        row = {"before": json.dumps(before), "after": json.dumps(after), "include_entries": include_entries,
+               "sections": sections, "max_entries": max_entries, "limit": limit, "question": question,
+               "evidence": attempt(lambda diff=diff, limit=limit: json.dumps(
+                   build_evidence(diff, limit=limit), separators=(",", ":"), default=str))}
+        # The prompts repeat the evidence at its default limit, so they are kept where they add something.
+        if limit != MAX_EVIDENCE_ENTRIES:
+            row["summary"] = attempt(lambda diff=diff: build_summary_messages(diff)[1].content)
+        if index % 25 == 0:
+            row["followup"] = attempt(lambda diff=diff, question=question: build_followup_messages(diff, question)[1].content)
+        rows.append(row)
+    return rows
+
+
+def summary_rows(count):
+    """Provider answers to a summary request, near the asked-for JSON object, and what Python reads from each."""
+    from mist_config_guardian_backend.services.ai_assist import parse_summary  # noqa: PLC0415
+
+    rng = random.Random(20261202)
+    texts = ["", " ", "\x1c\u3000 ", "Adds a guest VLAN.", "  padded summary \n", "\ufeffbom", "日本語の要約",
+             "quote ' and \" both", "it's"]
+    oddities = [None, 0, 1, -2, 0.0, 1.5, 1e16, 2.5e-5, True, False, [], [1, "a", None], {}, {"k": "v'", "n": [True]},
+                "\x00ctl", "tab\tnl"]
+    levels = ["info", "warn", "crit", "CRIT", "Info", " warn", "danger", "", None, 3, True, "İnfo", "ℹnfo"]
+    refs = ["auth.psk", "", None, 5, ["x"], " vlan_id "]
+
+    def text():
+        return rng.choice(texts) if rng.random() < 0.7 else rng.choice(oddities)
+
+    def flag():
+        if rng.random() < 0.1:
+            return rng.choice(oddities)
+        item = {}
+        for key, pick in (("level", lambda: rng.choice(levels)), ("text", text), ("ref", lambda: rng.choice(refs))):
+            if rng.random() < 0.8:
+                item[key] = pick()
+        if rng.random() < 0.1:
+            item["extra"] = rng.choice(oddities)
+        return item
+
+    rows = []
+    for _ in range(count):
+        r = rng.random()
+        if r < 0.1:
+            content = rng.choice(texts + ["not json {", "[1, 2]", "\"a string\"", "42", "null", "{\"summary\": "])
+        else:
+            payload = {}
+            if rng.random() < 0.85:
+                payload["summary"] = text()
+            if rng.random() < 0.7:
+                intent = [text() for _ in range(rng.randint(0, 5))]
+                payload["intent"] = intent if rng.random() < 0.9 else rng.choice(oddities)
+            if rng.random() < 0.7:
+                flags = [flag() for _ in range(rng.randint(0, 5))]
+                payload["flags"] = flags if rng.random() < 0.9 else rng.choice(oddities)
+            if rng.random() < 0.1:
+                payload["other"] = rng.choice(oddities)
+            keys = list(payload)
+            rng.shuffle(keys)
+            payload = {key: payload[key] for key in keys}
+            content = json.dumps(payload, ensure_ascii=rng.random() < 0.5, indent=rng.choice([None, None, 2]))
+            if rng.random() < 0.2:
+                content = rng.choice(["  ", "\n", "\x1c"]) + content + rng.choice(["", " \n", "\u3000"])
+        summary, cards = parse_summary(content)
+        rows.append({"content": content, "summary": summary, "cards": [card.model_dump() for card in cards]})
+    return rows
 
 if __name__ == "__main__":
     main(sys.argv[1] if len(sys.argv) > 1 else "crates/guardian-core/tests/data")
