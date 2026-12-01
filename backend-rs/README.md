@@ -159,8 +159,11 @@ conditional on the status this worker last wrote, so a run the janitor closed st
 never closed or announced twice. Each action is checked, marked in flight, written, marked applied, read back and
 recorded as a restored version under the identity the next capture looks for (a capture that raced the restore is
 folded in beneath it, an older identity that owns the key stops the run for review). A write Mist may have applied
-without confirming it stays compensable. Success is reported only after `src/restore_verification.rs` passes:
-read-after-write on the fields written, no current object still naming a replaced id, then a reconciling snapshot
+without confirming it stays compensable. Mist merges an update into the object by top-level key, so an update also
+sends `null` for every field the live object holds and the restored version does not (fields Mist manages excepted);
+otherwise a field added since that version would survive the restore. Success is reported only after
+`src/restore_verification.rs` passes: read-after-write on the fields written, a field written as `null` coming back
+absent, no current object still naming a replaced id, then a reconciling snapshot
 queued and closed monitoring windows reopened for the sites touched. Once the run has claimed the operation, its
 credential is cleared and the lease released however it ends.
 
