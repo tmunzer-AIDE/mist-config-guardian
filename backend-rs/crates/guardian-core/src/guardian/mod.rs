@@ -1,7 +1,8 @@
 //! Guardian's pure investigation core (`guardian/`): the contracts, the change model, the evidence
-//! budgets, the coverage ledger and deployment pairing.
+//! budgets, the coverage ledger, deployment pairing and the outage phase.
 //!
-//! Nothing here touches the database or the network, so it is tested against Python's own results directly.
+//! Nothing here touches the database or the network, so it is tested against Python's own results directly, except
+//! the outage phase, which has no Python equivalent.
 
 pub mod change;
 pub mod contracts;
@@ -9,3 +10,4 @@ pub mod deployment;
 pub mod evidence;
 pub mod ledger;
 pub mod moment;
+pub mod outage;

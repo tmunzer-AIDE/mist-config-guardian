@@ -179,6 +179,9 @@ pub struct SignalVerdict {
     pub degraded_since: Option<i64>,
     /// The classifier whose degraded samples rose most, when classifiers were read.
     pub classifier: Option<String>,
+    /// Why the signal could not be read, when it could not. Verdicts stored before it existed read as none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
 /// The change's verdict.
@@ -237,6 +240,7 @@ fn judge_signal(inputs: &Inputs<'_>, item: &ScopeItem, m: &SignalMeasurement) ->
         tests: Vec::new(),
         degraded_since: None,
         classifier: None,
+        error: m.error.clone(),
     };
     let length = window_length(&m.affected, inputs.pushed_at, inputs.now, t.settle);
     let start_after = inputs.pushed_at + t.settle;
