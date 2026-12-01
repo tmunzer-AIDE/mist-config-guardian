@@ -632,18 +632,23 @@ impl<'a> Model<'a> {
         ));
     }
 
-    /// A required `PydanticObjectId` field.
+    /// A required `PydanticObjectId` field. FastAPI validates a JSON body in Python mode, where the field calls
+    /// `ObjectId(value)`: `null` is a fresh identifier, as `ObjectId(None)` is, and any other value that is not 24
+    /// hexadecimal digits is a value error.
     pub fn object_id(&mut self, name: &str) -> Option<bson::oid::ObjectId> {
         let value = self.present(name, true)?;
-        let text = self.text(name, value)?;
-        match bson::oid::ObjectId::parse_str(text) {
-            Ok(id) => Some(id),
-            Err(_) => {
+        match value {
+            Value::Null => Some(bson::oid::ObjectId::new()),
+            Value::String(text) if bson::oid::ObjectId::parse_str(text).is_ok() => {
+                bson::oid::ObjectId::parse_str(text).ok()
+            }
+            other => {
+                let input = other.clone();
                 self.push(
                     "value_error",
                     name,
                     "Value error, Id must be of type PydanticObjectId",
-                    json!(text),
+                    input,
                     Some(json!({ "error": {} })),
                 );
                 None

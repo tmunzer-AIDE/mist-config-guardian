@@ -56,6 +56,7 @@ from pymongo import AsyncMongoClient  # noqa: E402
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware  # noqa: E402
 
 import mist_config_guardian_backend.integrations.ai_provider as ai_provider  # noqa: E402
+import mist_config_guardian_backend.services.ai_assist as ai_assist  # noqa: E402
 import mist_config_guardian_backend.integrations.mist as mist_integration  # noqa: E402
 from mist_config_guardian_backend.main import create_app  # noqa: E402
 from mist_config_guardian_backend.config import get_settings  # noqa: E402
@@ -806,6 +807,8 @@ async def main(out_dir: Path) -> None:
             smtp.received.clear()
             MIST.script({})
             AI.script({})
+            # Python keeps recent AI summaries in its process; each Rust scenario starts a new application.
+            ai_assist._SUMMARY_CACHE.clear()
             # Served by uvicorn, the API sees the client a trusted proxy forwards.
             app = ProxyHeadersMiddleware(create_app(), trusted_hosts=os.environ.get("FORWARDED_ALLOW_IPS", "127.0.0.1"))
             out.append(await run_scenario(app, database, scenario, smtp, vault))

@@ -450,6 +450,7 @@ async fn world_with(approval_required: bool) -> Option<World> {
                 Duration::from_secs(30),
             ),
             mist: endpoint.clone(),
+            ai_summaries: Default::default(),
         })),
     });
     Some(World {
