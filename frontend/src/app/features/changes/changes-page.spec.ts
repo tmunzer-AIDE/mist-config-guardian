@@ -108,6 +108,8 @@ describe('ChangesPage', () => {
   let httpMock: HttpTestingController;
 
   beforeEach(async () => {
+    // Another spec may have saved a time range in this jsdom window.
+    localStorage.clear();
     // The stub is shared across tests; one that switches organization must not
     // leak that into the next.
     organizationStub.selected.set({ id: ORGANIZATION_ID, name: 'Northwind Retail', status: 'verified' });

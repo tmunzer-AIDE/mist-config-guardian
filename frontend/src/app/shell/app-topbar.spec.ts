@@ -8,7 +8,7 @@ import { AuthService, CurrentUser } from '../core/auth.service';
 import { NotificationService } from '../core/notification.service';
 import { OrganizationContextService } from '../core/organization-context.service';
 import { TimeContextService } from '../core/time-context.service';
-import { AppHeader } from './app-header';
+import { AppTopbar } from './app-topbar';
 
 const USER: CurrentUser = {
   id: 'user-a',
@@ -22,13 +22,13 @@ const USER: CurrentUser = {
   passkey_count: 0,
 };
 
-describe('AppHeader sign-out', () => {
-  let fixture: ComponentFixture<AppHeader>;
+describe('AppTopbar sign-out', () => {
+  let fixture: ComponentFixture<AppTopbar>;
   let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [AppHeader],
+      imports: [AppTopbar],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -39,7 +39,7 @@ describe('AppHeader sign-out', () => {
       ],
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(AppHeader);
+    fixture = TestBed.createComponent(AppTopbar);
     fixture.detectChanges();
   });
 

@@ -1,56 +1,29 @@
+@use 'sass:meta';
 @use 'styles/breakpoints' as bp;
-@use 'styles/fonts';
 @use 'styles/tokens';
 @use 'styles/keyframes';
 @use 'styles/primitives';
 @use 'styles/health';
+@use 'styles/project';
 
-* {
+// The Homelab UI stylesheet and its optional components, shipped unchanged by
+// the Homelab UI Design skill, in a cascade layer. Everything unlayered wins
+// over a layer whatever its specificity: the project layer (styles/project) and
+// each component's own styles refine the Homelab rules, and pages that have not
+// been rebuilt yet keep their own look where they set a property.
+@import url('./styles/homelab/homelab-ui.css') layer(homelab);
+@import url('./styles/homelab/components.css') layer(homelab);
+@include meta.load-css('styles/legacy');
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
 html,
 body {
-  margin: 0;
-  padding: 0;
   height: 100%;
-  background: var(--surface);
-  font-family: var(--font-sans);
-  font-size: var(--text-base);
-  line-height: var(--leading-base);
-  color: var(--ink);
-  -webkit-font-smoothing: antialiased;
-}
-
-a {
-  color: var(--brand);
-  text-decoration: none;
-
-  &:hover {
-    color: var(--brand-hover);
-  }
-}
-
-button,
-input,
-select,
-textarea {
-  font-family: inherit;
-}
-
-:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-:where(button:disabled) {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-::selection {
-  background: var(--brand-soft);
-  color: var(--ink);
 }
 
 :where(.cg-mono, time, output) {
@@ -145,15 +118,6 @@ textarea {
   border: 0;
 }
 
-// Every feature page is a `.page` with 20px of padding. Below `narrow` that is
-// most of a phone's width spent on margin, so it is reclaimed globally rather
-// than in each of the eight page stylesheets.
-@include bp.below(narrow) {
-  .page {
-    padding: 14px 12px;
-  }
-}
-
 // Content that cannot reflow — a fixed-column action table, a wide diff —
 // scrolls inside its own box. The page itself must never scroll sideways.
 .cg-scroll-x {
@@ -163,7 +127,7 @@ textarea {
 
 // Propagate the available shell height through routed page hosts. Long pages
 // retain their natural height and scroll inside main, including on phones.
-:where(.page-host, .workspace-content) > router-outlet + * {
+:where(.page-host, .workspace-content) > router-outlet + :where(:not(.page-flow)) {
   display: block;
   height: 100%;
   min-height: 0;
