@@ -82,14 +82,17 @@ export const routes: Routes = [
   {
     path: 'impact',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/impact/site-impact-page').then((m) => m.SiteImpactPage),
+    loadComponent: () => import('./features/impact/impact-list-page').then((m) => m.ImpactListPage),
     title: 'Impact · Config Guardian',
   },
+  // The per-device monitoring evidence the outage detection replaced.
+  { path: 'impact/sessions', redirectTo: '/impact', pathMatch: 'full' },
   {
-    path: 'impact/sessions',
+    path: 'impact/:id',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/impact/impact-page').then((m) => m.ImpactPage),
-    title: 'Impact evidence · Config Guardian',
+    loadComponent: () =>
+      import('./features/impact/impact-detail-page').then((m) => m.ImpactDetailPage),
+    title: 'Impact · Config Guardian',
   },
   {
     path: 'search',

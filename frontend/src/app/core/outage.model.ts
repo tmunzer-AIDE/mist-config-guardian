@@ -42,9 +42,48 @@ export interface OutageSummary {
   feedback: OutageFeedbackCounts;
 }
 
+/** Answers given over the list's window, per grade the change had when answered. */
+export type OutageFeedbackSummary = Record<string, { related: number; not_related: number }>;
+
 export interface OutagePage {
   items: OutageSummary[];
   total: number;
+  feedback?: OutageFeedbackSummary;
+}
+
+/** A device the change reached at a site. */
+export interface OutageDevice {
+  device_type: string;
+  device_mac: string;
+}
+
+export type OutageTestOutcome = 'passed' | 'failed' | 'not_measured';
+
+/** One watched SLE metric, compared over equal windows before and after the push. */
+export interface OutageSignal {
+  metric: string;
+  effect: string | null;
+  grade: OutageGrade;
+  /** Degraded share of samples (0 to 1), when both windows were read. */
+  before: number | null;
+  after: number | null;
+  classifier: string | null;
+  degraded_since: string | null;
+  tests: { test: string; outcome: OutageTestOutcome }[];
+}
+
+/** One item of the change's scope at a site: what it can affect, and the object it came from. */
+export interface OutageScopeItem {
+  effect: string;
+  families?: string[];
+  ssid?: string | null;
+  ports?: string[];
+  port_profiles?: string[];
+  bands?: string[];
+  expected?: string | null;
+  confidence?: string;
+  paths?: string[];
+  object: { logical_object_id: string; object_type: string; object_name: string } | null;
 }
 
 export interface OutageSite {
@@ -62,13 +101,45 @@ export interface OutageSite {
   onset: string | null;
   reason: string | null;
   overlapping: boolean;
-  devices: number;
+  devices: OutageDevice[];
+  scope: OutageScopeItem[];
+  signals: OutageSignal[];
+  device_evidence: { event_type: string; device_mac: string; at: string }[];
+  client_evidence: { effect: string | null; kind: string; before: number; after: number }[];
+  expected: { effect: string | null; expected: string | null; ssid: string | null }[];
+}
+
+export interface OutageFeedbackEntry {
+  user_id: string;
+  display_name: string | null;
+  email: string | null;
+  verdict: 'related' | 'not_related';
+  grade: string | null;
+  note: string | null;
+  updated_at: string;
 }
 
 export interface OutageDetail extends OutageSummary {
   message: string | null;
   site_details: OutageSite[];
   overlapping_change_group_ids: string[];
+  feedback_entries: OutageFeedbackEntry[];
+}
+
+/** How the outage detection's grades read at one site. */
+export const GRADE_LABELS: Record<OutageGrade, string> = {
+  likely: 'Likely caused an outage',
+  possibly: 'Possibly caused an outage',
+  expected_effect: 'Expected effect',
+  unrelated: 'Effect not related',
+  no_impact: 'No impact detected',
+  not_enough_data: 'Not enough data',
+  not_monitored: 'Not monitored',
+};
+
+/** Whether the people who answered mostly said the change did not cause it. */
+export function dismissed(outage: Pick<OutageSummary, 'feedback'>): boolean {
+  return outage.feedback.not_related > outage.feedback.related;
 }
 
 /** Whether a row is an incident: flagged likely or possibly, now or earlier. */

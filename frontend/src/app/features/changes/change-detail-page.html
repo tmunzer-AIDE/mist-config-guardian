@@ -152,6 +152,11 @@
               <strong>{{ result.headline }}</strong>
             </p>
             <p class="ink2">{{ result.explanation }}</p>
+            @if (outage()) {
+              <a class="link-more" [routerLink]="['/impact', change.id]"
+                >See what the detection measured</a
+              >
+            }
           </section>
         }
 

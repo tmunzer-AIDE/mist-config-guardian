@@ -15,7 +15,7 @@
     >
       <svg [uiIcon]="item.icon"></svg>
       <span class="nav-label">{{ item.label }}</span>
-      @if (item.icon === 'changes' && ongoing() > 0) {
+      @if (item.icon === 'impact' && ongoing() > 0) {
         <span class="nav-cap tone-failed">{{ ongoing() }} ongoing</span>
       }
     </a>
@@ -24,7 +24,8 @@
 
 <div class="rail-foot">
   <p class="rail-status">
-    <span class="dot" [class]="'dot ' + status().tone" aria-hidden="true"></span>{{ status().label }}
+    <span class="dot" [class]="'dot ' + status().tone" aria-hidden="true"></span
+    >{{ status().label }}
   </p>
   <p>{{ lastReceived() }}</p>
   @if (buildLabel()) {

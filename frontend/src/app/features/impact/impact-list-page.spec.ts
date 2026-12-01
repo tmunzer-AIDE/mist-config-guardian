@@ -1,0 +1,147 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+
+import { AuthService } from '../../core/auth.service';
+import { OrganizationContextService } from '../../core/organization-context.service';
+import { TimeContextService } from '../../core/time-context.service';
+import { outage } from '../changes/change-fixtures.testing';
+import { ImpactListPage } from './impact-list-page';
+
+const LIST = '/api/v1/organizations/org-1/outages';
+
+describe('ImpactListPage', () => {
+  let fixture: ComponentFixture<ImpactListPage>;
+  let http: HttpTestingController;
+  let element: HTMLElement;
+  let time: TimeContextService;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    await TestBed.configureTestingModule({
+      imports: [ImpactListPage],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: OrganizationContextService, useValue: { selected: signal({ id: 'org-1' }) } },
+        { provide: AuthService, useValue: { can: () => true, user: signal(null) } },
+      ],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    time = TestBed.inject(TimeContextService);
+    fixture = TestBed.createComponent(ImpactListPage);
+    element = fixture.nativeElement as HTMLElement;
+  });
+
+  afterEach(() => http.verify());
+
+  async function settle(): Promise<void> {
+    for (let i = 0; i < 3; i++) {
+      await new Promise((resolve) => setTimeout(resolve));
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+  }
+
+  function text(selector: string): string[] {
+    return Array.from(element.querySelectorAll(selector)).map((node) =>
+      (node.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    );
+  }
+
+  const items = [
+    outage('cg1'),
+    outage('cg2', {
+      state: 'recovered',
+      flagged: 'possibly',
+      since: '2026-09-07T10:00:00Z',
+      objects: [{ object_type: 'wlans', object_name: 'Guest' }],
+    }),
+    outage('cg3', {
+      state: 'recovered',
+      feedback: { related: 0, not_related: 2, mine: null },
+      objects: [{ object_type: 'gatewaytemplates', object_name: 'Branch WAN' }],
+    }),
+  ];
+
+  it('lists each flagged change with its state, sites and confidence', async () => {
+    fixture.detectChanges();
+    expect(element.querySelectorAll('[data-slot=skeleton]').length).toBeGreaterThan(0);
+    const request = http.expectOne((r) => r.url === LIST);
+    expect(request.request.params.get('grade')).toBe('attention');
+    expect(request.request.params.get('range')).toBe(time.range());
+    request.flush({
+      items,
+      total: 3,
+      feedback: { likely: { related: 3, not_related: 1 } },
+    });
+    await settle();
+
+    expect(text('.impact-table tbody td:first-child')).toEqual([
+      'Ongoing',
+      'Recovered',
+      'Not related',
+    ]);
+    expect(text('.impact-table tbody a.row-title')).toEqual([
+      'Network template · Campus access',
+      'WLAN · Guest',
+      'Gateway template · Branch WAN',
+    ]);
+    expect(element.querySelector('.impact-table tbody a.row-title')?.getAttribute('href')).toBe(
+      '/impact/cg1',
+    );
+    expect(text('.impact-table tbody tr:first-child td:nth-child(3)')).toEqual(['1 of 4 sites']);
+    expect(text('.impact-table tbody td:last-child')).toEqual(['High', 'Medium', 'High']);
+    expect(text('.seg button')).toEqual(['Ongoing · 1', 'Recovered · 1', 'Not related · 1', 'All']);
+    expect(element.textContent).toContain(
+      'high confidence flags were confirmed 3 times and called unrelated 1 time',
+    );
+    expect(element.textContent).toContain('2 said not related');
+  });
+
+  it('filters by the status in the address and writes a new one there', async () => {
+    fixture.componentRef.setInput('status', 'recovered');
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === LIST).flush({ items, total: 3 });
+    await settle();
+    expect(text('.impact-table tbody a.row-title')).toEqual(['WLAN · Guest']);
+
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    (element.querySelectorAll('.seg button')[3] as HTMLButtonElement).click();
+    expect(navigate).toHaveBeenCalledWith(['/impact'], {
+      queryParams: { status: null },
+      replaceUrl: true,
+    });
+  });
+
+  it('says so when nothing was flagged, and offers a retry when the list fails', async () => {
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === LIST).flush({ items: [], total: 0 });
+    await settle();
+    expect(text('.empty-state h3')[0]).toMatch(/^No change was linked to an outage in the last/);
+
+    time.setRange('30d');
+    await settle();
+    http
+      .expectOne((r) => r.url === LIST && r.params.get('range') === '30d')
+      .flush({ detail: 'down' }, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    expect(text('[role=alert]')[0]).toContain('could not be loaded');
+    (element.querySelector('[role=alert] button') as HTMLButtonElement).click();
+    await settle();
+    http.expectOne((r) => r.url === LIST).flush({ items, total: 3 });
+    await settle();
+    expect(element.querySelectorAll('.impact-table tbody tr').length).toBe(3);
+  });
+
+  it('shows nothing for a past instant', async () => {
+    time.setAsOf(new Date('2026-09-01T00:00:00Z'));
+    fixture.detectChanges();
+    await settle();
+    http.expectNone((r) => r.url === LIST);
+    expect(text('.empty-state h2')).toEqual(['Impact is not shown for a past instant']);
+  });
+});
