@@ -114,14 +114,24 @@ be derived from a single unambiguous choice.
 
 ## Interface design
 
-`docs/design/prototype.html` is the approved design. It is a reference artifact,
-not a dependency: the application implements it natively in Angular, with the
-prototype's computed colours, type, spacing, and elevation transcribed into
-`frontend/src/styles/`. IBM Plex Sans and Mono are self-hosted from
-`frontend/public/fonts`, so no deployment contacts an external font CDN.
+The interface is being rebuilt on the Homelab UI design system, one step at a
+time (shell, Overview and Changes, Restore, Configuration, Incidents, cleanup).
+The redesign proposal and mockups are linked from the project's design notes.
 
-Open it side by side with the running application to check a change against the
-design:
+- `frontend/src/styles/homelab/` holds the design system's `homelab-ui.css` and
+  `components.css`, shipped unchanged, plus the bundled Manrope font and its
+  licence. They are imported into the `homelab` cascade layer, so project and
+  component styles win over them without extra specificity.
+- `frontend/src/styles/_project.scss` adapts the shell to this app.
+- Until each page is rebuilt, `_tokens.scss` maps the original token names to
+  the Homelab ones (so old pages follow the theme) and `_legacy.scss` keeps the
+  generic Homelab classes from restyling old pages. Both go in the cleanup step.
+- The theme (System, Light or Dark) is chosen in Your account and remembered in
+  the browser; `frontend/public/theme-init.js` applies it before first paint.
+- No deployment contacts an external font CDN.
+
+`docs/design/prototype.html` is the previous design, kept for reference until
+the cleanup step:
 
 ```bash
 python3 -m http.server 4310 --directory docs/design

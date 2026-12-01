@@ -1,0 +1,224 @@
+<div class="page">
+  <div class="row spread">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a routerLink="/changes">Changes</a></li>
+        <li aria-current="page">{{ detail()?.title ?? 'Change' }}</li>
+      </ol>
+    </nav>
+    @if (neighbours(); as nav) {
+      <div class="row">
+        @if (nav.newer) {
+          <a class="btn btn-sm btn-ghost" [routerLink]="['/changes', nav.newer]">Newer</a>
+        } @else {
+          <button class="btn btn-sm btn-ghost" type="button" disabled>Newer</button>
+        }
+        @if (nav.older) {
+          <a class="btn btn-sm btn-ghost" [routerLink]="['/changes', nav.older]">Older</a>
+        } @else {
+          <button class="btn btn-sm btn-ghost" type="button" disabled>Older</button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (detail(); as change) {
+    <div class="page-head">
+      <div class="page-title">
+        <h1 class="h1">{{ change.title }}</h1>
+        <p class="ink2">{{ byline() }}</p>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="split-main stack gap-20">
+        <section class="card" aria-labelledby="what-changed">
+          <div class="card-head">
+            <h2 class="h2" id="what-changed">What changed</h2>
+            <span class="small muted"
+              >{{ change.changed_objects.length }}
+              {{ change.changed_objects.length === 1 ? 'object' : 'objects' }}</span
+            >
+          </div>
+          <div class="card-body">
+            <app-change-configuration
+              [objects]="change.changed_objects"
+              (compare)="compare($event)"
+            />
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="where-applies">
+          <div class="card-head">
+            <h2 class="h2" id="where-applies">Where it applies</h2>
+            <span class="small muted">{{
+              change.devices_label === 'org-wide' ? 'Organization-wide' : change.devices_label
+            }}</span>
+          </div>
+          @if (sites().length) {
+            <div class="table-wrap" role="region" aria-labelledby="where-applies" tabindex="0">
+              <table class="tbl">
+                <thead>
+                  <tr>
+                    <th scope="col">Site</th>
+                    <th scope="col" class="num">Devices</th>
+                    <th scope="col">Since the change</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (site of sites(); track site.id) {
+                    <tr>
+                      <th scope="row">{{ site.name }}</th>
+                      <td class="num tabular">
+                        {{ site.devices }}
+                        @if (site.unmonitored) {
+                          <span class="small muted">({{ site.unmonitored }} not monitored)</span>
+                        }
+                      </td>
+                      <td>
+                        @if (site.pill) {
+                          <span class="pill" [class]="site.pill">{{ site.result }}</span>
+                        } @else {
+                          <span class="muted">{{ site.result }}</span>
+                        }
+                        @if (site.note) {
+                          <div class="sub site-note">{{ site.note }}</div>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <div class="card-body">
+              <p class="ink2">
+                {{
+                  change.impact_known === false
+                    ? 'Where the change applied is not shown for a past instant.'
+                    : 'No site or device is known to have received this change. Organization settings and templates not yet assigned reach no device.'
+                }}
+              </p>
+            </div>
+          }
+        </section>
+
+        @if (measured()) {
+          <details class="card evidence">
+            <summary class="card-head">
+              <h2 class="h2">Device measurements</h2>
+              <span class="link-more">Show before and after, per device</span>
+            </summary>
+            <div class="card-body">
+              <app-change-impact [detail]="change" />
+            </div>
+          </details>
+        }
+
+        @if (guardian()) {
+          <section class="card" aria-labelledby="guardian-heading">
+            <div class="card-head">
+              <h2 class="h2" id="guardian-heading">Guardian AI</h2>
+              <app-guardian-badge [summary]="change.guardian ?? null" [compact]="true" />
+            </div>
+            <div class="card-body">
+              <app-guardian-panel
+                [groupId]="change.id"
+                [compact]="true"
+                [autoLoad]="!!change.guardian?.result"
+              />
+            </div>
+          </section>
+        }
+      </div>
+
+      <aside class="split-side stack gap-20">
+        @if (impact(); as result) {
+          <section
+            class="card card-pad stack"
+            [class.attention]="result.badge.incident && outage()?.state === 'ongoing'"
+            aria-labelledby="impact-heading"
+          >
+            <div class="row spread">
+              <h2 class="h2" id="impact-heading">Impact</h2>
+              @if (result.badge.pill) {
+                <span class="pill" [class]="result.badge.pill">{{ result.badge.label }}</span>
+              }
+            </div>
+            <p>
+              <strong>{{ result.headline }}</strong>
+            </p>
+            <p class="ink2">{{ result.explanation }}</p>
+          </section>
+        }
+
+        <section class="card card-pad stack" aria-labelledby="details-heading">
+          <h2 class="h2" id="details-heading">Details</h2>
+          <dl class="facts">
+            @for (fact of facts(); track fact.label) {
+              <dt>{{ fact.label }}</dt>
+              <dd [class.mono]="fact.mono">{{ fact.value }}</dd>
+            }
+          </dl>
+          @if (change.message) {
+            <p class="sub">{{ change.message }}</p>
+          }
+        </section>
+
+        @if (change.evidence.length || change.deterministic_assessment) {
+          <section class="card card-pad stack" aria-labelledby="evidence-heading">
+            <h2 class="h2" id="evidence-heading">Why it was judged this way</h2>
+            @if (change.deterministic_assessment) {
+              <p class="ink2">{{ change.deterministic_assessment }}</p>
+            }
+            @if (change.evidence.length) {
+              <ul class="plain-list">
+                @for (item of change.evidence; track $index) {
+                  <li>{{ sentence(item.label) }}</li>
+                }
+              </ul>
+            }
+          </section>
+        }
+
+        <section class="card card-pad stack" aria-labelledby="around-heading">
+          <h2 class="h2" id="around-heading">Around the same time</h2>
+          @if (around().length) {
+            <p class="ink2">Other changes to the same sites while this one was watched:</p>
+            <ol class="timeline">
+              @for (other of around(); track other.id) {
+                <li class="is-neutral">
+                  <a [routerLink]="['/changes', other.id]">{{ other.title }}</a>
+                  <time>{{ other.when }}</time>
+                </li>
+              }
+            </ol>
+          } @else {
+            <p class="ink2">No other change touched the same sites while this one was watched.</p>
+          }
+        </section>
+      </aside>
+    </div>
+  } @else if (detailError(); as error) {
+    <section class="card card-pad stack">
+      <h1 class="h2">
+        {{ error === 'missing' ? 'This change was not found' : 'This change could not be loaded' }}
+      </h1>
+      <p class="ink2">
+        {{
+          error === 'missing'
+            ? time.isHistorical()
+              ? 'It was made after the instant you are viewing.'
+              : 'It may belong to another organization.'
+            : 'Something went wrong while reading it.'
+        }}
+      </p>
+      <div class="row">
+        @if (error === 'failed') {
+          <button class="btn" type="button" (click)="reload.set(reload() + 1)">Try again</button>
+        }
+        <a class="btn" routerLink="/changes">All changes</a>
+      </div>
+    </section>
+  }
+</div>

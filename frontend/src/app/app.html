@@ -1,79 +1,83 @@
 @if (chrome()) {
-  <div class="shell">
-    <app-sidebar [changeBadge]="overview.unrecovered()" [buildLabel]="buildLabel()" />
+  <a class="skip-link" href="#main" (click)="skipToMain($event)">Skip to content</a>
+  <div class="app app-viewport">
+    <aside app-rail [ongoing]="overview.unrecovered()" [serviceHealthy]="health.healthy()" [buildLabel]="buildLabel()"></aside>
 
-    <div class="frame">
-      @if (time.isHistorical()) {
-        <div class="past-banner" role="status">
-          <span class="past-marker" aria-hidden="true"></span>
-          <b>Viewing {{ asOfLabel() }}</b>
-          <span class="past-detail">— {{ pastDelta() }} behind now. Write operations are disabled.</span>
-          <button class="past-return" type="button" (click)="returnToNow()">Return to now</button>
-        </div>
-      }
-
-      <app-header
-        [class.past]="time.isHistorical()"
+    <div class="main">
+      <header
+        app-topbar
         [unread]="notifications.unread()"
         [serviceHealthy]="health.healthy()"
         [buildLabel]="buildLabel()"
         (openNotifications)="openDrawer()"
-      />
+      ></header>
 
-      @if (showTimeBar()) {
-        <app-time-bar [class.past]="time.isHistorical()" />
-      }
-
-      @if (ui.error(); as error) {
-        <div class="error-banner" role="alert">
-          <span class="error-tag">ERROR</span>
-          <div class="error-body">
-            <div class="error-title">{{ error.title }}</div>
-            <div class="error-detail">{{ error.detail }}</div>
-            <div class="error-code">{{ error.code }}</div>
+      <!-- The workspace scrolls. Pages that have not been rebuilt yet fill it
+           and scroll inside themselves, as they did in the old shell. -->
+      <main #workspace class="workspace" id="main" tabindex="-1">
+        @if (time.isHistorical()) {
+          <div class="notice attention past-banner" role="status">
+            <span>
+              <strong>Viewing {{ asOfLabel() }}</strong>, {{ pastDelta() }} behind now. Changes to
+              Mist are disabled.
+            </span>
+            <button class="btn btn-sm" type="button" (click)="returnToNow()">Return to now</button>
           </div>
-          @if (organizationsFailed()) {
-            <button class="error-dismiss" type="button" (click)="retryOrganizations()">
-              Retry
-            </button>
-          }
-          <button class="error-dismiss" type="button" (click)="ui.clearError()">Dismiss</button>
-        </div>
-      }
+        }
 
-      <!-- The overlay is a sibling of the scroller, not a child: `main` cannot
-           be the positioned ancestor without pages growing its scroll area. -->
-      <div class="main-frame">
-        <main class="cg-scroll">
+        @if (showTimeBar()) {
+          <app-time-bar [class.past]="time.isHistorical()" />
+        }
+
+        @if (ui.error(); as error) {
+          <div class="notice failed shell-error" role="alert">
+            <span class="shell-error-body">
+              <strong>{{ error.title }}</strong>
+              <span class="small">{{ error.detail }}</span>
+              <code class="small muted">{{ error.code }}</code>
+            </span>
+            <span class="row">
+              @if (organizationsFailed()) {
+                <button class="btn btn-sm" type="button" (click)="retryOrganizations()">Retry</button>
+              }
+              <button class="btn btn-sm btn-ghost" type="button" (click)="ui.clearError()">Dismiss</button>
+            </span>
+          </div>
+        }
+
+        <!-- The overlay is a sibling of the page host, inside a positioned box
+             that does not scroll: see app.scss. -->
+        <div class="main-frame">
           <!-- The outlet stays mounted while loading; the skeleton overlays it so
                a page's own initial fetch cannot destroy and re-create the page. -->
           <div class="page-host" [class.page-host--hidden]="ui.loading()">
             <router-outlet />
           </div>
-        </main>
 
-        @if (ui.loading()) {
-          <div class="loading" role="status" aria-live="polite">
-            <div class="cg-skeleton loading-title"></div>
-            @for (height of skeletons; track $index) {
-              <div class="cg-skeleton" [style.height.px]="height"></div>
-            }
-            <div class="loading-label">
-              <span class="cg-spinner" aria-hidden="true"></span>{{ ui.label() }}
+          @if (ui.loading()) {
+            <div class="loading" role="status" aria-live="polite">
+              <div class="skeleton loading-title" data-slot="skeleton"></div>
+              @for (height of skeletons; track $index) {
+                <div class="skeleton" data-slot="skeleton" [style.height.px]="height"></div>
+              }
+              <p class="small muted">{{ ui.label() }}</p>
             </div>
-          </div>
-        }
-      </div>
+          }
+        </div>
+      </main>
     </div>
 
+    <nav app-mobile-nav (more)="more.open($event)"></nav>
   </div>
+
+  <app-more-dialog #more [unread]="notifications.unread()" (openNotifications)="openDrawer()" />
 
   @if (drawerOpen()) {
     <app-notification-drawer (closed)="drawerOpen.set(false)" />
   }
 
   <!-- Overlays sit outside the grid: even a closed prompt has a component
-       host, which otherwise creates an empty second row in the shell. -->
+       host, which otherwise creates an empty row in the shell. -->
   <app-step-up-prompt />
 } @else {
   <router-outlet />

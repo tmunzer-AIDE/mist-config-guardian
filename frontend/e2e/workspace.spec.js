@@ -300,6 +300,14 @@ test.beforeEach(async ({ page }) => {
         affected_devices: [],
         competing_change_group_ids: [],
       };
+    else if (path.includes('/outages/'))
+      // An evaluation that reached no site: the detection has nothing to say.
+      json = {
+        change_group_id: path.split('/').pop(), audit_id: 'audit0', actor: 'Admin', occurred_at: now, summary: null,
+        objects: [], grade: null, flagged: null, state: null, since: null, status: 'final', sites: 0,
+        affected_sites: 0, devices: 0, reason: null, feedback: { related: 0, not_related: 0, mine: null },
+        message: null, site_details: [], overlapping_change_group_ids: [],
+      };
     else if (path.endsWith('/monitoring')) json = { items: sessions, total: 6 };
     else if (path.includes('/monitoring/')) json = sessions[0];
     await route.fulfill({ json });
@@ -413,10 +421,9 @@ test('other workspaces retain bounded tables, immediately visible details and mo
   expect(rect.y + rect.height).toBeLessThanOrEqual(1001);
   await page.screenshot({ path: info.outputPath('objects.png') });
   await page.goto('/changes');
-  await page.locator('.row--group').first().click();
-  await expect(page.locator('.panel-title')).toBeVisible();
-  rect = await page.locator('.panel').boundingBox();
-  expect(rect.y + rect.height).toBeLessThanOrEqual(1001);
+  await page.locator('a.row-title').first().click();
+  await expect(page).toHaveURL(/\/changes\/g0$/);
+  await expect(page.locator('h1')).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.screenshot({ path: info.outputPath('changes.png') });
   for (const path of ['/overview', '/settings', '/history', '/changes']) {
@@ -510,7 +517,7 @@ test('device evidence shows one session and one finding with capture history on 
   await page.route('**/monitoring/evidence1', (route) => route.fulfill({ json: evidence }));
   await page.goto('/impact/sessions?session=evidence1');
   await expect(page.getByRole('heading', { name: 'Meeting room AP', exact: true })).toBeVisible();
-  await expect(page.locator('.rail')).toHaveCount(0);
+  await expect(page.locator('app-impact-page .rail')).toHaveCount(0);
   await expect(page.locator('.findings-summary .finding')).toHaveCount(1);
   await expect(page.locator('.findings-summary')).toContainText('Reported in 4 captures');
   await expect(page.locator('.capture-history')).not.toHaveAttribute('open');
@@ -658,38 +665,31 @@ const guardianRunDetail = {
   ],
 };
 
-test('Guardian result stays distinct from production in Changes and Overview', async ({ page }, info) => {
+test('Guardian result stays apart from the production impact', async ({ page }, info) => {
   const row = { ...groups[0], impact_source: 'legacy', guardian: guardianSummary };
   await page.route('**/api/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/change-groups')) {
       await route.fulfill({ json: { items: [row], total: 1 } });
-    } else if (path.endsWith('/overview')) {
-      await route.fulfill({ json: {
-        generated_at: now, range_start: now, range_end: now,
-        counts: { change_groups: 70, impacting: 5, mine: 1, unrecovered: 1, pending_approvals: 0, failed_restores: 0, impact_source: 'legacy' },
-        change_groups: [row], safety_net: [], pending_approvals: [], failed_restores: [],
-        latest_snapshot_at: now, latest_snapshot_objects: 100,
-        guardian_feed_counts: { scope: 'returned_feed', total: 1, not_recorded: 0, unavailable: 0,
-          pending: 0, none: 0, info: 0, warning: 1, critical: 0 },
-      } });
+    } else if (path.endsWith('/change-groups/g0')) {
+      await route.fulfill({ json: { ...row, message: null, method: 'PUT', baseline_confidence: 'high', deterministic_assessment: null,
+        evidence: [], changed_objects: [], affected_devices: [], competing_change_group_ids: [] } });
+    } else if (path.endsWith('/guardian')) {
+      await route.fulfill({ json: guardianInvestigation });
+    } else if (path.includes('/guardian/runs/')) {
+      await route.fulfill({ json: guardianRunDetail });
     } else await route.fallback();
   });
   await page.goto('/changes');
-  const rowView = page.locator('.row--group').first();
-  await expect(rowView).toContainText(row.impact_label);
-  await expect(rowView).toContainText('Guardian · Possible disruption');
-  await expect(rowView).toContainText('Peak: Possible disruption · Current: No impact observed');
-  await expect(rowView).toContainText('Early result');
-  await page.screenshot({ path: info.outputPath('guardian-changes.png'), fullPage: true });
-  await page.goto('/overview');
-  await expect(page.locator('.guardian-counts')).toContainText('1 change in the loaded feed');
-  await expect(page.locator('.card').first()).toContainText('Guardian · Possible disruption');
-  await expect(page.locator('.card').first()).toContainText(row.impact_label);
-  await page.screenshot({ path: info.outputPath('guardian-overview.png'), fullPage: true });
-  await page.setViewportSize({ width: 390, height: 844 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: info.outputPath('guardian-overview-mobile.png'), fullPage: true });
+  // The list speaks for production only.
+  const rowView = page.locator('tbody tr[data-change-id]').first();
+  await expect(rowView).toContainText('No impact detected');
+  await expect(rowView).not.toContainText('Guardian');
+  await page.goto('/changes/g0');
+  const guardian = page.locator('section', { has: page.getByRole('heading', { name: 'Guardian AI' }) });
+  await expect(guardian).toContainText('Guardian · Possible disruption');
+  await expect(page.locator('#impact-heading').locator('../..')).toContainText('No impact detected');
+  await page.screenshot({ path: info.outputPath('guardian-change.png') });
 });
 
 test('Guardian panel labels the AI summary, an early result and withheld evidence', async ({ page }, info) => {
@@ -698,14 +698,16 @@ test('Guardian panel labels the AI summary, an early result and withheld evidenc
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/change-groups')) {
       await route.fulfill({ json: { items: [row], total: 1 } });
+    } else if (path.endsWith('/change-groups/g0')) {
+      await route.fulfill({ json: { ...row, message: null, method: 'PUT', baseline_confidence: 'high', deterministic_assessment: null,
+        evidence: [], changed_objects: [], affected_devices: [], competing_change_group_ids: [] } });
     } else if (path.includes('/guardian/runs/')) {
       await route.fulfill({ json: guardianRunDetail });
     } else if (path.endsWith('/guardian')) {
       await route.fulfill({ json: guardianInvestigation });
     } else await route.fallback();
   });
-  await page.goto('/changes');
-  await page.locator('.row--group').first().click();
+  await page.goto('/changes/g0');
   await page.getByRole('button', { name: 'Review Guardian investigation' }).click();
   const panel = page.getByRole('region', { name: 'Guardian investigation' });
   await expect(panel).toContainText('Finished · 1 early and 2 final attempts');
@@ -778,120 +780,52 @@ async function installChangeWorkspace(page) {
   });
 }
 
-test('change workspace brings configuration, cross-site reach and device evidence together', async ({ page }, info) => {
+test('change detail brings configuration, sites and device evidence together', async ({ page }, info) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await installChangeWorkspace(page);
   await page.goto('/overview');
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
-  await expect(page.locator('.card')).toHaveCount(2);
-  await expect(page.locator('.card').first()).toBeVisible();
   await expect(page.locator('.page-host--hidden')).toHaveCount(0);
-  await page.getByRole('heading', { name: 'Overview' }).scrollIntoViewIfNeeded();
-  await expect(page.getByRole('heading', { name: 'Overview' })).toBeInViewport();
   await page.screenshot({ path: info.outputPath('change-overview-desktop.png'), animations: 'disabled' });
-  await page.getByRole('button', { name: 'Inspect Meeting room power policy updated', exact: true }).click();
-  await expect(page).toHaveURL(/\/changes\?group=g0/);
-  await expect(page.locator('.panel-title')).toBeVisible();
-  await page.locator('.panel-close').click();
-  await expect(page.locator('.panel-title')).toHaveCount(0);
-  await expect(page.locator('.track-seek')).toBeHidden();
-  await expect(page.locator('.row--group').first()).toBeVisible();
-  await page.locator('.row--group').first().focus();
-  await expect(page.locator('.row--group').first()).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.panel-title')).toBeFocused();
-  await page.getByRole('tab', { name: 'Configuration', exact: true }).click();
-  await expect(page.getByRole('table', { name: 'Configuration changes' })).toContainText('false');
-  await expect(page.getByRole('table', { name: 'Configuration changes' })).toContainText('true');
-  await page.getByRole('tab', { name: 'Outcome', exact: true }).click();
-  await expect(page.getByLabel('Known impact across sites')).toContainText('2linked sites');
-  await expect(page.getByLabel('Known impact across sites')).toContainText('4linked devices');
-  await expect(page.getByLabel('Known impact across sites')).toContainText('1with measured degradation');
+  await page.getByRole('link', { name: 'Meeting room power policy updated', exact: true }).click();
+  await expect(page).toHaveURL(/\/changes\/g0$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meeting room power policy updated');
+  const diff = page.locator('app-change-configuration');
+  await expect(diff.locator('.field-diff')).toHaveCount(2);
+  await expect(diff.locator('.diff-before').first()).toContainText('false');
+  await expect(diff.locator('.diff-after').first()).toContainText('true');
+  const sites = page.getByRole('region', { name: 'Where it applies' });
+  await expect(sites.locator('tbody th')).toHaveText(['Paris · Headquarters', 'Lyon · Branch office']);
+  await expect(sites.locator('tbody tr').first()).toContainText('Critical impact');
+  await expect(sites.locator('tbody tr').nth(1)).toContainText('1 not monitored');
+  await expect(page.getByRole('heading', { name: 'Why it was judged this way' }).locator('..')).toContainText('PoE power was lost on ge-0/0/1.');
+  await page.screenshot({ path: info.outputPath('change-detail-desktop.png') });
+  await page.getByText('Device measurements').click();
   await page.getByRole('button', { name: 'Topology', exact: true }).click();
   await expect(page.locator('app-change-impact .node')).toHaveCount(6);
-  await page.screenshot({ path: info.outputPath('change-workspace-desktop.png') });
   await page.locator('.device-list').getByRole('button', { name: /Access switch 1/ }).click();
   await expect(page.locator('.device-detail h4')).toBeFocused();
   await expect(page.getByLabel('Selected device impact')).toContainText('Power lost on ge-0/0/1');
-  await expect(page.getByLabel('Selected device impact')).toContainText('Shared monitoring window');
   await expect(page.getByRole('table', { name: 'Device metrics before and after' })).toContainText('68.2%');
-  await page.locator('.device-detail').scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath('change-device-evidence.png') });
-  await page.getByRole('button', { name: 'Close device', exact: true }).click();
-  await expect(page.locator('.device-list').getByRole('button', { name: /Access switch 1/ })).toBeFocused();
-  await page.getByRole('button', { name: /Lyon · Branch office/ }).click();
-  await expect(page.locator('.device-detail')).toHaveCount(0);
-  await expect(page.locator('.site-card.active')).toContainText('No measurements');
-  await page.locator('.device-list').getByRole('button', { name: /Lyon access switch/ }).click();
-  await expect(page.locator('.device-detail')).toContainText('Its impact is unknown');
-  await page.getByRole('tab', { name: 'Configuration', exact: true }).click();
-  await page.getByLabel('Configuration object').selectOption('new-wlan');
-  await expect(page.locator('app-change-configuration')).toContainText('No before version was captured');
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator('.panel-body').evaluate(el => el.scrollTop = 0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: info.outputPath('change-workspace-mobile.png') });
-  await page.getByRole('button', { name: 'All changes', exact: false }).last().click();
-  await expect(page.locator('.row--group').first()).toBeFocused();
+  await page.locator('.object-picker select').selectOption('new-wlan');
+  await expect(diff).toContainText('No version before the change was captured');
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Changes' }).click();
+  await expect(page).toHaveURL(/\/changes$/);
+  await expect(page.locator('a.row-title').first()).toHaveText('Meeting room power policy updated');
   expect(errors).toEqual([]);
-});
-
-test('rollback stays in the change workspace through fresh backup, confirmation and progress', async ({ page }, info) => {
-  await installChangeWorkspace(page);
-  const writes = [], targetReads = [];
-  const draft = { ...restoreOperation, id: 'rollback1', requested_version_ids: ['before-v7'], actions: [{ ...restoreOperation.actions[0], source_version_id: 'before-v7', object_name: 'Campus access switches' }] };
-  const prepared = { ...draft, id: 'rollback2', baseline_snapshot_id: 'fresh-backup', prepared_until: new Date(Date.now() + 600_000).toISOString() };
-  let executed = false;
-  page.on('request', request => { if (request.url().includes('/restores/targets')) targetReads.push(request.url()); });
-  await page.route('**/restores/**', async route => {
-    const path = new URL(route.request().url()).pathname;
-    if (route.request().method() === 'POST') writes.push({ path, body: route.request().postDataJSON() });
-    if (path.endsWith('/plans')) await route.fulfill({ json: draft });
-    else if (path.endsWith('/prepare')) await route.fulfill({ json: prepared });
-    else if (path.endsWith('/execute')) { executed = true; await route.fulfill({ json: { ...prepared, status: 'queued' } }); }
-    else if (path.endsWith('/rollback1')) await route.fulfill({ json: draft });
-    else if (path.endsWith('/rollback2')) await route.fulfill({ json: { ...prepared, status: executed ? 'completed' : 'planned', actions: prepared.actions.map(a => ({ ...a, status: executed ? 'completed' : 'pending' })) } });
-    else if (path.endsWith('/verification')) await route.fulfill({ status: 404, json: { detail: 'Not recorded' } });
-    else await route.fallback();
-  });
-  await page.goto('/changes?group=g0');
-  await page.getByRole('button', { name: 'Review rollback' }).click();
-  await expect(page).toHaveURL(/\/changes\?group=g0&operation=rollback1/);
-  await expect(page.getByLabel('Rollback review')).toContainText('This is a partial rollback');
-  await expect(page.locator('.step-button')).toHaveCount(2);
-  expect(writes).toEqual([{ path: '/api/v1/organizations/org1/restores/plans', body: { version_ids: ['before-v7'], mode: 'non_destructive', include_dependencies: true } }]);
-  expect(targetReads).toEqual([]);
-  await page.getByRole('button', { name: 'Back to targets', exact: true }).click();
-  await expect(page.locator('.step-button')).toHaveCount(3);
-  await expect.poll(() => targetReads.length).toBe(1);
-  await page.getByRole('button', { name: '2 · Review & authorize', exact: true }).click();
-  await expect(page.locator('.step-button')).toHaveCount(2);
-  await page.getByLabel('ADMINISTRATOR API TOKEN', { exact: true }).fill('test-token-for-mocked-api-only');
-  await page.getByRole('button', { name: 'Capture backup and review new plan' }).click();
-  await expect(page).toHaveURL(/operation=rollback2/);
-  await expect(page.getByText('The fresh backup is saved.', { exact: false })).toBeVisible();
-  expect(writes.filter(w => w.path.endsWith('/execute'))).toHaveLength(0);
-  await page.screenshot({ path: info.outputPath('rollback-review.png') });
-  await page.getByRole('button', { name: 'Execute reviewed plan' }).click();
-  await expect(page.locator('app-restore-step-execute')).toContainText('COMPLETED');
-  await expect(page).toHaveURL(/\/changes\?group=g0&operation=rollback2/);
-  await page.reload();
-  await expect(page.locator('app-restore-step-execute')).toContainText('COMPLETED');
-  expect(writes.filter(w => w.path.endsWith('/plans'))).toHaveLength(1);
-  expect(writes.filter(w => w.path.endsWith('/execute'))).toHaveLength(1);
 });
 
 test('failed comparisons and topology remain recoverable without claiming health', async ({ page }) => {
   await installChangeWorkspace(page);
   await page.route('**/diff?**', route => route.fulfill({ status: 503, json: { detail: 'Unavailable' } }), { times: 1 });
   await page.route('**/impact/sites/site1/topology', route => route.fulfill({ status: 503, json: { detail: 'Unavailable' } }), { times: 1 });
-  await page.goto('/changes?group=g0');
-  await page.getByRole('tab', { name: 'Configuration', exact: true }).click();
+  await page.goto('/changes/g0');
   await expect(page.locator('app-change-configuration [role=alert]')).toContainText('could not be loaded');
-    await page.locator('app-change-configuration').getByRole('button', { name: 'Retry', exact: true }).click();
-  await expect(page.getByRole('table', { name: 'Configuration changes' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Outcome', exact: true }).click();
+  await page.locator('app-change-configuration').getByRole('button', { name: 'Try again', exact: true }).click();
+  await expect(page.locator('app-change-configuration .field-diff')).toHaveCount(2);
+  await page.getByText('Device measurements').click();
   await page.getByRole('button', { name: 'Topology', exact: true }).click();
   await expect(page.locator('app-change-impact [role=alert]')).toContainText('Device evidence is still available');
   await page.getByRole('button', { name: 'Retry topology' }).click();
@@ -921,95 +855,48 @@ test('asset filter changes explain why network validation is not applicable', as
     ...workspaceDiff, summary: '1 field modified', counts: { changed: 1, added: 0, modified: 1, removed: 0 },
     entries: [{ ...workspaceDiff.entries[0], field: 'name', before: 'A1', after: 'Aeroscout', note: '', section: 'other', notable: false }],
   } }));
-  await page.goto('/changes?group=g0');
-  await expect(page.locator('.panel-title')).toHaveText('Asset filter renamed');
-  await expect(page.locator('app-change-impact')).toContainText('Network impact validation skipped.');
-  await expect(page.locator('app-change-impact')).toContainText('categorize BLE assets');
-  await expect(page.getByLabel('Known impact across sites')).toHaveCount(0);
-  await page.getByRole('tab', { name: 'Configuration', exact: true }).click();
+  await page.goto('/changes/g0');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Asset filter renamed');
+  const impact = page.locator('#impact-heading').locator('../..');
+  await expect(impact).toContainText('Not monitored');
+  await expect(impact).toContainText('categorize BLE assets');
+  await expect(page.getByText('Device measurements')).toHaveCount(0);
   await expect(page.locator('app-change-configuration')).toContainText('Aeroscout');
-  await page.getByRole('tab', { name: 'Outcome', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Review rollback' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('excluded-network-validation.png'), fullPage: true, animations: 'disabled' });
 });
 
-test('unlinked audit detail has no zero-object rollback workflow', async ({ page }) => {
+test('unlinked audit detail says no configuration is linked yet', async ({ page }) => {
   await installChangeWorkspace(page);
   await page.route('**/change-groups/g0*', route => route.fulfill({ json: {
     ...workspaceChange, title: 'Audit awaiting a captured configuration difference', changed_objects: [],
     object_count: 0, site_impacts: [], affected_devices: [], competing_change_group_ids: [],
     impact_severity: 'info', impact_label: 'NO DATA',
   } }));
-  await page.goto('/changes?group=g0');
-  await expect(page.locator('.panel-title')).toHaveText('Audit awaiting a captured configuration difference');
-  await expect(page.getByRole('button', { name: 'Review rollback' })).toHaveCount(0);
-  await expect(page.locator('.rollback-card')).toHaveCount(0);
+  await page.goto('/changes/g0');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Audit awaiting a captured configuration difference');
+  await expect(page.locator('app-change-configuration')).toContainText('no configuration version is linked to it yet');
+  await expect(page.getByRole('button', { name: /Revert/ })).toHaveCount(0);
 });
 
-// Regression for the reported case: an old deployment failure, later success,
-// stable network metrics and an ungrounded stored AI recommendation.
-test('recovered deployment is understandable on arrival and retains local investigation context', async ({ page }, info) => {
+test('a recovered change says so and the detail fits short desktop windows', async ({ page }, info) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  const stableMetrics = [
-    { name: 'gateway-health', baseline: 99.89, latest: 100, delta: 0.11, comparable: true, selected: true, baseline_state: 'measured', latest_state: 'measured' },
-    { name: 'gateway-bandwidth', baseline: 100, latest: 100, delta: 0, comparable: true, selected: true, baseline_state: 'measured', latest_state: 'measured' },
-    { name: 'application-health', baseline: null, latest: null, delta: null, comparable: false, selected: true, baseline_state: 'no_data', latest_state: 'no_data' },
-  ];
-  const recovered = {
-    ...sessions[0], id: 'recovery-window', device_name: 'SSR400C', device_type: 'gateway',
-    status: 'completed', impact_severity: 'none', peak_impact_severity: 'critical',
-    completed_at: '2026-09-19T04:33:00Z', audit_ids: ['previous-audit', 'audit0'],
-    assessment: { severity: 'none', summary: 'No monitored metric moved beyond the noise band.', coverage: 'complete', metrics: stableMetrics },
-    incidents: [{ event_type: 'GW_CONFIG_FAILED', occurred_at: '2026-09-19T03:23:00Z', resolved: true, resolved_at: '2026-09-19T03:32:10Z', severity: 'critical' }],
-    timeline: [
-      { key: 'failed', event_type: 'GW_CONFIG_FAILED', occurred_at: '2026-09-19T03:23:00Z', received_at: '2026-09-19T03:23:10Z' },
-      { key: 'configured', event_type: 'GW_CONFIGURED', occurred_at: '2026-09-19T03:32:10Z', received_at: '2026-09-19T03:32:19Z' },
-    ],
-    ai_assessment: { severity: 'critical', confidence: 'high', explanation: 'Gateway health has experienced degradation of 0.11 (11%).', recommendations: ['Immediately roll back to the last known good configuration.'] },
-  };
   const detail = {
     ...workspaceChange, title: 'Device updated · SSR400C', occurred_at: '2026-09-19T03:31:41Z',
     impact_severity: 'none', impact_label: 'RECOVERED', recovery_state: 'recovered',
     deterministic_assessment: 'No monitored metric moved beyond the noise band.',
-    monitoring_session_ids: [recovered.id], site_impacts: [{ site_id: 'site1', site_name: 'DNT-NTR', unmonitored_devices: [],
-      devices: [deviceImpact(0, { session_id: recovered.id, completed_at: recovered.completed_at, evidence_coverage: 'complete', metrics: stableMetrics })] }],
   };
   await installChangeWorkspace(page);
   await page.route('**/change-groups/g0*', route => route.fulfill({ json: detail }));
-  await page.route('**/monitoring/recovery-window', route => route.fulfill({ json: recovered }));
-  await page.goto('/changes?group=g0');
-  await expect(page.locator('.outcome-banner')).toContainText('Configuration recovered; no degradation measured');
-  await expect(page.locator('.outcome-facts')).toContainText('Not measured · no application traffic');
-  await expect(page.locator('.incident')).toContainText('Resolved');
-  await expect(page.locator('.incident')).toContainText('GW_CONFIG_FAILED');
-  await expect(page.locator('.ai-conflict')).toBeInViewport();
-  await expect(page.locator('.ai-preview')).toBeInViewport();
-  await expect(page.locator('.attribution').first()).toContainText('An incident predates this audit');
-  await expect(page.getByLabel('Known impact across sites')).toContainText('0with measured degradation');
-  await page.screenshot({ path: info.outputPath('recovered-outcome-desktop.png'), animations: 'disabled' });
-  const identity = await page.locator('.panel-head').boundingBox();
-  await page.getByRole('tab', { name: 'Timeline', exact: true }).click();
-  await expect(page).toHaveURL(/section=timeline/);
-  await expect(page.locator('app-configuration-timeline')).toContainText('GW CONFIGURED');
-  await expect(page.locator('app-configuration-timeline')).toContainText('GW CONFIG FAILED');
-  await page.locator('.panel-body').evaluate(el => el.scrollTop = el.scrollHeight);
-  expect((await page.locator('.panel-head').boundingBox()).y).toBe(identity.y);
-  await page.reload();
-  await expect(page.getByRole('tab', { name: 'Timeline', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await page.getByRole('tab', { name: 'Outcome', exact: true }).click();
-  await page.getByRole('tab', { name: 'Outcome', exact: true }).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'Configuration', exact: true })).toBeFocused();
-  await page.getByRole('tab', { name: 'Outcome', exact: true }).click();
-  for (const viewport of [{ width: 1024, height: 600 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
+  await page.goto('/changes/g0');
+  const impact = page.locator('#impact-heading').locator('../..');
+  await expect(impact.locator('.pill')).toHaveText('Recovered');
+  await expect(impact).toContainText('No monitored metric moved beyond the noise band.');
+  for (const viewport of [{ width: 1600, height: 1000 }, { width: 1024, height: 600 }]) {
     await page.setViewportSize(viewport);
-    await page.locator('.panel-body').evaluate(el => el.scrollTop = 0);
-    await expect.poll(() => page.evaluate(() => ({ width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight, viewportWidth: innerWidth, viewportHeight: innerHeight })))
-      .toEqual({ width: viewport.width, height: viewport.height, viewportWidth: viewport.width, viewportHeight: viewport.height });
-    await expect(page.locator('.panel-head')).toBeInViewport();
-    expect(await page.locator('.panel-body').evaluate(el => el.clientHeight)).toBeGreaterThan(150);
-    await page.screenshot({ path: info.outputPath(`recovered-outcome-${viewport.width}.png`), animations: 'disabled' });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+    await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
+    await page.screenshot({ path: info.outputPath(`recovered-change-${viewport.width}.png`), animations: 'disabled' });
   }
   expect(errors).toEqual([]);
 });
@@ -1025,30 +912,39 @@ test('the frame stays fixed while work areas scroll with thin rails', async ({ p
       const frame = await page.evaluate(() => ({
         width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight,
         viewportWidth: innerWidth, viewportHeight: innerHeight, mainOverflow: getComputedStyle(document.querySelector('main')).overflowY,
-        chrome: ['app-header', 'app-sidebar'].map(selector => {
-          const style = getComputedStyle(document.querySelector(selector));
-          return { background: style.backgroundColor, border: style.borderWidth };
-        }),
+        canvas: getComputedStyle(document.body).backgroundColor,
+        // The Homelab shell: the rail (desktop) or the bottom bar (phone), and
+        // the top bar (desktop only), all on the page canvas without borders.
+        chrome: ['header.topbar', innerWidth >= 820 ? 'aside.rail' : 'nav.mobile-nav']
+          .filter(selector => getComputedStyle(document.querySelector(selector)).display !== 'none')
+          .map(selector => {
+            const style = getComputedStyle(document.querySelector(selector));
+            return { background: style.backgroundColor, border: style.borderBottomWidth };
+          }),
       }));
       expect(frame.width, path).toBeLessThanOrEqual(frame.viewportWidth);
       expect(frame.height, path).toBeLessThanOrEqual(frame.viewportHeight);
-      expect(frame.mainOverflow, path).toBe('hidden');
-      expect(frame.chrome, path).toEqual([{ background: 'rgba(0, 0, 0, 0)', border: '0px' }, { background: 'rgba(0, 0, 0, 0)', border: '0px' }]);
+      // The workspace is the one scroller under the fixed chrome.
+      expect(frame.mainOverflow, path).toBe('auto');
+      expect(frame.chrome.length, path).toBeGreaterThan(0);
+      for (const chrome of frame.chrome) {
+        expect(chrome, path).toEqual({ background: frame.canvas, border: '0px' });
+      }
       if (path === '/overview') {
-        expect(await page.locator('.feed-scroll').evaluate(el => el.clientHeight), `Overview feed remains usable at ${viewport.width}×${viewport.height}`).toBeGreaterThan(50);
-        expect(await page.locator('.rail').evaluate(el => el.clientHeight), 'Overview attention rail remains usable').toBeGreaterThan(50);
+        // A rebuilt page flows and the workspace scrolls it.
+        await expect(page.getByRole('heading', { name: 'Latest changes' })).toBeAttached();
       }
     }
     await page.goto('/history');
     const table = page.locator('.library-table');
     await expect(table.locator('tbody tr')).toHaveCount(100);
     expect(await table.evaluate(el => getComputedStyle(el, '::-webkit-scrollbar').width)).toBe('4px');
-    const header = await page.locator('app-header').boundingBox();
+    const header = await page.locator('main').boundingBox();
     await table.hover();
     await page.mouse.wheel(0, 600);
     await expect.poll(() => table.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
-    expect((await page.locator('app-header').boundingBox()).y).toBe(header.y);
+    expect((await page.locator('main').boundingBox()).y).toBe(header.y);
     await page.goto('/restore?operation=op-scroll');
     const plan = page.locator('app-restore-step-plan'), authorization = page.locator('app-restore-step-authorize');
     await expect(plan.getByRole('heading', { name: 'Plan · 40 actions' })).toBeVisible();

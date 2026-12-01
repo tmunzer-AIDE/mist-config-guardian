@@ -170,7 +170,7 @@
 }
 
 .col--versions {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.58));
+  background: var(--surface);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -255,7 +255,7 @@
   padding: 0;
   border-radius: var(--radius-xs);
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.62);
+  background: var(--surface);
   color: var(--ink-faint);
   cursor: pointer;
 }
