@@ -12,8 +12,9 @@
 // the rule above every Homelab rule, which never uses an id.
 
 $legacy-hosts: (
-  'app-overview-page',
-  'app-changes-page',
+  'app-change-impact',
+  'app-guardian-panel',
+  'app-guardian-badge',
   'app-history-page',
   'app-restore-page',
   'app-site-impact-page',
@@ -32,7 +33,7 @@ $shared-classes: (
   'card', 'card-body', 'card-head', 'check', 'chip', 'danger', 'dialog', 'disclosure', 'dot', 'empty', 'eyebrow',
   'facts', 'failed', 'field', 'legend', 'main', 'menu', 'metric', 'metrics', 'notice', 'page', 'page-title', 'pill',
   'plot', 'progress', 'rail', 'row', 'secondary', 'skeleton', 'spinner', 'split', 'stack', 'status', 'step', 'steps',
-  'sub', 'switch', 'tab', 'tabs', 'tag', 'text-button', 'timeline', 'warn', 'warning', 'workspace'
+  'muted', 'row-title', 'small', 'sub', 'switch', 'toolbar', 'tab', 'tabs', 'tag', 'text-button', 'timeline', 'warn', 'warning', 'workspace'
 );
 
 @function join-list($items, $prefix) {
