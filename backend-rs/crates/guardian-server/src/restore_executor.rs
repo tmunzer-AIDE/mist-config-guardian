@@ -13,8 +13,8 @@ use crate::approvals::plan_hash;
 use crate::capture::is_duplicate_key;
 use crate::mist_write::{Assignment, MistObjects, MistWriteError};
 use crate::restore_safety::{
-    Keys, WriteTarget, capture_safety_snapshot, check_before_write, definition_of, latest_version,
-    payload_id_map, recreated_site_ids, refused,
+    Keys, RefusedAction, WriteTarget, capture_safety_snapshot, check_before_write, definition_of,
+    latest_version, payload_id_map, recreated_site_ids, refused,
 };
 use crate::restores::{
     ANOTHER_RESTORE_RUNNING, acquire_lease, mark_unconfirmed, notify_restore_failed, release_lease,
@@ -25,7 +25,7 @@ use bson::oid::ObjectId;
 use bson::{Bson, DateTime, doc};
 use guardian_core::canonical::HashKey;
 use guardian_core::capture::{json_to_bson, object_id, source_key, uuid_references};
-use guardian_core::fingerprint::{fingerprint, restored_configuration};
+use guardian_core::fingerprint::{fingerprint, restore_fingerprint, restored_configuration};
 use guardian_core::registry::ObjectDefinition;
 use guardian_core::secrets::{protect_configuration, reveal_configuration};
 use guardian_core::vault::{Vault, restore_context};
@@ -634,11 +634,12 @@ impl<O: MistOpener, V: Verify, N: RestoreNotices> Executor<O, V, N> {
             {
                 Ok(entries) => state.safety_snapshot = entries,
                 Err(error) => {
-                    let Some(refusal) = mist_error(&error) else {
+                    let Some(refused) = error.downcast_ref::<RefusedAction>() else {
                         return Err(error);
                     };
-                    let reason = refusal.message.clone();
-                    self.fail_preflight(operation, owned, &reason).await?;
+                    let reason = refused.error.message.clone();
+                    self.fail_preflight(operation, owned, &reason, refused.order)
+                        .await?;
                     self.notify_failure(operation, &reason).await;
                     return Ok(None);
                 }
@@ -1093,10 +1094,11 @@ impl<O: MistOpener, V: Verify, N: RestoreNotices> Executor<O, V, N> {
             site_id.as_deref(),
         )
         .await?;
-        // The collector's digest of this same response, so the reversal's expectation and the version agree.
+        // The collector's digest of this same response, so the reversal's expectation and the version agree,
+        // leaving out the fields Mist computes, which a later write of this restore may change.
         operation.actions[index].applied_hash = readback
             .as_ref()
-            .map(|readback| fingerprint(definition, &self.hash, readback));
+            .map(|readback| restore_fingerprint(definition, &self.hash, readback));
         operation.updated_at = DateTime::now();
         persist(&self.store, owned, operation).await?;
 
@@ -1606,14 +1608,24 @@ impl<O: MistOpener, V: Verify, N: RestoreNotices> Executor<O, V, N> {
         }
     }
 
+    /// A preflight check refused at one action before anything was written. The reason goes on the restore and on
+    /// that action, and every action is marked skipped, since none ran. Python leaves them pending and names none.
     async fn fail_preflight(
         &self,
         operation: &mut RestoreOperation,
         owned: &Owned,
         error: &str,
+        order: i64,
     ) -> anyhow::Result<()> {
         operation.status = RestoreStatus::Failed;
         operation.preflight_errors.push(error.to_string());
+        for action in &mut operation.actions {
+            action.status = RestoreActionStatus::Skipped;
+            if action.order == order {
+                action.error = Some(error.to_string());
+            }
+        }
+        operation.failure_action_order = Some(order);
         operation.encrypted_delegated_credential = None;
         operation.delegated_credential_expires_at = None;
         operation.completed_at = Some(DateTime::now());
@@ -1796,13 +1808,6 @@ pub fn prepare_restore_payload(
         .collect()
 }
 
-/// Clear what the live object holds and the target does not: Mist merges a PUT into the object by top-level key, so a
-/// field left out keeps its live value, and only `null` removes it. Mist's GET leaves out fields at their default, so
-/// a field the target lacks is either at its default or did not exist yet; `null` restores both. Fields Mist manages,
-/// and those a restore never writes, are not touched. Nested objects need nothing here: the payload carries each one
-/// whole, which replaces the live one.
-///
-/// `live` is the object as the safety snapshot recorded it, which the check before the write has just confirmed.
 /// Whether a WxLAN rule is a site's default one, which Mist creates with every new site: the rule at order -1.
 pub fn is_default_wxlan_rule(configuration: &Map<String, Value>) -> bool {
     configuration.get("order").and_then(Value::as_f64) == Some(-1.0)
@@ -1835,6 +1840,13 @@ async fn mist_default_rule<M: MistObjects>(
     }))
 }
 
+/// Clear what the live object holds and the target does not: Mist merges a PUT into the object by top-level key, so a
+/// field left out keeps its live value, and only `null` removes it. Mist's GET leaves out fields at their default, so
+/// a field the target lacks is either at its default or did not exist yet; `null` restores both. Fields Mist manages,
+/// and those a restore never writes, are not touched. Nested objects need nothing here: the payload carries each one
+/// whole, which replaces the live one.
+///
+/// `live` is the object as the safety snapshot recorded it, which the check before the write has just confirmed.
 pub fn clear_added_fields<'a>(
     payload: &mut Map<String, Value>,
     live: impl IntoIterator<Item = &'a String>,

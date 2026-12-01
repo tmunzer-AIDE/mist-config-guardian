@@ -1594,12 +1594,13 @@ async fn nothing_under_a_deleted_site_is_read_back() {
         .unwrap();
     assert!(manifest.discovered_objects >= 2, "{manifest:?}");
     assert_eq!(manifest.unchanged_objects, manifest.discovered_objects);
+    // The site itself is read, at its own path, to confirm it is still deleted; nothing under it is.
     let reads: Vec<String> = world
         .requests()
         .into_iter()
-        .filter(|request| request.contains("/api/v1/sites/"))
+        .filter(|request| request.contains("/sites/"))
         .collect();
-    assert!(reads.is_empty(), "{reads:?}");
+    assert_eq!(reads, [format!("GET /api/v1/sites/{site}")]);
     world.store.database().drop().await.unwrap();
 }
 
@@ -2931,6 +2932,66 @@ async fn side_content_left_out_at_review_stays_out_through_preparation() {
             .map(|step| step.sha256.as_str())
             .collect::<Vec<_>>(),
         vec!["lobby-image"]
+    );
+    world.store.database().drop().await.unwrap();
+}
+
+#[tokio::test]
+async fn an_object_left_out_at_review_is_not_backed_up() {
+    let Some(world) = world().await else {
+        return;
+    };
+    let (group, site) = (id(40), id(41));
+    world
+        .capture("sitegroups", json!({ "id": group, "name": "Stores" }))
+        .await;
+    let paris = json!({ "id": site, "name": "Paris", "sitegroup_ids": [group] });
+    world.capture("sites", paris.clone()).await;
+    world.capture_site(&site, "info", paris).await;
+    tokio::time::sleep(Duration::from_millis(5)).await;
+    world.delete_all("sitegroups").await;
+    // The site is gone from Mist too: backing it up would refuse the whole preparation.
+    let group_id = world.logical("sitegroups", &group).await.id.to_hex();
+    let left_out = [
+        world.logical("sites", &site).await.id.to_hex(),
+        world.logical("info", &site).await.id.to_hex(),
+    ];
+    let (status, created) = world
+        .call(
+            "POST",
+            "/restores/bundles",
+            ADMIN,
+            Some(json!({ "logical_object_id": group_id, "exclude": left_out })),
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let (status, plan) = world
+        .prepare(
+            created["id"].as_str().unwrap(),
+            json!({ "administrator_token": GOOD_TOKEN }),
+        )
+        .await;
+    assert_eq!(status, 201, "{plan}");
+    let written: Vec<&str> = plan["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|action| action["object_type"].as_str().unwrap())
+        .collect();
+    assert_eq!(written, ["sitegroups"]);
+    let reads: Vec<String> = world
+        .requests()
+        .into_iter()
+        .filter(|request| {
+            request.starts_with("GET /api/v1/sites/") || request.contains("/sitegroups/")
+        })
+        .collect();
+    assert_eq!(
+        reads,
+        [format!(
+            "GET /api/v1/orgs/{}/sitegroups/{group}",
+            world.mist.org_id
+        )]
     );
     world.store.database().drop().await.unwrap();
 }

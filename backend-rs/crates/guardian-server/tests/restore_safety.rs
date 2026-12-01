@@ -6,6 +6,7 @@ use bson::oid::ObjectId;
 use bson::{Bson, Document, doc};
 use guardian_core::canonical::{HashKey, canonical_json, legacy_configuration_hash};
 use guardian_core::capture::json_to_bson;
+use guardian_core::fingerprint::{computed_fields, restore_fingerprint};
 use guardian_core::registry::{ObjectDefinition, get_definition};
 use guardian_core::secrets::{is_protected, protect_configuration};
 use guardian_core::vault::Vault;
@@ -386,6 +387,41 @@ fn a_rotated_mist_read_only_url_does_not_invalidate_the_plan() {
             "Configuration changed after this plan was reviewed"
         );
     }
+}
+
+#[test]
+fn a_recreated_site_group_is_reversed_although_mist_listed_a_site_in_it_since() {
+    // The restore recreated the group, read it back with no site, then assigned a site to it: Mist now lists that
+    // site under the group's computed `site_ids`, which the restore never wrote.
+    let (vault, hash) = (vault(), hash());
+    let keys = Keys {
+        vault: &vault,
+        hash: &hash,
+    };
+    let groups = get_definition("org", "sitegroups").unwrap();
+    assert_eq!(computed_fields(groups), ["site_ids"]);
+    let read_back = json!({ "id": "group-1", "name": "Stores", "site_ids": [] });
+    let mut reversal = org_action(1, "delete", "sitegroups", "Stores", "group-1");
+    reversal.compensates_action_order = Some(0);
+    reversal.expected_current_hash = Some(restore_fingerprint(groups, &hash, &map(read_back)));
+    let live = json!({ "id": "group-1", "name": "Stores", "site_ids": ["site-1"] });
+    assert!(assess_live_state(keys, &reversal, Some(&map(live))).is_ok());
+    // Its own configuration still counts.
+    let renamed = json!({ "id": "group-1", "name": "Shops", "site_ids": ["site-1"] });
+    let error = assess_live_state(keys, &reversal, Some(&map(renamed))).unwrap_err();
+    assert_eq!(error.message, "Stores changed after this plan was reviewed");
+    // A plan's own expectation, the collector's digest, still matches as before.
+    let mut update = org_action(0, "update", "sitegroups", "Stores", "group-1");
+    let captured = json!({ "id": "group-1", "name": "Stores", "site_ids": ["site-1"] });
+    update.expected_current_hash = Some(digest(groups, &captured));
+    assert!(assess_live_state(keys, &update, Some(&map(captured))).is_ok());
+    // Other types have no computed field: the restore digest is the collector's.
+    let wlan = json!({ "id": "wlan-1", "ssid": "Corp", "site_ids": ["site-1"] });
+    assert!(computed_fields(wlans()).is_empty());
+    assert_eq!(
+        restore_fingerprint(wlans(), &hash, &map(wlan.clone())),
+        digest(wlans(), &wlan)
+    );
 }
 
 #[tokio::test]
