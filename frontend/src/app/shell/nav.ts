@@ -30,7 +30,7 @@ export const NAV: readonly NavItem[] = [
   },
   {
     label: 'Configuration',
-    path: '/history',
+    path: '/configuration',
     exact: false,
     icon: 'configuration',
     role: 'viewer',

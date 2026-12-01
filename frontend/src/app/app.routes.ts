@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { RedirectFunction, Router, Routes } from '@angular/router';
 
-import { authGuard, historyAccessGuard, roleGuard } from './core/auth.guard';
+import { authGuard, roleGuard } from './core/auth.guard';
 
 /** Send `/<page>/<tab>` to `/<page>?tab=<tab>`, the one route that mounts the page. */
 function tabRedirect(page: string): RedirectFunction {
@@ -35,11 +35,26 @@ export const routes: Routes = [
     title: 'Change · Config Guardian',
   },
   {
+    path: 'configuration',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/configuration/configuration-page').then((m) => m.ConfigurationPage),
+    title: 'Configuration · Config Guardian',
+  },
+  // The Configuration library's old address: its object and its two versions carry over.
+  {
     path: 'history',
-    canActivate: [authGuard, historyAccessGuard],
-    runGuardsAndResolvers: 'paramsOrQueryParamsChange',
-    loadComponent: () => import('./features/history/history-page').then((m) => m.HistoryPage),
-    title: 'Configuration library · Config Guardian',
+    pathMatch: 'full',
+    redirectTo: (({ queryParams }) => {
+      const params: Record<string, string> = {};
+      const pick = (key: string, as: string) => {
+        if (typeof queryParams[key] === 'string' && queryParams[key]) params[as] = queryParams[key];
+      };
+      pick('object', 'object');
+      pick('a', 'version');
+      pick('b', 'compare');
+      return inject(Router).createUrlTree(['/configuration'], { queryParams: params });
+    }) as RedirectFunction,
   },
   {
     path: 'restores',

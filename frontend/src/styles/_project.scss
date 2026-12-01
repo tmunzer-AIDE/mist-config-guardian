@@ -199,4 +199,18 @@
   .check > .tag, .check > .pill { margin-left: auto; align-self: center; }
   .result-bar { margin: 6px 0; }
   .result-table { border: 1px solid var(--line2); border-radius: 12px; }
+
+  /* Configuration browser */
+  .config-split { align-items: stretch; }
+  .config-tree { flex: 0 1 300px; min-width: 240px; }
+  .tree-browser summary .muted { font-weight: 500; }
+  .tree-browser .tree-node { display: block; width: 100%; }
+  .tree-node.tree-deleted { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tree-node.tree-deleted:hover { text-decoration: none; background: var(--raised); }
+  .tree-option { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line2); }
+  .object-head { align-items: flex-start; }
+  .version-list { flex: 0 1 250px; min-width: 210px; }
+  .version-diff { flex: 999 1 420px; min-width: 0; }
+  select.as-of { min-width: 210px; }
+  .relationship-grid { --min: 240px; }
 }

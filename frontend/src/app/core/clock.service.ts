@@ -68,6 +68,16 @@ export class ClockService {
     return parts;
   }
 
+  /** "29 Nov", or "29 Nov 2025" in another year. */
+  date(value: Date | string, now = new Date()): string {
+    const year = (day: Date | string) => this.format(day, { year: 'numeric' });
+    return this.format(value, {
+      day: 'numeric',
+      month: 'short',
+      ...(year(value) === year(now) ? {} : { year: 'numeric' }),
+    });
+  }
+
   /** "Sat 21" for a chart axis, or "Today". */
   shortDay(value: Date | string, now = new Date()): string {
     return this.dayOffset(value, now) === 0

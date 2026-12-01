@@ -268,12 +268,11 @@ export class ChangeDetailPage {
   }
 
   protected compare(object: ChangedObject): void {
-    void this.router.navigate(['/history'], {
+    void this.router.navigate(['/configuration'], {
       queryParams: {
         object: object.logical_object_id,
-        a: object.before_version_id,
-        b: object.after_version_id,
-        fromChange: this.id(),
+        version: object.before_version_id,
+        compare: object.after_version_id,
       },
     });
   }

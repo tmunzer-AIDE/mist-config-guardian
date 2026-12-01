@@ -58,7 +58,7 @@ body {
   }
 }
 
-:where(.cg-scroll, .library-table, .table-card, .change-list, .details) {
+:where(.cg-scroll, .library-table, .table-card, .change-list, .details, .config-tree) {
   scrollbar-width: thin;
   scrollbar-color: var(--rule-strong) transparent;
   overscroll-behavior: contain;
@@ -71,7 +71,8 @@ body {
   .library-table,
   .table-card,
   .change-list,
-  .details {
+  .details,
+  .config-tree {
     scrollbar-width: auto;
     scrollbar-color: auto;
 

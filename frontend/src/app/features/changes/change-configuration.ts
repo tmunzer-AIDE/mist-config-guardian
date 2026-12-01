@@ -13,17 +13,12 @@ import { OrganizationContextService } from '../../core/organization-context.serv
 import { ConfigurationDiff, DiffEntry } from '../history/diff.model';
 import { DiffService } from '../history/diff.service';
 import { typeLabel } from '../../shared/change-impact';
-
-const KIND_LABELS: Record<string, string> = {
-  ADDED: 'Added',
-  REMOVED: 'Removed',
-  MODIFIED: 'Changed',
-  CHANGED: 'Changed',
-};
+import { FieldDiffList } from '../../shared/field-diff-list';
 
 @Component({
   selector: 'app-change-configuration',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FieldDiffList],
   template: `
     @if (objects().length) {
       @if (objects().length > 1) {
@@ -72,54 +67,7 @@ const KIND_LABELS: Record<string, string> = {
             </button>
           </div>
         } @else if (diff(); as comparison) {
-          @if (!entries().length) {
-            <p class="ink2">{{ comparison.summary }}</p>
-          }
-          @for (entry of visibleEntries(); track entry.field) {
-            <div class="field-diff">
-              <div class="field-diff-name">
-                <code>{{ entry.field }}</code>
-                <span class="sub">
-                  {{ kindLabel(entry) }}
-                  @if (entry.secret) {
-                    · hidden secret
-                  }
-                  @if (entry.secret_unknown) {
-                    · cannot be compared
-                  }
-                </span>
-                @if (entry.note && !entry.note.startsWith(entry.field)) {
-                  <span class="sub">{{ entry.note }}</span>
-                }
-              </div>
-              <div class="diff-grid">
-                <div class="diff-before">
-                  <span class="small muted">Before</span>
-                  <pre>{{ value(entry.before) }}</pre>
-                </div>
-                <div class="diff-after">
-                  <span class="small muted">After</span>
-                  <pre>{{ value(entry.after) }}</pre>
-                </div>
-              </div>
-            </div>
-          }
-          @if (entries().length > 8) {
-            <button
-              class="btn btn-sm btn-ghost more"
-              type="button"
-              (click)="expanded.set(!expanded())"
-            >
-              {{
-                expanded() ? 'Show fewer settings' : 'Show all ' + entries().length + ' settings'
-              }}
-            </button>
-          }
-          @if (comparison.truncated) {
-            <p class="small muted">
-              This comparison is cut short. Open the full comparison to see everything.
-            </p>
-          }
+          <app-field-diff-list [diff]="comparison" />
         } @else {
           <p class="ink2">
             {{
@@ -154,7 +102,6 @@ export class ChangeConfiguration {
   protected readonly error = signal('');
   protected readonly retry = signal(0);
   protected readonly increment = (n: number) => n + 1;
-  protected readonly expanded = signal(false);
   protected readonly selected = computed<ChangedObject | undefined>(
     () => this.objects().find((o) => o.logical_object_id === this.chosen()) ?? this.objects()[0],
   );
@@ -166,16 +113,9 @@ export class ChangeConfiguration {
         : diff.sections.flatMap((s) => s.entries)
       : [];
   });
-  protected readonly visibleEntries = computed(() =>
-    this.expanded() ? this.entries() : this.entries().slice(0, 8),
-  );
-  protected readonly value = (value: string | null) =>
-    value === null ? 'Not set' : value === '' ? '(empty string)' : value;
   protected readonly version = (value: number | null) =>
     value === null ? 'not captured' : `version ${value}`;
   protected readonly typeLabel = typeLabel;
-  protected readonly kindLabel = (entry: DiffEntry) =>
-    entry.reordered ? 'Order changed' : (KIND_LABELS[entry.kind] ?? entry.kind);
   constructor() {
     effect((cleanup) => {
       const org = this.orgs.selected()?.id,
@@ -187,7 +127,6 @@ export class ChangeConfiguration {
       });
       this.diff.set(null);
       this.error.set('');
-      this.expanded.set(false);
       this.busy.set(false);
       if (!org || !object?.before_version_id || !object.after_version_id) return;
       this.busy.set(true);
