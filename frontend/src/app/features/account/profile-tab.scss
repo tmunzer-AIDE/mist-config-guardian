@@ -141,3 +141,10 @@
   background: var(--surface-warm);
   margin: 0;
 }
+
+.account-theme {
+  width: min(280px, 100%);
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}

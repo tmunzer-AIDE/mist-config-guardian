@@ -1,125 +1,130 @@
-// Updated for the site Impact design. Rationale: DECISION.md.
+// Bridge from the original design tokens to the Homelab UI tokens.
+//
+// The Homelab stylesheet (styles/homelab/homelab-ui.css, shipped unchanged)
+// owns the palette, both themes and the type. Pages that have not been rebuilt
+// yet still read the original token names, so each one is redefined here in
+// terms of a Homelab token. That way they follow the theme too. Names the
+// Homelab stylesheet defines itself (`--ink`, `--surface`, `--shadow`) are not
+// redefined: this block is unlayered and would win over both themes.
+//
+// Remove a token once nothing reads it; the cleanup step removes this file.
 
 :root {
   // ---- Typography ----
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-sans: var(--font);
+  --font-mono: var(--mono);
   --text-base: 14px;
   --leading-base: 1.5;
 
   // ---- Neutral ink ----
-  --ink: #192333; // primary text
-  --ink-muted: #4b586a; // secondary text
-  --ink-soft: #667386; // tertiary text and mono meta
-  --ink-faint: #7c828c; // quaternary text
-  --ink-dim: #788497; // disabled / placeholder
-  --ink-outline: #a4a9b1; // unfilled control outlines
-  --ink-invert: #ffffff;
+  --ink-muted: var(--ink2);
+  --ink-soft: var(--muted);
+  --ink-faint: var(--muted);
+  --ink-dim: var(--muted);
+  --ink-outline: var(--control-line);
+  --ink-invert: var(--on-accent);
 
   // ---- Surfaces ----
-  --surface: #f5f6f8;
-  --surface-raised: #ffffff;
-  --surface-sunken: #f8f9fb;
-  --surface-warm: #eef1f5;
-  --surface-selected: color-mix(in oklab, var(--brand) 6%, white);
-  --surface-selected-soft: #f7f8fc;
-  --surface-brand-soft: #eef0f6;
-
-  --app-background: var(--surface);
+  --surface-raised: var(--surface);
+  --surface-sunken: var(--bg);
+  --surface-warm: var(--raised);
+  --surface-selected: var(--accent-soft);
+  --surface-selected-soft: var(--raised);
+  --surface-brand-soft: var(--accent-soft);
+  --app-background: var(--bg);
 
   // ---- Rules and borders ----
-  --rule: #e1e4e9;
-  --rule-strong: #ccd1da;
-  --rule-soft: #e9edf2;
-  --rule-track: #dde3ec;
-  --rule-heavy: #c8d0dc;
-  --hairline: rgba(20, 22, 26, 0.06);
-  --hairline-strong: rgba(20, 22, 26, 0.08);
-  --border-subtle: rgba(20, 22, 26, 0.11);
-  --border: rgba(20, 22, 26, 0.14);
-  --border-strong: rgba(20, 22, 26, 0.16);
+  --rule: var(--line2);
+  --rule-strong: var(--line);
+  --rule-soft: var(--line2);
+  --rule-track: var(--line);
+  --rule-heavy: var(--control-line);
+  --hairline: var(--line2);
+  --hairline-strong: var(--line);
+  --border-subtle: var(--line2);
+  --border: var(--line);
+  --border-strong: var(--control-line);
 
-  // ---- Brand ----
-  --brand: #17666b;
-  --brand-hover: #104b50;
-  --brand-light: #24828a;
-  --brand-soft: #e7f1f0;
-  --brand-line: #b9d6d5;
-  --brand-tint: #eef6f5;
-  --brand-tint-deep: #d9eae8;
-  --brand-gradient: var(--brand);
-  --brand-gradient-hover: var(--brand-hover);
+  // ---- Brand (now the accent blue) ----
+  --brand: var(--accent-text);
+  --brand-hover: var(--accent-text);
+  --brand-light: var(--accent-text);
+  --brand-soft: var(--accent-soft);
+  --brand-line: var(--line);
+  --brand-tint: var(--accent-soft);
+  --brand-tint-deep: var(--accent-soft);
+  --brand-gradient: var(--accent);
+  --brand-gradient-hover: var(--accent-hover);
 
-  // ---- Sidebar ----
+  // ---- Sidebar (the old sidebar is gone; kept for pages that borrow these) ----
   --nav-background: transparent;
   --nav-rule: transparent;
-  --nav-ink: var(--ink-muted);
+  --nav-ink: var(--ink2);
   --nav-ink-hover: var(--ink);
-  --nav-ink-active: var(--brand);
+  --nav-ink-active: var(--nav-current-text);
   --nav-brand-ink: var(--ink);
-  --nav-meta: var(--ink-soft);
-  --nav-accent: var(--brand);
-  --nav-accent-dim: #7ba6a7;
-  --nav-active-fill: transparent;
+  --nav-meta: var(--muted);
+  --nav-accent: var(--accent-text);
+  --nav-accent-dim: var(--muted);
+  --nav-active-fill: var(--accent-soft);
 
   // ---- Semantic tones ----
-  --tone-critical-ink: #b91c1c;
-  --tone-critical-soft: #fbeaea;
-  --tone-critical-line: #f0c9c9;
-  --tone-critical-hover: #cc2626;
-  --tone-critical-gradient: var(--tone-critical-ink);
-  --tone-critical-gradient-hover: var(--tone-critical-hover);
-  --tone-critical-wash: #fffdfd;
+  --tone-critical-ink: var(--red);
+  --tone-critical-soft: var(--red-soft);
+  --tone-critical-line: var(--red);
+  --tone-critical-hover: var(--danger-hover);
+  --tone-critical-gradient: var(--danger);
+  --tone-critical-gradient-hover: var(--danger-hover);
+  --tone-critical-wash: var(--red-soft);
 
-  --tone-warning-ink: #8a5306;
-  --tone-warning-soft: #fbf3e2;
-  --tone-warning-line: #ecdcb8;
-  --tone-warning-solid: #a16207;
-  --tone-warning-wash: #fdfbf4;
+  --tone-warning-ink: var(--amber);
+  --tone-warning-soft: var(--amber-soft);
+  --tone-warning-line: var(--amber);
+  --tone-warning-solid: var(--amber);
+  --tone-warning-wash: var(--amber-soft);
 
-  --tone-ok-ink: #126b34;
-  --tone-ok-soft: #e8f3ec;
-  --tone-ok-line: #c6e3d1;
+  --tone-ok-ink: var(--green);
+  --tone-ok-soft: var(--green-soft);
+  --tone-ok-line: var(--green);
 
-  --tone-none-ink: #4a4f57;
-  --tone-none-soft: #f1f4f8;
-  --tone-none-line: #dce3ed;
-  --tone-none-mark: #a9aeb6; // unremarkable timeline ticks
+  --tone-none-ink: var(--ink2);
+  --tone-none-soft: var(--raised);
+  --tone-none-line: var(--line);
+  --tone-none-mark: var(--stop);
 
-  --tone-info-ink: #2743a3;
-  --tone-info-soft: #e8ecf8;
-  --tone-info-line: #c3cdec;
+  --tone-info-ink: var(--blue);
+  --tone-info-soft: var(--blue-soft);
+  --tone-info-line: var(--blue);
 
-  // ---- Glass panels ----
-  --glass-fill: #ffffff;
-  --glass-border: rgba(25, 35, 51, 0.045);
+  // ---- Panels ----
+  --glass-fill: var(--surface);
+  --glass-border: var(--line2);
   --glass-blur: none;
 
   --header-fill: transparent;
   --header-fill-past: transparent;
   --header-rule: transparent;
   --header-rule-past: transparent;
-  --track-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(251, 250, 247, 0.4));
-  --track-fill-past: linear-gradient(180deg, rgba(253, 249, 239, 0.72), rgba(253, 249, 239, 0.52));
+  --track-fill: var(--surface);
+  --track-fill-past: var(--amber-soft);
 
-  // ---- Elevation ----
-  --shadow-hairline: 0 1px 2px rgba(20, 22, 26, 0.04);
-  --shadow-raised: 0 3px 8px -4px rgba(25, 35, 51, 0.08), 0 20px 44px -18px rgba(25, 35, 51, 0.18);
-  --shadow-card: 0 2px 4px rgba(25, 35, 51, 0.035), 0 10px 26px -12px rgba(25, 35, 51, 0.14);
-  --shadow-menu: 0 1px 2px rgba(20, 22, 26, 0.06), 0 18px 44px -20px rgba(20, 22, 26, 0.35);
-  --shadow-brand: 0 2px 4px rgba(23, 102, 107, 0.12);
+  // ---- Elevation: the Homelab surfaces are flat, with one menu shadow ----
+  --shadow-hairline: none;
+  --shadow-raised: var(--shadow);
+  --shadow-card: none;
+  --shadow-menu: var(--shadow);
+  --shadow-brand: none;
 
   // ---- Geometry ----
-  --sidebar-width: 216px;
-  /* The collapsed sidebar below the `mid` breakpoint: icons only, no labels. */
+  --sidebar-width: 248px;
   --sidebar-rail: 64px;
-  --header-height: 56px;
+  --header-height: 64px;
   --track-height: 58px;
   --radius-xs: 2px;
   --radius-sm: 6px;
-  --radius: 8px;
-  --radius-md: 9px;
+  --radius: var(--control-radius);
+  --radius-md: var(--control-radius);
   --radius-lg: 10px;
-  --radius-xl: 14px;
+  --radius-xl: 16px;
   --radius-pill: 999px;
 }

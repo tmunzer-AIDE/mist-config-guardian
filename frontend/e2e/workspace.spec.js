@@ -510,7 +510,7 @@ test('device evidence shows one session and one finding with capture history on 
   await page.route('**/monitoring/evidence1', (route) => route.fulfill({ json: evidence }));
   await page.goto('/impact/sessions?session=evidence1');
   await expect(page.getByRole('heading', { name: 'Meeting room AP', exact: true })).toBeVisible();
-  await expect(page.locator('.rail')).toHaveCount(0);
+  await expect(page.locator('app-impact-page .rail')).toHaveCount(0);
   await expect(page.locator('.findings-summary .finding')).toHaveCount(1);
   await expect(page.locator('.findings-summary')).toContainText('Reported in 4 captures');
   await expect(page.locator('.capture-history')).not.toHaveAttribute('open');
@@ -1025,30 +1025,39 @@ test('the frame stays fixed while work areas scroll with thin rails', async ({ p
       const frame = await page.evaluate(() => ({
         width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight,
         viewportWidth: innerWidth, viewportHeight: innerHeight, mainOverflow: getComputedStyle(document.querySelector('main')).overflowY,
-        chrome: ['app-header', 'app-sidebar'].map(selector => {
-          const style = getComputedStyle(document.querySelector(selector));
-          return { background: style.backgroundColor, border: style.borderWidth };
-        }),
+        canvas: getComputedStyle(document.body).backgroundColor,
+        // The Homelab shell: the rail (desktop) or the bottom bar (phone), and
+        // the top bar (desktop only), all on the page canvas without borders.
+        chrome: ['header.topbar', innerWidth >= 820 ? 'aside.rail' : 'nav.mobile-nav']
+          .filter(selector => getComputedStyle(document.querySelector(selector)).display !== 'none')
+          .map(selector => {
+            const style = getComputedStyle(document.querySelector(selector));
+            return { background: style.backgroundColor, border: style.borderBottomWidth };
+          }),
       }));
       expect(frame.width, path).toBeLessThanOrEqual(frame.viewportWidth);
       expect(frame.height, path).toBeLessThanOrEqual(frame.viewportHeight);
-      expect(frame.mainOverflow, path).toBe('hidden');
-      expect(frame.chrome, path).toEqual([{ background: 'rgba(0, 0, 0, 0)', border: '0px' }, { background: 'rgba(0, 0, 0, 0)', border: '0px' }]);
+      // The workspace is the one scroller under the fixed chrome.
+      expect(frame.mainOverflow, path).toBe('auto');
+      expect(frame.chrome.length, path).toBeGreaterThan(0);
+      for (const chrome of frame.chrome) {
+        expect(chrome, path).toEqual({ background: frame.canvas, border: '0px' });
+      }
       if (path === '/overview') {
         expect(await page.locator('.feed-scroll').evaluate(el => el.clientHeight), `Overview feed remains usable at ${viewport.width}×${viewport.height}`).toBeGreaterThan(50);
-        expect(await page.locator('.rail').evaluate(el => el.clientHeight), 'Overview attention rail remains usable').toBeGreaterThan(50);
+        expect(await page.locator('app-overview-page .rail').evaluate(el => el.clientHeight), 'Overview attention rail remains usable').toBeGreaterThan(50);
       }
     }
     await page.goto('/history');
     const table = page.locator('.library-table');
     await expect(table.locator('tbody tr')).toHaveCount(100);
     expect(await table.evaluate(el => getComputedStyle(el, '::-webkit-scrollbar').width)).toBe('4px');
-    const header = await page.locator('app-header').boundingBox();
+    const header = await page.locator('main').boundingBox();
     await table.hover();
     await page.mouse.wheel(0, 600);
     await expect.poll(() => table.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
-    expect((await page.locator('app-header').boundingBox()).y).toBe(header.y);
+    expect((await page.locator('main').boundingBox()).y).toBe(header.y);
     await page.goto('/restore?operation=op-scroll');
     const plan = page.locator('app-restore-step-plan'), authorization = page.locator('app-restore-step-authorize');
     await expect(plan.getByRole('heading', { name: 'Plan · 40 actions' })).toBeVisible();
