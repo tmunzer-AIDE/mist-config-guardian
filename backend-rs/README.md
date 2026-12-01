@@ -153,7 +153,9 @@ to 30 s), a write whose outcome Mist did not confirm marked as unknown, and a de
 (cookie, CSRF token, referer) signed out on close. Before anything is written, `src/restore_safety.rs` records the pre-restore safety snapshot (what each target
 holds in Mist, protected as stored history is) and refuses a plan whose objects changed since it was reviewed, a
 CREATE whose name Mist already holds under another id, and a reversal that would overwrite a later fix; right before
-each write it reads the object again and refuses one that moved since the snapshot. Fingerprints and masked-secret
+each write it reads the object again and refuses one that moved since the snapshot. A refusal before any write fails
+the restore with its reason under `preflight_errors`, on the action it concerns (`error`, `failure_action_order`), and
+marks every action skipped, since none ran (Python leaves them pending and names no action). Fingerprints and masked-secret
 comparisons are in `guardian-core/src/fingerprint.rs`.
 
 `src/restore_executor.rs` runs a queued plan as Python's executor does. The queued status guards against a

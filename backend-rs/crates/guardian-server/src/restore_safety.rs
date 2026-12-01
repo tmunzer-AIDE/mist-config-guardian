@@ -44,6 +44,21 @@ pub fn refused(message: impl Into<String>) -> MistWriteError {
     }
 }
 
+/// A preflight check that stopped the run at one action: the action's order, and why. It reads as its reason.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RefusedAction {
+    pub order: i64,
+    pub error: MistWriteError,
+}
+
+impl std::fmt::Display for RefusedAction {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.error.fmt(f)
+    }
+}
+
+impl std::error::Error for RefusedAction {}
+
 fn unsupported(action: &RestoreAction) -> MistWriteError {
     refused(format!(
         "Unsupported restore type: {}:{}",
@@ -347,7 +362,11 @@ pub async fn capture_safety_snapshot<M: MistObjects>(
         {
             continue;
         }
-        let definition = definition_of(action)?;
+        let at = |error: MistWriteError| RefusedAction {
+            order: action.order,
+            error,
+        };
+        let definition = definition_of(action).map_err(at)?;
         let current = writer
             .get_current(
                 definition,
@@ -355,7 +374,8 @@ pub async fn capture_safety_snapshot<M: MistObjects>(
                 &organization.mist_org_id,
                 action.site_mist_id.as_deref(),
             )
-            .await?;
+            .await
+            .map_err(at)?;
         let checked = async {
             let verdict = assess_live_state(keys, action, current.as_ref())?;
             // A reversal that finds its work already done is skipped at execution, so it creates nothing.
@@ -380,7 +400,7 @@ pub async fn capture_safety_snapshot<M: MistObjects>(
         .await;
         if let Err(error) = checked {
             log_preflight_diagnostics(store, keys, operation, action, current.as_ref()).await;
-            return Err(error.into());
+            return Err(at(error).into());
         }
         entries.push(
             build_snapshot_entry(

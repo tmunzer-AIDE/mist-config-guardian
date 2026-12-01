@@ -13,8 +13,8 @@ use crate::approvals::plan_hash;
 use crate::capture::is_duplicate_key;
 use crate::mist_write::{Assignment, MistObjects, MistWriteError};
 use crate::restore_safety::{
-    Keys, WriteTarget, capture_safety_snapshot, check_before_write, definition_of, latest_version,
-    payload_id_map, recreated_site_ids, refused,
+    Keys, RefusedAction, WriteTarget, capture_safety_snapshot, check_before_write, definition_of,
+    latest_version, payload_id_map, recreated_site_ids, refused,
 };
 use crate::restores::{
     ANOTHER_RESTORE_RUNNING, acquire_lease, mark_unconfirmed, notify_restore_failed, release_lease,
@@ -634,11 +634,12 @@ impl<O: MistOpener, V: Verify, N: RestoreNotices> Executor<O, V, N> {
             {
                 Ok(entries) => state.safety_snapshot = entries,
                 Err(error) => {
-                    let Some(refusal) = mist_error(&error) else {
+                    let Some(refused) = error.downcast_ref::<RefusedAction>() else {
                         return Err(error);
                     };
-                    let reason = refusal.message.clone();
-                    self.fail_preflight(operation, owned, &reason).await?;
+                    let reason = refused.error.message.clone();
+                    self.fail_preflight(operation, owned, &reason, refused.order)
+                        .await?;
                     self.notify_failure(operation, &reason).await;
                     return Ok(None);
                 }
@@ -1571,14 +1572,24 @@ impl<O: MistOpener, V: Verify, N: RestoreNotices> Executor<O, V, N> {
         }
     }
 
+    /// A preflight check refused at one action before anything was written. The reason goes on the restore and on
+    /// that action, and every action is marked skipped, since none ran. Python leaves them pending and names none.
     async fn fail_preflight(
         &self,
         operation: &mut RestoreOperation,
         owned: &Owned,
         error: &str,
+        order: i64,
     ) -> anyhow::Result<()> {
         operation.status = RestoreStatus::Failed;
         operation.preflight_errors.push(error.to_string());
+        for action in &mut operation.actions {
+            action.status = RestoreActionStatus::Skipped;
+            if action.order == order {
+                action.error = Some(error.to_string());
+            }
+        }
+        operation.failure_action_order = Some(order);
         operation.encrypted_delegated_credential = None;
         operation.delegated_credential_expires_at = None;
         operation.completed_at = Some(DateTime::now());
