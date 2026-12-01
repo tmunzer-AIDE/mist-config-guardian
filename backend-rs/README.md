@@ -114,7 +114,8 @@ beacons) tombstones the children whose stored configuration names it, and a dele
 before. A delete audit with no id whose name matches no single object reads its collection from Mist again and
 tombstones what is gone from it; a failed read, or no usable service token, tombstones nothing. Each snapshot
 tombstones the objects of each type that a complete read no longer returned, with what they take; singletons and
-types whose read failed are left alone. It stays off while the shadow run compares this backend's history with
+types whose read failed are left alone, and the snapshot's manifest counts them under `deleted_objects` (Python's
+stays 0). It stays off while the shadow run compares this backend's history with
 Python's, which records none of these.
 
 `src/bundle.rs` is the planner of the dependency-aware restore, which has no Python counterpart: "this object, at
