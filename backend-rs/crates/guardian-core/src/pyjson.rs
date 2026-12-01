@@ -287,6 +287,12 @@ fn bson_type_name(value: &Bson) -> &'static str {
     }
 }
 
+/// `pydantic_core.to_json` of a parsed JSON value. pydantic-core writes JSON with serde_json, so serde_json's compact
+/// form is byte for byte the same: raw UTF-8, the same string escapes, and floats as `1e+16`, `0.00001`, `2.5e-7`.
+pub fn pydantic_json(value: &Value) -> String {
+    serde_json::to_string(value).expect("a JSON value serializes")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -295,6 +301,23 @@ mod tests {
         let mut s = String::new();
         write_float(f, &mut s);
         s
+    }
+
+    #[test]
+    fn written_as_pydantic_writes_json() {
+        // The values below are what `pydantic_core.to_json` writes for them.
+        let value: Value = serde_json::from_str(
+            r#"[1e16, 1e-5, 2.5e-7, 1.0, -0.0, 1e15, 0.0000123456, 9.999e-6, 5e-324, 1.7976931348623157e308]"#,
+        )
+        .unwrap();
+        assert_eq!(
+            pydantic_json(&value),
+            "[1e+16,0.00001,2.5e-7,1.0,-0.0,1000000000000000.0,0.0000123456,9.999e-6,5e-324,1.7976931348623157e+308]"
+        );
+        assert_eq!(
+            pydantic_json(&serde_json::json!({"a": "é\u{2028}\u{7f}\"\n", "n": [1, 2.5]})),
+            "{\"a\":\"é\u{2028}\u{7f}\\\"\\n\",\"n\":[1,2.5]}"
+        );
     }
 
     #[test]

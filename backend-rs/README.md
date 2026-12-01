@@ -277,6 +277,14 @@ against Python's own output for 600 diffs and 1,500 answers. `src/ai_assist.rs` 
 per comparison and configured model, 128 at most, as Python keeps them in its process, so each Rust process has its
 own; a follow-up question is never reused.
 
+Guardian, the per-change investigation (phase 7), starts from a pure core in `guardian_core::guardian`, ported from
+`guardian/contracts.py`, `change.py` and `evidence.py`. `contracts` holds the severity bands and every contract, with
+Python's field order and the same invariants. `change` turns an audit's changed object versions into atoms, one per
+top-level attribute with the paths the diff walker found, each object compared under its own type's ignored fields,
+and a masked view of them bounded to 6 KB. `evidence` assigns E-ids at reservation and refuses evidence above its
+source's item and aggregate budgets. Budgets count bytes as `pydantic_core.to_json` writes them
+(`pyjson::pydantic_json`), so a view cut at a budget is cut at the same item in both backends.
+
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of
 the family's metrics the scope supports and has enabled, under either spelling Mist advertises, then reads each one's
@@ -523,7 +531,8 @@ The Python comparison re-exports the registry and the time zone list from the Py
 (`tools/gen_golden.py`) that the Rust tests must pass, among them a thousand structured diffs, raw views and JSON Patches
 between related configurations, two thousand answers to the agent's action schema, near its valid shapes, with
 the verdict Python's `jsonschema` gives each, and the AI evidence and prompts for 600 diffs with what Python reads
-from 1,500 provider answers. `tools/seed_python_fixtures.py` writes every collection through
+from 1,500 provider answers, and Guardian's change sets with their bounded views for 450 audits, 3,600 near-valid
+contracts read in strict mode, and 150 evidence registries. `tools/seed_python_fixtures.py` writes every collection through
 the Python models for the gate. `.github/workflows/backend-rs.yml` runs all of it on every pull request that touches
 either backend.
 

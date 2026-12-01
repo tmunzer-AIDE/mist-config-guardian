@@ -692,30 +692,59 @@ fn base_note(
 }
 
 /// `canonicalize`: keys sorted by code point, list order kept, ignored keys dropped at every depth.
-fn canonicalize(value: &Bson) -> Bson {
+fn canonicalize(value: &Bson, ignored: &dyn Fn(&str) -> bool) -> Bson {
     match value {
-        Bson::Document(d) => Bson::Document(canonical_document(d)),
-        Bson::Array(items) => Bson::Array(items.iter().map(canonicalize).collect()),
+        Bson::Document(d) => Bson::Document(canonical_document(d, ignored)),
+        Bson::Array(items) => Bson::Array(items.iter().map(|v| canonicalize(v, ignored)).collect()),
         other => other.clone(),
     }
 }
 
-fn canonical_document(document: &Document) -> Document {
-    let mut keys: Vec<&String> = document.keys().filter(|k| !comparison_ignored(k)).collect();
+fn canonical_document(document: &Document, ignored: &dyn Fn(&str) -> bool) -> Document {
+    let mut keys: Vec<&String> = document.keys().filter(|k| !ignored(k)).collect();
     keys.sort();
     keys.into_iter()
-        .map(|k| (k.clone(), canonicalize(&document[k])))
+        .map(|k| (k.clone(), canonicalize(&document[k], ignored)))
         .collect()
 }
 
 /// `comparison_document`: the configuration without volatile metadata. Its own keys keep their stored order; every
 /// value below them is in canonical order.
 pub fn comparison_document(configuration: &Document) -> Document {
+    comparison_document_ignoring(configuration, &comparison_ignored)
+}
+
+/// [`comparison_document`] under another set of ignored fields, such as one object type's own.
+pub fn comparison_document_ignoring(
+    configuration: &Document,
+    ignored: &dyn Fn(&str) -> bool,
+) -> Document {
     configuration
         .iter()
-        .filter(|(k, _)| !comparison_ignored(k))
-        .map(|(k, v)| (k.clone(), canonicalize(v)))
+        .filter(|(k, _)| !ignored(k))
+        .map(|(k, v)| (k.clone(), canonicalize(v, ignored)))
         .collect()
+}
+
+/// `_walk_changes`: the diff walker over two configurations compared under `ignored`, as `changed_paths` and
+/// `changed_entries` use it. Its `paths` and `entries` match index for index; `truncated` means it stopped at
+/// [`MAX_ENTRIES`].
+pub fn walk_changes(
+    before: &Document,
+    after: &Document,
+    ignored: &dyn Fn(&str) -> bool,
+) -> DiffBuilder {
+    let mut builder = DiffBuilder::new(MAX_ENTRIES);
+    builder.walk(
+        &DiffPath::default(),
+        Some(&Bson::Document(comparison_document_ignoring(
+            before, ignored,
+        ))),
+        Some(&Bson::Document(comparison_document_ignoring(
+            after, ignored,
+        ))),
+    );
+    builder
 }
 
 /// `redact_document`: the comparison view with every protected value redacted.
