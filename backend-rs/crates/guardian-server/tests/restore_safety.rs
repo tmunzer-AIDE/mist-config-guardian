@@ -12,8 +12,8 @@ use guardian_core::secrets::{is_protected, protect_configuration};
 use guardian_core::vault::Vault;
 use guardian_server::mist_write::{MistObjects, MistWriteError};
 use guardian_server::restore_safety::{
-    Keys, WriteCheck, WriteTarget, assess_live_state, capture_safety_snapshot, check_before_write,
-    switch_management_differences,
+    Keys, WriteCheck, WriteTarget, assess_live_state, build_snapshot_entry,
+    capture_safety_snapshot, check_before_write, switch_management_differences,
 };
 use guardian_store::Store;
 use guardian_store::documents::organization::Organization;
@@ -421,6 +421,159 @@ fn a_recreated_site_group_is_reversed_although_mist_listed_a_site_in_it_since() 
     assert_eq!(
         restore_fingerprint(wlans(), &hash, &map(wlan.clone())),
         digest(wlans(), &wlan)
+    );
+}
+
+/// Store the version a plan's action was reviewed against, under the digest the plan expects.
+async fn store_reviewed(
+    store: &Store,
+    organization: &Organization,
+    action: &RestoreAction,
+    definition: &ObjectDefinition,
+    configuration: &Value,
+) {
+    let vault = vault();
+    store
+        .collection::<ObjectVersion>()
+        .insert_one(
+            bson::from_document::<ObjectVersion>(doc! {
+                "_id": ObjectId::new(), "organization_id": organization.id,
+                "logical_object_id": action.logical_object_id, "incarnation_id": ObjectId::new(),
+                "snapshot_id": Bson::Null, "version": 1, "event": "updated",
+                "configuration": protect_configuration(
+                    &bson_of(configuration), &vault, &definition.sensitive_fields,
+                ),
+                "configuration_hash": action.expected_current_hash.clone().unwrap(),
+                "actor": Bson::Null, "audit_id": Bson::Null,
+            })
+            .unwrap(),
+        )
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn a_site_group_mist_listed_another_site_in_since_review_is_still_restored() {
+    // A site moved into the group after the plan was reviewed: Mist now lists it under the group's computed
+    // `site_ids`, which no restore writes.
+    let Some(store) = store().await else { return };
+    let organization = organization();
+    let groups = get_definition("org", "sitegroups").unwrap();
+    let reviewed = json!({ "id": "group-1", "name": "Stores", "site_ids": ["site-1"] });
+    let mut update = org_action(0, "update", "sitegroups", "Stores", "group-1");
+    update.expected_current_hash = Some(digest(groups, &reviewed));
+    store_reviewed(&store, &organization, &update, groups, &reviewed).await;
+    let moved = json!({ "id": "group-1", "name": "Stores", "site_ids": ["site-1", "site-2"] });
+    let entries = capture(
+        &store,
+        &FakeMist::with(&[("group-1", moved)]),
+        &organization,
+        vec![update.clone()],
+    )
+    .await
+    .unwrap();
+    assert_eq!(entries.len(), 1);
+    // Its own configuration still counts.
+    let renamed = json!({ "id": "group-1", "name": "Shops", "site_ids": ["site-1", "site-2"] });
+    let error = capture(
+        &store,
+        &FakeMist::with(&[("group-1", renamed)]),
+        &organization,
+        vec![update.clone()],
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(error, "Stores changed after this plan was reviewed");
+    // Without the version reviewed nothing tells the computed field apart, so the change still stops the restore.
+    let mut unknown = update;
+    unknown.logical_object_id = ObjectId::new();
+    let moved = json!({ "id": "group-1", "name": "Stores", "site_ids": ["site-1", "site-2"] });
+    let error = capture(
+        &store,
+        &FakeMist::with(&[("group-1", moved)]),
+        &organization,
+        vec![unknown],
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(error, "Stores changed after this plan was reviewed");
+}
+
+#[tokio::test]
+async fn a_wlan_changed_since_review_is_refused_even_with_its_reviewed_version_stored() {
+    // Only a type with computed fields looks at the version reviewed.
+    let Some(store) = store().await else { return };
+    let organization = organization();
+    let mut update = action(0, "update");
+    update.expected_current_hash = Some(digest(wlans(), &corp()));
+    store_reviewed(&store, &organization, &update, wlans(), &corp()).await;
+    let mut live = corp();
+    live["enabled"] = json!(false);
+    let error = capture(
+        &store,
+        &FakeMist::with(&[("mist-0", live)]),
+        &organization,
+        vec![update],
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(error, "wlan-0 changed after this plan was reviewed");
+}
+
+#[tokio::test]
+async fn a_site_group_whose_computed_sites_changed_since_the_snapshot_is_still_written() {
+    // An earlier write of the same restore moved a site into the group.
+    let Some(store) = store().await else { return };
+    let (vault, hash) = (vault(), hash());
+    let keys = Keys {
+        vault: &vault,
+        hash: &hash,
+    };
+    let groups = get_definition("org", "sitegroups").unwrap();
+    let update = org_action(0, "update", "sitegroups", "Stores", "group-1");
+    let recorded = map(json!({ "id": "group-1", "name": "Stores", "site_ids": [] }));
+    let entry = build_snapshot_entry(
+        &store,
+        keys,
+        &update,
+        groups,
+        Some(&recorded),
+        "group-1",
+        None,
+    )
+    .await
+    .unwrap();
+    let check = |live: Value| {
+        let mist = FakeMist::with(&[("group-1", live)]);
+        let (update, entry) = (update.clone(), entry.clone());
+        let store = store.clone();
+        async move {
+            check_before_write(
+                &mist,
+                &store,
+                keys,
+                &organization(),
+                &update,
+                groups,
+                WriteTarget {
+                    object_id: "group-1",
+                    site_id: None,
+                    entry: Some(&entry),
+                    deferred: false,
+                    compensating: false,
+                },
+            )
+            .await
+            .map(|check| check.skip)
+            .map_err(|error| error.to_string())
+        }
+    };
+    let moved = json!({ "id": "group-1", "name": "Stores", "site_ids": ["site-1"] });
+    assert_eq!(check(moved).await, Ok(false));
+    let renamed = json!({ "id": "group-1", "name": "Shops", "site_ids": ["site-1"] });
+    assert_eq!(
+        check(renamed).await,
+        Err("Stores changed in Mist after the pre-restore safety snapshot".into())
     );
 }
 
