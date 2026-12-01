@@ -16,6 +16,8 @@ pub mod hashes;
 pub mod http;
 pub mod impact;
 pub mod mist;
+pub mod mist_mcp;
+pub mod mist_rules;
 pub mod mist_sle;
 pub mod mist_telemetry;
 pub mod mist_write;
