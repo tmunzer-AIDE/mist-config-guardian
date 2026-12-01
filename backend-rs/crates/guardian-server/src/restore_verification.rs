@@ -12,7 +12,7 @@ use crate::snapshots::{COLLECT_JOB, new_manifest, open_manifest};
 use bson::oid::ObjectId;
 use bson::{DateTime, doc};
 use futures_util::TryStreamExt as _;
-use guardian_core::fingerprint::differing_fields;
+use guardian_core::fingerprint::{computed_fields, differing_fields};
 use guardian_core::registry::{ObjectDefinition, get_definition};
 use guardian_jobs::{Enqueued, JobQueue, NewJob};
 use guardian_store::Store;
@@ -196,11 +196,15 @@ pub fn compare(
         return VerificationCheck::new(label, "skipped", "No submitted payload was recorded");
     };
     // Only the written fields are compared: Mist echoes server-managed fields and masks some secrets. A field written
-    // as null was cleared, and Mist leaves a cleared field out of its answer, so it must be absent or null.
+    // as null was cleared, and Mist leaves a cleared field out of its answer, so it must be absent or null. A field
+    // Mist computes from other objects (a site group's `site_ids`) follows them, not the write, so it is not compared.
+    let computed = computed_fields(definition);
     let (cleared, fields): (Vec<String>, Vec<String>) = expected
         .keys()
+        .filter(|key| !computed.contains(&key.as_str()))
         .cloned()
         .partition(|key| expected[key].is_null());
+    let compared = cleared.len() + fields.len();
     let mut differing = differing_fields(definition, expected, current, Some(&fields));
     differing.extend(
         cleared
@@ -209,11 +213,7 @@ pub fn compare(
     );
     differing.sort();
     if differing.is_empty() {
-        return VerificationCheck::new(
-            label,
-            "ok",
-            format!("{} written fields match", expected.len()),
-        );
+        return VerificationCheck::new(label, "ok", format!("{compared} written fields match"));
     }
     VerificationCheck::new(
         label,
