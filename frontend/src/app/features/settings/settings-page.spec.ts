@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { AuthService, CurrentUser, UserRole } from '../../core/auth.service';
+import { polyfillDialog } from '../restore/restore-fixtures.testing';
 import {
   ConfirmRequest,
   matchSettingsTab,
@@ -78,6 +79,7 @@ describe('SettingsPage', () => {
   let http: HttpTestingController;
 
   async function render(role: UserRole): Promise<ComponentFixture<SettingsPage>> {
+    polyfillDialog();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
@@ -143,7 +145,7 @@ describe('SettingsPage', () => {
     const dialog = element.querySelector('[role="dialog"]');
     expect(dialog).not.toBeNull();
     expect(dialog?.getAttribute('aria-modal')).toBe('true');
-    expect(dialog?.textContent).toContain('SHOWN ONCE');
+    expect(dialog?.textContent).toContain('Shown once');
     expect(dialog?.textContent).toContain(secret);
 
     page.closeDialogs();

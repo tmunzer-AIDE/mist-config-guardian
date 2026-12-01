@@ -52,7 +52,9 @@ describe('SearchPage', () => {
 
   function text(selector: string): string[] {
     const element = fixture.nativeElement as HTMLElement;
-    return Array.from(element.querySelectorAll(selector)).map((node) => (node.textContent ?? '').trim());
+    return Array.from(element.querySelectorAll(selector)).map((node) =>
+      (node.textContent ?? '').trim(),
+    );
   }
 
   it('searches for the term in the URL, so the page survives a reload', async () => {
@@ -83,7 +85,11 @@ describe('SearchPage', () => {
     return { ...WLAN, kind, id, title, target_params: {} };
   }
 
-  async function searchFor(term: string, items: SearchResult[], total = items.length): Promise<void> {
+  async function searchFor(
+    term: string,
+    items: SearchResult[],
+    total = items.length,
+  ): Promise<void> {
     TestBed.inject(SearchService).setQuery(term);
     await settle();
     httpMock.expectOne((candidate) => candidate.url === SEARCH_URL).flush({ items, total });
@@ -91,29 +97,38 @@ describe('SearchPage', () => {
   }
 
   function chip(label: string): HTMLButtonElement {
-    return [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.cg-chip')].find(
-      (button) => (button.textContent ?? '').includes(label),
-    )!;
+    return [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.seg button'),
+    ].find((button) => (button.textContent ?? '').includes(label))!;
   }
 
   it('drops a kind filter when the search changes', async () => {
     // Kept, a kind the next term has no results of hid every result, and the
     // chip row that could undo it disappeared with them.
     fixture.detectChanges();
-    await searchFor('corp', [result('object', 'o1', 'NW-Corp'), result('actor', 'a1', 'corp-admin@x')]);
-    chip('ACTOR').click();
+    await searchFor('corp', [
+      result('object', 'o1', 'NW-Corp'),
+      result('actor', 'a1', 'corp-admin@x'),
+    ]);
+    chip('Admin').click();
     await settle();
     expect(text('.row-title')).toEqual(['corp-admin@x']);
 
-    await searchFor('guest', [result('object', 'o2', 'Guest-WLAN'), result('object', 'o3', 'Guest-PSK')]);
+    await searchFor('guest', [
+      result('object', 'o2', 'Guest-WLAN'),
+      result('object', 'o3', 'Guest-PSK'),
+    ]);
 
     expect(text('.row-title')).toEqual(['Guest-WLAN', 'Guest-PSK']);
   });
 
   it('shows every result when the chosen kind is no longer among them', async () => {
     fixture.detectChanges();
-    await searchFor('corp', [result('object', 'o1', 'NW-Corp'), result('actor', 'a1', 'corp-admin@x')]);
-    chip('ACTOR').click();
+    await searchFor('corp', [
+      result('object', 'o1', 'NW-Corp'),
+      result('actor', 'a1', 'corp-admin@x'),
+    ]);
+    chip('Admin').click();
     await settle();
 
     // The same term read again, after the actor's changes aged out.
@@ -130,7 +145,9 @@ describe('SearchPage', () => {
 
   it('says when the results are one capped page of a larger match', async () => {
     fixture.detectChanges();
-    const items = Array.from({ length: 25 }, (_, index) => result('object', `o${index}`, `AP-${index}`));
+    const items = Array.from({ length: 25 }, (_, index) =>
+      result('object', `o${index}`, `AP-${index}`),
+    );
     await searchFor('ap', items, 61);
 
     expect(text('.head-sub')).toEqual(['Showing 25 of 61 results for “ap”']);
@@ -138,7 +155,10 @@ describe('SearchPage', () => {
 
   it('counts the results plainly when every match is shown', async () => {
     fixture.detectChanges();
-    await searchFor('guest', [result('object', 'o2', 'Guest-WLAN'), result('object', 'o3', 'Guest-PSK')]);
+    await searchFor('guest', [
+      result('object', 'o2', 'Guest-WLAN'),
+      result('object', 'o3', 'Guest-PSK'),
+    ]);
 
     expect(text('.head-sub')).toEqual(['2 results for “guest”']);
   });
