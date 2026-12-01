@@ -284,6 +284,12 @@ top-level attribute with the paths the diff walker found, each object compared u
 and a masked view of them bounded to 6 KB. `evidence` assigns E-ids at reservation and refuses evidence above its
 source's item and aggregate budgets. Budgets count bytes as `pydantic_core.to_json` writes them
 (`pyjson::pydantic_json`), so a view cut at a budget is cut at the same item in both backends.
+`ledger` (`guardian/ledger.py`) places every atom on every applicable target (the device of a device object, else
+every device with an audit-linked trigger), numbers every obligation once, resolves each row as claimed, excluded or
+uncovered under the one targeting rule, and evaluates coverage over the whole ledger; its views are bounded like the
+change view. `deployment` (`guardian/deployment.py`) resolves the change time and the expected devices from device
+events, pairs each device's configuration outcomes with this audit's trigger at the provider's one-second precision,
+and records the one deployment evidence item the conclusion cites.
 
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of
@@ -532,7 +538,8 @@ The Python comparison re-exports the registry and the time zone list from the Py
 between related configurations, two thousand answers to the agent's action schema, near its valid shapes, with
 the verdict Python's `jsonschema` gives each, and the AI evidence and prompts for 600 diffs with what Python reads
 from 1,500 provider answers, and Guardian's change sets with their bounded views for 450 audits, 3,600 near-valid
-contracts read in strict mode, and 150 evidence registries. `tools/seed_python_fixtures.py` writes every collection through
+contracts read in strict mode, 150 evidence registries, and the coverage ledger and deployment pairing for 350
+audits with their device events. `tools/seed_python_fixtures.py` writes every collection through
 the Python models for the gate. `.github/workflows/backend-rs.yml` runs all of it on every pull request that touches
 either backend.
 
