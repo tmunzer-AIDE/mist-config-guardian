@@ -1,245 +1,235 @@
 <div class="page">
-  <div class="overview-summary cg-scroll" aria-label="Overview summary">
-    <header class="head">
-      <div>
-        <h1 class="cg-page-title">Overview</h1>
-        <p class="head-sub">Recent configuration changes and their recorded impact.</p>
-      </div>
-      <button class="cg-btn cg-btn--primary" (click)="openChanges()">
-        Explore all changes <span aria-hidden="true">↗</span>
-      </button>
-    </header>
-    @if (counts(); as total) {
-      <section class="dashboard-stats" aria-label="Changes in the selected period">
-        <button class="stat" (click)="openChanges()">
-          <span>Configuration changes <span aria-hidden="true">↗</span></span
-          ><strong>{{ total.change_groups }}</strong
-          ><small>in the selected period</small>
-        </button>
-        <button class="stat" [disabled]="historical()" (click)="filter.set('impacting')">
-          <span>Recorded findings</span
-          ><strong class="warning">{{ historical() ? '—' : total.impacting }}</strong
-          ><small>{{
-            historical() ? 'Historical outcome unavailable' : 'Warning or critical findings'
-          }}</small>
-        </button>
-        <div class="stat">
-          <span>Not yet recovered</span
-          ><strong [class.critical]="total.unrecovered > 0">{{
-            historical() ? '—' : total.unrecovered
-          }}</strong
-          ><small>{{
-            historical() ? 'Historical outcome unavailable' : 'Latest recorded outcome'
-          }}</small>
+  <div class="page-head">
+    <div class="page-title">
+      <h1 class="h1">Overview</h1>
+      <p class="ink2">{{ subtitle() }}</p>
+    </div>
+  </div>
+
+  @if (!organization() || setupOffered()) {
+    <section class="card card-pad stack empty-state" aria-labelledby="overview-empty">
+      <h2 class="h2" id="overview-empty">{{ emptyTitle() }}</h2>
+      <p class="ink2">{{ emptyBody() }}</p>
+      @if (setupOffered()) {
+        <div class="row">
+          <a class="btn btn-primary" routerLink="/settings" [queryParams]="{ tab: 'organizations' }"
+            >Open organization setup</a
+          >
         </div>
-        <div class="stat">
-          <span>Recovery queue</span
-          ><strong>{{
-            historical() ? '—' : total.pending_approvals + total.failed_restores
-          }}</strong
-          ><small>{{
-            historical()
-              ? 'Return to Live for recovery status'
-              : total.pending_approvals +
-                ' approvals · ' +
-                total.failed_restores +
-                ' failed restores'
-          }}</small>
+      }
+    </section>
+  } @else if (model(); as overview) {
+    @if (!overview.historical) {
+      <section
+        class="card attention-card"
+        [class.attention]="urgent()"
+        aria-labelledby="attention-heading"
+      >
+        <div class="card-head">
+          <h2 class="h2" id="attention-heading">Needs attention</h2>
+          <span class="small muted">{{
+            attention().length
+              ? attention().length + (attention().length === 1 ? ' item' : ' items')
+              : 'Nothing waiting'
+          }}</span>
+        </div>
+        <div class="card-body">
+          @if (attention().length) {
+            <ul class="inbox-list attention-list">
+              @for (item of attention(); track item.key) {
+                <li>
+                  <div class="grow stack gap-4">
+                    <div class="row">
+                      <span class="pill" [class]="item.tone">{{ item.pill }}</span>
+                      <span class="small muted">{{ item.context }}</span>
+                    </div>
+                    <a class="row-title" [routerLink]="item.link" [queryParams]="item.query">{{
+                      item.title
+                    }}</a>
+                    <span class="sub">{{ item.detail }}</span>
+                  </div>
+                  <div class="row">
+                    <a class="btn btn-sm" [routerLink]="item.link" [queryParams]="item.query">{{
+                      item.action
+                    }}</a>
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="ink2">
+              No impact, failed restore, approval or backup problem needs you right now.
+            </p>
+          }
         </div>
       </section>
     }
-  </div>
-  <div class="columns">
-    <section class="activity">
-      <div class="feed-scroll cg-scroll" aria-label="Recent change feed">
-        <div class="section-head">
-          <div>
-            <h2>Recent changes</h2>
-            <p>{{ subtitle() }}</p>
-          </div>
-          <div class="cg-pills head-filters" role="group" aria-label="Change filter">
-            @for (option of filters(); track option) {
-              <button
-                class="cg-pill"
-                [class.cg-pill--on]="filter() === option"
-                [attr.aria-pressed]="filter() === option"
-                (click)="filter.set(option)"
-              >
-                {{
-                  option === 'all'
-                    ? 'All changes'
-                    : option === 'impacting'
-                      ? 'Recorded findings'
-                      : 'My changes'
-                }}
-              </button>
-            }
-          </div>
-        </div>
-        @for (card of feed(); track card.id) {
-          <article class="cg-card card" [attr.data-tone]="card.tone">
-            <div class="entry-time">
-              {{ card.time }}
-              <span>UTC</span>
-            </div>
-            <div class="card-body">
-              <div class="card-head">
-                <button class="card-title" (click)="open(card.id)">{{ card.title }}</button
-                ><span [class]="'cg-badge cg-badge--' + card.tone">{{ card.level }}</span>
-              </div>
-              <p class="card-summary">{{ card.summary }}</p>
-              <div class="card-context">
-                <span>{{ card.group.actor || 'Unattributed' }}</span
-                ><span
-                  >{{ card.group.object_count }}
-                  {{ card.group.object_count === 1 ? 'object' : 'objects' }}</span
-                ><span
-                  >{{ card.group.affected_site_ids.length }} linked
-                  {{ card.group.affected_site_ids.length === 1 ? 'site' : 'sites' }}</span
-                ><span>{{ card.group.devices_label || 'Device reach unknown' }}</span>
-                @if (card.group.recovery_state === 'recovered') {
-                  <span class="recovered">✓ Recovered</span>
-                }
-              </div>
-              @if (!historical() && overview.overview()?.guardian_feed_counts) {
-                <app-guardian-badge [summary]="card.group.guardian ?? null" [compact]="true" />
-              }
-              @if (card.metrics.length) {
-                <div class="metrics">
-                  @for (metric of card.metrics; track metric.label) {
-                    <span
-                      >{{ metric.label }} <strong>{{ metric.value }}</strong>
-                      <small>{{ metric.from }}</small></span
-                    >
+
+    <div class="split">
+      <div class="split-main">
+        <figure class="card card-pad chart-feature overview-chart" aria-labelledby="chart-heading">
+          <figcaption class="overview-total">
+            <h2 class="h2" id="chart-heading">Changes in {{ rangeWords() }}</h2>
+            <strong>{{ total() }}</strong>
+            <p>{{ totalNote() }}</p>
+          </figcaption>
+          @if (chart(); as plot) {
+            <div class="plot plot-annotated">
+              <svg viewBox="0 0 720 206" role="img" [attr.aria-label]="plot.summary">
+                <g class="chart-grid">
+                  <line x1="24" [attr.y1]="base" x2="696" [attr.y2]="base" />
+                </g>
+                <g class="chart-bars">
+                  @for (bar of plot.bars; track bar.key) {
+                    @if (bar.height) {
+                      <rect
+                        [attr.x]="bar.x"
+                        [attr.y]="bar.y"
+                        [attr.width]="bar.width"
+                        [attr.height]="bar.height"
+                        rx="3"
+                      />
+                    }
                   }
-                </div>
-              }
-            </div>
-            <button
-              class="open-change"
-              [attr.aria-label]="'Inspect ' + card.title"
-              (click)="open(card.id)"
-            >
-              Inspect <span aria-hidden="true">→</span>
-            </button>
-          </article>
-        } @empty {
-          <div class="empty">
-            <h3>{{ hasChanges() ? 'No matching changes in this feed' : emptyTitle() }}</h3>
-            <p>
-              {{ hasChanges() ? 'Choose All changes or explore the full history.' : emptyBody() }}
-            </p>
-            @if (setupOffered()) {
-              <button class="cg-btn cg-btn--primary" (click)="openSettings()">
-                Open organization setup
-              </button>
-            }
-          </div>
-        }
-        @if (hasChanges()) {
-          <div class="feed-footer">
-            <span
-              >{{ feed().length }} shown from the recent feed · totals above cover the full
-              period</span
-            ><button class="cg-btn cg-btn--link" (click)="openChanges()">
-              View complete change history →
-            </button>
-          </div>
-        }
-      </div>
-    </section>
-    <aside class="rail cg-scroll" aria-label="Backup and recovery status">
-      <section class="topology-shortcut">
-        <h2>Sites & devices</h2>
-        <p>View network connections and inspect changes on individual devices.</p>
-        <button class="cg-btn" (click)="openTopology()">Open sites & devices →</button>
-      </section>
-      @if (historical()) {
-        <section class="cg-card panel">
-          <h2>Recovery status</h2>
-          <p class="panel-note">
-            Return to Live to see backup status, pending approvals and failed restores.
-          </p>
-        </section>
-      } @else {
-        <section class="cg-card panel">
-          <div class="panel-head">
-            <h2>Backup & collection</h2>
-            <span class="live-label">Latest status</span>
-          </div>
-          <div class="safety">
-            @for (item of safety(); track item.key) {
-              <div class="safety-row">
-                <span class="safety-dot" [attr.data-status]="item.status"></span>
-                <div>
-                  {{ item.label }}<small>{{ item.detail }}</small>
-                </div>
-              </div>
-            } @empty {
-              <p class="panel-note">Collection status is unavailable.</p>
-            }
-          </div>
-          <button class="cg-btn cg-btn--link" (click)="openSettings()">
-            Manage organization →
-          </button>
-        </section>
-        @if (pending().length) {
-          <section class="cg-card panel">
-            <h2>
-              Awaiting approval <span>{{ pending().length }}</span>
-            </h2>
-            @for (approval of pending(); track approval.id) {
-              <article class="approval">
-                <strong>{{ approval.title }}</strong>
-                <p>{{ approval.detail }}</p>
-                <small>{{ approvalMeta(approval.requested_by_email, approval.requested_at) }}</small
-                ><button
-                  class="cg-btn cg-btn--link"
-                  (click)="openApproval(approval.restore_operation_id)"
-                >
-                  Review restore →
-                </button>
-              </article>
-            }
-          </section>
-        }
-        @if (failed().length) {
-          <section class="cg-card panel failed">
-            <h2>Failed restores</h2>
-            @for (restore of failed(); track restore.id) {
-              <article>
-                <strong>{{ restore.title }}</strong>
-                <p>{{ restore.detail }}</p>
-                @if (restore.compensation_available && canRestore()) {
-                  <button class="cg-btn cg-btn--sm" (click)="openCompensation(restore.id)">
-                    Review recovery →
-                  </button>
+                </g>
+                @if (plot.labelled) {
+                  <g class="chart-text chart-text-strong" text-anchor="middle">
+                    @for (bar of plot.bars; track bar.key) {
+                      <text [attr.x]="bar.center" [attr.y]="bar.y - 8">{{ bar.count }}</text>
+                    }
+                  </g>
                 }
-              </article>
+                <g class="chart-text" text-anchor="middle">
+                  @for (bar of plot.bars; track bar.key) {
+                    @if (bar.label) {
+                      <text [attr.x]="bar.center" y="180">{{ bar.label }}</text>
+                    }
+                    @if (bar.incidents) {
+                      <text class="chart-incident" [attr.x]="bar.center" y="198">
+                        {{ bar.incidents }}
+                      </text>
+                    }
+                  }
+                </g>
+              </svg>
+            </div>
+          } @else {
+            <div class="skeleton chart-skeleton" data-slot="skeleton" aria-hidden="true"></div>
+          }
+          @if (chartNote()) {
+            <p class="small muted">{{ chartNote() }}</p>
+          }
+        </figure>
+      </div>
+      <aside class="split-side">
+        <div class="metrics">
+          @for (metric of metrics(); track metric.key) {
+            @if (metric.link) {
+              <a class="metric" [routerLink]="metric.link" [queryParams]="metric.query">
+                <span class="metric-label">{{ metric.label }}</span>
+                <span class="metric-value">{{ metric.value }}</span>
+                <p>{{ metric.note }}</p>
+              </a>
+            } @else {
+              <div class="metric">
+                <span class="metric-label">{{ metric.label }}</span>
+                <span class="metric-value">{{ metric.value }}</span>
+                <p>{{ metric.note }}</p>
+              </div>
             }
+          }
+        </div>
+      </aside>
+    </div>
+
+    <div class="split">
+      <div class="split-main">
+        <section class="card" aria-labelledby="latest-heading">
+          <div class="card-head">
+            <h2 class="h2" id="latest-heading">Latest changes</h2>
+            <a class="link-more" routerLink="/changes">All changes</a>
+          </div>
+          @if (latest().length) {
+            <div
+              class="table-wrap table-wrap-compact"
+              role="region"
+              aria-labelledby="latest-heading"
+              tabindex="0"
+            >
+              <table class="tbl">
+                <thead>
+                  <tr>
+                    <th scope="col">Time</th>
+                    <th scope="col">Change</th>
+                    <th scope="col" class="table-secondary">By</th>
+                    <th scope="col">Impact</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of latest(); track row.id) {
+                    <tr>
+                      <td class="nowrap tabular">{{ row.time }}</td>
+                      <td>
+                        <a class="row-title" [routerLink]="['/changes', row.id]">{{ row.title }}</a>
+                        <div class="change-summary">
+                          <span>{{ row.summary }}</span
+                          ><span class="table-compact-only">{{ row.actor }}</span>
+                        </div>
+                      </td>
+                      <td class="table-secondary">{{ row.actor }}</td>
+                      <td>
+                        @if (row.impact.pill) {
+                          <span class="pill" [class]="row.impact.pill">{{ row.impact.label }}</span>
+                        } @else {
+                          <span class="muted">{{ row.impact.label }}</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <div class="card-body">
+              <p class="ink2">{{ emptyBody() }}</p>
+            </div>
+          }
+          <p class="card-body small muted zone-note">{{ clock.zoneNote() }}</p>
+        </section>
+      </div>
+      <aside class="split-side">
+        @if (health(); as backup) {
+          <section class="card card-pad stack" aria-labelledby="health-heading">
+            <div class="row spread">
+              <h2 class="h2" id="health-heading">Backup health</h2>
+              <span class="pill" [class]="backup.tone">{{ backup.pill }}</span>
+            </div>
+            <dl class="facts">
+              @for (fact of backup.facts; track fact.key) {
+                <dt>{{ fact.label }}</dt>
+                <dd
+                  [class.fact-warn]="fact.status === 'warn'"
+                  [class.fact-crit]="fact.status === 'crit'"
+                >
+                  {{ fact.detail }}
+                </dd>
+              }
+            </dl>
+            <div class="row">
+              <a class="link-more" routerLink="/settings" [queryParams]="{ tab: 'health' }"
+                >Service health</a
+              >
+            </div>
+          </section>
+        } @else {
+          <section class="card card-pad stack" aria-labelledby="health-heading">
+            <h2 class="h2" id="health-heading">Backup health</h2>
+            <p class="ink2">
+              Backup health is live information, so it is not shown for a past instant.
+            </p>
           </section>
         }
-        @if (overview.overview()?.guardian_feed_counts; as counts) {
-          <details class="cg-card panel guardian-counts" aria-label="Guardian result counts">
-            <summary>Guardian investigation coverage</summary>
-            <p>
-              {{ counts.total }} {{ counts.total === 1 ? 'change' : 'changes' }} in the loaded feed
-            </p>
-            <p>
-              {{ counts.critical }} service loss · {{ counts.warning }} possible disruption ·
-              {{ counts.info }} not established · {{ counts.none }} no impact observed
-            </p>
-            <p>
-              {{ counts.pending }} awaiting results · {{ counts.unavailable }} unavailable ·
-              {{ counts.not_recorded }} unrecorded
-            </p>
-            <p>
-              Guardian is an additional assessment. Dashboard totals and filters use the recorded
-              monitoring assessment.
-            </p>
-          </details>
-        }
-      }
-    </aside>
-  </div>
+      </aside>
+    </div>
+  }
 </div>

@@ -195,9 +195,19 @@ pub fn compare(
     let Some(expected) = expected else {
         return VerificationCheck::new(label, "skipped", "No submitted payload was recorded");
     };
-    // Only the written fields are compared: Mist echoes server-managed fields and masks some secrets.
-    let fields: Vec<String> = expected.keys().cloned().collect();
-    let differing = differing_fields(definition, expected, current, Some(&fields));
+    // Only the written fields are compared: Mist echoes server-managed fields and masks some secrets. A field written
+    // as null was cleared, and Mist leaves a cleared field out of its answer, so it must be absent or null.
+    let (cleared, fields): (Vec<String>, Vec<String>) = expected
+        .keys()
+        .cloned()
+        .partition(|key| expected[key].is_null());
+    let mut differing = differing_fields(definition, expected, current, Some(&fields));
+    differing.extend(
+        cleared
+            .into_iter()
+            .filter(|key| current.get(key).is_some_and(|value| !value.is_null())),
+    );
+    differing.sort();
     if differing.is_empty() {
         return VerificationCheck::new(
             label,

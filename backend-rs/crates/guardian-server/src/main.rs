@@ -134,12 +134,45 @@ enum Command {
 #[tokio::main]
 async fn main() -> ExitCode {
     init_logging();
-    match run().await {
+    let code = match run().await {
         Ok(code) => code,
         Err(error) => {
             eprintln!("error: {error:#}");
             ExitCode::FAILURE
         }
+    };
+    close_clients().await;
+    code
+}
+
+/// The MongoDB clients a command connected, shut down before the runtime is dropped.
+///
+/// Dropping the runtime with a client still open cancels the driver's background tasks in no particular order: when
+/// its connection pool's worker goes before a task that still asks the pool for a connection, the driver unwraps the
+/// closed channel and the process aborts after the command has already printed its result (seen in CI on
+/// `gate-compare`). An explicit shutdown stops those tasks first.
+static CLIENTS: std::sync::Mutex<Vec<mongodb::Client>> = std::sync::Mutex::new(Vec::new());
+
+/// `Store::connect`, remembering the client so that [`close_clients`] shuts it down.
+async fn connect(settings: &Settings, database: &str) -> mongodb::error::Result<Store> {
+    let store = Store::connect(
+        &settings.mongodb_url,
+        database,
+        settings.mongodb_connect_timeout,
+    )
+    .await?;
+    CLIENTS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .push(store.client().clone());
+    Ok(store)
+}
+
+async fn close_clients() {
+    let clients = std::mem::take(&mut *CLIENTS.lock().unwrap_or_else(|e| e.into_inner()));
+    for client in clients {
+        // A command never keeps a cursor or session past its end, so nothing is left to wait for.
+        client.shutdown().immediate(true).await;
     }
 }
 
@@ -169,13 +202,9 @@ async fn run() -> Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         Command::VerifyDb { limit, json } => {
-            let store = Store::connect(
-                &settings.mongodb_url,
-                &settings.mongodb_db_name,
-                settings.mongodb_connect_timeout,
-            )
-            .await
-            .context("connecting to MongoDB")?;
+            let store = connect(&settings, &settings.mongodb_db_name)
+                .await
+                .context("connecting to MongoDB")?;
             let report = verify::verify(&store, &settings, limit).await?;
             print!("{}", report.render());
             if let Some(path) = json {
@@ -285,10 +314,9 @@ async fn run() -> Result<ExitCode> {
                 .with_context(|| format!("{} is not a thresholds file", path.display()))?,
                 None => guardian_core::outage_verdict::Thresholds::default(),
             };
-            let store = Store::connect(
-                &settings.mongodb_url,
+            let store = connect(
+                &settings,
                 db.as_deref().unwrap_or(&settings.mongodb_db_name),
-                settings.mongodb_connect_timeout,
             )
             .await
             .context("connecting to MongoDB")?;
@@ -347,13 +375,9 @@ async fn run() -> Result<ExitCode> {
             rust_url,
             json,
         } => {
-            let store = Store::connect(
-                &settings.mongodb_url,
-                &settings.mongodb_db_name,
-                settings.mongodb_connect_timeout,
-            )
-            .await
-            .context("connecting to MongoDB")?;
+            let store = connect(&settings, &settings.mongodb_db_name)
+                .await
+                .context("connecting to MongoDB")?;
             let report =
                 gate::compare(&store, &settings.secret_key, &python_url, &rust_url).await?;
             print!("{}", report.render());
@@ -377,13 +401,9 @@ async fn run() -> Result<ExitCode> {
                 "reconciliation" => SnapshotKind::Reconciliation,
                 other => anyhow::bail!("unknown snapshot kind {other:?}"),
             };
-            let store = Store::connect(
-                &settings.mongodb_url,
-                &settings.mongodb_db_name,
-                settings.mongodb_connect_timeout,
-            )
-            .await
-            .context("connecting to MongoDB")?;
+            let store = connect(&settings, &settings.mongodb_db_name)
+                .await
+                .context("connecting to MongoDB")?;
             store
                 .ensure_indexes(&[])
                 .await
@@ -434,19 +454,11 @@ async fn shadow_stores(settings: &Settings, primary_db: &str) -> Result<(Store, 
             "MONGODB_DB_NAME is the Python backend's database; the shadow run needs its own"
         );
     }
-    let primary = Store::connect(
-        &settings.mongodb_url,
-        primary_db,
-        settings.mongodb_connect_timeout,
-    )
-    .await
-    .context("connecting to the Python database")?;
-    let shadow = Store::connect(
-        &settings.mongodb_url,
-        &settings.mongodb_db_name,
-        settings.mongodb_connect_timeout,
-    )
-    .await
-    .context("connecting to the shadow database")?;
+    let primary = connect(settings, primary_db)
+        .await
+        .context("connecting to the Python database")?;
+    let shadow = connect(settings, &settings.mongodb_db_name)
+        .await
+        .context("connecting to the shadow database")?;
     Ok((primary, shadow))
 }

@@ -31,7 +31,6 @@ backend/                       FastAPI API and Celery workers
 frontend/                      Angular application
 helm/mist-config-guardian/     Kubernetes Helm chart
 docs/product-specification.md  Approved product and technical baseline
-docs/design/prototype.html     Approved interface design, rendered
 docs/openapi.json              Published API contract
 docker-compose.yml             Local and single-node deployment
 ```
@@ -114,18 +113,18 @@ be derived from a single unambiguous choice.
 
 ## Interface design
 
-`docs/design/prototype.html` is the approved design. It is a reference artifact,
-not a dependency: the application implements it natively in Angular, with the
-prototype's computed colours, type, spacing, and elevation transcribed into
-`frontend/src/styles/`. IBM Plex Sans and Mono are self-hosted from
-`frontend/public/fonts`, so no deployment contacts an external font CDN.
+The interface is built on the Homelab UI design system. Every screen uses it;
+the original token, primitive and legacy style files are gone. The redesign
+proposal and mockups are linked from the project's design notes.
 
-Open it side by side with the running application to check a change against the
-design:
-
-```bash
-python3 -m http.server 4310 --directory docs/design
-```
+- `frontend/src/styles/homelab/` holds the design system's `homelab-ui.css` and
+  `components.css`, shipped unchanged, plus the bundled Manrope font and its
+  licence. They are imported into the `homelab` cascade layer, so project and
+  component styles win over them without extra specificity.
+- `frontend/src/styles/_project.scss` adapts the shell to this app.
+- The theme (System, Light or Dark) is chosen in Your account and remembered in
+  the browser; `frontend/public/theme-init.js` applies it before first paint.
+- No deployment contacts an external font CDN.
 
 ## Docker Compose
 

@@ -1,0 +1,113 @@
+<div class="menu-wrap">
+  <button
+    #orgButton
+    class="btn"
+    type="button"
+    aria-haspopup="menu"
+    [attr.aria-expanded]="menu() === 'organization'"
+    [attr.aria-label]="'Organization: ' + (organization()?.name ?? 'none')"
+    (click)="toggle('organization')"
+  >
+    @if (organization() && organization()!.status !== 'verified') {
+      <span class="dot attention" aria-hidden="true"></span>
+    }
+    {{ organization()?.name ?? 'No organization' }}
+    <svg uiIcon="chevron-down"></svg>
+  </button>
+  @if (menu() === 'organization') {
+    <div class="menu menu-left" role="menu" aria-label="Organizations">
+      @for (option of options(); track option.id) {
+        <button
+          class="mi"
+          type="button"
+          role="menuitemradio"
+          [attr.aria-checked]="option.current"
+          (click)="pick(option.id)"
+        >
+          <span class="mi-row">
+            <span class="dot" [class.good]="option.verified" [class.attention]="!option.verified" aria-hidden="true"></span>
+            {{ option.name }}
+            @if (option.current) {
+              <small class="muted">Current</small>
+            }
+          </span>
+          <span class="small muted">{{ option.meta }}</span>
+        </button>
+      }
+      <button class="mi" type="button" role="menuitem" (click)="go('/settings/organizations')">
+        Manage organizations
+      </button>
+    </div>
+  }
+</div>
+
+<label class="jump">
+  <svg uiIcon="search"></svg>
+  <span class="sr-only">Jump to an object, site, change or admin</span>
+  <input
+    #jump
+    type="search"
+    placeholder="Jump to an object, site, change or admin"
+    autocomplete="off"
+    [value]="search.query()"
+    (input)="onSearch($any($event.target).value)"
+    (keydown)="onSearchKey($event)"
+  />
+  <kbd aria-hidden="true">Ctrl K</kbd>
+</label>
+
+<span class="topbar-spacer"></span>
+
+<button
+  class="btn btn-ghost icon-btn bell"
+  type="button"
+  [attr.aria-label]="unread() > 0 ? unread() + ' unread notifications' : 'Notifications'"
+  (click)="openNotifications.emit()"
+>
+  <svg uiIcon="bell"></svg>
+  @if (unread() > 0) {
+    <span class="bell-count" aria-hidden="true">{{ unread() > 99 ? '99+' : unread() }}</span>
+  }
+</button>
+
+<div class="menu-wrap">
+  <button
+    #accountButton
+    class="btn btn-ghost icon-btn account-btn"
+    type="button"
+    aria-haspopup="menu"
+    [attr.aria-expanded]="menu() === 'account'"
+    [attr.aria-label]="'Account: ' + (auth.user()?.display_name ?? '')"
+    (click)="toggle('account')"
+  >
+    {{ auth.initials() }}
+  </button>
+  @if (menu() === 'account') {
+    <div class="menu" role="menu" aria-label="Account">
+      <div class="menu-identity">
+        <strong>{{ auth.user()?.display_name }}</strong>
+        <span class="small muted">{{ auth.user()?.email }}</span>
+        <span class="small muted">{{ auth.role() | titlecase }} · local account</span>
+      </div>
+      <a class="mi" role="menuitem" routerLink="/account" (click)="menu.set(null)">
+        <span class="mi-row"><svg uiIcon="account"></svg>Your account</span>
+      </a>
+      <a class="mi" role="menuitem" routerLink="/settings" [queryParams]="{ tab: 'health' }" (click)="menu.set(null)">
+        <span class="mi-row">
+          <svg uiIcon="health"></svg>
+          {{ serviceHealthy() === false ? 'Service degraded' : 'Service health' }}
+          @if (buildLabel()) {
+            <small class="muted">{{ buildLabel() }}</small>
+          }
+        </span>
+      </a>
+      <button class="mi" type="button" role="menuitem" (click)="signOut()">
+        <span class="mi-row"><svg uiIcon="sign-out"></svg>Sign out</span>
+      </button>
+    </div>
+  }
+</div>
+
+@if (menu()) {
+  <div class="menu-scrim" (click)="close()" aria-hidden="true"></div>
+}
