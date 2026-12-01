@@ -1593,12 +1593,13 @@ async fn nothing_under_a_deleted_site_is_read_back() {
         .unwrap();
     assert!(manifest.discovered_objects >= 2, "{manifest:?}");
     assert_eq!(manifest.unchanged_objects, manifest.discovered_objects);
+    // The site itself is read, at its own path, to confirm it is still deleted; nothing under it is.
     let reads: Vec<String> = world
         .requests()
         .into_iter()
-        .filter(|request| request.contains("/api/v1/sites/"))
+        .filter(|request| request.contains("/sites/"))
         .collect();
-    assert!(reads.is_empty(), "{reads:?}");
+    assert_eq!(reads, [format!("GET /api/v1/sites/{site}")]);
     world.store.database().drop().await.unwrap();
 }
 
