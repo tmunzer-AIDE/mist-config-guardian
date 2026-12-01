@@ -135,6 +135,10 @@ action is skipped, and the restore says why and goes on. A failed assignment sto
 applied, since deleting the recreated site, which the compensation does, releases it again. A device without a
 recorded MAC address is not restorable, and restoring a device on its own points at its site.
 
+Mist gives every new site a default WxLAN rule (order -1). When a restore recreates a site, the backed-up default
+rule is written over that one, fields it lacks cleared, instead of being created beside it, which left the site with
+two (Python has no recreated sites).
+
 A secret Mist masked when it was backed up cannot be replayed, so review lists each one under `secrets_needed` by
 object and dotted path (`auth.psk`, `auth_servers.1.secret`), and the administrator types it in the request's
 `secrets`. A typed secret replaces only that masked value, is protected in the plan like any secret, and is kept

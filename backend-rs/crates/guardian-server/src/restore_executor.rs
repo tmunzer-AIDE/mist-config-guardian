@@ -999,7 +999,24 @@ impl<O: MistOpener, V: Verify, N: RestoreNotices> Executor<O, V, N> {
             &payload_id_map(&action, id_map),
         );
         if action.action == RestoreActionType::Update {
-            clear_added_fields(&mut payload, &check.entry.configuration, definition);
+            clear_added_fields(&mut payload, check.entry.configuration.keys(), definition);
+        }
+        // Mist gives every new site a default WxLAN rule. The backed-up default is written over that one instead of
+        // being created beside it, which would leave the recreated site with two.
+        let adopted = if deferred && action.action == RestoreActionType::Create {
+            mist_default_rule(
+                client,
+                organization,
+                &action,
+                definition,
+                site_id.as_deref(),
+            )
+            .await?
+        } else {
+            None
+        };
+        if let Some(rule) = &adopted {
+            clear_added_fields(&mut payload, rule.keys(), definition);
         }
 
         operation.actions[index].status = RestoreActionStatus::Executing;
@@ -1009,9 +1026,28 @@ impl<O: MistOpener, V: Verify, N: RestoreNotices> Executor<O, V, N> {
         let org_id = &organization.mist_org_id;
         match action.action {
             RestoreActionType::Create => {
-                let created = client
-                    .create(definition, &payload, org_id, site_id.as_deref())
-                    .await?;
+                let created = match &adopted {
+                    Some(rule) => {
+                        let id = rule
+                            .get("id")
+                            .and_then(Value::as_str)
+                            .unwrap_or_default()
+                            .to_string();
+                        client
+                            .update(definition, &id, &payload, org_id, site_id.as_deref())
+                            .await?;
+                        operation.warnings.push(format!(
+                            "{} was written over the default WxLAN rule Mist created with the site",
+                            action.object_name
+                        ));
+                        Map::from_iter([("id".to_string(), Value::String(id))])
+                    }
+                    None => {
+                        client
+                            .create(definition, &payload, org_id, site_id.as_deref())
+                            .await?
+                    }
+                };
                 let Some(resulting) = created
                     .get("id")
                     .and_then(Value::as_str)
@@ -1767,12 +1803,44 @@ pub fn prepare_restore_payload(
 /// whole, which replaces the live one.
 ///
 /// `live` is the object as the safety snapshot recorded it, which the check before the write has just confirmed.
-pub fn clear_added_fields(
+/// Whether a WxLAN rule is a site's default one, which Mist creates with every new site: the rule at order -1.
+pub fn is_default_wxlan_rule(configuration: &Map<String, Value>) -> bool {
+    configuration.get("order").and_then(Value::as_f64) == Some(-1.0)
+}
+
+/// The default WxLAN rule Mist created on a site this restore recreated, when the action creates the backed-up one.
+async fn mist_default_rule<M: MistObjects>(
+    client: &M,
+    organization: &Organization,
+    action: &RestoreAction,
+    definition: &ObjectDefinition,
+    site_id: Option<&str>,
+) -> anyhow::Result<Option<Map<String, Value>>> {
+    if action.scope != ObjectScope::Site || action.object_type != "wxrules" {
+        return Ok(None);
+    }
+    let backed_up = guardian_core::capture::bson_to_json(&action.protected_configuration);
+    if !is_default_wxlan_rule(&backed_up) {
+        return Ok(None);
+    }
+    let rules = client
+        .list_objects(definition, &organization.mist_org_id, site_id)
+        .await?;
+    Ok(rules.into_iter().find(|rule| {
+        is_default_wxlan_rule(rule)
+            && rule
+                .get("id")
+                .and_then(Value::as_str)
+                .is_some_and(|id| !id.is_empty())
+    }))
+}
+
+pub fn clear_added_fields<'a>(
     payload: &mut Map<String, Value>,
-    live: &bson::Document,
+    live: impl IntoIterator<Item = &'a String>,
     definition: &ObjectDefinition,
 ) {
-    for key in live.keys() {
+    for key in live {
         // The registry's read-only fields are all among the excluded ones.
         let managed = definition.restore_excluded_fields.contains(key)
             || definition.ignored_fields.contains(key);
