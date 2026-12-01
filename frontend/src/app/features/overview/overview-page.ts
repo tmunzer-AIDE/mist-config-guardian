@@ -136,11 +136,9 @@ export class OverviewPage {
         detail: restore.compensation_available
           ? `${restore.detail} The part it applied can be reversed.`
           : restore.detail,
-        action: restore.compensation_available ? 'Plan the reversal' : 'Review restore',
-        link: ['/history/restore'],
-        query: restore.compensation_available
-          ? { operation: restore.id, compensate: 1 }
-          : { operation: restore.id },
+        action: restore.compensation_available ? 'Undo what it applied' : 'Review restore',
+        link: ['/restores', restore.id],
+        query: {},
       });
     }
     for (const approval of model.pending_approvals) {
@@ -152,8 +150,8 @@ export class OverviewPage {
         title: approval.title,
         detail: `Requested by ${approval.requested_by_email}. ${approval.detail}`,
         action: 'Review request',
-        link: ['/history/restore'],
-        query: { operation: approval.restore_operation_id, step: 'authorize' },
+        link: ['/restores', approval.restore_operation_id],
+        query: {},
       });
     }
     for (const item of model.safety_net) {
@@ -314,7 +312,7 @@ export class OverviewPage {
         note: model.historical
           ? 'Not shown for a past instant'
           : 'Restores waiting for a second administrator',
-        link: model.historical ? null : ['/restore'],
+        link: model.historical ? null : ['/restores'],
         query: {},
       },
       {
@@ -322,7 +320,7 @@ export class OverviewPage {
         label: 'Failed restores',
         value: model.historical ? '–' : formatCount(model.counts.failed_restores),
         note: model.historical ? 'Not shown for a past instant' : 'Restores that stopped part way',
-        link: model.historical ? null : ['/restore'],
+        link: model.historical ? null : ['/restores'],
         query: {},
       },
       {

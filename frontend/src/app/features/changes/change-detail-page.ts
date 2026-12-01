@@ -14,7 +14,9 @@ import { Router, RouterLink } from '@angular/router';
 
 import { ChangedObject, ChangeGroupDetail } from '../../core/change-group.model';
 import { ChangeGroupService } from '../../core/change-group.service';
+import { AuthService } from '../../core/auth.service';
 import { ClockService } from '../../core/clock.service';
+import { RestoreDialogService } from '../restore/restore-dialog.service';
 import { formatCount, formatRelative } from '../../core/format';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { OutageDetail, OutageSite } from '../../core/outage.model';
@@ -73,6 +75,16 @@ export class ChangeDetailPage {
   protected readonly changeGroups = inject(ChangeGroupService);
   protected readonly clock = inject(ClockService);
   protected readonly time = inject(TimeContextService);
+  private readonly auth = inject(AuthService);
+  private readonly restoreDialog = inject(RestoreDialogService);
+
+  /** Operators can restore, and only at the present: a past view writes nothing. */
+  protected readonly canRevert = computed(
+    () =>
+      this.auth.can('operator') &&
+      !this.time.isHistorical() &&
+      (this.detail()?.changed_objects.length ?? 0) > 0,
+  );
 
   /** The change, from the route. */
   readonly id = input.required<string>();
@@ -323,6 +335,34 @@ export class ChangeDetailPage {
   }
 
   protected readonly sentence = sentence;
+
+  /**
+   * Revert: each object the change touched, as it was just before the change.
+   * The instant is one millisecond before the change, so the version it
+   * replaced is the one restored.
+   */
+  protected revert(): void {
+    const change = this.detail();
+    if (!change || !this.canRevert()) return;
+    const before = new Date(Date.parse(change.occurred_at) - 1).toISOString();
+    const by = change.actor ? ` by ${change.actor}` : '';
+    this.restoreDialog.open({
+      kind: 'restore',
+      choices: change.changed_objects.map((object) => {
+        const deleted = object.event === 'delete' || object.event === 'deleted';
+        return {
+          logical_object_id: object.logical_object_id,
+          object_type: object.object_type,
+          name: object.object_name,
+          at: before,
+          context: `${deleted ? 'Deleted' : 'Changed'} ${this.clock.when(change.occurred_at)}${by}. Restores it as it was just before.`,
+          unavailable: object.before_version_id
+            ? undefined
+            : 'This change created it, and a restore does not delete objects. Delete it in Mist if it should go.',
+        };
+      }),
+    });
+  }
 }
 
 function plural(count: number, word: string): string {

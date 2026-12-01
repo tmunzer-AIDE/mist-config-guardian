@@ -260,10 +260,7 @@ export function actionKindTone(kind: RestoreActionKind): Tone {
  * `QUEUED` once the worker owns the operation, which is the distinction the
  * design draws between review and execution.
  */
-export function actionStatusLabel(
-  action: RestoreAction,
-  operationStatus: RestoreStatus,
-): string {
+export function actionStatusLabel(action: RestoreAction, operationStatus: RestoreStatus): string {
   switch (action.status) {
     case 'completed':
       return 'APPLIED';
@@ -374,7 +371,10 @@ export function approvalStatusTone(status: ApprovalStatus): Tone {
 }
 
 /** An approval that exists and has not been granted blocks execution. */
-export function blocksExecution(approval: ApprovalRequest | null | undefined, required = false): boolean {
+export function blocksExecution(
+  approval: ApprovalRequest | null | undefined,
+  required = false,
+): boolean {
   if (approval != null) {
     return approval.status !== 'approved';
   }
@@ -383,6 +383,190 @@ export function blocksExecution(approval: ApprovalRequest | null | undefined, re
 
 /** Missing or invalid expiry timestamps require a new backup. */
 export function hasValidPreparedCredential(operation: RestoreOperation, now = Date.now()): boolean {
-  return !!operation.baseline_snapshot_id && !!operation.prepared_until &&
-    Date.parse(operation.prepared_until) > now;
+  return (
+    !!operation.baseline_snapshot_id &&
+    !!operation.prepared_until &&
+    Date.parse(operation.prepared_until) > now
+  );
+}
+
+// ------------------------------------------------------------------ dependency-aware restore (bundles)
+
+export type BundleGroup = 'required' | 'recommended' | 'optional' | 'not_restorable';
+
+/** Why an object is in a restore: the server names the object it follows from by id. */
+export type BundleWhy =
+  | { kind: 'target' }
+  | { kind: 'child_of'; parent: string }
+  | { kind: 'required_by'; by: string; path: string }
+  | { kind: 'changed_since'; by: string; path: string }
+  | { kind: 'assigned_at_deletion'; to: string; path: string };
+
+export interface BundleItem {
+  logical_object_id: string;
+  scope: string;
+  object_type: string;
+  name: string;
+  site_mist_id: string | null;
+  group: BundleGroup;
+  selected_by_default: boolean;
+  selected: boolean;
+  /** Null when the object already matches what it held at the instant. */
+  action: RestoreActionKind | null;
+  source_version_id: string;
+  why: BundleWhy;
+  notes: string[];
+}
+
+export interface BundleSideContent {
+  logical_object_id: string;
+  name: string | null;
+  slot: string;
+  content_type: string;
+  size: number;
+  captured_at: string;
+  selected: boolean;
+}
+
+export interface SecretNeeded {
+  logical_object_id: string;
+  name: string;
+  path: string;
+}
+
+/** `POST .../restores/bundles/preview`: what restoring one object at one instant takes with it. */
+export interface BundlePreview {
+  target: string;
+  instant: string;
+  groups: Record<BundleGroup, BundleItem[]>;
+  side_content: BundleSideContent[];
+  notes: string[];
+  actions: RestoreAction[];
+  warnings: string[];
+  preflight_errors: string[];
+  secrets_needed: SecretNeeded[];
+  secrets_typed: { logical_object_id: string; path: string }[];
+  approval_required: boolean;
+}
+
+/** What the administrator asked for: one object, an instant, and their changes to the default ticks. */
+export interface BundleRequest {
+  logical_object_id: string;
+  at?: string | null;
+  include?: string[];
+  exclude?: string[];
+  secrets?: { logical_object_id: string; path: string; value: string }[];
+  exclude_side_content?: { logical_object_id: string; slot: string }[];
+}
+
+/** The bundle a dependency-aware plan came from, as the operation reads show it. */
+export interface OperationBundle {
+  logical_object_id: string;
+  at: string | null;
+  instant: string;
+  include: string[];
+  exclude: string[];
+  items: BundleItem[];
+  notes: string[];
+}
+
+export interface BundleOperation extends RestoreOperation {
+  bundle?: OperationBundle;
+}
+
+/** Roles Mist names as able to write (the backend's `WRITE_ROLES`). */
+const WRITE_ROLES = new Set(['admin', 'super_admin', 'write']);
+
+/** Whether the organization's stored token can write, so a restore may use it when the admin types nothing. */
+export function storedTokenCanWrite(
+  organization: {
+    service_token_set: boolean;
+    discovered_privileges: string[];
+    status?: string;
+  } | null,
+): boolean {
+  if (!organization?.service_token_set) return false;
+  return organization.discovered_privileges.some((privilege) => WRITE_ROLES.has(privilege));
+}
+
+/** The words for an object type, used wherever a restore names what it writes. */
+export function bundleItemTitle(
+  item: { object_type: string; name: string },
+  typeLabel: (type: string) => string,
+): string {
+  return `${typeLabel(item.object_type)} “${item.name}”`;
+}
+
+/** `8 creates · 7 updates · 0 deletes`, from the actions a plan holds. */
+export function actionCounts(actions: RestoreAction[]): {
+  create: number;
+  update: number;
+  delete: number;
+} {
+  const counts = { create: 0, update: 0, delete: 0 };
+  for (const action of actions) counts[action.action] += 1;
+  return counts;
+}
+
+/** A plan's identity for comparing a prepared plan with the one reviewed: which object, which write. */
+export function planSignature(actions: RestoreAction[]): string {
+  return [...actions]
+    .map((action) => `${action.logical_object_id}:${action.action}`)
+    .sort()
+    .join('|');
+}
+
+/** The pill a restore shows in the log and on its page. */
+export function restorePill(operation: RestoreOperation): { label: string; tone: string } {
+  switch (operation.status) {
+    case 'planned': {
+      const approval = operation.approval;
+      if (operation.approval_required && approval?.status === 'pending') {
+        return { label: 'Waiting for approval', tone: 'p-amber' };
+      }
+      if (operation.approval_required && approval?.status === 'rejected') {
+        return { label: 'Rejected', tone: 'p-red' };
+      }
+      if (approval?.status === 'approved') return { label: 'Approved, not run', tone: 'p-blue' };
+      return { label: 'Planned, not run', tone: 'p-unknown' };
+    }
+    case 'queued':
+      return { label: 'Queued', tone: 'p-blue' };
+    case 'running':
+      return { label: 'Running', tone: 'p-blue' };
+    case 'completed':
+      return { label: 'Restored', tone: 'p-good' };
+    case 'failed':
+      return { label: 'Failed', tone: 'p-red' };
+    case 'compensation_available':
+      return { label: 'Stopped part way', tone: 'p-red' };
+    case 'compensated':
+      return { label: 'Undone', tone: 'p-amber' };
+    case 'superseded':
+      return { label: 'Replaced by a newer plan', tone: 'p-unknown' };
+    default:
+      return { label: String(operation.status).replace(/_/g, ' '), tone: 'p-unknown' };
+  }
+}
+
+/** What a restore is about, in words: its target, else its first action. */
+export function restoreSubject(
+  operation: BundleOperation,
+  typeLabel: (type: string) => string,
+): string {
+  const target = operation.bundle?.items.find((item) => item.why.kind === 'target');
+  const actions = orderedActions(operation);
+  const subject = target
+    ? { type: target.object_type, name: target.name }
+    : actions[0]
+      ? { type: actions[0].object_type, name: actions[0].object_name }
+      : null;
+  if (!subject) return 'Empty restore';
+  const others = (
+    target
+      ? actions.filter((a) => a.logical_object_id !== target.logical_object_id)
+      : actions.slice(1)
+  ).length;
+  const base = `${typeLabel(subject.type)} “${subject.name}”`;
+  return others > 0 ? `${base} and ${others} more` : base;
 }

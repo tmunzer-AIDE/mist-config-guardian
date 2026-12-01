@@ -11,6 +11,8 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RestoreFocus } from '../restore/restore-step-confirm';
 import { RestorePage } from '../restore/restore-page';
+import { RestoreDialogService } from '../restore/restore-dialog.service';
+import { ClockService } from '../../core/clock.service';
 import { ObjectFacets } from './history.model';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -116,6 +118,8 @@ export class HistoryPage {
   private readonly history = inject(HistoryService);
   private readonly diffs = inject(DiffService);
   private readonly ai = inject(AiAssistService);
+  private readonly restoreDialog = inject(RestoreDialogService);
+  private readonly clock = inject(ClockService);
   protected readonly time = inject(TimeContextService);
 
   protected readonly questionMaxLength = AI_QUESTION_MAX_LENGTH;
@@ -202,7 +206,7 @@ export class HistoryPage {
   }
 
   protected async restoreActivity(): Promise<void> {
-    await this.router.navigate(['/restore']);
+    await this.router.navigate(['/restores']);
   }
 
   protected readonly fromChange = computed(() => this.routeParams().get('fromChange'));
@@ -534,9 +538,7 @@ export class HistoryPage {
 
   // ------------------------------------------------------------------ rights
   protected readonly restorable = computed(() => this.auth.can('operator'));
-  protected readonly canRestore = computed(
-    () => this.restorable() && !this.time.isHistorical(),
-  );
+  protected readonly canRestore = computed(() => this.restorable() && !this.time.isHistorical());
 
   constructor() {
     effect(() => {
@@ -876,13 +878,24 @@ export class HistoryPage {
    * version" against whichever version the comparison had pinned as B, which
    * defaults to the newest one — so its plan was empty by construction.
    */
-  protected async restoreVersion(versionId: string): Promise<void> {
-    if (!this.canRestore()) {
+  /** Open the restore dialog: this object, as it was when this version was captured. */
+  protected restoreVersion(versionId: string): void {
+    const object = this.selectedObject();
+    const version = this.versions().find((candidate) => candidate.id === versionId);
+    if (!this.canRestore() || !object || !version) {
       return;
     }
-    await this.router.navigate(['/history'], {
-      queryParamsHandling: 'merge',
-      queryParams: { restore: '1', versions: versionId, operation: null },
+    this.restoreDialog.open({
+      kind: 'restore',
+      choices: [
+        {
+          logical_object_id: object.id,
+          object_type: object.object_type,
+          name: object.name,
+          at: version.observed_at,
+          context: `Version ${version.version}, captured ${this.clock.when(version.observed_at)}${version.actor ? ` after a change by ${version.actor}` : ''}. Restores it as it was then.`,
+        },
+      ],
     });
   }
 

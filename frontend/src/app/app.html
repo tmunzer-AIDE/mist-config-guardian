@@ -1,7 +1,12 @@
 @if (chrome()) {
   <a class="skip-link" href="#main" (click)="skipToMain($event)">Skip to content</a>
   <div class="app app-viewport">
-    <aside app-rail [ongoing]="overview.unrecovered()" [serviceHealthy]="health.healthy()" [buildLabel]="buildLabel()"></aside>
+    <aside
+      app-rail
+      [ongoing]="overview.unrecovered()"
+      [serviceHealthy]="health.healthy()"
+      [buildLabel]="buildLabel()"
+    ></aside>
 
     <div class="main">
       <header
@@ -18,8 +23,8 @@
         @if (time.isHistorical()) {
           <div class="notice attention past-banner" role="status">
             <span>
-              <strong>Viewing {{ asOfLabel() }}</strong>, {{ pastDelta() }} behind now. Changes to
-              Mist are disabled.
+              <strong>Viewing {{ asOfLabel() }}</strong
+              >, {{ pastDelta() }} behind now. Changes to Mist are disabled.
             </span>
             <button class="btn btn-sm" type="button" (click)="returnToNow()">Return to now</button>
           </div>
@@ -38,9 +43,13 @@
             </span>
             <span class="row">
               @if (organizationsFailed()) {
-                <button class="btn btn-sm" type="button" (click)="retryOrganizations()">Retry</button>
+                <button class="btn btn-sm" type="button" (click)="retryOrganizations()">
+                  Retry
+                </button>
               }
-              <button class="btn btn-sm btn-ghost" type="button" (click)="ui.clearError()">Dismiss</button>
+              <button class="btn btn-sm btn-ghost" type="button" (click)="ui.clearError()">
+                Dismiss
+              </button>
             </span>
           </div>
         }
@@ -78,6 +87,7 @@
 
   <!-- Overlays sit outside the grid: even a closed prompt has a component
        host, which otherwise creates an empty row in the shell. -->
+  <app-restore-dialog />
   <app-step-up-prompt />
 } @else {
   <router-outlet />
