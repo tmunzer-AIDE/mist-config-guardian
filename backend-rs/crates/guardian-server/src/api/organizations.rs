@@ -1,6 +1,6 @@
 //! Managed Mist organizations (`api/routes/organizations.py`, `services/organizations.py`): onboarding with a
-//! read-only token Mist vouches for, listing, settings, token replacement and reverification, and webhook secret
-//! rotation.
+//! service token Mist vouches for (read-only, or able to write so that restores may use it), listing, settings,
+//! token replacement and reverification, and webhook secret rotation.
 //!
 //! Every write names its fields, as `_write_fields` does: a call to Mist can take thirty seconds, and a change
 //! completed meanwhile, such as a secret rotation, is not this request's to revert.
@@ -196,7 +196,7 @@ pub async fn create(
     };
     let cloud_region = region(cloud_region.as_deref().unwrap_or("global_01"));
     let services = services(&state)?;
-    let access = mist_identity::verify_read_only_token(&token, cloud_region, &services.mist)
+    let access = mist_identity::verify_service_token(&token, cloud_region, &services.mist)
         .await
         .map_err(unverified)?;
     let now = DateTime::now();
@@ -347,7 +347,7 @@ pub async fn replace_service_token(
     let store = &services.store;
     let mut organization = find(store, id).await?;
     let access =
-        mist_identity::verify_read_only_token(&token, organization.cloud_region, &services.mist)
+        mist_identity::verify_service_token(&token, organization.cloud_region, &services.mist)
             .await
             .and_then(|access| {
                 same_organization(
@@ -375,7 +375,7 @@ pub async fn replace_service_token(
 }
 
 /// `_stored_token`: the stored token, moved to the current context when it was sealed under the legacy one.
-async fn stored_token(
+pub(crate) async fn stored_token(
     services: &Services,
     organization: &mut Organization,
 ) -> ApiResult<Result<String, MistError>> {
@@ -414,7 +414,7 @@ pub async fn verify(
     let verdict = match stored_token(&services, &mut organization).await? {
         Err(error) => Err(error),
         Ok(token) => {
-            mist_identity::verify_read_only_token(&token, organization.cloud_region, &services.mist)
+            mist_identity::verify_service_token(&token, organization.cloud_region, &services.mist)
                 .await
                 .and_then(|access| {
                     same_organization(
