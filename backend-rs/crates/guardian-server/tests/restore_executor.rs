@@ -1746,6 +1746,68 @@ async fn a_recreated_sites_default_wxlan_rule_is_written_over_the_one_mist_creat
 }
 
 #[tokio::test]
+async fn a_backup_with_two_default_wxlan_rules_writes_one_over_mists_and_creates_the_other() {
+    // A site can hold more than one rule at order -1, and Mist creates only one with a new site.
+    let Some(world) = world().await else { return };
+    let mut site = action(0, "create");
+    site.scope = bson::from_bson(Bson::String("org".into())).unwrap();
+    site.object_type = "sites".into();
+    site.object_name = "Lab".into();
+    site.current_mist_id = "site-old".into();
+    site.site_mist_id = None;
+    site.protected_configuration = doc! { "name": "Lab" };
+    let rule = |order: i64, name: &str, verdict: &str| {
+        let mut rule = action(order, "create");
+        rule.object_type = "wxrules".into();
+        rule.object_name = name.into();
+        rule.current_mist_id = format!("{name}-old");
+        rule.site_mist_id = Some("site-old".into());
+        rule.protected_configuration = doc! { "order": -1, "action": verdict };
+        rule
+    };
+    let mist = Mist::default();
+    mist.state.lock().unwrap().created_id = Some("site-new".into());
+    let operation = world
+        .queued(vec![
+            site,
+            rule(1, "default", "block"),
+            rule(2, "duplicate", "allow"),
+        ])
+        .await;
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+    assert_eq!(
+        done.status,
+        RestoreStatus::Completed,
+        "{:?} {:?}",
+        done.preflight_errors,
+        done.actions.iter().map(|a| a.error.clone()).collect::<Vec<_>>()
+    );
+    assert_eq!(
+        mist.writes(),
+        [
+            ("create".to_string(), "Lab".to_string()),
+            ("update".into(), "site-new-default-rule".into()),
+            ("create".into(), String::new()),
+        ]
+    );
+    let resulting: Vec<Option<&str>> = done
+        .actions
+        .iter()
+        .map(|a| a.resulting_mist_id.as_deref())
+        .collect();
+    assert_eq!(
+        resulting,
+        [Some("site-new"), Some("site-new-default-rule"), Some("rule-1")]
+    );
+    assert_eq!(
+        mist.get("site-new-default-rule").unwrap().get("action"),
+        Some(&json!("block"))
+    );
+    assert_eq!(mist.get("rule-1").unwrap().get("action"), Some(&json!("allow")));
+}
+
+#[tokio::test]
 async fn a_default_wxlan_rule_of_a_site_that_stayed_is_created_as_planned() {
     // Only a site this restore recreates comes with a rule Mist made for it.
     let Some(world) = world().await else { return };

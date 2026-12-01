@@ -41,7 +41,7 @@ use guardian_store::documents::snapshot::{
 use mongodb::options::FindOneOptions;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
@@ -1003,14 +1003,22 @@ impl<O: MistOpener, V: Verify, N: RestoreNotices> Executor<O, V, N> {
             clear_added_fields(&mut payload, check.entry.configuration.keys(), definition);
         }
         // Mist gives every new site a default WxLAN rule. The backed-up default is written over that one instead of
-        // being created beside it, which would leave the recreated site with two.
+        // being created beside it, which would leave the recreated site with two. A backup holding more than one
+        // default writes the first over Mist's and creates the others.
         let adopted = if deferred && action.action == RestoreActionType::Create {
+            let claimed: HashSet<&str> = operation
+                .actions
+                .iter()
+                .filter(|other| other.order != action.order)
+                .filter_map(|other| other.resulting_mist_id.as_deref())
+                .collect();
             mist_default_rule(
                 client,
                 organization,
                 &action,
                 definition,
                 site_id.as_deref(),
+                &claimed,
             )
             .await?
         } else {
@@ -1813,13 +1821,15 @@ pub fn is_default_wxlan_rule(configuration: &Map<String, Value>) -> bool {
     configuration.get("order").and_then(Value::as_f64) == Some(-1.0)
 }
 
-/// The default WxLAN rule Mist created on a site this restore recreated, when the action creates the backed-up one.
+/// The default WxLAN rule Mist created on a site this restore recreated, when the action creates the backed-up one
+/// and no other action of the restore has written over it yet (`claimed` holds what the others wrote).
 async fn mist_default_rule<M: MistObjects>(
     client: &M,
     organization: &Organization,
     action: &RestoreAction,
     definition: &ObjectDefinition,
     site_id: Option<&str>,
+    claimed: &HashSet<&str>,
 ) -> anyhow::Result<Option<Map<String, Value>>> {
     if action.scope != ObjectScope::Site || action.object_type != "wxrules" {
         return Ok(None);
@@ -1836,7 +1846,7 @@ async fn mist_default_rule<M: MistObjects>(
             && rule
                 .get("id")
                 .and_then(Value::as_str)
-                .is_some_and(|id| !id.is_empty())
+                .is_some_and(|id| !id.is_empty() && !claimed.contains(id))
     }))
 }
 
