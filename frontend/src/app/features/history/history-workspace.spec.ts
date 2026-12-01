@@ -1,7 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
@@ -9,7 +8,7 @@ import { routes } from '../../app.routes';
 import { AuthService, UserRole } from '../../core/auth.service';
 import { RestoreDetailPage } from '../restore/restore-detail-page';
 import { RestoresPage } from '../restore/restores-page';
-import { HistoryPage } from './history-page';
+import { ConfigurationPage } from '../configuration/configuration-page';
 
 async function setup(role: UserRole): Promise<RouterTestingHarness> {
   TestBed.configureTestingModule({
@@ -54,39 +53,29 @@ describe('History and restore workspace routing', () => {
     expect(TestBed.inject(Router).url).toBe('/restores');
   });
 
-  it('keeps version browsing available to viewers without exposing a restore tab', async () => {
+  it('sends the old library address to Configuration with its object and versions', async () => {
     const harness = await setup('viewer');
-    await harness.navigateByUrl('/history?object=o1&a=v1&b=v2', HistoryPage);
-    expect(harness.routeNativeElement?.textContent).toContain('VERSIONS');
-    expect(harness.routeNativeElement?.querySelector('a[href="/history/restore"]')).toBeNull();
-    expect(TestBed.inject(Router).url).toContain('object=o1&a=v1&b=v2');
+    const page = await harness.navigateByUrl('/history?object=o1&a=v1&b=v2', ConfigurationPage);
+    expect(TestBed.inject(Router).url).toBe('/configuration?object=o1&version=v1&compare=v2');
+    expect(page.object()).toBe('o1');
+    expect(page.version()).toBe('v1');
+    expect(page.compare()).toBe('v2');
+  });
+
+  it('drops the old restore parameters when a viewer follows a library link', async () => {
+    const harness = await setup('viewer');
+    for (const url of ['/history?restore=1', '/history?versions=v1', '/history?operation=op1']) {
+      await harness.navigateByUrl(url, ConfigurationPage);
+      expect(TestBed.inject(Router).url).toBe('/configuration');
+    }
   });
 
   it('rejects viewer restore access through legacy and direct links', async () => {
     const harness = await setup('viewer');
-    for (const url of [
-      '/history/restore',
-      '/restore',
-      '/restore/',
-      '/restores',
-      '/restores/op1',
-      '/history?restore=1',
-      '/history?versions=v1',
-      '/history?operation=op1',
-    ]) {
+    for (const url of ['/history/restore', '/restore', '/restore/', '/restores', '/restores/op1']) {
       await harness.navigateByUrl(url);
       expect(TestBed.inject(Router).url).toBe('/');
       expect(harness.routeNativeElement?.querySelector('app-restore-page')).toBeNull();
     }
-  });
-});
-
-describe('Restore access on query-only navigation', () => {
-  it('reruns the role guard when a viewer adds restore parameters to history', async () => {
-    const harness = await setup('viewer');
-    await harness.navigateByUrl('/history?object=o1', HistoryPage);
-    await harness.navigateByUrl('/history?object=o1&restore=1');
-    expect(TestBed.inject(Router).url).toBe('/');
-    expect(harness.routeNativeElement?.querySelector('app-restore-page')).toBeNull();
   });
 });

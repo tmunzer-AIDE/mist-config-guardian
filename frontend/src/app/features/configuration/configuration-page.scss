@@ -1,0 +1,39 @@
+.config-tree {
+  align-self: flex-start;
+  position: sticky;
+  top: 0;
+  max-height: calc(100dvh - 200px);
+  overflow: auto;
+}
+
+.tree-browser .tree-node .pill {
+  margin-left: 6px;
+}
+
+.version-node {
+  display: block;
+  width: 100%;
+}
+
+.version-node:disabled {
+  opacity: 0.75;
+  cursor: default;
+}
+
+.compare-row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.compare-row select {
+  max-width: 240px;
+}
+
+.diff-skeleton {
+  height: 64px;
+  border-radius: 10px;
+}
+
+.empty-state {
+  padding-block: 28px;
+}

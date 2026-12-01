@@ -11,24 +11,9 @@
   align-items: baseline;
 }
 
-.field-diff pre {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: 600 13px/1.45 var(--font);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .diff-skeleton {
   height: 64px;
   border-radius: 10px;
-}
-
-.more {
-  margin-top: 10px;
 }
 
 .field-tags {

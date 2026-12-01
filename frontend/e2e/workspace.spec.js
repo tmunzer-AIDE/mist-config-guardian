@@ -413,11 +413,13 @@ test('other workspaces retain bounded tables, immediately visible details and mo
     if (message.type() === 'error') errors.push(message.text());
   });
   await page.goto('/history');
-  await expect(page.locator('.library-table tbody tr')).toHaveCount(100);
-  expect(
-    await page.locator('.library-table').evaluate((el) => el.scrollHeight > el.clientHeight),
-  ).toBe(true);
-  let rect = await page.locator('.library-table').boundingBox();
+  // The library's old address opens Configuration, whose tree scrolls inside its card.
+  await expect(page).toHaveURL(/\/configuration$/);
+  const tree = page.locator('.config-tree');
+  await tree.locator('summary', { hasText: 'Settings' }).first().click();
+  await expect(tree.locator('.tree-node')).toHaveCount(100);
+  expect(await tree.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  let rect = await tree.boundingBox();
   expect(rect.y + rect.height).toBeLessThanOrEqual(1001);
   await page.screenshot({ path: info.outputPath('objects.png') });
   await page.goto('/changes');
@@ -426,7 +428,7 @@ test('other workspaces retain bounded tables, immediately visible details and mo
   await expect(page.locator('h1')).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.screenshot({ path: info.outputPath('changes.png') });
-  for (const path of ['/overview', '/settings', '/history', '/changes']) {
+  for (const path of ['/overview', '/settings', '/configuration', '/changes']) {
     await page.goto(path);
     await page.waitForTimeout(300);
     await page.screenshot({ path: info.outputPath(path.slice(1) + '-desktop.png') });
@@ -918,7 +920,7 @@ test('the frame stays fixed while work areas scroll with thin rails', async ({ p
   page.on('pageerror', error => errors.push(error.message));
   for (const viewport of [{ width: 1600, height: 900 }, { width: 768, height: 600 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
     await page.setViewportSize(viewport);
-    for (const path of ['/overview', '/changes', '/history', '/impact', '/settings', '/account', '/restores/op-scroll', '/impact/sessions?session=s0']) {
+    for (const path of ['/overview', '/changes', '/configuration', '/impact', '/settings', '/account', '/restores/op-scroll', '/impact/sessions?session=s0']) {
       await page.goto(path);
       await expect(page.locator('.page-host--hidden')).toHaveCount(0);
       const frame = await page.evaluate(() => ({
@@ -947,9 +949,10 @@ test('the frame stays fixed while work areas scroll with thin rails', async ({ p
         await expect(page.getByRole('heading', { name: 'Latest changes' })).toBeAttached();
       }
     }
-    await page.goto('/history');
-    const table = page.locator('.library-table');
-    await expect(table.locator('tbody tr')).toHaveCount(100);
+    await page.goto('/configuration');
+    const table = page.locator('.config-tree');
+    await table.locator('summary', { hasText: 'Settings' }).first().click();
+    await expect(table.locator('.tree-node')).toHaveCount(100);
     expect(await table.evaluate(el => getComputedStyle(el, '::-webkit-scrollbar').width)).toBe('4px');
     const header = await page.locator('main').boundingBox();
     await table.hover();
