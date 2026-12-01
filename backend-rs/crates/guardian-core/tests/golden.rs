@@ -393,3 +393,219 @@ fn ai_summaries_parse_like_python() {
         );
     }
 }
+
+/// A Guardian contract read and validated, written as Pydantic writes it; `None` where Python refused it.
+fn guardian_contract<T>(input: &str) -> Option<String>
+where
+    T: serde::de::DeserializeOwned
+        + serde::Serialize
+        + guardian_core::guardian::contracts::Validate,
+{
+    let value: T = serde_json::from_str(input).ok()?;
+    value.validate().ok()?;
+    Some(guardian_core::pyjson::pydantic_json(
+        &serde_json::to_value(&value).unwrap(),
+    ))
+}
+
+#[test]
+fn guardian_contracts_validate_like_python() {
+    use guardian_core::guardian::contracts::*;
+    let rows = rows("guardian_contracts.jsonl");
+    assert!(rows.len() >= 3600);
+    for row in rows {
+        let input = row["input"].as_str().unwrap();
+        let read = match row["model"].as_str().unwrap() {
+            "bound_reason" => Some(bound_reason(input)),
+            "Target" => guardian_contract::<Target>(input),
+            "ExpectedDevice" => guardian_contract::<ExpectedDevice>(input),
+            "Obligation" => guardian_contract::<Obligation>(input),
+            "Exclusion" => guardian_contract::<Exclusion>(input),
+            "ObligationStatus" => guardian_contract::<ObligationStatus>(input),
+            "RulePlan" => guardian_contract::<RulePlan>(input),
+            "Evidence" => guardian_contract::<Evidence>(input),
+            "Finding" => guardian_contract::<Finding>(input),
+            "DeviceImpact" => guardian_contract::<DeviceImpact>(input),
+            "Conclusion" => guardian_contract::<Conclusion>(input),
+            "AgentConclusion" => guardian_contract::<AgentConclusion>(input),
+            "LedgerRow" => guardian_contract::<LedgerRow>(input),
+            "ChangeAtom" => guardian_contract::<ChangeAtom>(input),
+            "RunAnchor" => guardian_contract::<RunAnchor>(input),
+            "RunBudget" => guardian_contract::<RunBudget>(input),
+            "CompactImpactedDevice" => guardian_contract::<CompactImpactedDevice>(input),
+            "Gap" => guardian_contract::<Gap>(input),
+            "Verdict" => guardian_contract::<Verdict>(input),
+            other => panic!("unknown contract {other}"),
+        };
+        assert_eq!(read.as_deref(), row["output"].as_str(), "{row}");
+    }
+}
+
+#[test]
+fn guardian_change_sets_match_python() {
+    use guardian_core::guardian::change::{ObjectChange, Scope, build_change_set, change_view};
+    use guardian_core::pyjson::pydantic_json;
+    let rows = rows("guardian_change.jsonl");
+    assert!(rows.len() >= 450);
+    let text = |v: &Value| v.as_str().map(str::to_string);
+    let (mut built, mut viewed, mut truncated) = (0, 0, 0);
+    for row in rows {
+        let changes = row["changes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| ObjectChange {
+                logical_object_id: text(&item["logical_object_id"]).unwrap(),
+                scope: if item["scope"] == "site" {
+                    Scope::Site
+                } else {
+                    Scope::Org
+                },
+                object_type: text(&item["object_type"]).unwrap(),
+                name: text(&item["name"]).unwrap(),
+                version: item["version"].as_i64().unwrap(),
+                before: configuration(&item["before"]),
+                after: configuration(&item["after"]),
+                site_id: text(&item["site_id"]),
+                device_mac: text(&item["device_mac"]),
+                mist_id: text(&item["mist_id"]),
+            })
+            .collect();
+        let set = build_change_set(changes).ok();
+        let written = set
+            .as_ref()
+            .map(|set| pydantic_json(&serde_json::to_value(set).unwrap()));
+        assert_eq!(written.as_deref(), row["set"].as_str(), "{row}");
+        let Some(set) = set else { continue };
+        built += 1;
+        truncated += usize::from(set.atoms.iter().any(|atom| !atom.paths_complete));
+        let budget = row["budget"].as_i64().unwrap();
+        let view = change_view(&set, budget)
+            .ok()
+            .map(|view| pydantic_json(&serde_json::to_value(&view).unwrap()));
+        assert_eq!(view.as_deref(), row["view"].as_str(), "{row}");
+        if let Some(view) = view {
+            assert!(view.len() as i64 <= budget);
+            viewed += 1;
+        }
+    }
+    assert!(
+        built > 300 && viewed > 250 && truncated >= 2,
+        "{built} {viewed} {truncated}"
+    );
+}
+
+#[test]
+fn guardian_evidence_registry_matches_python() {
+    use guardian_core::guardian::contracts::{Evidence, Validate};
+    use guardian_core::guardian::evidence::{
+        Bounded, EvidenceRegistry, bounded, json_size, mentions_device, normalized_mac,
+    };
+    use guardian_core::pyjson::pydantic_json;
+    let rows = rows("guardian_registry.jsonl");
+    let (mut recorded, mut refused, mut macs, mut packed) = (0, 0, 0, 0);
+    for row in rows {
+        if let Some(items) = row.get("bounded_items") {
+            /// A view whose wrapper grows once anything is counted, as the deployment item's does.
+            #[derive(serde::Serialize)]
+            struct Noted {
+                items: Vec<String>,
+                omitted: guardian_core::guardian::evidence::Counts,
+                detail: &'static str,
+            }
+            let items: Vec<String> = serde_json::from_value(items.clone()).unwrap();
+            let budget = row["budget"].as_i64().unwrap();
+            let priority = |item: &String| (std::cmp::Reverse(item.chars().count()), item.clone());
+            let category = |item: &String| {
+                if item.len().is_multiple_of(2) {
+                    "even"
+                } else {
+                    "odd"
+                }
+                .to_string()
+            };
+            let written =
+                |view: Result<Value, _>| view.ok().map(|view: Value| pydantic_json(&view));
+            let view = if row["noted"] == true {
+                written(
+                    bounded(items, budget, priority, category, |kept, omitted| Noted {
+                        items: kept.to_vec(),
+                        omitted: omitted.clone(),
+                        detail: if omitted.is_empty() {
+                            ""
+                        } else {
+                            "Some items are only counted"
+                        },
+                    })
+                    .map(|view| serde_json::to_value(view).unwrap()),
+                )
+            } else {
+                written(
+                    bounded(items, budget, priority, category, Bounded::new)
+                        .map(|view| serde_json::to_value(view).unwrap()),
+                )
+            };
+            assert_eq!(view.as_deref(), row["view"].as_str(), "{row}");
+            packed += 1;
+            continue;
+        }
+        if let Some(input) = row.get("mac_input") {
+            assert_eq!(
+                normalized_mac(input),
+                row["mac"].as_str().map(str::to_string),
+                "{row}"
+            );
+            macs += 1;
+            continue;
+        }
+        let mut registry = EvidenceRegistry::new();
+        for op in row["ops"].as_array().unwrap() {
+            if let Some(source) = op.get("reserve") {
+                let id = registry.reserve(source.as_str().unwrap()).ok();
+                assert_eq!(id.as_deref(), op["result"].as_str(), "{op}");
+                continue;
+            }
+            let evidence = serde_json::from_str::<Evidence>(op["record"].as_str().unwrap())
+                .ok()
+                .filter(|evidence| evidence.validate().is_ok());
+            let Some(evidence) = evidence else {
+                assert!(op["result"].is_null(), "{op}");
+                continue;
+            };
+            match registry.record(evidence) {
+                Ok(evidence) => {
+                    assert_eq!(op["result"], "ok", "{op}");
+                    assert_eq!(json_size(&evidence), op["size"].as_i64().unwrap());
+                    if let Some(json) = op["json"].as_str() {
+                        assert_eq!(
+                            pydantic_json(&serde_json::to_value(&evidence).unwrap()),
+                            json
+                        );
+                    }
+                    recorded += 1;
+                }
+                Err(error) => {
+                    assert_eq!(Some(error.0.as_str()), op["result"].as_str(), "{op}");
+                    refused += 1;
+                }
+            }
+        }
+        let kept = registry.evidence();
+        let ids: Vec<&str> = kept.iter().map(|e| e.id.as_str()).collect();
+        assert_eq!(serde_json::json!(ids), row["evidence"]);
+        let mentions: Vec<Vec<bool>> = kept
+            .iter()
+            .map(|e| {
+                ["aabbccddeeff", "001122334455"]
+                    .iter()
+                    .map(|mac| mentions_device(e, mac))
+                    .collect()
+            })
+            .collect();
+        assert_eq!(serde_json::json!(mentions), row["mentions"], "{row}");
+    }
+    assert!(
+        recorded > 200 && refused > 100 && macs > 10 && packed >= 400,
+        "{recorded} {refused} {macs} {packed}"
+    );
+}
