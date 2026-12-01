@@ -92,8 +92,9 @@ kept once per SHA-256 in `side_content_blobs`, and `side_content_captures` recor
 from which instant on, so a restore can pick what an object had at the instant chosen. Mist signs these URLs anew on
 each read, so a slot whose URL names the same file, query aside, is not read again. The URL comes from the
 organization's configuration, and some of these fields an administrator can type, so a read never carries the Mist
-token, goes only to `https` hosts that resolve to public addresses (only those of `SIDE_CONTENT_HOSTS` when set),
-follows at most three redirects, each checked again, and stops at 10 MB for an image and 1 MB for a template. What
+token, goes only to `https` hosts that resolve to public addresses (only those of `SIDE_CONTENT_HOSTS` when set;
+behind an HTTPS proxy, a host the local resolver cannot find is left to the proxy, and `SIDE_CONTENT_HOSTS` is the way
+to bound it), follows at most three redirects, each checked again, and stops at 10 MB for an image and 1 MB for a template. What
 cannot be read is listed in the snapshot's `side_content_errors`, apart from `errors` since the configuration itself
 was read, and the slot keeps what it last held. Only snapshots read side content, not audit events. A restore bundle brings
 back what each slot held at the instant: all of it for an object recreated, and what differs from the last
