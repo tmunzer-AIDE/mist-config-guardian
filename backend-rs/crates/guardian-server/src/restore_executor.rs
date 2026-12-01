@@ -993,11 +993,14 @@ impl<O: MistOpener, V: Verify, N: RestoreNotices> Executor<O, V, N> {
 
         // Decrypted before the action is marked in flight: a payload that cannot be read never reached Mist.
         let configuration = reveal_configuration(&action.protected_configuration, &self.vault)?;
-        let payload = prepare_restore_payload(
+        let mut payload = prepare_restore_payload(
             &guardian_core::capture::bson_to_json(&configuration),
             &definition.restore_excluded_fields,
             &payload_id_map(&action, id_map),
         );
+        if action.action == RestoreActionType::Update {
+            clear_added_fields(&mut payload, &check.entry.configuration, definition);
+        }
 
         operation.actions[index].status = RestoreActionStatus::Executing;
         operation.updated_at = DateTime::now();
@@ -1755,6 +1758,28 @@ pub fn prepare_restore_payload(
         .filter(|(key, _)| !excluded_fields.contains(key))
         .map(|(key, value)| (key.clone(), rewrite_value(value, id_map)))
         .collect()
+}
+
+/// Clear what the live object holds and the target does not: Mist merges a PUT into the object by top-level key, so a
+/// field left out keeps its live value, and only `null` removes it. Mist's GET leaves out fields at their default, so
+/// a field the target lacks is either at its default or did not exist yet; `null` restores both. Fields Mist manages,
+/// and those a restore never writes, are not touched. Nested objects need nothing here: the payload carries each one
+/// whole, which replaces the live one.
+///
+/// `live` is the object as the safety snapshot recorded it, which the check before the write has just confirmed.
+pub fn clear_added_fields(
+    payload: &mut Map<String, Value>,
+    live: &bson::Document,
+    definition: &ObjectDefinition,
+) {
+    for key in live.keys() {
+        // The registry's read-only fields are all among the excluded ones.
+        let managed = definition.restore_excluded_fields.contains(key)
+            || definition.ignored_fields.contains(key);
+        if !managed && !payload.contains_key(key) {
+            payload.insert(key.clone(), Value::Null);
+        }
+    }
 }
 
 /// Recursively rewrite exact identifier values (`rewrite_value`).

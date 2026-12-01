@@ -73,20 +73,20 @@ describe('SessionsTab', () => {
 
   it('marks the current session and offers it no revoke control', () => {
     const [current, ...others] = rows();
-    expect(current.textContent).toContain('THIS SESSION');
+    expect(current.textContent).toContain('This session');
     expect(current.querySelector('button')).toBeNull();
 
     for (const other of others) {
-      expect(other.textContent).not.toContain('THIS SESSION');
+      expect(other.textContent).not.toContain('This session');
       expect(other.querySelector('button')?.textContent?.trim()).toBe('Revoke');
     }
   });
 
   it('shows where and when each session was last seen, falling back to the address', () => {
     const meta = rows().map((row) => row.querySelector('.entry-meta')?.textContent?.trim());
-    expect(meta[0]).toBe('SEATTLE, US · ACTIVE NOW');
-    expect(meta[1]).toBe('PORTLAND, US · 06 SEP 18:02Z');
-    expect(meta[2]).toBe('10.10.4.22 · 06 SEP 18:02Z');
+    expect(meta[0]).toBe('Seattle, US · active now');
+    expect(meta[1]).toBe('Portland, US · last seen 6 Sept at 18:02');
+    expect(meta[2]).toBe('10.10.4.22 · last seen 6 Sept at 18:02');
   });
 
   it('revokes one session and drops it from the list', async () => {
@@ -114,7 +114,7 @@ describe('SessionsTab', () => {
     fixture.detectChanges();
 
     expect(rows().length).toBe(1);
-    expect(rows()[0].textContent).toContain('THIS SESSION');
+    expect(rows()[0].textContent).toContain('This session');
     // Nothing left to sign out of, so the control goes away rather than lying.
     expect(
       Array.from(element().querySelectorAll('button')).some((candidate) =>

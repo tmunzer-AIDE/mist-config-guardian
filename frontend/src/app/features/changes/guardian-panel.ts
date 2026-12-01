@@ -1,5 +1,14 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { orgPath } from '../../core/api';
@@ -47,18 +56,18 @@ import { OrganizationContextService } from '../../core/organization-context.serv
   selector: 'app-guardian-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button class="cg-btn" type="button" (click)="load()" [disabled]="pending()">
+    <button class="btn btn-sm" type="button" (click)="load()" [disabled]="pending()">
       Review Guardian investigation
     </button>
     @if (pending()) {
-      <p role="status">Loading the Guardian investigation…</p>
+      <p class="small muted" role="status">Loading the Guardian investigation…</p>
     }
     @if (message()) {
-      <p role="status">{{ message() }}</p>
+      <p class="small muted" role="status">{{ message() }}</p>
     }
     @if (investigation(); as investigation) {
       <section aria-label="Guardian investigation">
-        <h3>Guardian investigation</h3>
+        <h3 class="h2">Guardian investigation</h3>
         <p>{{ statusLine() }}</p>
         @if (investigation.unreadable_attempts > 0) {
           <p role="status">
@@ -70,10 +79,10 @@ import { OrganizationContextService } from '../../core/organization-context.serv
         }
 
         @if (tabs().length) {
-          <div role="tablist" aria-label="Published results">
+          <div class="tabs" role="tablist" aria-label="Published results">
             @for (tab of tabs(); track tab.id) {
               <button
-                class="cg-btn"
+                class="tab"
                 type="button"
                 role="tab"
                 [attr.aria-selected]="selectedId() === tab.id"
@@ -89,7 +98,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
 
         @if (selected(); as run) {
           <article role="tabpanel" [attr.aria-label]="label(run)">
-            <h4>{{ label(run) }}</h4>
+            <h4 class="h3">{{ label(run) }}</h4>
             <p class="note">{{ kindNote(run) }}</p>
             @if (run.report.header; as header) {
               <p class="ratings">
@@ -107,7 +116,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
               <p role="status">{{ run.report.header_note }}</p>
             }
 
-            <h5>Summary</h5>
+            <h5 class="lbl">Summary</h5>
             @if (run.report.summary.deterministic) {
               <p>{{ run.report.summary.deterministic }}</p>
             }
@@ -121,249 +130,301 @@ import { OrganizationContextService } from '../../core/organization-context.serv
             }
 
             @if (!compact() || fullReport()) {
-            <h5>Change</h5>
-            @for (atom of run.report.change.items; track atom.id) {
-              <p>
-                {{ atom.id }} · {{ atom.attribute }} on {{ atom.logical_object_id }} v{{
-                  atom.version
-                }}
-                · {{ paths(atom.paths) }}
-                @if (!atom.paths_complete) {
-                  · changed paths incomplete
-                }
-              </p>
-            }
-            @if (empty(run.report.change); as text) {
-              <p>{{ text }}</p>
-            }
-            @if (omittedRows(run.report.change); as note) {
-              <p>{{ note }}</p>
-            }
-
-            <h5>Coverage</h5>
-            @if (run.report.coverage.coverage; as value) {
-              <p>Deterministic coverage: {{ coverage(value) }}</p>
-            }
-            @for (row of run.report.coverage.rows.items; track $index) {
-              <p>
-                {{ row.atom_id }} · {{ target(row.target) }} · {{ row.resolution }} ·
-                {{ row.obligation_ids.length ? row.obligation_ids.join(', ') : 'no obligation' }}
-                @if (row.uncovered_paths.length) {
-                  · uncovered: {{ paths(row.uncovered_paths) }}
-                }
-              </p>
-            }
-            @if (empty(run.report.coverage.rows); as text) {
-              <p>{{ text }}</p>
-            }
-            @if (omittedRows(run.report.coverage.rows); as note) {
-              <p>{{ note }}</p>
-            }
-            @for (item of run.report.coverage.obligations.items; track $index) {
-              <p>
-                {{ item.obligation.id }} · {{ item.obligation.kind }} ·
-                {{ sourceLabel(item.obligation.owner) }} · {{ changeRef(item) }} ·
-                {{ item.status.status }}
-                @if (item.status.reason) {
-                  · {{ item.status.reason }}
-                }
-                @if (item.status.evidence_ids.length) {
-                  · {{ item.status.evidence_ids.join(', ') }}
-                }
-              </p>
-            }
-            @if (empty(run.report.coverage.obligations); as text) {
-              <p>{{ text }}</p>
-            }
-            @if (omittedRows(run.report.coverage.obligations); as note) {
-              <p>{{ note }}</p>
-            }
-
-            <h5>Devices</h5>
-            @for (device of run.report.devices.items; track device.mac) {
-              <p>
-                {{ device.name || device.mac }} · {{ device.mac }} · monitoring
-                {{ device.status }} · deployment {{ device.deployment ?? 'unknown' }} · peak
-                {{ device.peak ?? 'not set' }} · current {{ device.current ?? 'not set' }}
-              </p>
-            }
-            @if (empty(run.report.devices); as text) {
-              <p>{{ text }}</p>
-            }
-            @if (omittedDevices(run.report.devices); as note) {
-              <p>{{ note }}</p>
-            }
-
-            <h5>Impacted devices</h5>
-            @for (device of run.report.impacted.items; track device.mac) {
-              <p>
-                {{ device.name || device.mac }} · {{ device.mac }} · site {{ device.site_id }} ·
-                peak {{ device.peak }} · current {{ device.current }}
-              </p>
-            }
-            @if (empty(run.report.impacted); as text) {
-              <p>{{ text }}</p>
-            }
-            @if (omittedImpacted(run.report.impacted); as note) {
-              <p>{{ note }}</p>
-            }
-
-            <h5>Findings</h5>
-            @for (finding of run.report.findings.items; track $index) {
-              <p>
-                <strong>{{ sourceLabel(finding.source) }}</strong> · {{ finding.severity }} ·
-                {{ finding.text }}
-                @if (finding.evidence_ids.length) {
-                  · cites {{ finding.evidence_ids.join(', ') }}
-                }
-              </p>
-            }
-            @if (empty(run.report.findings); as text) {
-              <p>{{ text }}</p>
-            }
-            @if (omittedRows(run.report.findings); as note) {
-              <p>{{ note }}</p>
-            }
-
-            <h5>Evidence</h5>
-            <div class="scroll">
-              <table>
-                <caption>
-                  Evidence collected by this attempt
-                </caption>
-                <thead>
-                  <tr>
-                    <th>E-id</th>
-                    <th>Source</th>
-                    <th>Collection</th>
-                    <th>Details</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (item of run.report.evidence.items; track item.id) {
-                    <tr>
-                      <td>{{ item.id }}</td>
-                      <td>{{ sourceLabel(item.source) }}<br />{{ item.kind }}</td>
-                      <td>
-                        {{ item.collection }} · {{ item.representation }}
-                        @if (!item.citable) {
-                          <br />Not citable
-                        }
-                      </td>
-                      <td>
-                        {{ item.title }}<br />{{ at(item.captured_at) }}
-                        @if (item.detail) {
-                          <br />{{ item.detail }}
-                        }
-                      </td>
-                    </tr>
+              <h5 class="lbl">Change</h5>
+              @for (atom of run.report.change.items; track atom.id) {
+                <p>
+                  {{ atom.id }} · {{ atom.attribute }} on {{ atom.logical_object_id }} v{{
+                    atom.version
+                  }}
+                  · {{ paths(atom.paths) }}
+                  @if (!atom.paths_complete) {
+                    · changed paths incomplete
                   }
-                </tbody>
-              </table>
-            </div>
-            @if (empty(run.report.evidence); as text) {
-              <p>{{ text }}</p>
-            }
-            @if (omittedRows(run.report.evidence); as note) {
-              <p>{{ note }}</p>
-            }
+                </p>
+              }
+              @if (empty(run.report.change); as text) {
+                <p>{{ text }}</p>
+              }
+              @if (omittedRows(run.report.change); as note) {
+                <p>{{ note }}</p>
+              }
 
-            <h5>Gaps</h5>
-            @for (gap of run.report.gaps.items; track $index) {
-              <p><strong>{{ sourceLabel(gap.source) }}</strong> · {{ gap.text }}</p>
+              <h5 class="lbl">Coverage</h5>
+              @if (run.report.coverage.coverage; as value) {
+                <p>Deterministic coverage: {{ coverage(value) }}</p>
+              }
+              @for (row of run.report.coverage.rows.items; track $index) {
+                <p>
+                  {{ row.atom_id }} · {{ target(row.target) }} · {{ row.resolution }} ·
+                  {{ row.obligation_ids.length ? row.obligation_ids.join(', ') : 'no obligation' }}
+                  @if (row.uncovered_paths.length) {
+                    · uncovered: {{ paths(row.uncovered_paths) }}
+                  }
+                </p>
+              }
+              @if (empty(run.report.coverage.rows); as text) {
+                <p>{{ text }}</p>
+              }
+              @if (omittedRows(run.report.coverage.rows); as note) {
+                <p>{{ note }}</p>
+              }
+              @for (item of run.report.coverage.obligations.items; track $index) {
+                <p>
+                  {{ item.obligation.id }} · {{ item.obligation.kind }} ·
+                  {{ sourceLabel(item.obligation.owner) }} · {{ changeRef(item) }} ·
+                  {{ item.status.status }}
+                  @if (item.status.reason) {
+                    · {{ item.status.reason }}
+                  }
+                  @if (item.status.evidence_ids.length) {
+                    · {{ item.status.evidence_ids.join(', ') }}
+                  }
+                </p>
+              }
+              @if (empty(run.report.coverage.obligations); as text) {
+                <p>{{ text }}</p>
+              }
+              @if (omittedRows(run.report.coverage.obligations); as note) {
+                <p>{{ note }}</p>
+              }
+
+              <h5 class="lbl">Devices</h5>
+              @for (device of run.report.devices.items; track device.mac) {
+                <p>
+                  {{ device.name || device.mac }} · {{ device.mac }} · monitoring
+                  {{ device.status }} · deployment {{ device.deployment ?? 'unknown' }} · peak
+                  {{ device.peak ?? 'not set' }} · current {{ device.current ?? 'not set' }}
+                </p>
+              }
+              @if (empty(run.report.devices); as text) {
+                <p>{{ text }}</p>
+              }
+              @if (omittedDevices(run.report.devices); as note) {
+                <p>{{ note }}</p>
+              }
+
+              <h5 class="lbl">Impacted devices</h5>
+              @for (device of run.report.impacted.items; track device.mac) {
+                <p>
+                  {{ device.name || device.mac }} · {{ device.mac }} · site {{ device.site_id }} ·
+                  peak {{ device.peak }} · current {{ device.current }}
+                </p>
+              }
+              @if (empty(run.report.impacted); as text) {
+                <p>{{ text }}</p>
+              }
+              @if (omittedImpacted(run.report.impacted); as note) {
+                <p>{{ note }}</p>
+              }
+
+              <h5 class="lbl">Findings</h5>
+              @for (finding of run.report.findings.items; track $index) {
+                <p>
+                  <strong>{{ sourceLabel(finding.source) }}</strong> · {{ finding.severity }} ·
+                  {{ finding.text }}
+                  @if (finding.evidence_ids.length) {
+                    · cites {{ finding.evidence_ids.join(', ') }}
+                  }
+                </p>
+              }
+              @if (empty(run.report.findings); as text) {
+                <p>{{ text }}</p>
+              }
+              @if (omittedRows(run.report.findings); as note) {
+                <p>{{ note }}</p>
+              }
+
+              <h5 class="lbl">Evidence</h5>
+              <div class="table-wrap">
+                <table class="tbl">
+                  <caption class="sr-only">
+                    Evidence collected by this attempt
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th>E-id</th>
+                      <th>Source</th>
+                      <th>Collection</th>
+                      <th>Details</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of run.report.evidence.items; track item.id) {
+                      <tr>
+                        <td>{{ item.id }}</td>
+                        <td>{{ sourceLabel(item.source) }}<br />{{ item.kind }}</td>
+                        <td>
+                          {{ item.collection }} · {{ item.representation }}
+                          @if (!item.citable) {
+                            <br />Not citable
+                          }
+                        </td>
+                        <td>
+                          {{ item.title }}<br />{{ at(item.captured_at) }}
+                          @if (item.detail) {
+                            <br />{{ item.detail }}
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              @if (empty(run.report.evidence); as text) {
+                <p>{{ text }}</p>
+              }
+              @if (omittedRows(run.report.evidence); as note) {
+                <p>{{ note }}</p>
+              }
+
+              <h5 class="lbl">Gaps</h5>
+              @for (gap of run.report.gaps.items; track $index) {
+                <p>
+                  <strong>{{ sourceLabel(gap.source) }}</strong> · {{ gap.text }}
+                </p>
+              }
+              @if (empty(run.report.gaps); as text) {
+                <p>{{ text }}</p>
+              }
+              @if (omittedRows(run.report.gaps); as note) {
+                <p>{{ note }}</p>
+              }
             }
-            @if (empty(run.report.gaps); as text) {
-              <p>{{ text }}</p>
+            @if (compact() && !fullReport()) {
+              <button class="btn btn-sm" type="button" (click)="fullReport.set(true)">
+                Full investigation & sources
+              </button>
             }
-            @if (omittedRows(run.report.gaps); as note) {
-              <p>{{ note }}</p>
-            }
-            }
-            @if (compact() && !fullReport()) { <button class="cg-btn" (click)="fullReport.set(true)">Full investigation & sources</button> }
           </article>
         }
 
         @if (!compact() || fullReport()) {
-        <h4>Attempts</h4>
-        @for (attempt of investigation.attempts; track attempt.id) {
-          <article class="attempt">
-            <button
-              class="cg-btn"
-              type="button"
-              [attr.aria-expanded]="expandedId() === attempt.id"
-              (click)="expand(attempt.id)"
-            >
-              {{ kindLabel(attempt.kind) }} · attempt {{ attempt.attempt }} · {{ attempt.state }} ·
-              {{ attempt.published ? 'published' : 'not published' }}
-            </button>
-            @if (attempt.failure_reason) {
-              <p>{{ attempt.failure_reason }}</p>
-            }
-            <p>
-              {{ attempt.budget.model_turns }} model turns · {{ attempt.budget.mcp_calls }} MCP
-              calls · {{ attempt.budget.rule_reads }} rule reads
-            </p>
-            @if (expandedId() === attempt.id) {
-              @if (runPending()) {
-                <p role="status">Loading this attempt…</p>
+          <h4 class="h3">Attempts</h4>
+          @for (attempt of investigation.attempts; track attempt.id) {
+            <article class="attempt">
+              <button
+                class="btn btn-sm"
+                type="button"
+                [attr.aria-expanded]="expandedId() === attempt.id"
+                (click)="expand(attempt.id)"
+              >
+                {{ kindLabel(attempt.kind) }} · attempt {{ attempt.attempt }} ·
+                {{ attempt.state }} ·
+                {{ attempt.published ? 'published' : 'not published' }}
+              </button>
+              @if (attempt.failure_reason) {
+                <p>{{ attempt.failure_reason }}</p>
               }
-              @if (runMessage()) {
-                <p role="status">{{ runMessage() }}</p>
-              }
-              @if (runDetail(); as detail) {
-                @for (step of detail.steps; track $index) {
-                  <p>
-                    Turn {{ step.turn }} · {{ step.action }}
-                    @if (step.tool) {
-                      · {{ step.tool }}
-                    }
-                    @if (step.evidence_id) {
-                      · {{ step.evidence_id }} ({{ step.collection }})
-                    }
-                    @if (step.rejection) {
-                      · rejected: {{ step.rejection }}
-                      @if (step.detail) {
-                        — {{ step.detail }}
+              <p>
+                {{ attempt.budget.model_turns }} model turns · {{ attempt.budget.mcp_calls }} MCP
+                calls · {{ attempt.budget.rule_reads }} rule reads
+              </p>
+              @if (expandedId() === attempt.id) {
+                @if (runPending()) {
+                  <p role="status">Loading this attempt…</p>
+                }
+                @if (runMessage()) {
+                  <p role="status">{{ runMessage() }}</p>
+                }
+                @if (runDetail(); as detail) {
+                  @for (step of detail.steps; track $index) {
+                    <p>
+                      Turn {{ step.turn }} · {{ step.action }}
+                      @if (step.tool) {
+                        · {{ step.tool }}
                       }
+                      @if (step.evidence_id) {
+                        · {{ step.evidence_id }} ({{ step.collection }})
+                      }
+                      @if (step.rejection) {
+                        · rejected: {{ step.rejection }}
+                        @if (step.detail) {
+                          — {{ step.detail }}
+                        }
+                      }
+                    </p>
+                    <p class="ids">
+                      Shown to the AI agent: {{ idList(step.visible_evidence_ids) }}
+                      @if (hasIds(step.withheld_evidence_ids)) {
+                        · Withheld from the AI agent, which could not cite it:
+                        {{ idList(step.withheld_evidence_ids) }}
+                      }
+                    </p>
+                    @if (step.output) {
+                      <p class="ai-label">
+                        <strong>AI agent output · redacted and truncated</strong>
+                      </p>
+                      <p class="ai">{{ step.output }}</p>
                     }
-                  </p>
-                  <p class="ids">
-                    Shown to the AI agent: {{ idList(step.visible_evidence_ids) }}
-                    @if (hasIds(step.withheld_evidence_ids)) {
-                      · Withheld from the AI agent, which could not cite it:
-                      {{ idList(step.withheld_evidence_ids) }}
-                    }
-                  </p>
-                  @if (step.output) {
-                    <p class="ai-label"><strong>AI agent output · redacted and truncated</strong></p>
-                    <p class="ai">{{ step.output }}</p>
+                  }
+                  @if (!detail.steps.length) {
+                    <p>This attempt recorded no model turn: {{ noSteps(detail) }}</p>
                   }
                 }
-                @if (!detail.steps.length) {
-                  <p>This attempt recorded no model turn: {{ noSteps(detail) }}</p>
-                }
               }
-            }
-          </article>
-        }
-        @if (!investigation.attempts.length) {
-          <p>No attempt is recorded for this investigation.</p>
-        }
+            </article>
+          }
+          @if (!investigation.attempts.length) {
+            <p>No attempt is recorded for this investigation.</p>
+          }
         }
       </section>
     }
   `,
   styles: `
-    :host { display: block; margin-top: 1rem; }
-    section { border-top: 1px solid var(--border); margin-top: 1rem; padding-top: 1rem; overflow-wrap: anywhere; }
-    h3, h4, h5 { margin: .75rem 0; } p { margin: .5rem 0; line-height: 1.5; }
-    .note { font-weight: 600; } .ai-label { opacity: .9; } .ai { font-style: italic; }
-    .ids { opacity: .8; font-size: .8rem; } .attempt { padding: .5rem 0; }
-    .scroll { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; margin: .75rem 0; }
-    th, td { padding: .5rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
-    caption { text-align: left; padding: .5rem; }
-    [role='tablist'] { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
+    :host {
+      display: block;
+      margin-top: 16px;
+    }
+    section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line2);
+      font-size: 13px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    article {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    h4 {
+      margin-top: 8px;
+    }
+    h5 {
+      margin-top: 10px;
+    }
+    .note {
+      font-weight: 650;
+    }
+    .ai-label {
+      color: var(--ink2);
+    }
+    .ai {
+      font-style: italic;
+    }
+    .ids {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .attempt {
+      padding: 8px 0;
+      border-top: 1px solid var(--line2);
+    }
+    .attempt > .btn {
+      align-self: flex-start;
+      height: auto;
+      min-height: 32px;
+      white-space: normal;
+      text-align: left;
+    }
+    .tbl td {
+      vertical-align: top;
+    }
   `,
 })
 export class GuardianPanel {
@@ -400,7 +461,9 @@ export class GuardianPanel {
   /** Published runs, early first, so the Final tab is the later word when there is one. */
   protected readonly tabs = computed(() => {
     const runs = this.investigation()?.runs ?? [];
-    return [...runs].sort((left, right) => (left.kind === right.kind ? 0 : left.kind === 'early' ? -1 : 1));
+    return [...runs].sort((left, right) =>
+      left.kind === right.kind ? 0 : left.kind === 'early' ? -1 : 1,
+    );
   });
 
   protected readonly selected = computed(() => {
@@ -419,10 +482,14 @@ export class GuardianPanel {
     const state = root.status === 'done' ? 'Finished' : 'Still investigating';
     const reason = root.status_reason ? ` · ${root.status_reason}` : '';
     const next =
-      root.status === 'waiting' && root.next_check_at ? ` · next check ${this.at(root.next_check_at)}` : '';
+      root.status === 'waiting' && root.next_check_at
+        ? ` · next check ${this.at(root.next_check_at)}`
+        : '';
     // An anchor the audit did not carry means the timing is receipt-based, which
     // is worth saying rather than presenting the change time as observed.
-    const anchor = root.anchor_known ? '' : ' · change time not carried by the audit; receipt time used';
+    const anchor = root.anchor_known
+      ? ''
+      : ' · change time not carried by the audit; receipt time used';
     return `${state} · ${attempts}${reason}${next}${anchor}`;
   });
 
@@ -488,7 +555,10 @@ export class GuardianPanel {
   }
 
   protected noSteps(detail: GuardianRunDetail): string {
-    return detail.failure_reason ?? `the attempt is ${detail.state} and used ${detail.budget.model_turns} model turns`;
+    return (
+      detail.failure_reason ??
+      `the attempt is ${detail.state} and used ${detail.budget.model_turns} model turns`
+    );
   }
 
   /** An empty section's own explanation; a non-empty one has nothing to explain. */
@@ -654,5 +724,7 @@ export class GuardianPanel {
 }
 
 function isNotFound(cause: unknown): boolean {
-  return typeof cause === 'object' && cause !== null && (cause as { status?: number }).status === 404;
+  return (
+    typeof cause === 'object' && cause !== null && (cause as { status?: number }).status === 404
+  );
 }
