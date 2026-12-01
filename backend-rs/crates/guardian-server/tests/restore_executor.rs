@@ -1781,7 +1781,10 @@ async fn a_backup_with_two_default_wxlan_rules_writes_one_over_mists_and_creates
         RestoreStatus::Completed,
         "{:?} {:?}",
         done.preflight_errors,
-        done.actions.iter().map(|a| a.error.clone()).collect::<Vec<_>>()
+        done.actions
+            .iter()
+            .map(|a| a.error.clone())
+            .collect::<Vec<_>>()
     );
     assert_eq!(
         mist.writes(),
@@ -1798,13 +1801,20 @@ async fn a_backup_with_two_default_wxlan_rules_writes_one_over_mists_and_creates
         .collect();
     assert_eq!(
         resulting,
-        [Some("site-new"), Some("site-new-default-rule"), Some("rule-1")]
+        [
+            Some("site-new"),
+            Some("site-new-default-rule"),
+            Some("rule-1")
+        ]
     );
     assert_eq!(
         mist.get("site-new-default-rule").unwrap().get("action"),
         Some(&json!("block"))
     );
-    assert_eq!(mist.get("rule-1").unwrap().get("action"), Some(&json!("allow")));
+    assert_eq!(
+        mist.get("rule-1").unwrap().get("action"),
+        Some(&json!("allow"))
+    );
 }
 
 #[tokio::test]
