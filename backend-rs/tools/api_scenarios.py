@@ -1856,6 +1856,112 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
         ],
     }
 
+    # AI assistance on a comparison: the summary and follow-up questions, from the redacted evidence only.
+    leaked, large, larger = "65a1f00000000000000000f7", "65a1f00000000000000000f8", "65a1f00000000000000000f9"
+    big = {f"key_{i:03d}": i for i in range(140)} | {"auth": {"psk": guest["auth"]["psk"]}}
+    bigger = {f"key_{i:03d}": i + 1 for i in range(0, 140, 1)} | {"auth": {"psk": changed["auth"]["psk"]}}
+
+    def assist(path: str, body: object, client: str = "v", **extra: object) -> dict:
+        return post(client, f"/ai/{path}", csrf=True, json=body, **extra)
+
+    asked = {"organization_id": org, **pair}
+    answered = json.dumps({
+        "summary": "  Renames the guest SSID and disables it.  ",
+        "intent": ["Rename the guest network", "  ", 7, None, {"why": "it's"}],
+        "flags": [{"level": "CRIT", "text": "Guest network disabled", "ref": "enabled"},
+                  {"level": "danger", "text": " New PSK ", "ref": ""}, {"text": ""}, "loose", {"level": 2, "text": 3},
+                  {"text": "Reordered port usages", "ref": 5}]})
+    ai_diff = {
+        "name": "AI assistance on a comparison: the summary, its reuse, and follow-up questions",
+        "steps": [
+            staff(hash_password),
+            {"op": "insert", "collection": "organizations",
+             "documents": [organization(org, "mist-one"), organization(other_org, "mist-two")]},
+            {"op": "insert", "collection": "object_versions", "documents": [
+                version(first, wlan, 1, "initial", guest, -300),
+                version(second, wlan, 2, "updated", changed, -200, actor="admin@example.net"),
+                version(foreign, wlan, 1, "initial", guest, -300, organization_id=other_org),
+                version(small, wlan, 5, "restored", small_change, -10),
+                version(leaked, wlan, 6, "updated", {**guest, "ssid": "copied {'$encrypted': 'v1:abc'}"}, -9),
+                version(large, wlan, 7, "updated", big, -8),
+                version(larger, wlan, 8, "updated", bigger, -7),
+            ]},
+            login("a", "admin@example.net"),
+            login("v", "viewer@example.net"),
+            assist("diff-summary", asked, client="n"),
+            assist("diff-followup", {**asked, "question": "Why?"}, client="n"),
+            # Signing in comes before the fields.
+            assist("diff-summary", {"regenerate": "maybe"}, client="n"),
+            # The request is checked before anything is looked up.
+            assist("diff-summary", {}),
+            assist("diff-summary", {"organization_id": "nope", "from_version_id": 5, "to_version_id": second,
+                                    "regenerate": "maybe"}),
+            assist("diff-summary", ["organization_id"]),
+            post("v", "/ai/diff-summary", csrf=True, body="{", headers={"content-type": "application/json"}),
+            assist("diff-followup", asked),
+            assist("diff-followup", {**asked, "question": "ok"}),
+            assist("diff-followup", {**asked, "question": "q" * 501}),
+            assist("diff-followup", {**asked, "question": 42}),
+            # Versions of another organization, or none, are not found, whether or not AI is on.
+            assist("diff-summary", {**asked, "to_version_id": foreign}),
+            assist("diff-summary", {"organization_id": other_org, **pair}),
+            # In a JSON body, a null identifier is a fresh one, as `ObjectId(None)` is, so nothing is found.
+            assist("diff-summary", {**asked, "organization_id": None}),
+            assist("diff-followup", {**asked, "from_version_id": "65a1f00000000000000000ff", "question": "Why?"}),
+            # AI is off: the deterministic comparison remains.
+            assist("diff-summary", asked),
+            assist("diff-followup", {**asked, "question": "Why?"}),
+            send("a", "PUT", "/ai/settings", json={"enabled": True, "base_url": "{ai}/v1", "model": "gpt-test",
+                                                   "api_key": "sk-test-key-1234", "max_response_tokens": 900}),
+            {"op": "provider", "routes": {chat: [completion(answered), completion("Plain prose summary."),
+                                                 completion("{\"summary\": \"\", \"intent\": \"x\"}"),
+                                                 completion("[\"not an object\"]", model="")]}},
+            assist("diff-summary", asked),
+            # The same comparison again is the summary already made: no request, no audit.
+            assist("diff-summary", asked),
+            assist("diff-summary", {**asked, "regenerate": False}),
+            assist("diff-summary", {**asked, "regenerate": True}),
+            assist("diff-summary", asked),
+            # The other direction is another comparison.
+            assist("diff-summary", {"organization_id": org, "from_version_id": second, "to_version_id": first}),
+            assist("diff-summary", {"organization_id": org, "from_version_id": first, "to_version_id": small}),
+            # More changes than one request carries, in sections.
+            assist("diff-summary", {"organization_id": org, "from_version_id": large, "to_version_id": larger}),
+            # A display value that still names a marker is never sent.
+            assist("diff-summary", {"organization_id": org, "from_version_id": first, "to_version_id": leaked}),
+            assist("diff-followup", {"organization_id": org, "from_version_id": first, "to_version_id": leaked,
+                                     "question": "What changed?"}),
+            # Follow-up questions are never reused.
+            {"op": "provider", "routes": {chat: [completion("  The SSID was renamed.\n"),
+                                                 completion("No idea.", model="gpt-other",
+                                                            usage={"prompt_tokens": 40, "completion_tokens": 2}),
+                                                 {"status": 500, "json": {}}, {"status": 429, "json": {}}]}},
+            assist("diff-followup", {**asked, "question": "What changed?"}),
+            assist("diff-followup", {**asked, "question": "Pourquoi « ça » ? \"quoted\" \t $encrypted"}),
+            assist("diff-followup", {**asked, "question": "Again?"}),
+            # A follow-up carries the same evidence, cut at the same limit.
+            assist("diff-followup", {"organization_id": org, "from_version_id": large, "to_version_id": larger,
+                                     "question": "Which keys changed?"}),
+            assist("diff-summary", {**asked, "regenerate": True}),
+            # The provider failed, so the earlier summary is still the one kept.
+            assist("diff-summary", asked),
+            # Another configured model is another summary.
+            send("a", "PUT", "/ai/settings", json={"enabled": True, "base_url": "{ai}/v1", "model": "gpt-next"}),
+            {"op": "provider", "routes": {chat: [completion(answered, model="gpt-next-1")]}},
+            assist("diff-summary", asked),
+            assist("diff-summary", asked, client="a"),
+            # A stored key that no longer opens makes AI unavailable, cached summary or not.
+            {"op": "update", "collection": "application_configuration", "filter": {"key": "global"},
+             "update": {"$set": {"encrypted_impact_ai_api_key": "v1:unreadable"}}},
+            assist("diff-summary", asked),
+            assist("diff-followup", {**asked, "question": "Why?"}),
+            send("a", "PUT", "/ai/settings", json={"enabled": False, "base_url": "{ai}/v1", "model": "gpt-next",
+                                                   "clear_api_key": True}),
+            assist("diff-summary", asked),
+            get("v", "/ai/status"),
+        ],
+    }
+
     # The change list: confirmed change groups in a window, filtered and summarized from their monitoring sessions.
     def change_group(oid: str, audit_id: str, minutes: int, organization_id: str = org, **fields: object) -> dict:
         document = {"_id": {"$oid": oid}, "created_at": {"$now": minutes - 1}, "updated_at": {"$now": minutes},
@@ -2996,6 +3102,6 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
     return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, passkeys,
             passkey_sign_in, profile, email_change, password, sessions, administration, invitations, delivery,
             single_origin, ai_settings, ai_provider, smtp_settings, production_mail, refused_mail, notifications, onboarding, managing, mist_sign_in,
-            history, diffs, change_list, change_detail, search, point_in_time, overview, snapshots, approvals, janitors,
+            history, diffs, ai_diff, change_list, change_detail, search, point_in_time, overview, snapshots, approvals, janitors,
             restore_reads,
             behind_proxy, trusted_network, trusting_all, guard, cors]

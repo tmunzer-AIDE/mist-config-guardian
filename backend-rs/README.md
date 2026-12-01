@@ -269,6 +269,14 @@ verdicts as Python's `jsonschema`), then for any JSON object, and keeps the firs
 to the endpoint, model and schema version. Every outbound request is audited in `ai_request_audits`, never with its
 prompt.
 
+AI assistance on a comparison (`services/ai_assist.py`) sends only the redacted structured diff. `guardian_core::
+ai_evidence` builds the evidence package (the counts, every section, and up to 120 changes, notable ones first, a
+secret's values replaced by `redacted`), refuses one that still names the encrypted or fingerprint marker, and reads
+the provider's answer into a summary and its intent and flag cards. The prompts are byte for byte Python's, checked
+against Python's own output for 600 diffs and 1,500 answers. `src/ai_assist.rs` keeps a summary for fifteen minutes
+per comparison and configured model, 128 at most, as Python keeps them in its process, so each Rust process has its
+own; a follow-up question is never reused.
+
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of
 the family's metrics the scope supports and has enabled, under either spelling Mist advertises, then reads each one's
@@ -401,6 +409,7 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `PATCH`/`DELETE /account/passkeys/{credential_id}` | renaming a passkey, or removing it after the password |
 | `GET`/`PUT /ai/settings`, `GET /ai/status` | the AI provider (address, model, key replaced or cleared, response bound, automatic summaries) for administrators, and whether AI is on for every role |
 | `POST /ai/settings/test`, `GET`/`POST /ai/models` | checking the saved provider (recorded, with its structured-output probe) or an unsaved draft (recorded only in the audit), and listing either one's models |
+| `POST /ai/diff-summary`, `POST /ai/diff-followup` | a summary of one comparison, reused for fifteen minutes unless regenerated, and one question answered against it, both from the redacted evidence only |
 | `GET`/`PUT /settings/impact-ai` | the AI impact provider: address, model, and its API key replaced or cleared, sealed for its own context |
 | `GET`/`PUT /settings/smtp`, `POST /settings/smtp/test` | the mail server, refused when it cannot deliver safely, and a connection test that sends nothing |
 | `GET`/`POST /organizations`, `GET`/`PATCH /organizations/{organization_id}` | managed organizations: onboarding with a read-only token Mist vouches for (exactly one organization, a read-only role), listing, and renaming, schedule and retention |
@@ -467,6 +476,9 @@ Where Rust answers differently, on purpose:
 - A time zone that exists only in the host's own zoneinfo (`localtime`, on a host that has one) is refused: Python
   also accepts the names under its `TZPATH`, which depend on the machine, and the Python image has none beyond
   `tzdata`'s.
+- A provider's summary whose JSON object holds a `NaN` or `Infinity` literal, a lone surrogate escape or an integer
+  beyond 64 bits is read as plain text by Rust (the whole answer becomes the summary, with no cards); Python reads
+  the object. An answer like that is far outside what the prompt asks for.
 
 ## Tests
 
@@ -509,8 +521,9 @@ distance from the start in minutes. `tests/api.rs` sends the same requests to th
 The Python comparison re-exports the registry and the time zone list from the Python code and requires them to match
 `crates/guardian-core/data/registry.json` and `crates/guardian-server/data/timezones.txt`, and generates fresh golden values with the Python code
 (`tools/gen_golden.py`) that the Rust tests must pass, among them a thousand structured diffs, raw views and JSON Patches
-between related configurations, and two thousand answers to the agent's action schema, near its valid shapes, with
-the verdict Python's `jsonschema` gives each. `tools/seed_python_fixtures.py` writes every collection through
+between related configurations, two thousand answers to the agent's action schema, near its valid shapes, with
+the verdict Python's `jsonschema` gives each, and the AI evidence and prompts for 600 diffs with what Python reads
+from 1,500 provider answers. `tools/seed_python_fixtures.py` writes every collection through
 the Python models for the gate. `.github/workflows/backend-rs.yml` runs all of it on every pull request that touches
 either backend.
 
