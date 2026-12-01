@@ -1444,3 +1444,56 @@ async fn side_content_of_an_object_only_offered_comes_back_only_when_it_is_ticke
     assert_eq!(plan.side_content[0].piece.sha256, "floor-two");
     world.drop().await;
 }
+
+#[tokio::test]
+async fn a_site_and_its_information_are_written_once() {
+    let Some(world) = World::new("site_once").await else {
+        return;
+    };
+    let (group_id, site) = (id(60), id(61));
+    world
+        .capture(
+            "org",
+            "sitegroups",
+            None,
+            json!({ "id": group_id, "name": "Stores" }),
+        )
+        .await;
+    let paris = json!({ "id": site, "name": "Paris", "sitegroup_ids": [group_id] });
+    world.capture("org", "sites", None, paris.clone()).await;
+    world.capture("site", "info", Some(&site), paris).await;
+    later().await;
+    // Mist drops a deleted group from every site silently.
+    world.read("org", "sitegroups", None, json!([])).await;
+    let unassigned = json!({ "id": site, "name": "Paris", "sitegroup_ids": [] });
+    world
+        .capture("org", "sites", None, unassigned.clone())
+        .await;
+    world.capture("site", "info", Some(&site), unassigned).await;
+
+    let bundle = world.bundle("sitegroups", &group_id).await;
+    let plan = bundle.plan(&Selection::default(), &world.vault).unwrap();
+    // The group back, then one write of the site naming it again: a second write of the same Mist object would be
+    // refused as drift.
+    assert_eq!(
+        steps(&plan),
+        ["create sitegroups:Stores", "update sites:Paris"]
+    );
+    let rewrite = &plan.actions[1];
+    assert_eq!(rewrite.reason, RestoreActionReason::ReferenceRewrite);
+    assert_eq!(rewrite.depends_on, [plan.actions[0].logical_object_id]);
+    assert!(
+        plan.warnings.contains(
+            &"Paris: the site and its information are one Mist object, so it is written once"
+                .into()
+        ),
+        "{:?}",
+        plan.warnings
+    );
+    assert!(
+        plan.preflight_errors.is_empty(),
+        "{:?}",
+        plan.preflight_errors
+    );
+    world.drop().await;
+}

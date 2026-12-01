@@ -24,12 +24,12 @@ const ROUTES: Record<string, string> = {
 };
 
 const KIND_LABEL: Record<SearchResultKind, string> = {
-  object: 'OBJECT',
-  change_group: 'CHANGE',
-  actor: 'ACTOR',
-  audit_id: 'AUDIT',
-  restore: 'RESTORE',
-  site: 'SITE',
+  object: 'Object',
+  change_group: 'Change',
+  actor: 'Admin',
+  audit_id: 'Audit ID',
+  restore: 'Restore',
+  site: 'Site',
 };
 
 /**
@@ -41,6 +41,7 @@ const KIND_LABEL: Record<SearchResultKind, string> = {
  */
 @Component({
   selector: 'app-search-page',
+  host: { class: 'page-flow' },
   imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search-page.html',

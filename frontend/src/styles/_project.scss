@@ -94,15 +94,12 @@
   text-align: left;
 }
 
-// Routed pages rebuilt for the new shell flow in the workspace and scroll with
-// it. Pages that have not been rebuilt yet fill it and scroll inside
-// themselves (styles.scss).
+// Routed pages flow in the workspace and scroll with it.
 .page-flow {
   display: block;
 }
 
-// Text inputs the shipped field rule does not list, styled like it. Kept in the
-// `homelab` layer so the old pages' own input styles still win over it.
+// Text inputs the shipped field rule does not list, styled like it.
 @layer homelab {
   input[type='email'],
   input[type='url'],
@@ -123,9 +120,7 @@
 }
 
 // Config Guardian components from the redesign mockups (project-layer.css),
-// built from the Homelab tokens. They sit in the `homelab` layer, so the old
-// pages' own styles still win; the class names old pages also use are in the
-// legacy shield (_legacy.scss).
+// built from the Homelab tokens, in the `homelab` layer so component styles win.
 @layer homelab {
   .grow { flex: 1; min-width: 0; }
   .nowrap { white-space: nowrap; }
@@ -202,4 +197,9 @@
   .object-head { align-items: flex-start; }
   .version-list { flex: 0 1 250px; min-width: 210px; }
   .version-diff { flex: 999 1 420px; min-width: 0; }
+
+  /* Settings and Your account */
+  .stack > .seg, .stack > .theme-switch { align-self: flex-start; }
+  .text-button.red-text { color: var(--red); }
+  .text-button:disabled { opacity: .45; cursor: not-allowed; }
 }

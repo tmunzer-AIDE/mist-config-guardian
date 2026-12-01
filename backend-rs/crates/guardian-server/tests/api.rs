@@ -1574,6 +1574,7 @@ async fn every_recorded_request_is_answered_as_python_answered_it() {
                     use_proxy: false,
                     ..Default::default()
                 },
+                ai_summaries: Default::default(),
             })),
         });
         smtp.mailbox.lock().unwrap().received.clear();

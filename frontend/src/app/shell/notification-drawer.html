@@ -5,40 +5,52 @@
   class="panel"
   role="dialog"
   aria-modal="true"
-  aria-label="Notifications"
+  aria-labelledby="notifications-title"
   tabindex="-1"
   (keydown)="onKey($event)"
 >
-  <header class="panel-head">
-    <h2>Notifications</h2>
+  <div class="panel-head">
+    <h2 class="h2" id="notifications-title">Notifications</h2>
     @if (notifications.unread() > 0) {
-      <span class="new-count">{{ notifications.unread() }} NEW</span>
+      <span class="pill p-red">{{ notifications.unread() }} new</span>
     }
-    <button class="mark-all" type="button" (click)="markAllRead()">Mark all read</button>
-  </header>
+    <span class="grow"></span>
+    <button class="btn btn-sm btn-ghost" type="button" (click)="markAllRead()">
+      Mark all read
+    </button>
+    <button
+      class="btn btn-ghost icon-btn"
+      type="button"
+      aria-label="Close notifications"
+      (click)="closed.emit()"
+    >
+      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m6 6 12 12M18 6 6 18" />
+      </svg>
+    </button>
+  </div>
 
-  <div class="feed cg-scroll">
+  <div class="feed">
     @for (row of rows(); track row.id) {
-      <button
-        class="row"
-        type="button"
-        [class.row--unread]="row.unread"
-        [attr.data-tone]="row.tone"
-        (click)="open(row)"
-      >
-        <span class="row-head">
-          <span class="cg-badge" [class]="'cg-badge cg-badge--' + row.tone">{{ row.kind.toUpperCase() }}</span>
-          <span class="row-title">{{ row.title }}</span>
-          <span class="row-at">{{ row.at }}</span>
+      <button class="entry" type="button" [class.is-unread]="row.unread" (click)="open(row)">
+        <span class="entry-head">
+          <span class="pill" [class]="row.pill">{{ row.kindLabel }}</span>
+          <span class="entry-title">{{ row.title }}</span>
+          <span class="entry-at">{{ row.at }}</span>
         </span>
-        <span class="row-body">{{ row.body }}</span>
+        <span class="entry-body">{{ row.body }}</span>
+        @if (row.unread) {
+          <span class="sr-only">Unread</span>
+        }
       </button>
     } @empty {
-      <p class="empty">No notifications yet. Snapshot, webhook, monitoring, and restore activity appears here.</p>
+      <p class="feed-empty">
+        No notifications yet. Snapshot, webhook, monitoring, and restore activity appears here.
+      </p>
     }
   </div>
 
-  <footer class="panel-foot">
+  <div class="panel-foot">
     Delivery gaps and snapshot failures always raise a notification, even when muted.
-  </footer>
+  </div>
 </aside>

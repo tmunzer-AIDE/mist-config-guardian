@@ -15,7 +15,9 @@ use bson::doc;
 use bson::oid::ObjectId;
 use guardian_core::canonical::HashKey;
 use guardian_core::capture::{bson_to_json, canonical_eq, explicit_name, json_to_bson};
-use guardian_core::fingerprint::{equivalent, fingerprint, fingerprint_matches};
+use guardian_core::fingerprint::{
+    equivalent, fingerprint, fingerprint_matches, restore_fingerprint_matches,
+};
 use guardian_core::registry::{ObjectDefinition, get_definition};
 use guardian_core::secrets::{protect_configuration, reveal_configuration};
 use guardian_core::vault::Vault;
@@ -200,7 +202,7 @@ pub fn assess_live_state(
     let Some(expected) = action.expected_current_hash.as_deref() else {
         return assess_without_expected_hash(keys, action, current, definition);
     };
-    if fingerprint_matches(definition, keys.hash, Some(expected), current) {
+    if restore_fingerprint_matches(definition, keys.hash, Some(expected), current) {
         return Ok(Assessment::Proceed);
     }
     if reversal

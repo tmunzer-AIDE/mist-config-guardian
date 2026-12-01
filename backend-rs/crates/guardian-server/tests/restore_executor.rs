@@ -7,6 +7,7 @@ use bson::{Bson, DateTime, doc};
 use futures_util::TryStreamExt as _;
 use futures_util::future::BoxFuture;
 use guardian_core::canonical::{HashKey, canonical_json};
+use guardian_core::fingerprint::restore_fingerprint;
 use guardian_core::registry::{ObjectDefinition, get_definition};
 use guardian_core::secrets::reveal_configuration;
 use guardian_core::vault::{Vault, restore_context};
@@ -212,9 +213,23 @@ impl MistObjects for Mist {
                 return Err(error);
             }
             if !state.forget_updates {
-                let mut stored = configuration.clone();
-                if definition.key == "settings" {
-                    let site = site_id.unwrap_or_default().to_string();
+                // As Mist does: a PUT merges by top-level key, and only null removes a field.
+                let site = site_id.unwrap_or_default().to_string();
+                let settings = definition.key == "settings";
+                let mut stored = if settings {
+                    state.settings.get(&site).cloned()
+                } else {
+                    state.objects.get(object_id).cloned()
+                }
+                .unwrap_or_default();
+                for (key, value) in configuration {
+                    if value.is_null() {
+                        stored.remove(key);
+                    } else {
+                        stored.insert(key.clone(), value.clone());
+                    }
+                }
+                if settings {
                     stored.insert("site_id".into(), json!(site));
                     state.settings.insert(site, stored);
                 } else {
@@ -723,6 +738,69 @@ async fn a_verified_restore_completes_and_records_what_it_wrote() {
     assert_eq!(created[2].incarnation_id, incarnations[1].id);
     // An update reuses the incarnation it already had.
     assert_eq!(restored.incarnation_id, updated[0].incarnation_id);
+}
+
+#[tokio::test]
+async fn a_written_site_group_is_recorded_without_the_sites_mist_lists_in_it() {
+    // A later write of the same restore may add a site to the group, which changes only its computed `site_ids`; the
+    // digest its reversal will expect leaves that field out.
+    let Some(world) = world().await else { return };
+    let mut create = action(0, "create");
+    create.scope = bson::from_bson(Bson::String("org".into())).unwrap();
+    create.object_type = "sitegroups".into();
+    create.object_name = "Stores".into();
+    create.current_mist_id = "group-1".into();
+    create.site_mist_id = None;
+    create.protected_configuration = doc! { "name": "Stores", "site_ids": [] };
+    let mist = seed_mist(&[]);
+    let operation = world.queued(vec![create]).await;
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+    assert_eq!(done.status, RestoreStatus::Completed);
+    let groups = get_definition("org", "sitegroups").unwrap();
+    let readback = json!({ "id": "new-uuid", "name": "Stores", "site_ids": [] });
+    let stored = world.stored(operation.id).await;
+    let hash = HashKey::derive(KEY);
+    assert_eq!(
+        stored.actions[0].applied_hash,
+        Some(restore_fingerprint(groups, &hash, &map(readback.clone())))
+    );
+    assert_ne!(
+        stored.actions[0].applied_hash,
+        Some(digest(groups, &readback))
+    );
+}
+
+#[tokio::test]
+async fn an_update_clears_fields_added_since_the_restored_version() {
+    let Some(world) = world().await else { return };
+    let mut target = update(0);
+    // Mist leaves a field at its default out of its answer, so the restored version has no `hide_ssid` at all.
+    let live = json!({
+        "id": "mist-0", "name": "wlan-0", "enabled": false, "hide_ssid": true, "vlan_id": 99,
+        "modified_time": 1700000000, "portal_sso_url": "https://sso.example.com", "last_seen": 1700000001,
+    });
+    target.expected_current_hash = Some(digest(wlans(), &live));
+    let actions = vec![target];
+    let mist = Mist::default();
+    mist.state
+        .lock()
+        .unwrap()
+        .objects
+        .insert("mist-0".into(), map(live));
+    let operation = world.queued(actions).await;
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+    assert_eq!(done.status, RestoreStatus::Completed);
+    let stored = mist.state.lock().unwrap().objects["mist-0"].clone();
+    // The added fields are gone; what Mist manages and what a restore never writes are left to Mist.
+    assert_eq!(
+        Value::Object(stored),
+        json!({
+            "id": "mist-0", "name": "wlan-0", "enabled": true, "modified_time": 1700000000,
+            "portal_sso_url": "https://sso.example.com", "last_seen": 1700000001,
+        })
+    );
 }
 
 #[tokio::test]
@@ -1458,10 +1536,24 @@ async fn a_deleted_site_is_restored_together_with_its_settings_at_the_new_site()
         done.actions[2].resulting_site_mist_id.as_deref(),
         Some("site-new")
     );
+    // Mist created the settings with the site; the restore wrote its own fields over them.
+    let settings = mist
+        .state
+        .lock()
+        .unwrap()
+        .settings
+        .get("site-new")
+        .cloned()
+        .unwrap();
     assert_eq!(
-        mist.state.lock().unwrap().settings.get("site-new").cloned(),
-        Some(map(json!({ "vlan": 5, "site_id": "site-new" })))
+        (
+            settings.get("vlan"),
+            settings.get("site_id"),
+            settings.len()
+        ),
+        (Some(&json!(5)), Some(&json!("site-new")), 3)
     );
+    assert!(settings.contains_key("org_id"));
     // Objects under the recreated site are recorded in the snapshot right before their writes, at the new site.
     let state = world.state(operation.id).await;
     let entries: Vec<SafetySnapshotEntry> = state
