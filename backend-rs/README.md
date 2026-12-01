@@ -194,7 +194,7 @@ Phase 5 replaces Python's post-change outage detection with the redesign in the 
 is evaluated once, against only the signals it can move. Its first piece, `guardian-core/src/change_scope.rs`, maps a
 change group's objects and the paths their diff touched to what each can affect: WLAN access (authorization and
 association classifiers), WLAN network (DHCP, ARP, DNS), a removed, disabled or renamed WLAN, radio, switch ports,
-routing, WAN, or a template assignment that carries any of these at lower confidence. Each item names the device
+routing, WAN, an access point's own DNS resolver (watched through `ap-health`), or a template assignment that carries any of these at lower confidence. Each item names the device
 families it reaches, the SLE metrics and classifier fragments to watch, the device and client events that are hard
 evidence on their own, the changed ports, port profiles and bands, and whether a drop is the intended effect: clients
 leaving a removed SSID, or what was behind a port the administrator disabled. A path the table does not map is watched
@@ -527,7 +527,7 @@ administrator moved it, or not sent at all.
 
 `guardian-core/tests/change_scope.rs` covers every row of the scope map: each WLAN field family, removal by deletion,
 disabling or renaming, RF templates and AP radios per band, switch ports with disabled ports and port profiles,
-routing per family, gateway WAN, template assignments widening to the families they reach, objects never pushed,
+routing per family, gateway WAN, an access point's own resolver, template assignments widening to the families they reach, objects never pushed,
 created or deleted templates, and fields every diff ignores.
 
 `guardian-core/tests/outage_verdict.rs` passes a clean, attributable drop through every test and then breaks one test
