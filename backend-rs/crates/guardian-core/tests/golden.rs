@@ -1659,3 +1659,266 @@ fn guardian_reports_match_python() {
         assert!(seen.get(key).copied().unwrap_or(0) >= 10, "{key}: {seen:?}");
     }
 }
+
+#[test]
+fn guardian_repository_writes_match_python() {
+    use bson::oid::ObjectId;
+    use bson::{Bson, DateTime, Document};
+    use guardian_core::guardian::contracts::RunKind;
+    use guardian_core::guardian::repository::{
+        self as repo, ClaimFence, CommittedAttempt, Outcome, Read, Update, Write,
+    };
+
+    fn bson(value: &Value) -> Bson {
+        Bson::try_from(value.clone()).unwrap()
+    }
+    fn ext(value: Bson) -> Value {
+        value.into_canonical_extjson()
+    }
+    fn oid(value: &Value) -> ObjectId {
+        bson(value).as_object_id().unwrap()
+    }
+    fn date(value: &Value) -> DateTime {
+        *bson(value).as_datetime().unwrap()
+    }
+    fn opt_date(value: &Value) -> Option<DateTime> {
+        (!value.is_null()).then(|| date(value))
+    }
+    fn text(value: &Value) -> &str {
+        value.as_str().unwrap()
+    }
+    fn opt_text(value: &Value) -> Option<&str> {
+        value.as_str()
+    }
+    fn kind(value: &Value) -> RunKind {
+        if text(value) == "early" {
+            RunKind::Early
+        } else {
+            RunKind::Final
+        }
+    }
+    fn document(value: &Value) -> Document {
+        bson(value).as_document().unwrap().clone()
+    }
+    fn attempt(value: &Value) -> Option<i64> {
+        (!value.is_null()).then(|| bson(value).as_i32().map(i64::from).unwrap())
+    }
+    fn written(write: Write) -> Value {
+        let update = match write.update {
+            Update::Pipeline(stages) => {
+                Bson::Array(stages.into_iter().map(Bson::Document).collect())
+            }
+            Update::Document(update) => Bson::Document(update),
+        };
+        serde_json::json!({"filter": ext(write.filter.into()), "update": ext(update), "upsert": write.upsert})
+    }
+    fn read(read: Read) -> Value {
+        let sort: Vec<Value> = read
+            .sort
+            .iter()
+            .map(|(name, order)| serde_json::json!([name, order.as_i32().unwrap()]))
+            .collect();
+        serde_json::json!({
+            "filter": ext(read.filter.into()),
+            "projection": read.projection.map_or(Value::Null, |p| ext(p.into())),
+            "sort": sort,
+        })
+    }
+    fn outcome(result: Result<Value, repo::RepositoryError>) -> Value {
+        result.unwrap_or_else(|error| serde_json::json!({"error": error.0}))
+    }
+
+    let rows = rows("guardian_repository.jsonl");
+    assert!(rows.len() >= 900);
+    let mut refused: std::collections::BTreeMap<String, usize> = Default::default();
+    for row in &rows {
+        let builder = text(&row["builder"]);
+        let args = &row["args"];
+        let fence = || {
+            let f = &args["fence"];
+            ClaimFence::new(oid(&f["root_id"]), oid(&f["token"]), attempt(&f["attempt"]))
+        };
+        let committed = || {
+            let a = &args["attempt"];
+            let built = CommittedAttempt {
+                token: oid(&a["token"]),
+                organization_id: oid(&a["organization_id"]),
+                investigation_id: oid(&a["investigation_id"]),
+                audit_id: text(&a["audit_id"]).to_string(),
+                kind: kind(&a["kind"]),
+                attempt: attempt(&a["attempt"]).unwrap(),
+                started_at: date(&a["started_at"]),
+                retained_until: opt_date(&a["retained_until"]),
+            };
+            built.check().unwrap();
+            built
+        };
+        let got = match builder {
+            "ensure" => written(repo::ensure_investigation(
+                oid(&args["organization_id"]),
+                text(&args["audit_id"]),
+                date(&args["changed_at"]),
+                args["anchor_known"].as_bool().unwrap(),
+                date(&args["now"]),
+                opt_date(&args["retained_until"]),
+            )),
+            "due" => {
+                serde_json::json!({"filter": ext(repo::due_candidates_filter(date(&args["now"])).into())})
+            }
+            "nothing_due" => written(repo::nothing_due(oid(&args["root_id"]))),
+            "lease" => written(repo::lease(
+                oid(&args["root_id"]),
+                kind(&args["kind"]),
+                oid(&args["token"]),
+            )),
+            "release" => outcome(fence().and_then(|f| repo::release(&f)).map(written)),
+            "commit" => outcome(
+                fence()
+                    .and_then(|f| repo::commit_attempt(&f, kind(&args["kind"])))
+                    .map(written),
+            ),
+            "commit_applied" => outcome(
+                fence()
+                    .and_then(|f| repo::commit_applied_filter(&f))
+                    .map(|filter| serde_json::json!({"filter": ext(filter.into())})),
+            ),
+            "recover" => outcome(
+                fence()
+                    .and_then(|f| repo::recover_uncommitted_claim(&f))
+                    .map(written),
+            ),
+            "expired" => outcome(
+                fence()
+                    .and_then(|f| repo::expired_committed_claim_filter(&f))
+                    .map(|filter| serde_json::json!({"filter": ext(filter.into())})),
+            ),
+            "claimed" => outcome(
+                fence()
+                    .and_then(|f| repo::claimed_run(&f, oid(&args["organization_id"])))
+                    .map(|filter| serde_json::json!({"filter": ext(filter.into())})),
+            ),
+            "publish_failed" => outcome(
+                fence()
+                    .and_then(|f| repo::publish_failed_run(&f))
+                    .map(written),
+            ),
+            "for_audits" => {
+                let ids: Vec<String> = strings(&args["audit_ids"]);
+                read(repo::investigations_for_audits(
+                    oid(&args["organization_id"]),
+                    &ids,
+                ))
+            }
+            "identity" => read(repo::investigation_identity(
+                oid(&args["organization_id"]),
+                text(&args["audit_id"]),
+            )),
+            "runs" => read(repo::investigation_runs(
+                oid(&args["root_id"]),
+                oid(&args["organization_id"]),
+            )),
+            "run" => read(repo::run_in_investigation(
+                oid(&args["run_id"]),
+                oid(&args["root_id"]),
+                oid(&args["organization_id"]),
+            )),
+            "published" => {
+                let pointers: Vec<(ObjectId, ObjectId)> = args["pointers"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|pair| (oid(&pair[0]), oid(&pair[1])))
+                    .collect();
+                read(repo::published_runs(
+                    &pointers,
+                    oid(&args["organization_id"]),
+                ))
+            }
+            "last_failed" => read(repo::last_failed_final_run(
+                oid(&args["root_id"]),
+                oid(&args["organization_id"]),
+            )),
+            "publish_succeeded" => outcome(
+                fence()
+                    .and_then(|f| {
+                        repo::publish_succeeded_run(
+                            &f,
+                            kind(&args["kind"]),
+                            &document(&args["result"]),
+                            opt_text(&args["status_reason"]),
+                        )
+                    })
+                    .map(written),
+            ),
+            "exhaust" => outcome(
+                repo::exhaust_final_attempts(
+                    oid(&args["root_id"]),
+                    text(&args["last_failure_reason"]),
+                )
+                .map(written),
+            ),
+            "running" => serde_json::json!({
+                "document": ext(repo::running_run_document(&committed(), date(&args["now"])).into())
+            }),
+            "abandoned" => serde_json::json!({
+                "document": ext(repo::abandoned_run_document(&committed(), date(&args["now"])).into())
+            }),
+            "finalize" => {
+                let state = match text(&args["state"]) {
+                    "succeeded" => Some(Outcome::Succeeded),
+                    "failed" => Some(Outcome::Failed),
+                    _ => None,
+                };
+                match state {
+                    // The outcome type has no other state, which Python refuses at run time instead.
+                    None => serde_json::json!({
+                        "error": "Finalization moves a running run to the terminal state succeeded or failed"
+                    }),
+                    Some(state) => outcome(
+                        repo::finalize_run(
+                            oid(&args["token"]),
+                            state,
+                            &document(&args["fields"]),
+                            opt_text(&args["failure_reason"]),
+                        )
+                        .map(written),
+                    ),
+                }
+            }
+            "abandon" => written(repo::abandon_running_run(oid(&args["token"]))),
+            other => panic!("unknown builder {other}"),
+        };
+        let mut expected = row.as_object().unwrap().clone();
+        expected.shift_remove("builder");
+        expected.shift_remove("args");
+        if let Some(error) = expected.get("error") {
+            *refused
+                .entry(error.as_str().unwrap().to_string())
+                .or_default() += 1;
+        }
+        assert_eq!(got, Value::Object(expected), "{builder} {args}");
+    }
+    for message in [
+        "A committed attempt is numbered 1 to 2",
+        "This transition needs an uncommitted claim",
+        "This transition needs a committed claim",
+        "A published result describes the run it points at",
+        "A final publication needs a bounded single-line status reason",
+        "An early publication sets no status reason",
+        "Exhaustion reports the last final run's bounded failure reason",
+        "A succeeded run needs a verdict",
+        "A succeeded run has no failure reason",
+        "A failed run needs a bounded single-line failure reason",
+    ] {
+        assert!(
+            refused.get(message).copied().unwrap_or(0) >= 3,
+            "{message}: {refused:?}"
+        );
+    }
+    assert!(
+        refused
+            .keys()
+            .any(|m| m.starts_with("Not a run outcome field: ")),
+        "{refused:?}"
+    );
+}

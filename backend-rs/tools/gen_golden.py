@@ -357,6 +357,7 @@ def main(out):
     write(out / "guardian_agent.jsonl", guardian_agent_rows(250))
     write(out / "guardian_composition.jsonl", guardian_composition_rows(700))
     write(out / "guardian_report.jsonl", guardian_report_rows(250))
+    write(out / "guardian_repository.jsonl", guardian_repository_rows(1160))
 
 
 def action_rows(count):
@@ -2690,6 +2691,164 @@ def guardian_report_rows(count):
             rows.append({"report": json.dumps({"run": dumped, "report": report}, ensure_ascii=False)})
     finally:
         GuardianRun.get_pymongo_collection = original
+    return rows
+
+
+def guardian_repository_rows(count):
+    """Guardian lifecycle writes: every repository builder over random identities, kinds, fences and outcomes, with
+    the filter and update (or read) Python builds, in canonical extended JSON, or the message it refuses with."""
+    from datetime import UTC, datetime, timedelta  # noqa: PLC0415
+
+    from bson import ObjectId, json_util  # noqa: PLC0415
+    from bson.json_util import CANONICAL_JSON_OPTIONS  # noqa: PLC0415
+
+    from mist_config_guardian_backend.guardian import repository as repo  # noqa: PLC0415
+
+    rng = random.Random(20261211)
+
+    def ext(value):
+        return json.loads(json_util.dumps(value, json_options=CANONICAL_JSON_OPTIONS))
+
+    def oid():
+        return ObjectId(bytes(rng.getrandbits(8) for _ in range(12)))
+
+    def when():
+        base = datetime(2026, 9, 16, 4, 41, 35, tzinfo=UTC)
+        return base + timedelta(milliseconds=rng.randint(-10**8, 10**8))
+
+    def text(low, high):
+        alphabet = ["a", "b", " ", "$x", "é", "\n", "\x7f", "\x85", "…"]
+        return "".join(rng.choice(alphabet) if rng.random() < 0.05 else rng.choice("abcdefgh $") for _ in range(rng.randint(low, high)))
+
+    def reason():
+        roll = rng.random()
+        if roll < 0.1:
+            return None
+        if roll < 0.2:
+            return ""
+        if roll < 0.3:
+            return rng.choice(["x" * 300, "x" * 301, "y" * 400, "y" * 401])
+        return text(1, 40)
+
+    def fence(committed=None):
+        attempt = None
+        if committed is None:
+            committed = rng.random() < 0.5
+        if committed:
+            attempt = rng.choice([1, 2, 2, 1, 0, 3]) if rng.random() < 0.2 else rng.choice([1, 2])
+        return {"root_id": oid(), "token": oid(), "attempt": attempt}
+
+    def as_write(write):
+        return {"filter": ext(write.filter), "update": ext(write.update), "upsert": write.upsert}
+
+    def as_read(read):
+        return {"filter": ext(read.filter), "projection": ext(read.projection), "sort": [list(item) for item in read.sort]}
+
+    def committed_attempt():
+        return {"token": oid(), "organization_id": oid(), "investigation_id": oid(), "audit_id": text(1, 12),
+                "kind": rng.choice(["early", "final"]), "attempt": rng.choice([1, 2]), "started_at": when(),
+                "retained_until": rng.choice([None, when()])}
+
+    builders = ["ensure", "due", "nothing_due", "lease", "release", "commit", "commit_applied", "recover", "expired",
+                "claimed", "for_audits", "identity", "runs", "run", "published", "last_failed", "publish_succeeded",
+                "publish_failed", "exhaust", "running", "abandoned", "finalize", "abandon"] + ["publish_succeeded", "finalize"] * 3
+    rows = []
+    for index in range(count):
+        name = builders[index % len(builders)]
+        args = {}
+        try:
+            if name == "ensure":
+                args = {"organization_id": oid(), "audit_id": text(1, 20), "changed_at": when(),
+                        "anchor_known": rng.random() < 0.5, "now": when(), "retained_until": rng.choice([None, when()])}
+                out = as_write(repo.ensure_investigation(**args))
+            elif name == "due":
+                args = {"now": when()}
+                out = {"filter": ext(repo.due_candidates_filter(args["now"]))}
+            elif name == "nothing_due":
+                args = {"root_id": oid()}
+                out = as_write(repo.nothing_due(args["root_id"]))
+            elif name == "lease":
+                args = {"root_id": oid(), "kind": rng.choice(["early", "final"]), "token": oid()}
+                out = as_write(repo.lease(args["root_id"], kind=args["kind"], token=args["token"]))
+            elif name in {"release", "commit", "commit_applied", "recover", "expired", "claimed", "publish_failed"}:
+                args = {"fence": fence()}
+                built = repo.ClaimFence(**args["fence"])
+                if name == "release":
+                    out = as_write(repo.release(built))
+                elif name == "commit":
+                    args["kind"] = rng.choice(["early", "final"])
+                    out = as_write(repo.commit_attempt(built, kind=args["kind"]))
+                elif name == "commit_applied":
+                    out = {"filter": ext(repo.commit_applied_filter(built))}
+                elif name == "recover":
+                    out = as_write(repo.recover_uncommitted_claim(built))
+                elif name == "expired":
+                    out = {"filter": ext(repo.expired_committed_claim_filter(built))}
+                elif name == "claimed":
+                    args["organization_id"] = oid()
+                    out = {"filter": ext(repo.claimed_run(built, organization_id=args["organization_id"]))}
+                else:
+                    out = as_write(repo.publish_failed_run(built))
+            elif name == "for_audits":
+                args = {"organization_id": oid(), "audit_ids": [text(1, 8) for _ in range(rng.randint(0, 4))]}
+                out = as_read(repo.investigations_for_audits(args["organization_id"], args["audit_ids"]))
+            elif name == "identity":
+                args = {"organization_id": oid(), "audit_id": text(1, 10)}
+                out = as_read(repo.investigation_identity(args["organization_id"], args["audit_id"]))
+            elif name == "runs":
+                args = {"root_id": oid(), "organization_id": oid()}
+                out = as_read(repo.investigation_runs(args["root_id"], organization_id=args["organization_id"]))
+            elif name == "run":
+                args = {"run_id": oid(), "root_id": oid(), "organization_id": oid()}
+                out = as_read(repo.run_in_investigation(args["run_id"], root_id=args["root_id"],
+                                                        organization_id=args["organization_id"]))
+            elif name == "published":
+                args = {"pointers": [[oid(), oid()] for _ in range(rng.randint(1, 4))], "organization_id": oid()}
+                out = as_read(repo.published_runs([tuple(p) for p in args["pointers"]],
+                                                  organization_id=args["organization_id"]))
+            elif name == "last_failed":
+                args = {"root_id": oid(), "organization_id": oid()}
+                out = as_read(repo.last_failed_final_run(args["root_id"], organization_id=args["organization_id"]))
+            elif name == "publish_succeeded":
+                args = {"fence": fence(rng.random() < 0.9), "kind": rng.choice(["early", "final"])}
+                built = repo.ClaimFence(**args["fence"])
+                run_id = built.token if rng.random() < 0.9 else oid()
+                run_kind = args["kind"] if rng.random() < 0.9 else rng.choice(["early", "final"])
+                args["result"] = {"run_id": run_id, "run_kind": run_kind, "summary": "$peak " + text(0, 10),
+                                  "evaluated_at": when(), "impacted_devices": [], "impacted_device_count": 0}
+                if args["kind"] == "final":
+                    args["status_reason"] = reason() if rng.random() < 0.6 else text(1, 30)
+                else:
+                    args["status_reason"] = None if rng.random() < 0.85 else text(1, 10)
+                out = as_write(repo.publish_succeeded_run(built, kind=args["kind"], result=args["result"],
+                                                          status_reason=args["status_reason"]))
+            elif name == "exhaust":
+                args = {"root_id": oid(), "last_failure_reason": reason() or ""}
+                out = as_write(repo.exhaust_final_attempts(args["root_id"], last_failure_reason=args["last_failure_reason"]))
+            elif name in {"running", "abandoned"}:
+                args = {"attempt": committed_attempt(), "now": when()}
+                built = repo.CommittedAttempt(**args["attempt"])
+                document = (repo.running_run_document if name == "running" else repo.abandoned_run_document)(built, now=args["now"])
+                out = {"document": ext(document)}
+            elif name == "finalize":
+                state = rng.choice(["succeeded", "failed", "succeeded", "failed", "abandoned"])
+                names = sorted(repo.RUN_OUTCOME_FIELDS)
+                fields = {}
+                for field in rng.sample(names, rng.randint(0, 6)):
+                    fields[field] = rng.choice([None, 3, text(0, 6), {"$set": "x", "n": [1, "$y"]}, [{"a": when()}]])
+                if state == "succeeded" and rng.random() < 0.85:
+                    fields["verdict"] = {"peak": "none", "summary": "$verdict"}
+                if rng.random() < 0.12:
+                    fields[rng.choice(["state", "verdicts", "_id", "zeta"])] = 1
+                failure = reason() if state != "succeeded" or rng.random() < 0.25 else None
+                args = {"token": oid(), "state": state, "fields": fields, "failure_reason": failure}
+                out = as_write(repo.finalize_run(args["token"], state=state, fields=fields, failure_reason=failure))
+            else:
+                args = {"token": oid()}
+                out = as_write(repo.abandon_running_run(args["token"]))
+        except ValueError as error:
+            out = {"error": str(error)}
+        rows.append({"builder": name, "args": ext(args), **out})
     return rows
 
 
