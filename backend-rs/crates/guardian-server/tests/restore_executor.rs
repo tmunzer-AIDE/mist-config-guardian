@@ -7,6 +7,7 @@ use bson::{Bson, DateTime, doc};
 use futures_util::TryStreamExt as _;
 use futures_util::future::BoxFuture;
 use guardian_core::canonical::{HashKey, canonical_json};
+use guardian_core::fingerprint::restore_fingerprint;
 use guardian_core::registry::{ObjectDefinition, get_definition};
 use guardian_core::secrets::reveal_configuration;
 use guardian_core::vault::{Vault, restore_context};
@@ -716,6 +717,37 @@ async fn a_verified_restore_completes_and_records_what_it_wrote() {
     assert_eq!(created[2].incarnation_id, incarnations[1].id);
     // An update reuses the incarnation it already had.
     assert_eq!(restored.incarnation_id, updated[0].incarnation_id);
+}
+
+#[tokio::test]
+async fn a_written_site_group_is_recorded_without_the_sites_mist_lists_in_it() {
+    // A later write of the same restore may add a site to the group, which changes only its computed `site_ids`; the
+    // digest its reversal will expect leaves that field out.
+    let Some(world) = world().await else { return };
+    let mut create = action(0, "create");
+    create.scope = bson::from_bson(Bson::String("org".into())).unwrap();
+    create.object_type = "sitegroups".into();
+    create.object_name = "Stores".into();
+    create.current_mist_id = "group-1".into();
+    create.site_mist_id = None;
+    create.protected_configuration = doc! { "name": "Stores", "site_ids": [] };
+    let mist = seed_mist(&[]);
+    let operation = world.queued(vec![create]).await;
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+    assert_eq!(done.status, RestoreStatus::Completed);
+    let groups = get_definition("org", "sitegroups").unwrap();
+    let readback = json!({ "id": "new-uuid", "name": "Stores", "site_ids": [] });
+    let stored = world.stored(operation.id).await;
+    let hash = HashKey::derive(KEY);
+    assert_eq!(
+        stored.actions[0].applied_hash,
+        Some(restore_fingerprint(groups, &hash, &map(readback.clone())))
+    );
+    assert_ne!(
+        stored.actions[0].applied_hash,
+        Some(digest(groups, &readback))
+    );
 }
 
 #[tokio::test]
