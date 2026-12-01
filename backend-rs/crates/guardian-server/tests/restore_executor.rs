@@ -85,6 +85,8 @@ struct MistState {
     forget_updates: bool,
     keep_deletes: bool,
     update_error: Option<MistWriteError>,
+    /// A read of this object fails.
+    read_error: Option<(String, MistWriteError)>,
     /// Unassigned devices by MAC, which an assignment puts on a site.
     inventory: HashMap<String, Map<String, Value>>,
     assign_refusal: Option<String>,
@@ -173,6 +175,11 @@ impl MistObjects for Mist {
         state
             .reads
             .push((object_id.into(), site_id.map(str::to_string)));
+        if let Some((failing, error)) = &state.read_error
+            && failing == object_id
+        {
+            return Err(error.clone());
+        }
         Ok(if definition.key == "settings" {
             state.settings.get(site_id.unwrap_or_default()).cloned()
         } else {
@@ -929,27 +936,51 @@ async fn a_delete_is_recorded_as_a_tombstone() {
 #[tokio::test]
 async fn an_object_changed_after_the_plan_aborts_before_any_write() {
     let Some(world) = world().await else { return };
-    let actions = vec![update(0)];
+    let actions = vec![update(0), update(1), update(2)];
     let mist = seed_mist(&actions);
     mist.state.lock().unwrap().objects.insert(
-        "mist-0".into(),
-        map(json!({ "id": "mist-0", "name": "wlan-0", "enabled": true, "vlan": 9 })),
+        "mist-1".into(),
+        map(json!({ "id": "mist-1", "name": "wlan-1", "enabled": true, "vlan": 9 })),
     );
     let operation = world.queued(actions).await;
     let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
     let done = executor.execute(operation.id).await.unwrap();
-    let reason = "wlan-0 changed after this plan was reviewed";
+    let reason = "wlan-1 changed after this plan was reviewed";
     assert_eq!(done.status, RestoreStatus::Failed);
     assert_eq!(done.preflight_errors, [reason]);
     assert_eq!(*executor.notices.failed.lock().unwrap(), [reason]);
     assert!(mist.writes().is_empty());
-    assert_eq!(statuses(&done), ["pending"]);
+    // Nothing ran, and the restore names the action its check stopped at, with why.
+    assert_eq!(statuses(&done), ["skipped", "skipped", "skipped"]);
+    let errors: Vec<Option<&str>> = done.actions.iter().map(|a| a.error.as_deref()).collect();
+    assert_eq!(errors, [None, Some(reason), None]);
+    assert_eq!(done.failure_action_order, Some(1));
     let stored = world.stored(operation.id).await;
+    assert_eq!(statuses(&stored), ["skipped", "skipped", "skipped"]);
     assert_eq!(
         (stored.status, stored.encrypted_delegated_credential),
         (RestoreStatus::Failed, None)
     );
+    assert_eq!(stored.failure_action_order, Some(1));
     assert!(world.lease().await.is_none());
+}
+
+#[tokio::test]
+async fn a_read_mist_fails_at_preflight_stops_the_restore_at_that_action() {
+    let Some(world) = world().await else { return };
+    let actions = vec![update(0), update(1)];
+    let mist = seed_mist(&actions);
+    mist.state.lock().unwrap().read_error = Some(("mist-1".into(), unavailable(false, 503)));
+    let operation = world.queued(actions).await;
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+    let reason = unavailable(false, 503).message;
+    assert_eq!(done.status, RestoreStatus::Failed);
+    assert_eq!(done.preflight_errors, [reason.as_str()]);
+    assert_eq!(statuses(&done), ["skipped", "skipped"]);
+    assert_eq!(done.actions[1].error.as_deref(), Some(reason.as_str()));
+    assert_eq!(done.failure_action_order, Some(1));
+    assert!(mist.writes().is_empty());
 }
 
 #[tokio::test]
@@ -1352,6 +1383,41 @@ async fn a_compensation_that_stops_fails_and_a_skipped_reversal_never_counts_as_
         mist.writes(),
         [("update".to_string(), "mist-1".to_string())]
     );
+}
+
+#[tokio::test]
+async fn a_compensation_its_preflight_refuses_names_the_reversal_and_why() {
+    let Some(world) = world().await else { return };
+    // The object the second reversal would replace changed since the restore wrote it.
+    let mut first = update(0);
+    first.compensates_action_order = Some(1);
+    let mut second = update(1);
+    second.compensates_action_order = Some(0);
+    second.expected_current_hash = Some("what-the-restore-wrote".into());
+    let mist = seed_mist(&[first.clone(), second.clone()]);
+    let operation = world.queued(vec![first, second]).await;
+    world
+        .store
+        .collection::<RestoreOperationStateRecord>()
+        .insert_one(
+            bson::from_document::<RestoreOperationStateRecord>(doc! {
+                "_id": ObjectId::new(), "organization_id": world.organization.id, "operation_id": operation.id,
+                "plan_hash": "h", "verification": Bson::Null, "compensates_operation_id": ObjectId::new(),
+                "compensation_operation_id": Bson::Null,
+            })
+            .unwrap(),
+        )
+        .await
+        .unwrap();
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+    let reason = "wlan-1 changed after this plan was reviewed";
+    assert_eq!(done.status, RestoreStatus::Failed);
+    assert_eq!(done.preflight_errors, [reason]);
+    assert_eq!(statuses(&done), ["skipped", "skipped"]);
+    assert_eq!(done.actions[1].error.as_deref(), Some(reason));
+    assert_eq!(done.failure_action_order, Some(1));
+    assert!(mist.writes().is_empty());
 }
 
 #[tokio::test]
