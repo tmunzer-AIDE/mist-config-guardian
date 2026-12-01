@@ -69,60 +69,6 @@
       }
     </div>
     @if (site(); as current) {
-      <div class="cg-pills" role="group" aria-label="Device view">
-        <button class="cg-pill" [class.cg-pill--on]="mode() === 'devices'" [attr.aria-pressed]="mode() === 'devices'" (click)="mode.set('devices')">Devices</button>
-        <button class="cg-pill" [class.cg-pill--on]="mode() === 'topology'" [attr.aria-pressed]="mode() === 'topology'" (click)="mode.set('topology')">Topology</button>
-      </div>
-      @if (mode() === 'topology') {
-      <div class="topology-head">
-        <strong>{{ current.site_name }}</strong
-        ><span>Select a device to inspect its impact</span>
-      </div>
-      @if (busy()) {
-        <p class="notice" role="status">Loading topology…</p>
-      }
-      @if (error()) {
-        <p class="notice" role="alert">
-          {{ error() }}
-          <button class="cg-btn cg-btn--sm" (click)="refresh.update(increment)">
-            Retry topology
-          </button>
-        </p>
-      }
-      <div class="topology-stage">
-        @if (devices().length) {
-          <app-topology-canvas
-            [compact]="true"
-            [devices]="devices()"
-            [observedLinks]="topology()?.links ?? null"
-            [site]="current.site_id"
-            [scoped]="true"
-            [impacted]="impacted()"
-            [healthOverrides]="health()"
-            [selectedDevice]="deviceId()"
-            (deviceSelected)="inspect($event)"
-          />
-        } @else {
-          <p class="no-devices">No devices have been linked to this change yet.</p>
-        }
-      </div>
-      <div class="map-legend">
-        <span><i class="critical"></i>Critical finding</span
-        ><span><i class="warning"></i>Warning finding</span
-        ><span><i class="ok"></i>No impact observed</span
-        ><span><i></i>Unknown / outside change</span>
-      </div>
-      @if (topology(); as map) {
-        <p class="scope-note">
-          {{ map.source === 'mist' ? 'Current topology' : 'Stored topology' }} ·
-          {{ date(map.collected_at) }}. Colors show this change’s recorded impact. Connections do
-          not prove causation.
-        </p>
-        @for (warning of map.warnings; track warning) {
-          <p class="notice">{{ warning }}</p>
-        }
-      }
-      }
       <div class="device-list cg-scroll" aria-label="Devices linked to this change">
         @for (id of impacted(); track id) {
           <button
@@ -193,9 +139,6 @@
             @for (error of window.collection_errors; track error) {
               <p class="notice">{{ error }}</p>
             }
-            <button class="cg-btn cg-btn--link" (click)="openEvidence(window)">
-              Open device timeline & evidence →
-            </button>
           } @empty {
             <p class="notice">
               No monitoring evidence links this device to this change. Its impact is unknown.

@@ -2,8 +2,6 @@ import { MistLoginCredentials } from '../../core/auth.service';
 
 export type RestoreCredential = string | { mist_login: MistLoginCredentials };
 
-import { Tone } from '../../core/tone';
-
 export type RestoreMode = 'exact' | 'non_destructive';
 export type RestoreStatus =
   | 'planned'
@@ -148,9 +146,6 @@ export interface RestoreTargetList {
 
 export type TargetScope = 'all' | 'org' | 'site';
 
-/** The most versions one plan request accepts; the API refuses a longer list outright. */
-export const MAX_PLAN_VERSIONS = 100;
-
 /** Filters accepted by the restore targets endpoint. */
 export interface RestoreTargetQuery {
   scope?: TargetScope;
@@ -181,111 +176,9 @@ export function isRestoreInFlight(status: RestoreStatus): boolean {
   return status === 'queued' || status === 'running';
 }
 
-/**
- * True once the operation has reached a state the worker will not leave on its own.
- *
- * A superseded plan is one of them: it is never prepared or executed again, so
- * one whose replacement is not named must not be reopened for review.
- */
-export function isRestoreTerminal(status: RestoreStatus): boolean {
-  return (
-    status === 'completed' ||
-    status === 'failed' ||
-    status === 'compensated' ||
-    status === 'compensation_available' ||
-    status === 'superseded'
-  );
-}
-
 /** True when the operation failed in a way compensation can reverse. */
 export function offersCompensation(operation: RestoreOperation): boolean {
   return operation.compensation_available === true || operation.status === 'compensation_available';
-}
-
-const MODE_LABELS: Record<RestoreMode, string> = {
-  exact: 'Exact point-in-time',
-  non_destructive: 'Non-destructive',
-};
-
-export function restoreModeLabel(mode: RestoreMode): string {
-  return MODE_LABELS[mode] ?? mode;
-}
-
-/** The one-line consequence of a mode, spelled out wherever the mode is chosen. */
-export function restoreModeConsequence(mode: RestoreMode): string {
-  return mode === 'exact'
-    ? 'Reproduce the historical state exactly, deleting objects that did not exist then. Deletions are permanent in Mist.'
-    : 'Restore the selected state and leave everything else alone. Objects created since the target moment survive.';
-}
-
-/** `COMPENSATION AVAILABLE` — the badge text for a status value. */
-export function restoreStatusLabel(status: RestoreStatus): string {
-  return (status ?? '').replace(/_/g, ' ').toUpperCase() || 'UNKNOWN';
-}
-
-export function restoreStatusTone(status: RestoreStatus): Tone {
-  if (status === 'completed') {
-    return 'ok';
-  }
-  if (status === 'failed') {
-    return 'crit';
-  }
-  if (status === 'compensated' || status === 'compensation_available') {
-    return 'warn';
-  }
-  if (status === 'queued' || status === 'running') {
-    return 'info';
-  }
-  // Neutral: a plan still under review, or one superseded by another plan,
-  // which neither succeeded nor failed.
-  return 'none';
-}
-
-/** `CREATE` / `UPDATE` / `DELETE`, and the tone the design gives each. */
-export function actionKindLabel(kind: RestoreActionKind): string {
-  return kind.toUpperCase();
-}
-
-export function actionKindTone(kind: RestoreActionKind): Tone {
-  if (kind === 'delete') {
-    return 'crit';
-  }
-  return kind === 'create' ? 'ok' : 'warn';
-}
-
-/**
- * The status word one action shows.
- *
- * A pending action reads `PLANNED` while nothing has been authorized and
- * `QUEUED` once the worker owns the operation, which is the distinction the
- * design draws between review and execution.
- */
-export function actionStatusLabel(action: RestoreAction, operationStatus: RestoreStatus): string {
-  switch (action.status) {
-    case 'completed':
-      return 'APPLIED';
-    case 'executing':
-      return 'RUNNING';
-    case 'failed':
-      return action.outcome_unknown ? 'UNCONFIRMED' : 'FAILED';
-    case 'skipped':
-      return 'SKIPPED';
-    default:
-      return operationStatus === 'planned' ? 'PLANNED' : 'QUEUED';
-  }
-}
-
-export function actionStatusTone(status: RestoreActionStatus, outcomeUnknown = false): Tone {
-  switch (status) {
-    case 'completed':
-      return 'ok';
-    case 'failed':
-      return outcomeUnknown ? 'warn' : 'crit';
-    case 'executing':
-      return 'info';
-    default:
-      return 'none';
-  }
 }
 
 /**
@@ -298,49 +191,6 @@ export function orderedActions(operation: RestoreOperation): RestoreAction[] {
   return [...(operation.actions ?? [])].sort((left, right) => left.order - right.order);
 }
 
-/** Actions the worker has finished, which is what the progress bar reports. */
-export function appliedCount(operation: RestoreOperation): number {
-  return orderedActions(operation).filter(
-    (action) => action.status === 'completed' || action.status === 'skipped',
-  ).length;
-}
-
-/** 0..100, rounded, guarding an empty plan. */
-export function progressPercent(operation: RestoreOperation): number {
-  const total = orderedActions(operation).length;
-  if (total === 0) {
-    return operation.status === 'completed' ? 100 : 0;
-  }
-  return Math.round((100 * appliedCount(operation)) / total);
-}
-
-/**
- * The action a stopped run is halted at, or null.
- *
- * A write that failed names itself. A run can also stop on an action that did
- * not fail, such as a write that reached Mist but could not be recorded, so the
- * order the worker recorded comes next. A run that stopped after every action
- * finished is halted at none of them.
- */
-export function failedAction(operation: RestoreOperation): RestoreAction | null {
-  const actions = orderedActions(operation);
-  return (
-    actions.find((action) => action.status === 'failed') ??
-    actions.find((action) => action.order === operation.failure_action_order) ??
-    null
-  );
-}
-
-/**
- * The short form the design prints in lists.
- *
- * A 24-character object identifier is cut to its leading block; anything
- * already short enough to read — a seeded `r-4471`, say — is left whole.
- */
-export function shortOperationId(id: string): string {
-  return id.length <= 12 ? id : id.slice(0, 8);
-}
-
 const APPROVAL_RULE_LABELS: Record<ApprovalRule, string> = {
   organization_scope: 'Organization-scoped objects',
   exact_mode_deletes: 'Exact mode deletes objects',
@@ -350,35 +200,6 @@ const APPROVAL_RULE_LABELS: Record<ApprovalRule, string> = {
 
 export function approvalRuleLabel(rule: ApprovalRule): string {
   return APPROVAL_RULE_LABELS[rule] ?? rule;
-}
-
-export function approvalStatusLabel(status: ApprovalStatus): string {
-  return status.toUpperCase();
-}
-
-export function approvalStatusTone(status: ApprovalStatus): Tone {
-  switch (status) {
-    case 'approved':
-      return 'ok';
-    case 'rejected':
-    case 'invalidated':
-      return 'crit';
-    case 'expired':
-      return 'warn';
-    default:
-      return 'info';
-  }
-}
-
-/** An approval that exists and has not been granted blocks execution. */
-export function blocksExecution(
-  approval: ApprovalRequest | null | undefined,
-  required = false,
-): boolean {
-  if (approval != null) {
-    return approval.status !== 'approved';
-  }
-  return required;
 }
 
 /** Missing or invalid expiry timestamps require a new backup. */
@@ -487,14 +308,6 @@ export function storedTokenCanWrite(
 ): boolean {
   if (!organization?.service_token_set) return false;
   return organization.discovered_privileges.some((privilege) => WRITE_ROLES.has(privilege));
-}
-
-/** The words for an object type, used wherever a restore names what it writes. */
-export function bundleItemTitle(
-  item: { object_type: string; name: string },
-  typeLabel: (type: string) => string,
-): string {
-  return `${typeLabel(item.object_type)} “${item.name}”`;
 }
 
 /** `8 creates · 7 updates · 0 deletes`, from the actions a plan holds. */

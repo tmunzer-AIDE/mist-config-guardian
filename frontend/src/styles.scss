@@ -3,7 +3,6 @@
 @use 'styles/tokens';
 @use 'styles/keyframes';
 @use 'styles/primitives';
-@use 'styles/health';
 @use 'styles/project';
 
 // The Homelab UI stylesheet and its optional components, shipped unchanged by
@@ -30,35 +29,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.cg-data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-  .cg-row-selected {
-    background: var(--surface-selected);
-  }
-
-  th,
-  td {
-    text-align: left;
-    padding: 12px 8px;
-    border-bottom: 1px solid var(--rule);
-    overflow-wrap: anywhere;
-  }
-  th {
-    position: sticky;
-    top: 0;
-    background: var(--surface);
-    color: var(--ink-muted);
-  }
-  small {
-    display: block;
-    color: var(--ink-soft);
-    margin-top: 5px;
-  }
-}
-
-:where(.cg-scroll, .library-table, .table-card, .change-list, .details, .config-tree) {
+:where(.cg-scroll, .table-card, .config-tree) {
   scrollbar-width: thin;
   scrollbar-color: var(--rule-strong) transparent;
   overscroll-behavior: contain;
@@ -67,11 +38,7 @@ body {
 // Use a 4px rail on WebKit/Chromium; Firefox keeps its native thin scrollbar.
 @supports selector(::-webkit-scrollbar) {
   .cg-scroll,
-  .cg-scroll-x,
-  .library-table,
   .table-card,
-  .change-list,
-  .details,
   .config-tree {
     scrollbar-width: auto;
     scrollbar-color: auto;
@@ -119,24 +86,16 @@ body {
   border: 0;
 }
 
-// Content that cannot reflow — a fixed-column action table, a wide diff —
-// scrolls inside its own box. The page itself must never scroll sideways.
-.cg-scroll-x {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
 // Propagate the available shell height through routed page hosts. Long pages
 // retain their natural height and scroll inside main, including on phones.
-:where(.page-host, .workspace-content) > router-outlet + :where(:not(.page-flow)) {
+:where(.page-host) > router-outlet + :where(:not(.page-flow)) {
   display: block;
   height: 100%;
   min-height: 0;
   overflow: hidden;
 }
 
-.page-host > router-outlet + * > .page,
-.workspace-content > router-outlet + * > .page {
+.page-host > router-outlet + * > .page {
   min-height: 0;
 }
 
