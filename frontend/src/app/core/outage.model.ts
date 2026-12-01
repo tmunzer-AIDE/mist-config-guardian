@@ -142,11 +142,6 @@ export function dismissed(outage: Pick<OutageSummary, 'feedback'>): boolean {
   return outage.feedback.not_related > outage.feedback.related;
 }
 
-/** Whether a row is an incident: flagged likely or possibly, now or earlier. */
-export function isIncident(outage: Pick<OutageSummary, 'state'> | null | undefined): boolean {
-  return outage?.state === 'ongoing' || outage?.state === 'recovered';
-}
-
 /** A heading for a flagged change from the objects it changed: "Network template · Campus access". */
 export function outageTitle(
   outage: Pick<OutageSummary, 'objects'>,

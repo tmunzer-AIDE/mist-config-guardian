@@ -138,18 +138,15 @@
 
   /* Lists of changes and incidents */
   .toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
-  .toolbar.toolbar-center { align-items: center; }
   .toolbar > .lbl { flex: 1 1 150px; min-width: 0; }
   .toolbar > .lbl.wide { flex: 2 1 240px; }
   .tbl tbody tr.group-row > td { padding-top: 16px; padding-bottom: 6px; border-bottom: 0; font-size: 12px; font-weight: 650; color: var(--muted); }
   .row-title { font-size: 14px; font-weight: 650; color: var(--ink); }
   .change-summary { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; font-size: 12px; color: var(--ink2); }
   .card-body.pagination { border-top: 1px solid var(--line2); }
-  .tile.tile-row { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 
   /* Field-by-field diff: a named field beside the shipped before and after blocks */
   .field-diff { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line2); }
-  .field-diff.field-diff-single { padding: 0; border-top: 0; }
   .field-diff:last-child { padding-bottom: 0; }
   .field-diff-name { font-size: 13px; padding-top: 4px; }
   .field-diff-name code { overflow-wrap: anywhere; }
@@ -167,12 +164,10 @@
   .timeline li.is-failed::before { background: var(--red); border-radius: 1px; }
   .timeline li.is-neutral::before { background: var(--stop); }
   .timeline { font-size: 13px; }
-  .incident-chart { margin: 0; border-radius: 12px; }
   .plot.plot-annotated svg { height: auto; }
   .chart-feature .chart-grid line { stroke: color-mix(in srgb, var(--chart-label) 24%, transparent); }
   .chart-text { fill: var(--chart-label); font: 600 11px var(--font); }
   .chart-text-strong { fill: var(--chart-ink); font-weight: 650; font-size: 12px; }
-  .chart-marker { fill: none; stroke: var(--chart-label); stroke-width: 1.5; stroke-dasharray: 4 4; }
   /* Overview landing page */
   .attention-list li:first-child { border-top: 0; padding-top: 0; }
   .attention-list li:last-child { padding-bottom: 0; }
@@ -185,15 +180,11 @@
   .chart-feature .chart-bars rect { fill: var(--chart-mark); }
   a.metric { color: var(--ink); }
   a.metric:hover { text-decoration: none; background: var(--raised); }
-  .metric-of { font-size: 14px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
 
   /* Restore dialog */
   .step[aria-current='step'] { color: var(--ink); }
   .step[aria-current='step'] b { background: var(--accent); color: var(--on-accent); }
   .step.is-done b { background: var(--accent-soft); color: var(--accent-text); }
-  .steps.steps-column { flex-direction: column; flex-wrap: nowrap; gap: 12px; }
-  .steps-column .step { align-items: flex-start; font-size: 13px; font-weight: 500; }
-  .steps-column .step b { flex: none; }
   .check.is-child { margin-left: 28px; }
   .check .check-copy { flex: 1; min-width: 0; }
   .check > .tag, .check > .pill { margin-left: auto; align-self: center; }
@@ -211,6 +202,4 @@
   .object-head { align-items: flex-start; }
   .version-list { flex: 0 1 250px; min-width: 210px; }
   .version-diff { flex: 999 1 420px; min-width: 0; }
-  select.as-of { min-width: 210px; }
-  .relationship-grid { --min: 240px; }
 }

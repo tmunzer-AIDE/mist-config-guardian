@@ -3,15 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
 
 import { AuthService } from '../../core/auth.service';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { OutageDetail } from '../../core/outage.model';
 import { TimeContextService } from '../../core/time-context.service';
 import { DiffService } from '../history/diff.service';
-import { MonitoringService } from '../impact/monitoring.service';
-import { SiteImpactService } from '../impact/site-impact.service';
 import { RestoreDialogService } from '../restore/restore-dialog.service';
 import { ChangeDetailPage } from './change-detail-page';
 import { detail, outage, summary } from './change-fixtures.testing';
@@ -133,17 +130,6 @@ describe('ChangeDetailPage', () => {
                 },
               ],
             }),
-          },
-        },
-        { provide: MonitoringService, useValue: { get: vi.fn(() => of(null)) } },
-        {
-          provide: SiteImpactService,
-          useValue: {
-            topology: vi
-              .fn()
-              .mockReturnValue(
-                of({ devices: [], links: [], warnings: [], source: 'stored', collected_at: null }),
-              ),
           },
         },
       ],

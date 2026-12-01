@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { user, org, now, objects, groups, sessions } from './fixtures';
+import { user, org, now, objects, groups } from './fixtures';
 const devices = [
   {
     id: 'aabbccddee01',
@@ -80,16 +80,6 @@ const devices = [
     clients: 22,
   },
 ].map((d) => ({ ...d, mac: d.id, last_seen: now, uplink: d.parent ? 'ge-0/0/3' : null }));
-const links = [
-  [0, 1, 'ge-0/0/0', 'ge-0/0/48'],
-  [1, 2, 'ge-0/0/47', 'ge-0/0/48'],
-  [1, 3, 'ge-0/0/1', 'eth0'],
-  [1, 4, 'ge-0/0/2', 'eth0'],
-  [2, 5, 'ge-0/0/3', 'eth0'],
-].map(([source, target, local, remote]) => ({
-  source: devices[source].id, target: devices[target].id,
-  source_ports: [local], target_ports: [remote],
-}));
 const deviceImpact = (index, overrides = {}) => ({
   device_id: devices[index].id,
   device_name: devices[index].name,
@@ -247,25 +237,6 @@ test.beforeEach(async ({ page }) => {
     else if (path.endsWith('/version')) json = { version: '0.6.5' };
     else if (path.endsWith('/health'))
       json = { status: 'ok', version: '0.6.5', checked_at: now, components: [] };
-    else if (path.endsWith('/impact/sites'))
-      json = {
-        items: [
-          { id: 'site1', name: 'Paris lab' },
-          { id: 'site2', name: 'London office' },
-        ],
-      };
-    else if (path.endsWith('/topology'))
-      json = {
-        site_id: 'site1',
-        source: url.searchParams.has('as_of') ? 'historical' : 'mist',
-        devices: path.includes('/site2/') ? [] : devices,
-        links: path.includes('/site2/') || url.searchParams.has('as_of') ? [] : links,
-        warnings: [],
-        complete: true,
-        collected_at: now,
-      };
-    else if (path.endsWith('/impact/sites/site1/changes'))
-      json = { items: changes, total: changes.length, as_of: now, historical: false };
     else if (path.endsWith('/point-in-time/markers'))
       json = {
         items: changes.map((c) => ({
@@ -308,8 +279,6 @@ test.beforeEach(async ({ page }) => {
         affected_sites: 0, devices: 0, reason: null, feedback: { related: 0, not_related: 0, mine: null },
         message: null, site_details: [], overlapping_change_group_ids: [],
       };
-    else if (path.endsWith('/monitoring')) json = { items: sessions, total: 6 };
-    else if (path.includes('/monitoring/')) json = sessions[0];
     await route.fulfill({ json });
   });
 });
@@ -721,7 +690,6 @@ async function installChangeWorkspace(page) {
     else if (path.endsWith('/change-groups')) await route.fulfill({ json: { items: [workspaceChange, groups[1]], total: 2 } });
     else if (path.endsWith('/change-groups/g0')) await route.fulfill({ json: workspaceChange });
     else if (path.endsWith('/diff')) await route.fulfill({ json: workspaceDiff });
-    else if (path.endsWith('/impact/sites/site2/topology')) await route.fulfill({ json: { site_id: 'site2', devices: [], links: [], warnings: ['Live topology unavailable. Stored inventory shown.'], source: 'stored', collected_at: now, complete: false } });
     else await route.fallback();
   });
 }
@@ -748,8 +716,6 @@ test('change detail brings configuration, sites and device evidence together', a
   await expect(page.getByRole('heading', { name: 'Why it was judged this way' }).locator('..')).toContainText('PoE power was lost on ge-0/0/1.');
   await page.screenshot({ path: info.outputPath('change-detail-desktop.png') });
   await page.getByText('Device measurements').click();
-  await page.getByRole('button', { name: 'Topology', exact: true }).click();
-  await expect(page.locator('app-change-impact .node')).toHaveCount(6);
   await page.locator('.device-list').getByRole('button', { name: /Access switch 1/ }).click();
   await expect(page.locator('.device-detail h4')).toBeFocused();
   await expect(page.getByLabel('Selected device impact')).toContainText('Power lost on ge-0/0/1');
@@ -763,21 +729,32 @@ test('change detail brings configuration, sites and device evidence together', a
   expect(errors).toEqual([]);
 });
 
-test('failed comparisons and topology remain recoverable without claiming health', async ({ page }) => {
+test('a failed comparison stays recoverable without claiming health', async ({ page }) => {
   await installChangeWorkspace(page);
   await page.route('**/diff?**', route => route.fulfill({ status: 503, json: { detail: 'Unavailable' } }), { times: 1 });
-  await page.route('**/impact/sites/site1/topology', route => route.fulfill({ status: 503, json: { detail: 'Unavailable' } }), { times: 1 });
   await page.goto('/changes/g0');
   await expect(page.locator('app-change-configuration [role=alert]')).toContainText('could not be loaded');
   await page.locator('app-change-configuration').getByRole('button', { name: 'Try again', exact: true }).click();
   await expect(page.locator('app-change-configuration .field-diff')).toHaveCount(2);
-  await page.getByText('Device measurements').click();
-  await page.getByRole('button', { name: 'Topology', exact: true }).click();
-  await expect(page.locator('app-change-impact [role=alert]')).toContainText('Device evidence is still available');
-  await page.getByRole('button', { name: 'Retry topology' }).click();
-  await expect(page.locator('app-change-impact .node')).toHaveCount(6);
 });
 
+test('the authenticator prompt keeps the shared dialog styling', async ({ page }) => {
+  await installChangeWorkspace(page);
+  await page.route('**/change-groups/g0', route => route.fulfill({ status: 403, json: { detail: 'Confirm your authenticator code again before continuing' } }), { times: 1 });
+  await page.goto('/changes/g0');
+  const dialog = page.locator('dialog.dialog[open]');
+  await expect(dialog.getByRole('heading', { name: 'Confirm it is still you' })).toBeVisible();
+  const accent = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--accent)';
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  await expect(dialog.locator('.btn-primary')).toHaveCSS('background-color', accent);
+  await expect(dialog.locator('.dialog-body')).not.toHaveCSS('padding-top', '0px');
+});
 
 test('asset filter changes explain why network validation is not applicable', async ({ page }, info) => {
   await installChangeWorkspace(page);
