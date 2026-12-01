@@ -148,6 +148,9 @@ pub struct SideContentSettings {
     pub allow_private_addresses: bool,
     /// Use the environment's HTTP proxy settings.
     pub use_proxy: bool,
+    /// Whether the environment names an HTTPS proxy (`HTTPS_PROXY` or `ALL_PROXY`). Behind one, a host the local
+    /// resolver cannot find is left to the proxy, as the request will be.
+    pub proxy_configured: bool,
     pub max_image_bytes: usize,
     pub max_template_bytes: usize,
     pub timeout: Duration,
@@ -159,6 +162,7 @@ impl SideContentSettings {
             allowed_hosts,
             allow_private_addresses: false,
             use_proxy: true,
+            proxy_configured: proxy_configured(|name| std::env::var(name).ok()),
             max_image_bytes: 10 * 1024 * 1024,
             max_template_bytes: 1024 * 1024,
             timeout: Duration::from_secs(30),
@@ -231,7 +235,16 @@ pub fn is_public(ip: IpAddr) -> bool {
     }
 }
 
-/// The addresses a URL's host may be reached at, or why it may not be read from at all.
+/// Whether the environment names a proxy for `https` requests, as reqwest reads it.
+pub fn proxy_configured(lookup: impl Fn(&str) -> Option<String>) -> bool {
+    ["HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"]
+        .iter()
+        .any(|name| lookup(name).is_some_and(|value| !value.trim().is_empty()))
+}
+
+/// The addresses a URL's host may be reached at, or why it may not be read from at all. Behind a proxy, a host the
+/// local resolver cannot find is the proxy's to resolve, so no address is returned for it; one it finds must still be
+/// public.
 async fn reachable(url: &Url, settings: &SideContentSettings) -> Result<Vec<SocketAddr>, String> {
     let plain_allowed = settings.allow_private_addresses && url.scheme() == "http";
     if url.scheme() != "https" && !plain_allowed {
@@ -252,14 +265,16 @@ async fn reachable(url: &Url, settings: &SideContentSettings) -> Result<Vec<Sock
         .trim_end_matches(']')
         .parse::<IpAddr>()
         .ok();
+    let proxied = settings.use_proxy && settings.proxy_configured;
     let addresses: Vec<SocketAddr> = match literal {
         Some(ip) => vec![SocketAddr::new(ip, port)],
-        None => tokio::net::lookup_host((host, port))
-            .await
-            .map_err(|_| format!("{host} could not be resolved"))?
-            .collect(),
+        None => match tokio::net::lookup_host((host, port)).await {
+            Ok(found) => found.collect(),
+            Err(_) if proxied => Vec::new(),
+            Err(_) => return Err(format!("{host} could not be resolved")),
+        },
     };
-    if addresses.is_empty() {
+    if addresses.is_empty() && !proxied {
         return Err(format!("{host} could not be resolved"));
     }
     if !settings.allow_private_addresses && !addresses.iter().all(|a| is_public(a.ip())) {
@@ -600,6 +615,49 @@ impl SideContentRecorder<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_proxy_is_named_by_the_variables_reqwest_reads_for_https() {
+        let with = |pairs: &'static [(&'static str, &'static str)]| {
+            proxy_configured(move |name| {
+                pairs
+                    .iter()
+                    .find(|(key, _)| *key == name)
+                    .map(|(_, value)| value.to_string())
+            })
+        };
+        assert!(with(&[("HTTPS_PROXY", "http://proxy:3128")]));
+        assert!(with(&[("https_proxy", "http://proxy:3128")]));
+        assert!(with(&[("ALL_PROXY", "http://proxy:3128")]));
+        assert!(with(&[("all_proxy", "http://proxy:3128")]));
+        assert!(!with(&[("HTTPS_PROXY", " ")]));
+        assert!(!with(&[("HTTP_PROXY", "http://proxy:3128")]));
+        assert!(!with(&[]));
+    }
+
+    #[tokio::test]
+    async fn behind_a_proxy_a_host_the_local_resolver_cannot_find_is_left_to_it() {
+        // `.invalid` never resolves.
+        let url = Url::parse("https://files.guardian-test.invalid/map.png").unwrap();
+        let settings = |use_proxy, proxy_configured| SideContentSettings {
+            use_proxy,
+            proxy_configured,
+            ..SideContentSettings::new(Vec::new())
+        };
+        assert_eq!(reachable(&url, &settings(true, true)).await, Ok(Vec::new()));
+        for (use_proxy, proxy_configured) in [(true, false), (false, true), (false, false)] {
+            assert_eq!(
+                reachable(&url, &settings(use_proxy, proxy_configured)).await,
+                Err("files.guardian-test.invalid could not be resolved".to_string())
+            );
+        }
+        // An address the host does name is still checked, proxy or not.
+        let private = Url::parse("https://10.0.0.8/map.png").unwrap();
+        assert_eq!(
+            reachable(&private, &settings(true, true)).await,
+            Err("10.0.0.8 resolves to an address that is not public".to_string())
+        );
+    }
 
     #[test]
     fn every_slot_names_a_type_the_registry_knows() {
