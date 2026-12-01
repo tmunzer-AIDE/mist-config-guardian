@@ -9,5 +9,8 @@ pub mod contracts;
 pub mod deployment;
 pub mod evidence;
 pub mod ledger;
+pub mod mcp_allowlist;
 pub mod moment;
 pub mod outage;
+pub mod payloads;
+pub mod reader;

@@ -764,3 +764,263 @@ fn guardian_ledgers_and_deployments_match_python() {
         );
     }
 }
+
+/// One scripted transport's state: what it answers and every request it was given, as the generator records them.
+#[derive(Default)]
+struct Script {
+    tools: Value,
+    result: Value,
+    requests: Vec<Value>,
+}
+
+struct Scripted<'a>(&'a std::sync::Mutex<Script>);
+
+/// A scripted answer: a string is the transport failing with that text.
+fn scripted(
+    answer: &Value,
+) -> guardian_core::guardian::reader::BoxFuture<
+    'static,
+    Result<Value, guardian_core::guardian::reader::TransportError>,
+> {
+    let outcome = match answer {
+        Value::String(text) => Err(guardian_core::guardian::reader::TransportError(
+            text.clone(),
+        )),
+        other => Ok(other.clone()),
+    };
+    Box::pin(std::future::ready(outcome))
+}
+
+impl guardian_core::guardian::reader::McpTransport for Scripted<'_> {
+    fn list_tools(
+        &self,
+        timeout: f64,
+        max_bytes: usize,
+    ) -> guardian_core::guardian::reader::BoxFuture<
+        '_,
+        Result<Value, guardian_core::guardian::reader::TransportError>,
+    > {
+        let mut script = self.0.lock().unwrap();
+        script
+            .requests
+            .push(serde_json::json!(["list_tools", timeout, max_bytes]));
+        scripted(&script.tools)
+    }
+
+    fn call_tool<'a>(
+        &'a self,
+        name: &'a str,
+        arguments: &'a serde_json::Map<String, Value>,
+        timeout: f64,
+        max_bytes: usize,
+    ) -> guardian_core::guardian::reader::BoxFuture<
+        'a,
+        Result<Value, guardian_core::guardian::reader::TransportError>,
+    > {
+        let mut script = self.0.lock().unwrap();
+        script.requests.push(serde_json::json!([
+            "call_tool",
+            name,
+            arguments,
+            timeout,
+            max_bytes
+        ]));
+        scripted(&script.result)
+    }
+}
+
+impl guardian_core::guardian::reader::RuleTransport for Scripted<'_> {
+    fn fetch<'a>(
+        &'a self,
+        path: &'a str,
+        params: &'a indexmap::IndexMap<String, String>,
+        timeout: f64,
+        max_bytes: usize,
+    ) -> guardian_core::guardian::reader::BoxFuture<
+        'a,
+        Result<Value, guardian_core::guardian::reader::TransportError>,
+    > {
+        let mut script = self.0.lock().unwrap();
+        script.requests.push(serde_json::json!([
+            "fetch", path, params, timeout, max_bytes
+        ]));
+        scripted(&script.result)
+    }
+}
+
+/// Runs a future whose transports answer at once.
+fn ready<F: std::future::Future>(future: F) -> F::Output {
+    let mut future = std::pin::pin!(future);
+    let mut context = std::task::Context::from_waker(std::task::Waker::noop());
+    match future.as_mut().poll(&mut context) {
+        std::task::Poll::Ready(output) => output,
+        std::task::Poll::Pending => panic!("a scripted transport never waits"),
+    }
+}
+
+/// Values compared as written, so that key order counts.
+fn written(value: &Value) -> String {
+    serde_json::to_string(value).unwrap()
+}
+
+#[test]
+fn guardian_reader_matches_python() {
+    use guardian_core::guardian::contracts::{Evidence, Validate};
+    use guardian_core::guardian::evidence::EvidenceRegistry;
+    use guardian_core::guardian::moment::Moment;
+    use guardian_core::guardian::reader::{
+        Deadlines, ReadError, Reader, ReaderSetup, RuleRead, SiteAuthority, evidence_windows,
+    };
+    use serde_json::json;
+    use std::sync::{Arc, Mutex};
+
+    let outcome =
+        |result: Result<Evidence, ReadError>, step: &Value, done: &mut [usize; 3]| match result {
+            Ok(evidence) => {
+                assert_eq!(
+                    Some(written(&serde_json::to_value(&evidence).unwrap()).as_str()),
+                    step["evidence"].as_str(),
+                    "{step}"
+                );
+                done[0] += 1;
+                Some(evidence)
+            }
+            Err(ReadError::Rejected { category, detail }) => {
+                assert_eq!(
+                    json!([category.as_str(), detail]),
+                    step["rejected"],
+                    "{step}"
+                );
+                done[1] += 1;
+                None
+            }
+            Err(ReadError::DeadlineExpired(text)) => {
+                assert_eq!(Some(text.as_str()), step["deadline"].as_str(), "{step}");
+                done[2] += 1;
+                None
+            }
+            Err(ReadError::Evidence(error)) => panic!("{error}: {step}"),
+        };
+    let rows = rows("guardian_reader.jsonl");
+    assert!(rows.len() >= 200);
+    let (mut calls, mut reads, mut invalid, mut catalogues) = ([0; 3], [0; 3], 0, 0);
+    for row in rows {
+        let session: Value = serde_json::from_str(row["session"].as_str().unwrap()).unwrap();
+        let mcp = Mutex::new(Script {
+            tools: session["mcp"].clone(),
+            ..Script::default()
+        });
+        let rules = Mutex::new(Script::default());
+        let now = Arc::new(Mutex::new(0.0_f64));
+        let clock = Arc::clone(&now);
+        let authority = &session["authority"];
+        let mut registry = EvidenceRegistry::new();
+        let mut reader = Reader::new(
+            ReaderSetup {
+                org_id: session["org"].as_str().unwrap().to_string(),
+                authority: SiteAuthority {
+                    site_ids: strings(&authority["site_ids"]).into_iter().collect(),
+                    org_wide: authority["org_wide"].as_bool().unwrap(),
+                },
+                windows: evidence_windows(
+                    Moment::parse(session["changed_at"].as_str().unwrap()).unwrap(),
+                    Moment::parse(session["as_of"].as_str().unwrap()).unwrap(),
+                ),
+                deadlines: Deadlines {
+                    rule: session["deadlines"]["rule"].as_f64().unwrap(),
+                    agent: session["deadlines"]["agent"].as_f64().unwrap(),
+                },
+                rule_allowances: serde_json::from_value(session["allowances"].clone()).unwrap(),
+                mcp: (!session["mcp"].is_null()).then(|| {
+                    Box::new(Scripted(&mcp))
+                        as Box<dyn guardian_core::guardian::reader::McpTransport>
+                }),
+                rules: (session["rules"] == true).then(|| {
+                    Box::new(Scripted(&rules))
+                        as Box<dyn guardian_core::guardian::reader::RuleTransport>
+                }),
+                clock: Box::new(move || *clock.lock().unwrap()),
+                secrets: strings(&session["secrets"]),
+            },
+            &mut registry,
+        );
+        for step in session["steps"].as_array().unwrap() {
+            *now.lock().unwrap() = step["clock"].as_f64().unwrap();
+            let before = (
+                mcp.lock().unwrap().requests.len(),
+                rules.lock().unwrap().requests.len(),
+            );
+            let op = step["op"].as_str().unwrap();
+            let script = match op {
+                "call" => {
+                    if let Some(answer) = step.get("answer") {
+                        mcp.lock().unwrap().result = answer.clone();
+                    }
+                    let arguments = step["arguments"].as_object().unwrap();
+                    let result = ready(reader.call(step["tool"].as_str().unwrap(), arguments));
+                    outcome(result, step, &mut calls);
+                    Some((&mcp, before.0))
+                }
+                "read" => {
+                    let parsed = serde_json::from_value::<RuleRead>(step["request"].clone())
+                        .ok()
+                        .filter(|request| request.validate().is_ok());
+                    let Some(parsed) = parsed else {
+                        assert_eq!(step["invalid"], true, "{step}");
+                        invalid += 1;
+                        continue;
+                    };
+                    assert!(step.get("invalid").is_none(), "{step}");
+                    if let Some(answer) = step.get("answer") {
+                        rules.lock().unwrap().result = answer.clone();
+                    }
+                    let result = ready(reader.read(&parsed));
+                    if let Some(evidence) = outcome(result, step, &mut reads) {
+                        let full = Value::Object(reader.full_result(&evidence));
+                        assert_eq!(written(&full), written(&step["full_result"]), "{step}");
+                    }
+                    Some((&rules, before.1))
+                }
+                "drop" => {
+                    let names = strings(&step["names"]);
+                    let dropped = reader.drop_tools(&names, step["reason"].as_str().unwrap());
+                    let names: Vec<&String> = dropped.tools.keys().collect();
+                    let found = json!({"tools": names, "rejected": dropped.rejected});
+                    assert_eq!(written(&found), written(&step["catalogue"]), "{step}");
+                    None
+                }
+                "tools" => {
+                    let found = ready(reader.tools());
+                    let schemas: serde_json::Map<String, Value> = found
+                        .tools
+                        .iter()
+                        .map(|(name, spec)| {
+                            (name.clone(), Value::Object(spec.prompt_schema.clone()))
+                        })
+                        .collect();
+                    let found = json!({"tools": schemas, "rejected": found.rejected});
+                    assert_eq!(written(&found), written(&step["catalogue"]), "{step}");
+                    catalogues += 1;
+                    Some((&mcp, before.0))
+                }
+                other => panic!("{other}"),
+            };
+            if let Some((script, before)) = script {
+                let made = Value::Array(script.lock().unwrap().requests[before..].to_vec());
+                let expected = step.get("requests").cloned().unwrap_or(json!([]));
+                assert_eq!(written(&made), written(&expected), "{step}");
+            }
+        }
+        assert_eq!(
+            serde_json::to_value(reader.budget()).unwrap(),
+            session["budget"],
+            "{session}"
+        );
+        assert_eq!(json!(reader.catalogue_calls()), session["catalogue_calls"]);
+    }
+    assert!(
+        calls[0] > 80 && reads[0] > 40 && calls[1] > 500 && reads[1] > 300,
+        "{calls:?} {reads:?}"
+    );
+    assert!(calls[2] + reads[2] > 30 && invalid > 50 && catalogues > 200);
+}

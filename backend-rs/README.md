@@ -299,6 +299,14 @@ unsatisfied with the reason. Every evaluation of the audit sets severity, whethe
 `likely` is critical and `possibly` warning, the peak keeps the worst grade any check flagged, and only devices a
 verdict names through their own device events are impacted. Each site is one evidence item within the 18 KB monitoring
 budget, worst first, the rest counted in one digest. A signal's verdict now keeps why it could not be read.
+`reader` (`guardian/reader.py`) is an attempt's only way to Mist, through injected transports. It discovers the MCP
+catalogue once and keeps only the frozen allowlist (`mcp_allowlist`), read-only, with a local JSON Schema that the
+same draft 2020-12 rules accept, and validates every call against it, reporting the first error Python's
+`jsonschema` reports. It refuses credentials, paging, another organization, a site outside the authority, nested
+scope filters and any time range other than the attempt's fixed before, after or combined window, then bounds,
+redacts and shrinks each result (`payloads`) before it is recorded as evidence. Rule reads are the plug-ins' bounded
+REST reads, each counted against the plug-in's allowance and filtered to the authorized sites. Phase deadlines bound
+every external call.
 
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of
@@ -547,8 +555,8 @@ The Python comparison re-exports the registry and the time zone list from the Py
 between related configurations, two thousand answers to the agent's action schema, near its valid shapes, with
 the verdict Python's `jsonschema` gives each, and the AI evidence and prompts for 600 diffs with what Python reads
 from 1,500 provider answers, and Guardian's change sets with their bounded views for 450 audits, 3,600 near-valid
-contracts read in strict mode, 150 evidence registries, and the coverage ledger and deployment pairing for 350
-audits with their device events. `tools/seed_python_fixtures.py` writes every collection through
+contracts read in strict mode, 150 evidence registries, the coverage ledger and deployment pairing for 350
+audits with their device events, and 260 Reader sessions with every call, rule read, rejection and transport request. `tools/seed_python_fixtures.py` writes every collection through
 the Python models for the gate. `.github/workflows/backend-rs.yml` runs all of it on every pull request that touches
 either backend.
 

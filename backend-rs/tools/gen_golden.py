@@ -352,6 +352,7 @@ def main(out):
     write(out / "guardian_contracts.jsonl", guardian_contract_rows(3600))
     write(out / "guardian_registry.jsonl", guardian_registry_rows(150))
     write(out / "guardian_ledger.jsonl", guardian_ledger_rows(350))
+    write(out / "guardian_reader.jsonl", guardian_reader_rows(260))
 
 
 def action_rows(count):
@@ -1523,6 +1524,449 @@ def guardian_ledger_rows(count):
         row["conclusion"] = json_of(d.record_deployment(replay, frame=frame, registry=registry))
         row["evidence"] = [json_of(item) for item in registry.evidence]
         rows.append(row)
+    return rows
+
+
+
+def guardian_reader_rows(count):
+    """Reader sessions: a discovered catalogue, MCP calls and rule reads through scripted transports, with every
+    result, rejection and transport request recorded."""
+    import asyncio  # noqa: PLC0415
+    import copy  # noqa: PLC0415
+    from datetime import UTC, datetime, timedelta  # noqa: PLC0415
+
+    from pydantic import ValidationError  # noqa: PLC0415
+    from pydantic_core import to_json  # noqa: PLC0415
+
+    import mist_config_guardian_backend  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian import mcp_allowlist  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.evidence import EvidenceRegistry  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.reader import (  # noqa: PLC0415
+        DeadlineExpiredError,
+        Reader,
+        ReadRejectedError,
+        RuleRead,
+        SiteAuthority,
+        TransportError,
+        evidence_windows,
+    )
+
+    fixture = Path(mist_config_guardian_backend.__file__).resolve().parents[2] / "tests" / "fixtures"
+    def plain(value, names=False):
+        # Prose is dropped to keep the file small; property names are kept whatever they are.
+        if isinstance(value, dict):
+            return {key: plain(item, key == "properties") for key, item in value.items()
+                    if names or key != "description"}
+        if isinstance(value, list):
+            return [plain(item) for item in value]
+        return value
+
+    catalogue = [plain(tool) for tool in json.loads((fixture / "mist_mcp_catalog.json").read_text())]
+    rng = random.Random(20261207)
+    org = "4ac1dcf4-9d8b-7211-65c4-057819f0862b"
+    other_org = "00000000-0000-0000-0000-0000000000ff"
+    sites = ["978c48e6-6ef6-11e6-8bbf-02e208b2d34f", "a1b2c3d4-0000-1111-2222-333344445555"]
+    other_site = "11111111-2222-3333-4444-555555555555"
+    plugins = ["dns", "wlan-auth", "switch-port"]
+    secret = "s3cr3t-T0KEN-value"
+
+    class Transport:
+        def __init__(self) -> None:
+            self.result = None
+            self.requests = []
+            self.tools = None
+
+        async def list_tools(self, *, timeout, max_bytes):
+            self.requests.append(["list_tools", timeout, max_bytes])
+            if isinstance(self.tools, str):
+                raise TransportError(self.tools)
+            return self.tools
+
+        async def call_tool(self, name, arguments, *, timeout, max_bytes):
+            self.requests.append(["call_tool", name, dict(arguments), timeout, max_bytes])
+            if isinstance(self.result, str):
+                raise TransportError(self.result)
+            return self.result
+
+        async def fetch(self, path, params, *, timeout, max_bytes):
+            self.requests.append(["fetch", path, dict(params), timeout, max_bytes])
+            if isinstance(self.result, str):
+                raise TransportError(self.result)
+            return self.result
+
+    def word():
+        return rng.choice(["ap", "sw", "gw", "café", "x" * rng.randint(1, 30), "line\nbreak", "tab\there", "'q'", '"dq"'])
+
+    def scalar_value():
+        return rng.choice([
+            word(), rng.randint(-5, 10**6), rng.random() * 100, 1e16, 2.5e-7, True, False, None, 0, "",
+            "Bearer abc.def-ghi", f"key {secret} inside", "y" * rng.choice([10, 10, 10, 1999, 2000, 2001]),
+        ])
+
+    def row():
+        item = {}
+        for _ in range(rng.randint(0, 5)):
+            item[rng.choice(["name", "mac", "type", "count", "value", "password", "psk", "auth_keys", "note",
+                             "k" * rng.choice([5, 120, 121, 130])])] = scalar_value()
+        roll = rng.random()
+        if roll < 0.03:
+            item["org_id"] = rng.choice([org, other_org, ""])
+        elif roll < 0.08:
+            item["site_id"] = rng.choice([*sites, other_site, ""])
+        elif roll < 0.11:
+            item["$encrypted"] = "abc"
+        elif roll < 0.13:
+            item["nested"] = {"inner": [{"site_id": rng.choice([*sites, other_site])}]}
+        return item
+
+    def deep(level):
+        value = {"leaf": 1}
+        for _ in range(level):
+            value = {"d": value} if rng.random() < 0.5 else [value]
+        return value
+
+    def body():
+        roll = rng.random()
+        if roll < 0.35:
+            payload = {"results": [row() for _ in range(rng.choice([0, 1, 2, 3, 5, 10, 10, 49, 50, 51]))]}
+            if rng.random() < 0.3:
+                payload["total"] = rng.choice([len(payload["results"]), len(payload["results"]) + 5, "9"])
+            if rng.random() < 0.15:
+                payload["next_cursor"] = rng.choice(["abc", "", None])
+            if rng.random() < 0.1:
+                payload["has_more"] = rng.choice([True, False, 1, 0])
+            if rng.random() < 0.1:
+                payload["count"] = rng.choice([3, 100, "x"])
+            return payload
+        if roll < 0.5:
+            return [row() for _ in range(rng.choice([0, 1, 5, 10, 51]))]
+        if roll < 0.6:
+            return {f"f{i}": scalar_value() for i in range(rng.choice([3, 99, 100, 101]))}
+        if roll < 0.66:
+            return deep(rng.choice([5, 11, 12, 13, 15]))
+        if roll < 0.72:
+            return rng.choice([scalar_value(), None])
+        if roll < 0.8:
+            return {"data": [row() for _ in range(rng.randint(0, 12))], "org_id": rng.choice([org, other_org])}
+        if roll < 0.86:
+            # One structural error flag at a time, or none that is set.
+            return rng.choice([{"error": "boom"}, {"error": ""}, {"error": None, "n": 1}, {"success": False},
+                               {"success": True, "n": 1}, {"success": None}, {"status": "error"},
+                               {"status": "ok"}, {"status": "Error"}])
+        return {"site": row(), "items": [[row(), row()], [row()]], "site_id": rng.choice([*sites, other_site])}
+
+    def transport_failure():
+        return rng.choice([
+            "connection reset", f"HTTP 401 Bearer {secret}", f"token {secret} refused", "  \n spaced \t out  ",
+            "", "x" * 1500,
+        ])
+
+    def tool_answer():
+        roll = rng.random()
+        if roll < 0.08:
+            return transport_failure()
+        result = body()
+        if roll < 0.55:
+            return {"structuredContent": result}
+        if roll < 0.75:
+            return {"content": [{"type": "text", "text": json.dumps(result)}]}
+        if roll < 0.8:
+            return {"content": [{"type": "text", "text": "not json"}, {"text": ""}, "x"]}
+        if roll < 0.85:
+            return {"content": [{"text": "partial"}, {"text": json.dumps(result)}], "isError": rng.choice([True, 1])}
+        if roll < 0.9:
+            return {"structuredContent": result, "isError": True}
+        if roll < 0.94:
+            return {"structuredContent": None, "content": [{"text": json.dumps(result)}]}
+        return rng.choice([{}, {"content": []}, {"content": [{"text": "null"}]}, []])
+
+    def mutated(tools):
+        tools = copy.deepcopy(tools)
+        for tool in tools:
+            if tool["name"] not in mcp_allowlist.ALLOWLIST or rng.random() > 0.06:
+                continue
+            schema = tool["inputSchema"]
+            roll = rng.random()
+            if roll < 0.1:
+                tool["annotations"] = rng.choice([None, {}, {"readOnlyHint": False}, {"readOnlyHint": 1}])
+            elif roll < 0.2:
+                tool["inputSchema"] = rng.choice([None, [], "schema"])
+            elif roll < 0.3:
+                schema["properties"]["extra"] = {"$ref": rng.choice(["https://evil.test/s", "#/$defs/x", 5])}
+                schema["$defs"] = {"x": {"type": "string"}}
+            elif roll < 0.4:
+                schema["properties"]["broken"] = {"type": 5}
+            elif roll < 0.5:
+                discriminator = mcp_allowlist.ALLOWLIST[tool["name"]].discriminator
+                schema["properties"].pop(discriminator, None)
+            elif roll < 0.6:
+                schema["properties"].pop(rng.choice(["org_id", "site_id", "start_time"]), None)
+            elif roll < 0.65:
+                schema["properties"]["start_time"] = {"type": "string"}
+            elif roll < 0.72:
+                for name in ("start_time", "end_time"):
+                    if name in schema["properties"]:
+                        schema["properties"][name] = {"type": rng.choice(["integer", "number"])}
+            elif roll < 0.8:
+                schema["additionalProperties"] = False
+            elif roll < 0.88:
+                if "limit" in schema["properties"]:
+                    schema["properties"]["limit"] = {"type": "integer", "minimum": 1, "maximum": 100}
+            elif roll < 0.92:
+                schema["properties"]["tags"] = {"type": "array", "items": {"type": "string"}}
+            elif roll < 0.96:
+                schema["properties"]["weird"] = rng.choice(["notaschema", 3])
+            else:
+                schema["properties"]["named"] = {"type": "string", "pattern": "^[a-z]+$"}
+        if rng.random() < 0.05:
+            tools.append(copy.deepcopy(tools[1]))
+            tools[-1]["annotations"] = {}
+        rng.shuffle(tools)
+        return tools
+
+    def window_args(windows, time_kind):
+        names = ["before", "after", "combined"]
+        start, end = (int(getattr(windows, rng.choice(names)).start.timestamp()),
+                      int(getattr(windows, rng.choice(names)).end.timestamp()))
+        roll = rng.random()
+        if roll < 0.5:
+            name = rng.choice(names)
+            window = getattr(windows, name)
+            start, end = int(window.start.timestamp()), int(window.end.timestamp())
+        form = rng.random()
+        if form < 0.3:
+            return {"start_time": str(start), "end_time": str(end)}
+        if form < 0.5:
+            return {"start_time": start, "end_time": end}
+        if form < 0.6:
+            return {"start_time": float(start), "end_time": f" {end} "}
+        if form < 0.7:
+            return {"start_time": start + rng.choice([1, -1]), "end_time": end}
+        if form < 0.78:
+            return {"start_time": rng.choice(["abc", "1e9", "+5", None, True, [start]]), "end_time": end}
+        if form < 0.85:
+            return {"end_time": end}
+        return {} if time_kind else {"start_time": start, "end_time": end}
+
+    def nested_filter():
+        roll = rng.random()
+        if roll < 0.2:
+            return {"type": "AP_RESTARTED"}
+        if roll < 0.3:
+            return {"org_id": rng.choice([org, other_org, [org, other_org], [org]])}
+        if roll < 0.4:
+            return {"site_id": rng.choice([*sites, other_site, [sites[0], other_site], ""])}
+        if roll < 0.5:
+            return {"scope": rng.choice(["org", "site", "", None, 5]),
+                    "scope_id": rng.choice([org, other_org, sites[0], other_site, [org, other_org]])}
+        if roll < 0.6:
+            return {rng.choice(["start", "end", "duration", "start_time"]): 5}
+        if roll < 0.7:
+            return {"api_token": "x"}
+        if roll < 0.8:
+            return {"list": [{"site_id": rng.choice([sites[0], other_site])}]}
+        if roll < 0.9:
+            return deep(rng.choice([10, 11, 12, 13]))
+        return {"deep": {"org_id": other_org}}
+
+    def call_args(windows, tool):
+        entry = mcp_allowlist.ALLOWLIST.get(tool)
+        arguments = {}
+        if entry is not None and rng.random() < 0.95:
+            values = list(entry.kinds)
+            arguments[entry.discriminator] = (rng.choice(["psks", "nonsense", 5]) if rng.random() < 0.08
+                                              else rng.choice(values))
+        roll = rng.random()
+        if roll < 0.72:
+            arguments["site_id"] = rng.choice([*sites, sites[0], other_site])
+        elif roll < 0.77:
+            arguments["site_id"] = rng.choice([None, 5])
+        roll = rng.random()
+        if roll < 0.12:
+            arguments["org_id"] = org
+        elif roll < 0.2:
+            arguments["org_id"] = rng.choice([other_org, None, 5])
+        if entry is not None and (entry.time_ranged or rng.random() < 0.1):
+            arguments |= window_args(windows, entry.time_ranged)
+        for _ in range(rng.choice([0, 0, 0, 1, 2])):
+            name = rng.choice(["limit", "limit", "filters", "params", "duration", "page", "next_cursor",
+                               "password", "unknown_arg", "object_id", "count_only", "tags", "named"])
+            arguments[name] = {
+                "limit": rng.choice([5, 10, 50, "7", 3.0, True, "abc", 0, 1000]),
+                "filters": nested_filter(),
+                "params": nested_filter(),
+                "count_only": rng.choice([True, "yes"]),
+                "tags": rng.choice([["a", "b"], ["a", 5], "a"]),
+                "named": rng.choice(["abc", "ABC"]),
+                "object_id": rng.choice(["x", 5]),
+            }.get(name, "x")
+        if entry is not None and entry.time_ranged and rng.random() < 0.3:
+            # The free-form filter object a time-ranged tool advertises, scoped like a top-level argument.
+            arguments["params" if tool == "get_mist_insights" else "filters"] = nested_filter()
+        if rng.random() < 0.3:
+            items = list(arguments.items())
+            rng.shuffle(items)
+            arguments = dict(items)
+        return arguments
+
+    def rule_request():
+        plugin = rng.choice(plugins)
+        site = rng.choice([*sites, *sites, other_site])
+        path = rng.choice([
+            f"/api/v1/sites/{site}/stats/devices", f"/api/v1/sites/{site}/stats/devices",
+            f"/api/v1/sites/{sites[0]}/stats/devices", f"/api/v1/sites/{sites[1]}/devices",
+            f"/api/v1/orgs/{org}/sites", f"/api/v1/orgs/{org}/stats", f"/api/v1/orgs/{other_org}/x",
+            "/api/v1/const/countries", "/api/v1/const/device_models", "/api/v1/self",
+            f"/api/v1/orgs/{org}/sites/{site}/wlans",
+        ])
+        request = {"plugin": plugin, "title": "DNS servers", "kind": rng.choice(
+            ["service_health", "configuration", "reference"]), "path": path}
+        if rng.random() < 0.4:
+            request["params"] = rng.choice([
+                {"limit": rng.choice(["10", "5", " 7 ", "1_0", "x", "-3"])}, {"org_id": rng.choice([org, other_org])},
+                {"site_id": rng.choice([sites[0], other_site])}, {"start": "1"}, {"duration": "1h"},
+                {"api_key": "x"}, {"type": "ap"}, {"type": "ap", "limit": "2"},
+            ])
+        if rng.random() < 0.5:
+            request["site_id"] = rng.choice([*sites, *sites, other_site])
+        if rng.random() < 0.3:
+            request["device_macs"] = rng.choice([["aabbccddeeff"], ["aabbccddeeff", "001122334455"]])
+        if rng.random() < 0.5:
+            request["window"] = rng.choice(["before", "after", "combined"])
+        if rng.random() < 0.3:
+            request["omit_fields"] = rng.choice([["mac"], ["name", "value"], ["mac"], ["password", "name"]])
+        if rng.random() < 0.15:
+            request["org_neutral"] = rng.choice([True, False])
+        if rng.random() < 0.22:
+            # One invalid or edge field at a time, so that valid requests stay common.
+            field, value = rng.choice([
+                ("plugin", "unknown"), ("plugin", "Bad_Plugin"), ("plugin", "dns"),
+                ("title", ""), ("title", "t" * 501), ("title", "t" * 500), ("kind", "deployment"),
+                ("path", f"/api/v1/sites/{sites[0]}/../x"), ("path", f"/api/v1/sites/{sites[0]}//x"),
+                ("path", "relative/path"), ("path", "/api/v1/sites/" + "a" * 300),
+                ("params", {"limit": 5}), ("site_id", ""), ("device_macs", ["AABBCCDDEEFF"]), ("device_macs", []),
+                ("window", "later"), ("omit_fields", ["x"] * 9), ("omit_fields", ["mac", ""]),
+                ("extra", "x"), ("org_neutral", 5),
+            ])
+            request[field] = value
+        return request
+
+    def dumped(evidence):
+        return to_json(evidence).decode()
+
+    async def session():
+        changed_at = datetime(2026, 9, 16, 4, 41, 35, rng.choice([0, 0, 999999, 500000]), tzinfo=UTC)
+        as_of = changed_at + timedelta(minutes=rng.choice([0, 5, 30, 60, 90]), microseconds=rng.choice([0, 1]))
+        windows = evidence_windows(changed_at, as_of)
+        authority = {"site_ids": sorted(rng.choice([sites, sites, [sites[0]], [sites[0]], [sites[1]], []])),
+                     "org_wide": rng.random() < 0.3}
+        deadlines = {"rule": rng.choice([50.0, 100.0, 1000.0]), "agent": rng.choice([60.0, 200.0, 1000.0])}
+        allowances = {plugin: rng.randint(0, 3) for plugin in plugins if rng.random() < 0.9}
+        secrets = rng.choice([[], [secret], [secret, ""]])
+        mcp = Transport() if rng.random() < 0.95 else None
+        rules = Transport() if rng.random() < 0.92 else None
+        if mcp is not None:
+            roll = rng.random()
+            mcp.tools = (
+                {"tools": mutated(catalogue)} if roll < 0.93
+                else rng.choice([{"tools": "x"}, {}, transport_failure(), {"tools": [5, {"name": 3}]}])
+            )
+        now = [0.0]
+        reader = Reader(
+            org_id=org,
+            authority=SiteAuthority(site_ids=frozenset(authority["site_ids"]), org_wide=authority["org_wide"]),
+            windows=windows,
+            registry=EvidenceRegistry(),
+            deadlines=deadlines,
+            rule_allowances=allowances,
+            mcp_transport=mcp,
+            rule_transport=rules,
+            clock=lambda: now[0],
+            secrets=secrets,
+        )
+        steps = []
+        made = []
+        discover_first = rng.random() < 0.85
+        for index in range(rng.randint(3, 14)):
+            now[0] = round(now[0] + rng.choice([0.0, 0.5, 3.25, 10.0, 40.0]), 2)
+            # An attempt usually discovers its tools first; a call before discovery is refused.
+            roll = 0.99 if index == 0 and discover_first else rng.random()
+            step = {"clock": now[0]}
+            transport = None
+            try:
+                if roll < 0.55:
+                    tool = (rng.choice(["get_mist_self", "find_mist_entity"]) if rng.random() < 0.08
+                            else rng.choice([*mcp_allowlist.ALLOWLIST, "get_mist_stats", "search_mist_data"]))
+                    arguments = call_args(windows, tool)
+                    if made and rng.random() < 0.15:
+                        tool, arguments = copy.deepcopy(rng.choice(made))
+                    made.append((tool, copy.deepcopy(arguments)))
+                    step |= {"op": "call", "tool": tool, "arguments": arguments, "answer": tool_answer()}
+                    transport = mcp
+                    if mcp is not None:
+                        mcp.result = step["answer"]
+                    before = len(mcp.requests) if mcp else 0
+                    evidence = await reader.call(tool, arguments)
+                    step["evidence"] = dumped(evidence)
+                elif roll < 0.88:
+                    request = rule_request()
+                    step |= {"op": "read", "request": request, "answer": body() if rng.random() > 0.1
+                             else transport_failure()}
+                    transport = rules
+                    try:
+                        parsed = RuleRead.model_validate_json(json.dumps(request))
+                    except ValidationError:
+                        step["invalid"] = True
+                        steps.append(step)
+                        continue
+                    if rules is not None:
+                        rules.result = step["answer"]
+                    before = len(rules.requests) if rules else 0
+                    evidence = await reader.read(parsed)
+                    step["evidence"] = dumped(evidence)
+                    step["full_result"] = reader.full_result(evidence)
+                elif roll < 0.94:
+                    names = rng.sample([*mcp_allowlist.ALLOWLIST, "unknown"], rng.randint(1, 3))
+                    step |= {"op": "drop", "names": names, "reason": rng.choice(["over budget", "not needed"])}
+                    dropped = reader.drop_tools(names, step["reason"])
+                    step["catalogue"] = {"tools": list(dropped.tools), "rejected": dict(dropped.rejected)}
+                else:
+                    step["op"] = "tools"
+                    transport = mcp
+                    before = len(mcp.requests) if mcp else 0
+                    found = await reader.tools()
+                    step["catalogue"] = {
+                        "tools": {name: spec.prompt_schema for name, spec in found.tools.items()},
+                        "rejected": dict(found.rejected),
+                    }
+            except ReadRejectedError as exc:
+                step["rejected"] = [exc.category, exc.detail]
+            except DeadlineExpiredError as exc:
+                step["deadline"] = str(exc)
+            if transport is not None and step["op"] != "drop":
+                step["requests"] = transport.requests[before:]
+            if not step.get("requests") or step["op"] == "tools":
+                step.pop("answer", None)
+            steps.append(step)
+        return {
+            "org": org,
+            "authority": authority,
+            "changed_at": changed_at.isoformat().replace("+00:00", "Z"),
+            "as_of": as_of.isoformat().replace("+00:00", "Z"),
+            "deadlines": deadlines,
+            "allowances": allowances,
+            "secrets": secrets,
+            "mcp": None if mcp is None else mcp.tools,
+            "rules": rules is not None,
+            "steps": steps,
+            "budget": reader.budget.model_dump(),
+            "catalogue_calls": reader.catalogue_calls,
+        }
+
+    rows = []
+    while len(rows) < count:
+        # The session keeps its key order (arguments, schemas and results are read in order), so it is one string.
+        rows.append({"session": json.dumps(asyncio.run(session()), ensure_ascii=False)})
     return rows
 
 

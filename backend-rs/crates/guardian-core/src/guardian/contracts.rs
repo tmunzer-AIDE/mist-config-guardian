@@ -238,11 +238,11 @@ fn check_reason(name: &str, text: &str, max: usize) -> Checked {
     Ok(())
 }
 
-fn check_identifier(name: &str, text: &str) -> Checked {
+pub fn check_identifier(name: &str, text: &str) -> Checked {
     check_length(name, text, 1, MAX_IDENTIFIER_CHARS)
 }
 
-fn check_text(name: &str, text: &str) -> Checked {
+pub fn check_text(name: &str, text: &str) -> Checked {
     check_length(name, text, 1, MAX_TEXT_CHARS)
 }
 
@@ -476,7 +476,7 @@ impl Validate for RulePlan {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EvidenceWindow {
     pub start: Moment,
