@@ -92,8 +92,9 @@ kept once per SHA-256 in `side_content_blobs`, and `side_content_captures` recor
 from which instant on, so a restore can pick what an object had at the instant chosen. Mist signs these URLs anew on
 each read, so a slot whose URL names the same file, query aside, is not read again. The URL comes from the
 organization's configuration, and some of these fields an administrator can type, so a read never carries the Mist
-token, goes only to `https` hosts that resolve to public addresses (only those of `SIDE_CONTENT_HOSTS` when set),
-follows at most three redirects, each checked again, and stops at 10 MB for an image and 1 MB for a template. What
+token, goes only to `https` hosts that resolve to public addresses (only those of `SIDE_CONTENT_HOSTS` when set;
+behind an HTTPS proxy, a host the local resolver cannot find is left to the proxy, and `SIDE_CONTENT_HOSTS` is the way
+to bound it), follows at most three redirects, each checked again, and stops at 10 MB for an image and 1 MB for a template. What
 cannot be read is listed in the snapshot's `side_content_errors`, apart from `errors` since the configuration itself
 was read, and the slot keeps what it last held. Only snapshots read side content, not audit events. A restore bundle brings
 back what each slot held at the instant: all of it for an object recreated, and what differs from the last
@@ -114,7 +115,8 @@ beacons) tombstones the children whose stored configuration names it, and a dele
 before. A delete audit with no id whose name matches no single object reads its collection from Mist again and
 tombstones what is gone from it; a failed read, or no usable service token, tombstones nothing. Each snapshot
 tombstones the objects of each type that a complete read no longer returned, with what they take; singletons and
-types whose read failed are left alone. It stays off while the shadow run compares this backend's history with
+types whose read failed are left alone, and the snapshot's manifest counts them under `deleted_objects` (Python's
+stays 0). It stays off while the shadow run compares this backend's history with
 Python's, which records none of these.
 
 `src/bundle.rs` is the planner of the dependency-aware restore, which has no Python counterpart: "this object, at
@@ -124,7 +126,10 @@ that were assigned to a deleted target when it was deleted, with its id added ba
 NAC rules that applied to it), and the devices of a deleted site. Optional, unticked: live objects a restored version
 requires that changed since. Not restorable: what the registry cannot write, with the reason. A selection becomes
 the ordered actions an operation stores, tier by tier (design section 6) with dependencies first; an id that stays
-deleted is dropped where it is only assigned and blocks the plan where it is required. `src/api/bundles.rs` serves
+deleted is dropped where it is only assigned and blocks the plan where it is required. A site and its information
+(`sites` and `info`) are one Mist object, so a plan that would update both writes it once: a restore of a version wins
+over a reference rewrite, the site's is kept otherwise, and two restores that would write different configurations
+are refused. `src/api/bundles.rs` serves
 it (below), and the routes in `src/api/restore_execution.rs` prepare and execute it.
 
 A device of a deleted site went back to the organization's inventory with it, so it is never created: it is
@@ -135,6 +140,10 @@ action is skipped, and the restore says why and goes on. A failed assignment sto
 applied, since deleting the recreated site, which the compensation does, releases it again. A device without a
 recorded MAC address is not restorable, and restoring a device on its own points at its site.
 
+Mist gives every new site a default WxLAN rule (order -1). When a restore recreates a site, the backed-up default
+rule is written over that one, fields it lacks cleared, instead of being created beside it, which left the site with
+two (Python has no recreated sites).
+
 A secret Mist masked when it was backed up cannot be replayed, so review lists each one under `secrets_needed` by
 object and dotted path (`auth.psk`, `auth_servers.1.secret`), and the administrator types it in the request's
 `secrets`. A typed secret replaces only that masked value, is protected in the plan like any secret, and is kept
@@ -143,13 +152,16 @@ names which secrets were typed, never their values, and a secret typed for a val
 refused.
 
 The restore's writes go through `src/mist_write.rs`, the port of Python's mutation client: create, read, list, update
-and delete for every registry type, Python's retries (GET, PUT and DELETE
+and delete for every registry type (a site is read, updated and deleted at `/sites/{id}`, since Mist answers 404 under
+`/orgs/{org_id}/sites/{id}`, where Python looks for it), Python's retries (GET, PUT and DELETE
 on 429, 502, 503, 504 and transport failures, POST only on 429, three attempts, a numeric `Retry-After` honoured up
 to 30 s), a write whose outcome Mist did not confirm marked as unknown, and a delegated administrator's Mist session
 (cookie, CSRF token, referer) signed out on close. Before anything is written, `src/restore_safety.rs` records the pre-restore safety snapshot (what each target
 holds in Mist, protected as stored history is) and refuses a plan whose objects changed since it was reviewed, a
 CREATE whose name Mist already holds under another id, and a reversal that would overwrite a later fix; right before
-each write it reads the object again and refuses one that moved since the snapshot. Fingerprints and masked-secret
+each write it reads the object again and refuses one that moved since the snapshot. A refusal before any write fails
+the restore with its reason under `preflight_errors`, on the action it concerns (`error`, `failure_action_order`), and
+marks every action skipped, since none ran (Python leaves them pending and names no action). Fingerprints and masked-secret
 comparisons are in `guardian-core/src/fingerprint.rs`.
 
 `src/restore_executor.rs` runs a queued plan as Python's executor does. The queued status guards against a
@@ -159,15 +171,19 @@ conditional on the status this worker last wrote, so a run the janitor closed st
 never closed or announced twice. Each action is checked, marked in flight, written, marked applied, read back and
 recorded as a restored version under the identity the next capture looks for (a capture that raced the restore is
 folded in beneath it, an older identity that owns the key stops the run for review). A write Mist may have applied
-without confirming it stays compensable. Success is reported only after `src/restore_verification.rs` passes:
-read-after-write on the fields written, no current object still naming a replaced id, then a reconciling snapshot
+without confirming it stays compensable. Mist merges an update into the object by top-level key, so an update also
+sends `null` for every field the live object holds and the restored version does not (fields Mist manages excepted);
+otherwise a field added since that version would survive the restore. Success is reported only after
+`src/restore_verification.rs` passes: read-after-write on the fields written, a field written as `null` coming back
+absent, no current object still naming a replaced id, then a reconciling snapshot
 queued and closed monitoring windows reopened for the sites touched. Once the run has claimed the operation, its
 credential is cleared and the lease released however it ends.
 
 A plan reaches the executor only through `src/restore_authorization.rs`, the port of Python's restore authorization
 and fresh-baseline services. Preparing a plan takes an administrator's own write credential (an API token, or a Mist
-sign-in whose session is kept): it refuses while another restore of the organization runs, backs up the live state
-of every object in the plan's bundle with that identity (a new version only where Mist differs from history; an
+sign-in whose session is kept), or, when neither is given, the organization's stored service token, which must then
+be able to write (a read-only one asks for the administrator's credential): it refuses while another restore of the organization runs, backs up the live state
+of every object the review kept in the plan's bundle with that identity (Python backs up every object in its plan) (a new version only where Mist differs from history; an
 object created or deleted since the last backup, or a masked secret in the answer, refuses the backup), then builds
 and plans the bundle again over that backup and stores it as a new plan naming the backup. The draft is retired in
 the same step, its approval follows the new plan only when the backup left what would be done unchanged, and the
@@ -181,13 +197,15 @@ from a bundle can be prepared, and any other is refused with a message saying so
 A restore that failed after writing offers a compensating plan (`src/restore_compensation.rs`). It inverts every
 write that reached Mist, or may have, newest first, from the pre-restore safety snapshot: a created object is
 deleted, an update is put back to what the snapshot saw, and a deleted object is created again. Each reversal may
-only replace what the restore wrote (its hash), takes a masked secret from the stored version only when that version
+only replace what the restore wrote (its hash, which leaves out the fields Mist computes from other objects, so far a
+site group's `site_ids`: a site the same restore assigned to a group it recreated is not drift; Python counts it),
+takes a masked secret from the stored version only when that version
 is otherwise the object the snapshot recorded, and is held to the payload the executor sent when Mist accepted a write
 but it was never read back. A create Mist never confirmed has no id to target, so it becomes a warning for a person
 to check by hand. Asking again returns the compensation still awaiting review; one queued or running refuses; a
 planned one whose actions changed is retired with its approval; and reversals an earlier compensation completed are
 left out. The compensation is reviewed, approved and reserved like any plan, with a fresh administrator credential
-given at execution.
+given at execution, or the stored service token when it can write and none is given.
 
 Phase 5 replaces Python's post-change outage detection with the redesign in the outage detection analysis: each change
 is evaluated once, against only the signals it can move. Its first piece, `guardian-core/src/change_scope.rs`, maps a
@@ -420,7 +438,7 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `POST /ai/diff-summary`, `POST /ai/diff-followup` | a summary of one comparison, reused for fifteen minutes unless regenerated, and one question answered against it, both from the redacted evidence only |
 | `GET`/`PUT /settings/impact-ai` | the AI impact provider: address, model, and its API key replaced or cleared, sealed for its own context |
 | `GET`/`PUT /settings/smtp`, `POST /settings/smtp/test` | the mail server, refused when it cannot deliver safely, and a connection test that sends nothing |
-| `GET`/`POST /organizations`, `GET`/`PATCH /organizations/{organization_id}` | managed organizations: onboarding with a read-only token Mist vouches for (exactly one organization, a read-only role), listing, and renaming, schedule and retention |
+| `GET`/`POST /organizations`, `GET`/`PATCH /organizations/{organization_id}` | managed organizations: onboarding with a token Mist vouches for (exactly one organization, a read-only role or one that can write), listing, and renaming, schedule and retention |
 | `PUT /organizations/{organization_id}/service-token`, `POST .../verify` | replacing the token after Mist verifies it for the same organization, and re-verifying the stored one, recording the verdict unless the token changed meanwhile (a legacy-sealed token is resealed when read) |
 | `POST /organizations/{organization_id}/webhook-secret/rotate` | a new webhook signing secret, sealed for that organization and shown once |
 | `GET /organizations/{organization_id}/notifications`, `/unread-count` | the notification feed as one member sees it, newest first, and the unread badge |
@@ -441,10 +459,10 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `GET /organizations/{organization_id}/restores/targets` | operators: the objects a restore can write back (each one's newest version that is not a deletion, with its site's name), filtered by scope, site, type and text, with type and site facets that each ignore the filter they drive, in one aggregation |
 | `GET /organizations/{organization_id}/restores`, `GET /organizations/{organization_id}/restores/{operation_id}` | operators: restore operations newest first, or one with its per-action progress, protected fields redacted, its approval brought up to date and whether policy needs one |
 | `GET /organizations/{organization_id}/restores/{operation_id}/verification` | operators: the post-restore checks an operation recorded, or a skipped placeholder before it ran |
-| `POST /organizations/{organization_id}/restores/{operation_id}/prepare` | administrators, after a fresh second factor: back up live state with exactly one of `administrator_token` or `mist_login` and return the new plan for review (201), never queueing writes; a Mist account that still owes a second factor is a 409 with `mist_mfa_required` |
+| `POST /organizations/{organization_id}/restores/{operation_id}/prepare` | administrators, after a fresh second factor: back up live state with at most one of `administrator_token` or `mist_login` (neither: the stored service token, if it can write) and return the new plan for review (201), never queueing writes; a Mist account that still owes a second factor is a 409 with `mist_mfa_required` |
 | `POST /organizations/{organization_id}/restores/{operation_id}/execute` | administrators, after a fresh second factor: queue a prepared plan with the session its backup retained (202), only for the administrator who prepared it |
 | `POST /organizations/{organization_id}/restores/{operation_id}/compensation` | administrators: plan the reversal of what a failed restore applied (201), or return the compensation still awaiting review; refusals are 409 |
-| `POST /organizations/{organization_id}/restores/{operation_id}/compensation/execute` | administrators, after a fresh second factor: queue the compensating plan with exactly one of `administrator_token` or `mist_login` (202) once it is reviewed, approved where policy needs it and free of errors |
+| `POST /organizations/{organization_id}/restores/{operation_id}/compensation/execute` | administrators, after a fresh second factor: queue the compensating plan with at most one of `administrator_token` or `mist_login` (neither: the stored service token, if it can write) (202) once it is reviewed, approved where policy needs it and free of errors |
 | `POST /organizations/{organization_id}/restores/bundles/preview`, `POST /organizations/{organization_id}/restores/bundles` | operators, this backend's own: the dependency-aware restore of one object at one instant (`logical_object_id`, optional `at`, the Optional objects to `include`, the Recommended ones to `exclude`, the `secrets` typed for masked values, and the side content to leave out by object and slot in `exclude_side_content`), previewed group by group with the actions it plans and the side content it writes back, or stored as a planned operation with the bundle it came from, which the restore reads then show under `bundle` |
 | `GET /system/health` | the service health tab (its rows are Rust's own, below) |
 
@@ -457,6 +475,13 @@ what the other wrote. Passwords are Argon2id with pwdlib's parameters; tokens ar
 them.
 
 Where Rust answers differently, on purpose:
+
+- The organization's stored service token may be one that can write (Mist role `admin`, `super_admin` or
+  `write`): onboarding, replacing and re-verifying accept it, where Python refuses it with "The stored service token
+  must be read-only". Preparing a restore, and executing a compensation, with neither `administrator_token` nor
+  `mist_login` then back up and write with it; Python requires exactly one of them. A read-only stored token is
+  refused there with "The stored service token is read-only: supply administrator_token or mist_login". The API
+  comparison leaves writable tokens out; `tests/restore_execution.rs` covers them.
 
 - A bearer token whose subject is not an object id: Python fails with 500 (bson's `InvalidId` is not a
   `ValueError`); Rust answers 401 like any other bad token.
@@ -549,7 +574,8 @@ Python's site cascade while it is off.
 
 `tests/bundle.rs` checks the bundle against history written by the capture code: a deleted WLAN template with its
 WLANs, rules and tunnel, a deleted site with its content and assignments, children kept to their own site and parent,
-live objects, instants, ticks that are refused, masked secrets and the order the actions run in.
+live objects, instants, ticks that are refused, masked secrets, a site and its information written once, and the
+order the actions run in.
 `tests/bundle_routes.rs` drives its routes through the router: roles, validation, a preview that stores nothing,
 the stored plan with its approval rules and digest, the plan read back, and secrets typed at review.
 `tests/restore_executor.rs` and `tests/mist_write.rs` cover a device assigned through the inventory, left where an
@@ -618,7 +644,8 @@ compensable outcomes, redelivery, credentials, a busy organization, the janitor 
 heartbeat, identities, recreated sites and remapped ids. `tests/restore_verification.rs` covers each verification
 check, the reconciling snapshot (queued, skipped while another runs, closed when the queue refuses it) and the
 monitoring windows. `tests/restore_execution.rs` drives prepare and execute through the router against MongoDB and a
-scripted Mist over HTTP: the credential's validation, the backup and the plan built over it, refusals that sign the
+scripted Mist over HTTP: the credential's validation, the backup and the plan built over it (objects left out at
+review are not backed up), refusals that sign the
 session out, the approval that follows or does not, the reservation and its release, the job running the plan, and compensation: what is reversed and how, unconfirmed
 writes, masked secrets, earlier compensations and execution with a fresh credential.
 

@@ -1,12 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  output,
+  signal,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AuthService, UserRole } from '../../core/auth.service';
-import { formatInstant } from '../../core/format';
-import { Tone } from '../../core/tone';
+import { ClockService } from '../../core/clock.service';
+import { Tone, TONE_PILL } from '../../core/tone';
 import { ManagedUser, UserInviteResult, UsersService } from './users.service';
-import { type ConfirmRequest } from './settings-page';
+import { type ConfirmRequest } from './settings-dialogs';
 
 const ROLES: readonly UserRole[] = ['viewer', 'operator', 'administrator'];
 
@@ -28,6 +35,7 @@ const ROLES: readonly UserRole[] = ['viewer', 'operator', 'administrator'];
 export class UsersTab {
   private readonly users = inject(UsersService);
   private readonly auth = inject(AuthService);
+  private readonly clock = inject(ClockService);
 
   readonly confirmRequested = output<ConfirmRequest>();
 
@@ -45,10 +53,15 @@ export class UsersTab {
   /** The link to hand over, and the email it was issued for. */
   protected readonly invitationLink = signal<{ email: string; url: string } | null>(null);
   protected readonly linkCopied = signal(false);
-  protected readonly canCopyLink = computed(() => typeof navigator?.clipboard?.writeText === 'function');
+  protected readonly canCopyLink = computed(
+    () => typeof navigator?.clipboard?.writeText === 'function',
+  );
 
   protected readonly inviteForm = new FormGroup({
-    email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
+    email: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.email],
+    }),
     display_name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     role: new FormControl<UserRole>('viewer', { nonNullable: true }),
   });
@@ -73,13 +86,13 @@ export class UsersTab {
         name: user.display_name,
         email: user.email,
         role: user.role,
-        roleLabel: user.role.toUpperCase(),
-        roleTone: roleTone(user),
-        status: user.status.toUpperCase(),
-        statusTone: statusTone(user),
-        mfa: user.mfa_enabled ? 'ENABLED' : 'OFF',
-        mfaTone: mfaTone(user),
-        lastSignIn: user.last_login_at ? formatInstant(new Date(user.last_login_at)) : 'never',
+        roleLabel: capitalize(user.role),
+        rolePill: TONE_PILL[roleTone(user)],
+        status: capitalize(user.status),
+        statusPill: TONE_PILL[statusTone(user)],
+        mfa: user.mfa_enabled ? 'On' : 'Off',
+        mfaPill: TONE_PILL[mfaTone(user)],
+        lastSignIn: user.last_login_at ? this.clock.when(user.last_login_at) : 'Never',
         isSelf,
         guard,
         canDeactivate: user.is_active && guard === '',
@@ -262,7 +275,11 @@ function isActiveAdministrator(user: ManagedUser): boolean {
  * deployment: an administrator who demotes themselves, or the only remaining
  * administrator, would leave nobody able to undo it.
  */
-export function demotionGuard(user: ManagedUser, isSelf: boolean, lastAdministrator: boolean): string {
+export function demotionGuard(
+  user: ManagedUser,
+  isSelf: boolean,
+  lastAdministrator: boolean,
+): string {
   if (user.role !== 'administrator') {
     return '';
   }
@@ -301,4 +318,8 @@ function detailOf(cause: unknown): string {
     }
   }
   return 'The request could not be completed.';
+}
+
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }

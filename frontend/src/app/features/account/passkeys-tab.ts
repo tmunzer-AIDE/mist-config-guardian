@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
-import { formatDate, formatInstant } from '../../core/format';
+import { ClockService } from '../../core/clock.service';
+import { formatDate } from '../../core/format';
 import { ceremonyDismissed } from '../../core/webauthn';
 import { Passkey } from './account.model';
 import {
@@ -20,6 +21,7 @@ import {
 })
 export class PasskeysTab {
   private readonly account = inject(AccountService);
+  private readonly time = inject(ClockService);
 
   /** Resolved once: whether this browser can run a registration ceremony. */
   protected readonly supported = signal(webauthnAvailable());
@@ -54,7 +56,9 @@ export class PasskeysTab {
   private spendPassword(): string | null {
     const password = this.password();
     if (!password) {
-      this.error.set('Enter your current password first: adding or removing a passkey re-checks it.');
+      this.error.set(
+        'Enter your current password first: adding or removing a passkey re-checks it.',
+      );
       return null;
     }
     this.password.set('');
@@ -165,9 +169,9 @@ export class PasskeysTab {
       id: passkey.id,
       name: passkey.name,
       platform: passkey.device_kind === 'platform',
-      kind: passkey.device_kind === 'platform' ? 'PLATFORM' : 'SECURITY KEY',
-      meta: `ADDED ${formatDate(new Date(passkey.created_at), clock)} · LAST USED ${
-        passkey.last_used_at ? formatInstant(new Date(passkey.last_used_at), clock) : 'NEVER'
+      kind: passkey.device_kind === 'platform' ? 'This device' : 'Security key',
+      meta: `Added ${formatDate(new Date(passkey.created_at), clock)} · last used ${
+        passkey.last_used_at ? this.time.when(passkey.last_used_at) : 'never'
       }`,
     };
   }
@@ -180,7 +184,5 @@ export class PasskeysTab {
  * operator something to recognise in the list before they rename it.
  */
 function defaultName(credential: PublicKeyCredential): string {
-  return credential.authenticatorAttachment === 'cross-platform'
-    ? 'Security key'
-    : 'This device';
+  return credential.authenticatorAttachment === 'cross-platform' ? 'Security key' : 'This device';
 }
