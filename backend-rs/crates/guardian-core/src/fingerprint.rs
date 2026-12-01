@@ -56,6 +56,53 @@ pub fn fingerprint_matches(
     })
 }
 
+/// Fields Mist computes from other objects rather than storing as an object's own configuration. Rust only: the
+/// registry is Python's and stays unchanged. A site group's `site_ids` lists the sites that name it, so a restore that
+/// adds a site to a group it recreated changes the group without writing it.
+pub fn computed_fields(definition: &ObjectDefinition) -> &'static [&'static str] {
+    match (definition.scope, definition.key.as_str()) {
+        (crate::registry::Scope::Org, "sitegroups") => &["site_ids"],
+        _ => &[],
+    }
+}
+
+fn restore_ignored(definition: &ObjectDefinition) -> Vec<String> {
+    let mut ignored = definition.ignored_fields.clone();
+    ignored.extend(
+        computed_fields(definition)
+            .iter()
+            .map(|field| field.to_string()),
+    );
+    ignored
+}
+
+/// The digest a restore records of what it wrote, which its reversal later expects: the collector's, without the
+/// computed fields, which other writes of the same restore may change. The same as [`fingerprint`] for every type
+/// without computed fields.
+pub fn restore_fingerprint(
+    definition: &ObjectDefinition,
+    key: &HashKey,
+    configuration: &Map<String, Value>,
+) -> String {
+    key.hash(&canonical_json(configuration, &restore_ignored(definition)))
+}
+
+/// Whether a stored digest describes this configuration, as the collector or as a restore takes it.
+pub fn restore_fingerprint_matches(
+    definition: &ObjectDefinition,
+    key: &HashKey,
+    stored: Option<&str>,
+    configuration: &Map<String, Value>,
+) -> bool {
+    fingerprint_matches(definition, key, stored, configuration)
+        || stored.is_some_and(|stored| {
+            key.matches(
+                stored,
+                &canonical_json(configuration, &restore_ignored(definition)),
+            )
+        })
+}
+
 /// Whether a value is a mask: a non-empty run of asterisks.
 pub fn is_mask(value: &str) -> bool {
     !value.is_empty() && value.chars().all(|c| c == '*')

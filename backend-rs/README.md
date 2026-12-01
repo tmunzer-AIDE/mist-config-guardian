@@ -189,7 +189,9 @@ from a bundle can be prepared, and any other is refused with a message saying so
 A restore that failed after writing offers a compensating plan (`src/restore_compensation.rs`). It inverts every
 write that reached Mist, or may have, newest first, from the pre-restore safety snapshot: a created object is
 deleted, an update is put back to what the snapshot saw, and a deleted object is created again. Each reversal may
-only replace what the restore wrote (its hash), takes a masked secret from the stored version only when that version
+only replace what the restore wrote (its hash, which leaves out the fields Mist computes from other objects, so far a
+site group's `site_ids`: a site the same restore assigned to a group it recreated is not drift; Python counts it),
+takes a masked secret from the stored version only when that version
 is otherwise the object the snapshot recorded, and is held to the payload the executor sent when Mist accepted a write
 but it was never read back. A create Mist never confirmed has no id to target, so it becomes a warning for a person
 to check by hand. Asking again returns the compensation still awaiting review; one queued or running refuses; a

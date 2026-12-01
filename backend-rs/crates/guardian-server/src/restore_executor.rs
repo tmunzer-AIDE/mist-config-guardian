@@ -25,7 +25,7 @@ use bson::oid::ObjectId;
 use bson::{Bson, DateTime, doc};
 use guardian_core::canonical::HashKey;
 use guardian_core::capture::{json_to_bson, object_id, source_key, uuid_references};
-use guardian_core::fingerprint::{fingerprint, restored_configuration};
+use guardian_core::fingerprint::{fingerprint, restore_fingerprint, restored_configuration};
 use guardian_core::registry::ObjectDefinition;
 use guardian_core::secrets::{protect_configuration, reveal_configuration};
 use guardian_core::vault::{Vault, restore_context};
@@ -1057,10 +1057,11 @@ impl<O: MistOpener, V: Verify, N: RestoreNotices> Executor<O, V, N> {
             site_id.as_deref(),
         )
         .await?;
-        // The collector's digest of this same response, so the reversal's expectation and the version agree.
+        // The collector's digest of this same response, so the reversal's expectation and the version agree,
+        // leaving out the fields Mist computes, which a later write of this restore may change.
         operation.actions[index].applied_hash = readback
             .as_ref()
-            .map(|readback| fingerprint(definition, &self.hash, readback));
+            .map(|readback| restore_fingerprint(definition, &self.hash, readback));
         operation.updated_at = DateTime::now();
         persist(&self.store, owned, operation).await?;
 
