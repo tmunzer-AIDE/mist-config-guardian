@@ -197,7 +197,9 @@ async fn reviewed_version(
     }
     let version = store
         .collection::<ObjectVersion>()
-        .find_one(doc! { "logical_object_id": action.logical_object_id, "configuration_hash": expected })
+        .find_one(
+            doc! { "logical_object_id": action.logical_object_id, "configuration_hash": expected },
+        )
         .await?;
     Ok(version.and_then(|version| revealed(&version.configuration, keys.vault)))
 }

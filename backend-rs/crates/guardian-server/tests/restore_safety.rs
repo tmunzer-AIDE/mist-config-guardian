@@ -12,8 +12,8 @@ use guardian_core::secrets::{is_protected, protect_configuration};
 use guardian_core::vault::Vault;
 use guardian_server::mist_write::{MistObjects, MistWriteError};
 use guardian_server::restore_safety::{
-    Keys, WriteCheck, WriteTarget, assess_live_state, build_snapshot_entry, capture_safety_snapshot,
-    check_before_write, switch_management_differences,
+    Keys, WriteCheck, WriteTarget, assess_live_state, build_snapshot_entry,
+    capture_safety_snapshot, check_before_write, switch_management_differences,
 };
 use guardian_store::Store;
 use guardian_store::documents::organization::Organization;
@@ -532,22 +532,26 @@ async fn a_site_group_whose_computed_sites_changed_since_the_snapshot_is_still_w
     let groups = get_definition("org", "sitegroups").unwrap();
     let update = org_action(0, "update", "sitegroups", "Stores", "group-1");
     let recorded = map(json!({ "id": "group-1", "name": "Stores", "site_ids": [] }));
-    let entry = build_snapshot_entry(&store, keys, &update, groups, Some(&recorded), "group-1", None)
-        .await
-        .unwrap();
+    let entry = build_snapshot_entry(
+        &store,
+        keys,
+        &update,
+        groups,
+        Some(&recorded),
+        "group-1",
+        None,
+    )
+    .await
+    .unwrap();
     let check = |live: Value| {
         let mist = FakeMist::with(&[("group-1", live)]);
         let (update, entry) = (update.clone(), entry.clone());
         let store = store.clone();
         async move {
-            let (vault, hash) = (vault(), hash());
             check_before_write(
                 &mist,
                 &store,
-                Keys {
-                    vault: &vault,
-                    hash: &hash,
-                },
+                keys,
                 &organization(),
                 &update,
                 groups,
