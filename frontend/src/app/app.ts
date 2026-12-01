@@ -30,6 +30,7 @@ import { AppTimeBar } from './shell/app-time-bar';
 import { AppTopbar } from './shell/app-topbar';
 import { NotificationDrawer } from './shell/notification-drawer';
 import { StepUpPrompt } from './shell/step-up-prompt';
+import { RestoreDialog } from './features/restore/restore-dialog';
 
 /**
  * Pages that participate in point-in-time navigation.
@@ -50,6 +51,7 @@ const TIME_BAR_ROUTES = ['/', '/changes', '/impact'];
     AppTimeBar,
     NotificationDrawer,
     StepUpPrompt,
+    RestoreDialog,
     MistMfaPrompt,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

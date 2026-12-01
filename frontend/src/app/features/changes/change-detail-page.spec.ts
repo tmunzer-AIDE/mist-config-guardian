@@ -12,6 +12,7 @@ import { TimeContextService } from '../../core/time-context.service';
 import { DiffService } from '../history/diff.service';
 import { MonitoringService } from '../impact/monitoring.service';
 import { SiteImpactService } from '../impact/site-impact.service';
+import { RestoreDialogService } from '../restore/restore-dialog.service';
 import { ChangeDetailPage } from './change-detail-page';
 import { detail, outage, summary } from './change-fixtures.testing';
 
@@ -187,6 +188,27 @@ describe('ChangeDetailPage', () => {
     expect(text('tbody tr td:last-child')[1]).toBe('Not monitored');
     expect(text('.timeline a')).toEqual(['WLAN updated · Guest']);
     expect(element.querySelector('.timeline a')?.getAttribute('href')).toBe('/changes/cg5');
+  });
+
+  it('reverts each object the change touched to just before the change', async () => {
+    fixture.detectChanges();
+    httpMock.expectOne(DETAIL_URL).flush(CHANGE);
+    httpMock.expectOne(OUTAGE_URL).flush(outageDetail());
+    await settle();
+    httpMock
+      .expectOne(`/api/v1/organizations/${ORGANIZATION_ID}/change-groups/cg5`)
+      .flush(summary('cg5', '2026-09-07T08:00:00Z', 'none'));
+    await settle();
+
+    Array.from(element.querySelectorAll<HTMLButtonElement>('button'))
+      .find((button) => button.textContent?.trim() === 'Revert this change')!
+      .click();
+    const request = TestBed.inject(RestoreDialogService).request();
+    expect(request?.kind).toBe('restore');
+    const choice = request?.kind === 'restore' ? request.choices[0] : null;
+    expect(choice?.logical_object_id).toBe('obj-1');
+    expect(choice?.at).toBe('2026-09-07T09:11:59.999Z');
+    expect(choice?.unavailable).toBeUndefined();
   });
 
   it('says plainly when the change does not exist', async () => {

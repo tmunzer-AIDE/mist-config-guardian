@@ -437,20 +437,32 @@ test('other workspaces retain bounded tables, immediately visible details and mo
   expect(errors).toEqual([]);
 });
 
-test('embedded restore plans have a reachable vertical scrollport', async ({ page }) => {
-  await page.goto('/history?restore=1&operation=op-scroll');
-  await expect(page.getByRole('heading', { name: 'Plan · 40 actions' })).toBeVisible();
-  await expect(page.locator('.step-button')).toHaveCount(3);
-  await expect(page.getByRole('button', { name: 'Capture backup and review new plan' })).toBeAttached();
+test('a long restore plan flows on its page and the restore dialog scrolls inside its body', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 560 });
+  await page.goto('/restores/op-scroll');
+  await expect(page.getByRole('heading', { name: 'What it writes' })).toBeVisible();
+  await expect(page.locator('table tbody tr')).toHaveCount(40);
 
-  const scrollport = page.locator('app-restore-step-plan');
-  expect(
-    await scrollport.evaluate((element) => element.scrollHeight > element.clientHeight),
-  ).toBe(true);
-  await scrollport.hover();
+  // The workspace scrolls the page; the frame stays put.
+  const main = page.locator('main');
+  await main.hover();
   await page.mouse.wheel(0, 1200);
-  await expect.poll(() => scrollport.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-  await expect(page.getByRole('button', { name: 'Back to targets' })).toBeVisible();
+  await expect.poll(() => main.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: 'Continue the restore' }).click();
+  const dialog = page.getByRole('dialog', { name: /Restore WLAN/ });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Authorize the restore' })).toBeAttached();
+  const body = dialog.locator('.dialog-body');
+  expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await body.hover();
+  await page.mouse.wheel(0, 800);
+  await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  // The steps and the buttons stay in view while the body scrolls.
+  await expect(dialog.getByRole('button', { name: 'Restore 40 objects' })).toBeInViewport();
+  await expect(dialog.getByRole('list', { name: 'Restore steps' })).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 });
 
 test('failed discovery stays unknown and can be retried without reloading the page', async ({
@@ -906,7 +918,7 @@ test('the frame stays fixed while work areas scroll with thin rails', async ({ p
   page.on('pageerror', error => errors.push(error.message));
   for (const viewport of [{ width: 1600, height: 900 }, { width: 768, height: 600 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
     await page.setViewportSize(viewport);
-    for (const path of ['/overview', '/changes', '/history', '/impact', '/settings', '/account', '/restore?operation=op-scroll', '/impact/sessions?session=s0']) {
+    for (const path of ['/overview', '/changes', '/history', '/impact', '/settings', '/account', '/restores/op-scroll', '/impact/sessions?session=s0']) {
       await page.goto(path);
       await expect(page.locator('.page-host--hidden')).toHaveCount(0);
       const frame = await page.evaluate(() => ({
@@ -946,13 +958,13 @@ test('the frame stays fixed while work areas scroll with thin rails', async ({ p
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     expect((await page.locator('main').boundingBox()).y).toBe(header.y);
     await page.goto('/restore?operation=op-scroll');
-    const plan = page.locator('app-restore-step-plan'), authorization = page.locator('app-restore-step-authorize');
-    await expect(plan.getByRole('heading', { name: 'Plan · 40 actions' })).toBeVisible();
-    await expect(authorization).toBeVisible();
-    await plan.hover();
+    // Old links open the restore's own page, which flows in the workspace.
+    await expect(page).toHaveURL(/\/restores\/op-scroll$/);
+    await expect(page.getByRole('heading', { name: 'What it writes' })).toBeVisible();
+    await page.locator('main').hover();
     await page.mouse.wheel(0, 800);
-    await expect.poll(() => plan.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
-    expect(await authorization.evaluate(el => el.scrollTop)).toBe(0);
+    await expect.poll(() => page.locator('main').evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
   }
   expect(errors).toEqual([]);
 });

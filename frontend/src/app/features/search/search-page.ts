@@ -18,7 +18,7 @@ const ROUTES: Record<string, string> = {
   overview: '/',
   changes: '/changes',
   history: '/history',
-  restore: '/history/restore',
+  restore: '/restore',
   impact: '/impact',
   settings: '/settings',
 };
@@ -128,6 +128,8 @@ export class SearchPage {
   }
 
   protected async open(result: SearchResult): Promise<void> {
-    await this.router.navigate([ROUTES[result.target] ?? '/'], { queryParams: result.target_params });
+    await this.router.navigate([ROUTES[result.target] ?? '/'], {
+      queryParams: result.target_params,
+    });
   }
 }

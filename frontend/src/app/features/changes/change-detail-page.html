@@ -28,6 +28,9 @@
         <h1 class="h1">{{ change.title }}</h1>
         <p class="ink2">{{ byline() }}</p>
       </div>
+      @if (canRevert()) {
+        <button class="btn" type="button" (click)="revert()">Revert this change</button>
+      }
     </div>
 
     <div class="split">

@@ -15,6 +15,7 @@ import { AiStatus } from './ai-assist.service';
 import { ConfigurationDiff, DiffEntry, DiffSection } from './diff.model';
 import { ConfigurationObject, ConfigurationVersion } from './history.model';
 import { HistoryPage } from './history-page';
+import { RestoreDialogService } from '../restore/restore-dialog.service';
 
 @Component({ selector: 'app-blank', template: '' })
 class Blank {}
@@ -115,14 +116,16 @@ describe('HistoryPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([{ path: '**', component: Blank }]),
-        { provide: AuthService, useValue: { can: () => restorable } },
+        { provide: AuthService, useValue: { can: () => restorable, user: () => null } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
     ui = TestBed.inject(UiStateService);
     const organizations = TestBed.inject(OrganizationContextService);
     const loaded = organizations.load();
-    http.expectOne((request) => request.url === '/api/v1/organizations').flush({ items: [ORGANIZATION], total: 1 });
+    http
+      .expectOne((request) => request.url === '/api/v1/organizations')
+      .flush({ items: [ORGANIZATION], total: 1 });
     await loaded;
   });
 
@@ -171,7 +174,9 @@ describe('HistoryPage', () => {
   }
 
   function showLibrary(fixture: ComponentFixture<HistoryPage>): void {
-    const back = [...fixture.nativeElement.querySelectorAll('button')].find((button: any) => button.textContent.includes('All objects')) as HTMLButtonElement | undefined;
+    const back = [...fixture.nativeElement.querySelectorAll('button')].find((button: any) =>
+      button.textContent.includes('All objects'),
+    ) as HTMLButtonElement | undefined;
     back?.click();
     fixture.detectChanges();
   }
@@ -179,8 +184,9 @@ describe('HistoryPage', () => {
     const page = fixture.componentInstance as unknown as { library(): boolean };
     if (!page.library()) return;
     const name = comparisonName(fixture);
-    const object = [...fixture.nativeElement.querySelectorAll('.object-link')]
-      .find((button: any) => button.textContent.trim() === name) as HTMLButtonElement | undefined;
+    const object = [...fixture.nativeElement.querySelectorAll('.object-link')].find(
+      (button: any) => button.textContent.trim() === name,
+    ) as HTMLButtonElement | undefined;
     if (!object) {
       throw new Error(`Expected an object link for "${name}" in the Configuration library`);
     }
@@ -192,7 +198,9 @@ describe('HistoryPage', () => {
     return fixture.nativeElement.querySelector('.filter-input');
   }
   function comparisonName(fixture: ComponentFixture<HistoryPage>): string | undefined {
-    return (fixture.componentInstance as unknown as { selectedObject(): ConfigurationObject | null }).selectedObject()?.name;
+    return (
+      fixture.componentInstance as unknown as { selectedObject(): ConfigurationObject | null }
+    ).selectedObject()?.name;
   }
 
   function pins(fixture: ComponentFixture<HistoryPage>): HTMLButtonElement[][] {
@@ -206,7 +214,9 @@ describe('HistoryPage', () => {
   function pinned(fixture: ComponentFixture<HistoryPage>): string[] {
     return pins(fixture).map((row) =>
       row
-        .map((pin, index) => (pin.getAttribute('aria-pressed') === 'true' ? (index === 0 ? 'A' : 'B') : ''))
+        .map((pin, index) =>
+          pin.getAttribute('aria-pressed') === 'true' ? (index === 0 ? 'A' : 'B') : '',
+        )
         .join(''),
     );
   }
@@ -218,7 +228,9 @@ describe('HistoryPage', () => {
     const fixture = TestBed.createComponent(HistoryPage);
     fixture.detectChanges();
     http.expectOne(`${API_ROOT}/ai/status`).flush(AI_STATUS);
-    const first = http.expectOne((request) => request.url === '/api/v1/organizations/org-1/objects');
+    const first = http.expectOne(
+      (request) => request.url === '/api/v1/organizations/org-1/objects',
+    );
     first.flush({ items, total });
     await settle(fixture);
     return { fixture, first };
@@ -294,9 +306,7 @@ describe('HistoryPage', () => {
       .flush(object('obj-1', 'NW-Corp'));
     await settle(fixture);
 
-    expect(
-      comparisonName(fixture),
-    ).toContain('NW-Corp');
+    expect(comparisonName(fixture)).toContain('NW-Corp');
   });
 
   it('ignores a resolver failure for an object that is no longer selected', async () => {
@@ -312,7 +322,9 @@ describe('HistoryPage', () => {
     await settle(fixture);
 
     showLibrary(fixture);
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.object-link')!.click();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('.object-link')!
+      .click();
     await settle(fixture);
     http
       .expectOne((request) => request.url === '/api/v1/organizations/org-1/objects/obj-1/versions')
@@ -334,18 +346,14 @@ describe('HistoryPage', () => {
       .expectOne((request) => request.url === '/api/v1/organizations/org-1/objects/obj-1')
       .flush(object('obj-1', 'NW-Corp'));
     await settle(fixture);
-    expect(
-      comparisonName(fixture),
-    ).toContain('NW-Corp');
+    expect(comparisonName(fixture)).toContain('NW-Corp');
 
     // The abandoned read fails last. It describes an object nobody is looking
     // at, so it must not blank the panel that is on screen.
     stale.flush('gone', { status: 404, statusText: 'Not Found' });
     await settle(fixture);
 
-    expect(
-      comparisonName(fixture),
-    ).toContain('NW-Corp');
+    expect(comparisonName(fixture)).toContain('NW-Corp');
   });
 
   it('lets an abandoned read finish without disowning the one that replaced it', async () => {
@@ -363,7 +371,9 @@ describe('HistoryPage', () => {
     }
 
     const { fixture } = await openRail([object('obj-1', 'NW-Corp')], 124);
-    http.expectOne((request) => request.url === `${detailUrl}/versions`).flush({ items: [], total: 0 });
+    http
+      .expectOne((request) => request.url === `${detailUrl}/versions`)
+      .flush({ items: [], total: 0 });
     await settle(fixture);
 
     // Off the rail: the first read starts. It is never answered until later.
@@ -384,8 +394,8 @@ describe('HistoryPage', () => {
     await settle(fixture);
 
     // Any later run of the resolver must still see a read in flight.
-    const more = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((node) =>
-      (node.textContent ?? '').includes('Load more'),
+    const more = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+      (node) => (node.textContent ?? '').includes('Load more'),
     ) as HTMLButtonElement;
     more.click();
     await settle(fixture);
@@ -409,9 +419,7 @@ describe('HistoryPage', () => {
     await settle(fixture);
 
     http.expectNone((request) => request.url === '/api/v1/organizations/org-1/objects/obj-1');
-    expect(
-      comparisonName(fixture),
-    ).toContain('NW-Corp');
+    expect(comparisonName(fixture)).toContain('NW-Corp');
   });
 
   it('selects the first row only when nothing is selected yet', async () => {
@@ -446,8 +454,8 @@ describe('HistoryPage', () => {
     expect(first.request.params.get('skip')).toBe('0');
     expect(railText(fixture)).toContain('Showing 2 of 124');
 
-    const more = [...fixture.nativeElement.querySelectorAll('button')].find((node: HTMLButtonElement) =>
-      (node.textContent ?? '').includes('Load more'),
+    const more = [...fixture.nativeElement.querySelectorAll('button')].find(
+      (node: HTMLButtonElement) => (node.textContent ?? '').includes('Load more'),
     ) as HTMLButtonElement;
     more.click();
     await settle(fixture);
@@ -473,7 +481,9 @@ describe('HistoryPage', () => {
     await new Promise((resolve) => setTimeout(resolve, 320));
     await settle(fixture);
 
-    const search = http.expectOne((request) => request.url === '/api/v1/organizations/org-1/objects');
+    const search = http.expectOne(
+      (request) => request.url === '/api/v1/organizations/org-1/objects',
+    );
     expect(search.request.params.get('q')).toBe('guest');
     // A new term is a new list, read from the first row.
     expect(search.request.params.get('skip')).toBe('0');
@@ -501,7 +511,9 @@ describe('HistoryPage', () => {
       });
     await settle(fixture);
 
-    const select: HTMLSelectElement = fixture.nativeElement.querySelector('select[aria-label="Site"]');
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector(
+      'select[aria-label="Site"]',
+    );
     expect(select.value).toBe('site-1');
     expect(select.selectedOptions[0].textContent).toContain('Paris');
   });
@@ -602,7 +614,12 @@ describe('HistoryPage', () => {
     rows[2].querySelector<HTMLButtonElement>('.version-restore')!.click();
     await settle(fixture);
 
-    expect(TestBed.inject(Router).url).toContain('versions=v-1');
+    // The restore dialog opens on that object, as it was when that version was captured.
+    const request = TestBed.inject(RestoreDialogService).request();
+    expect(request?.kind).toBe('restore');
+    const choice = request?.kind === 'restore' ? request.choices[0] : null;
+    expect(choice?.logical_object_id).toBe('obj-1');
+    expect(choice?.at).toBe('2026-09-01T09:12:00Z');
   });
 
   it('forgets the object and versions on screen when the organization changes', async () => {
@@ -621,7 +638,9 @@ describe('HistoryPage', () => {
     organizations.select('org-2');
     await settle(fixture);
 
-    http.expectNone((request) => request.url.startsWith('/api/v1/organizations/org-2/objects/obj-1'));
+    http.expectNone((request) =>
+      request.url.startsWith('/api/v1/organizations/org-2/objects/obj-1'),
+    );
     http.expectNone((request) => request.url === '/api/v1/organizations/org-2/diff');
     http
       .expectOne((request) => request.url === '/api/v1/organizations/org-2/objects')
@@ -671,10 +690,7 @@ describe('HistoryPage', () => {
 
   it('fetches a section body only when the section is opened', async () => {
     const versions = [version('v-3', 3), version('v-2', 2)];
-    const sections = [
-      section('networks', 'Networks', [], false),
-      section('bgp', 'BGP', [], false),
-    ];
+    const sections = [section('networks', 'Networks', [], false), section('bgp', 'BGP', [], false)];
     const fixture = await open(
       versions,
       diff({
@@ -689,7 +705,8 @@ describe('HistoryPage', () => {
     // The first section opens on arrival and is the only body requested.
     const first = http.expectOne(
       (request) =>
-        request.url === '/api/v1/organizations/org-1/diff' && request.params.get('sections') !== null,
+        request.url === '/api/v1/organizations/org-1/diff' &&
+        request.params.get('sections') !== null,
     );
     expect(first.request.params.get('sections')).toBe('networks');
     first.flush(
@@ -714,7 +731,8 @@ describe('HistoryPage', () => {
 
     const second = http.expectOne(
       (request) =>
-        request.url === '/api/v1/organizations/org-1/diff' && request.params.get('sections') === 'bgp',
+        request.url === '/api/v1/organizations/org-1/diff' &&
+        request.params.get('sections') === 'bgp',
     );
     second.flush(
       diff({
@@ -732,7 +750,8 @@ describe('HistoryPage', () => {
     await settle(fixture);
     http.expectNone(
       (request) =>
-        request.url === '/api/v1/organizations/org-1/diff' && request.params.get('sections') === 'bgp',
+        request.url === '/api/v1/organizations/org-1/diff' &&
+        request.params.get('sections') === 'bgp',
     );
   });
 
@@ -779,7 +798,10 @@ describe('HistoryPage', () => {
       .flush({ items: [version('v-2', 2), version('v-1', 1)], total: 2 });
     await settle(fixture);
     http
-      .expectOne((request) => request.url.endsWith('/diff') && request.params.get('include_entries') === 'false')
+      .expectOne(
+        (request) =>
+          request.url.endsWith('/diff') && request.params.get('include_entries') === 'false',
+      )
       .flush(diff());
     await settle(fixture);
     http.expectOne((request) => request.url === '/api/v1/organizations/org-1/diff').flush(diff());
@@ -803,12 +825,16 @@ describe('HistoryPage', () => {
   }
 
   function emptyRow(fixture: ComponentFixture<HistoryPage>): string {
-    return ((fixture.nativeElement as HTMLElement).querySelector('tbody td')?.textContent ?? '').trim();
+    return (
+      (fixture.nativeElement as HTMLElement).querySelector('tbody td')?.textContent ?? ''
+    ).trim();
   }
 
   function answerFacets(organizationId: string, types: string[]): void {
     http
-      .expectOne((request) => request.url === `/api/v1/organizations/${organizationId}/objects/facets`)
+      .expectOne(
+        (request) => request.url === `/api/v1/organizations/${organizationId}/objects/facets`,
+      )
       .flush({ types: types.map((id) => ({ id, name: id.toUpperCase(), count: 1 })), sites: [] });
   }
 
@@ -820,7 +846,9 @@ describe('HistoryPage', () => {
     http.expectOne(`${API_ROOT}/ai/status`).flush(AI_STATUS);
     // Arriving is the one read the shell covers.
     expect(ui.label()).toBe('Loading configuration objects');
-    http.expectOne((request) => request.url === objectsUrl).flush({ items: [object('obj-1', 'NW-Corp')], total: 1 });
+    http
+      .expectOne((request) => request.url === objectsUrl)
+      .flush({ items: [object('obj-1', 'NW-Corp')], total: 1 });
     await settle(fixture);
     expect(ui.loading()).toBe(false);
 
@@ -838,7 +866,9 @@ describe('HistoryPage', () => {
     await settle(fixture);
     expect(table().getAttribute('aria-busy')).toBe('false');
 
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.sort-heading')!.click();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('.sort-heading')!
+      .click();
     await settle(fixture);
     http.expectOne((request) => request.url === objectsUrl).flush({ items: [], total: 0 });
     expect(ui.loading()).toBe(false);
@@ -866,13 +896,17 @@ describe('HistoryPage', () => {
     organizations.select('org-2');
     await settle(fixture);
     answerFacets('org-2', ['wlan']);
-    const listed = http.expectOne((request) => request.url === '/api/v1/organizations/org-2/objects');
+    const listed = http.expectOne(
+      (request) => request.url === '/api/v1/organizations/org-2/objects',
+    );
     expect(listed.request.params.has('object_type')).toBe(false);
     expect(listed.request.params.has('scope')).toBe(false);
     listed.flush({ items: [], total: 0 });
     await settle(fixture);
 
-    expect(select(fixture, 'Object type').selectedOptions[0].textContent?.trim()).toBe('All object types');
+    expect(select(fixture, 'Object type').selectedOptions[0].textContent?.trim()).toBe(
+      'All object types',
+    );
     expect(select(fixture, 'Scope').value).toBe('');
   });
 
@@ -919,9 +953,11 @@ describe('HistoryPage', () => {
       .find((button) => (button.textContent ?? '').includes('Show deleted'))!
       .click();
     await settle(fixture);
-    http.match((request) => request.url === `${objectsUrl}/facets`).forEach((request) =>
-      request.flush({ types: [{ id: 'wlan', name: 'WLAN', count: 1 }], sites: [] }),
-    );
+    http
+      .match((request) => request.url === `${objectsUrl}/facets`)
+      .forEach((request) =>
+        request.flush({ types: [{ id: 'wlan', name: 'WLAN', count: 1 }], sites: [] }),
+      );
     http.expectOne((request) => request.url === objectsUrl).flush({ items: [], total: 0 });
     await settle(fixture);
     expect(emptyRow(fixture)).toBe('No stored objects yet.');
@@ -965,7 +1001,9 @@ describe('HistoryPage', () => {
     const fixture = await openRestorable([version('v-3', 3), version('v-2', 2), version('v-1', 1)]);
 
     expect(time.isHistorical()).toBe(false);
-    const restore = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.version-restore');
+    const restore = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      '.version-restore',
+    );
     expect(restore?.disabled).toBe(false);
   });
 });

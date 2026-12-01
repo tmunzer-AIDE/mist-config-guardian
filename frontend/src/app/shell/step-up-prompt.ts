@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 
 import { StepUpService } from '../core/step-up.service';
 
@@ -6,106 +15,61 @@ import { StepUpService } from '../core/step-up.service';
  * The authenticator code a sensitive action asks for when the last one has
  * aged out. Mounted in the shell because the request it unblocks can come from
  * any page, and the interceptor that raises it has no view of its own.
+ *
+ * It is a native modal dialog so that it opens above another one, such as the
+ * restore dialog whose preparing and running ask for it.
  */
 @Component({
   selector: 'app-step-up-prompt',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (stepUp.asking()) {
-      <div class="scrim" (click)="dismiss()"></div>
-      <section
-        class="cg-card prompt"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="step-up-title"
-        (keydown)="onKey($event)"
-      >
-        <h2 class="prompt-title" id="step-up-title">Confirm it is still you</h2>
-        <p class="prompt-sub">
-          This change needs a recent authenticator code. Enter the current one, or a recovery code
-          if you cannot reach your authenticator.
-        </p>
-        <div class="field">
-          <label class="cg-label" for="step-up-code">Authenticator code</label>
-          <input
-            #codeInput
-            id="step-up-code"
-            class="cg-input code-input"
-            type="text"
-            inputmode="numeric"
-            autocomplete="one-time-code"
-            [value]="code()"
-            (input)="setCode($event)"
-          />
+    <dialog #dialog class="dialog small" aria-labelledby="step-up-title" (cancel)="cancel($event)">
+      <form class="contents" (submit)="$event.preventDefault(); submit()">
+        <div class="dialog-head">
+          <h2 class="dialog-title" id="step-up-title">Confirm it is still you</h2>
+          <p class="small muted">
+            This action needs a recent authenticator code. Enter the current one, or a recovery code
+            if you cannot reach your authenticator.
+          </p>
         </div>
-        @if (stepUp.error(); as message) {
-          <p class="prompt-error" role="alert">{{ message }}</p>
-        }
-        <div class="row">
-          <button
-            class="cg-btn cg-btn--primary cg-btn--lg"
-            type="button"
-            [disabled]="!code() || stepUp.busy()"
-            (click)="submit()"
-          >
-            {{ stepUp.busy() ? 'Confirming…' : 'Confirm' }}
-          </button>
-          <button class="cg-btn cg-btn--lg" type="button" (click)="dismiss()">Cancel</button>
+        <div class="dialog-body">
+          <label class="lbl">
+            Authenticator code
+            <input
+              #codeInput
+              id="step-up-code"
+              class="code-input"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              [value]="code()"
+              (input)="setCode($event)"
+            />
+          </label>
+          @if (stepUp.error(); as message) {
+            <p class="notice failed" role="alert">
+              <span>{{ message }}</span>
+            </p>
+          }
         </div>
-      </section>
-    }
+        <div class="dialog-foot">
+          <div class="actions">
+            <button class="btn" type="button" (click)="dismiss()">Cancel</button>
+            <button class="btn btn-primary" type="submit" [disabled]="!code() || stepUp.busy()">
+              {{ stepUp.busy() ? 'Confirming…' : 'Confirm' }}
+            </button>
+          </div>
+        </div>
+      </form>
+    </dialog>
   `,
   styles: `
-    .scrim {
-      position: fixed;
-      inset: 0;
-      z-index: 70;
-      background: rgba(20, 22, 26, 0.14);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
+    .contents {
+      display: contents;
     }
-
-    .prompt {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      z-index: 71;
-      width: min(420px, calc(100vw - 32px));
-      padding: 18px;
-      transform: translate(-50%, -50%);
-      display: grid;
-      gap: 12px;
-    }
-
-    .prompt-title {
-      margin: 0;
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    .prompt-sub {
-      margin: 0;
-      color: var(--ink-muted);
-    }
-
-    .prompt-error {
-      margin: 0;
-      color: var(--tone-critical-ink);
-    }
-
-    .field {
-      display: grid;
-      gap: 6px;
-    }
-
     .code-input {
-      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
       letter-spacing: 0.18em;
-    }
-
-    .row {
-      display: flex;
-      gap: 8px;
     }
   `,
 })
@@ -113,16 +77,23 @@ export class StepUpPrompt {
   protected readonly stepUp = inject(StepUpService);
   protected readonly code = signal('');
 
-  private readonly codeInput = viewChild<ElementRef<HTMLInputElement>>('codeInput');
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly codeInput = viewChild.required<ElementRef<HTMLInputElement>>('codeInput');
 
   constructor() {
     effect(() => {
-      const input = this.codeInput()?.nativeElement;
-      if (input) {
-        untracked(() => input.focus());
-      } else {
-        untracked(() => this.code.set(''));
-      }
+      const asking = this.stepUp.asking();
+      const dialog = this.dialog().nativeElement;
+      untracked(() => {
+        if (asking && !dialog.open) {
+          this.code.set('');
+          dialog.showModal();
+          this.codeInput().nativeElement.focus();
+        } else if (!asking && dialog.open) {
+          dialog.close();
+          this.code.set('');
+        }
+      });
     });
   }
 
@@ -146,10 +117,9 @@ export class StepUpPrompt {
     this.stepUp.dismiss();
   }
 
-  protected onKey(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.dismiss();
-    }
+  /** Escape: the native dialog would close itself; the service decides instead. */
+  protected cancel(event: Event): void {
+    event.preventDefault();
+    this.dismiss();
   }
 }

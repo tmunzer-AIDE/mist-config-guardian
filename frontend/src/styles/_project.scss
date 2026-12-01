@@ -186,4 +186,17 @@
   a.metric { color: var(--ink); }
   a.metric:hover { text-decoration: none; background: var(--raised); }
   .metric-of { font-size: 14px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+
+  /* Restore dialog */
+  .step[aria-current='step'] { color: var(--ink); }
+  .step[aria-current='step'] b { background: var(--accent); color: var(--on-accent); }
+  .step.is-done b { background: var(--accent-soft); color: var(--accent-text); }
+  .steps.steps-column { flex-direction: column; flex-wrap: nowrap; gap: 12px; }
+  .steps-column .step { align-items: flex-start; font-size: 13px; font-weight: 500; }
+  .steps-column .step b { flex: none; }
+  .check.is-child { margin-left: 28px; }
+  .check .check-copy { flex: 1; min-width: 0; }
+  .check > .tag, .check > .pill { margin-left: auto; align-self: center; }
+  .result-bar { margin: 6px 0; }
+  .result-table { border: 1px solid var(--line2); border-radius: 12px; }
 }

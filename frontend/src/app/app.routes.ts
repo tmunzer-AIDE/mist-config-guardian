@@ -5,7 +5,8 @@ import { authGuard, historyAccessGuard, roleGuard } from './core/auth.guard';
 
 /** Send `/<page>/<tab>` to `/<page>?tab=<tab>`, the one route that mounts the page. */
 function tabRedirect(page: string): RedirectFunction {
-  return ({ params }) => inject(Router).createUrlTree([page], { queryParams: { tab: params['tab'] } });
+  return ({ params }) =>
+    inject(Router).createUrlTree([page], { queryParams: { tab: params['tab'] } });
 }
 
 export const routes: Routes = [
@@ -29,7 +30,8 @@ export const routes: Routes = [
   {
     path: 'changes/:id',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/changes/change-detail-page').then((m) => m.ChangeDetailPage),
+    loadComponent: () =>
+      import('./features/changes/change-detail-page').then((m) => m.ChangeDetailPage),
     title: 'Change · Config Guardian',
   },
   {
@@ -40,16 +42,27 @@ export const routes: Routes = [
     title: 'Configuration library · Config Guardian',
   },
   {
-    path: 'restore',
+    path: 'restores',
     canActivate: [authGuard, roleGuard('operator')],
-    loadComponent: () => import('./features/restore/restore-page').then(m => m.RestorePage),
-    title: 'Restore activity · Config Guardian',
+    loadComponent: () => import('./features/restore/restores-page').then((m) => m.RestoresPage),
+    title: 'Restores · Config Guardian',
   },
-  ...['history/restore'].map(path => ({
+  {
+    path: 'restores/:id',
+    canActivate: [authGuard, roleGuard('operator')],
+    loadComponent: () =>
+      import('./features/restore/restore-detail-page').then((m) => m.RestoreDetailPage),
+    title: 'Restore · Config Guardian',
+  },
+  // Links written before Restores had a page of their own: `?operation=` opens that restore.
+  ...['restore', 'history/restore'].map((path) => ({
     path,
-    redirectTo: (({ queryParams, fragment }) => inject(Router).createUrlTree(
-      ['/history'], { queryParams: { ...queryParams, restore: '1' }, fragment: fragment ?? undefined },
-    )) as RedirectFunction,
+    redirectTo: (({ queryParams }) => {
+      const operation = queryParams['operation'];
+      return inject(Router).createUrlTree(
+        typeof operation === 'string' && operation ? ['/restores', operation] : ['/restores'],
+      );
+    }) as RedirectFunction,
   })),
   {
     path: 'impact',
