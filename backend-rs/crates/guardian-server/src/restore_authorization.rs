@@ -8,7 +8,7 @@
 //!
 //! Python prepares a plan with its own planner. This backend's plans come from a restore bundle (`src/bundle.rs`),
 //! so preparing one rebuilds its bundle from the stored request and selection, captures the live state of every
-//! object in it by `_capture`'s rules, then builds and plans the bundle again over the versions just captured.
+//! object the selection keeps by `_capture`'s rules, then builds and plans the bundle again over the versions just captured.
 
 use crate::api::mist_identity::{Access, MistError, verify_write_token};
 use crate::bundle::{
@@ -508,7 +508,7 @@ impl Authorization<'_> {
         Ok(plan)
     }
 
-    /// `RestoreBaselineService.prepare`: a manual backup of every object in the bundle, then the plan built over
+    /// `RestoreBaselineService.prepare`: a manual backup of every object the selection keeps, then the plan built over
     /// it. The backup's manifest is closed, completed or failed, whatever happens.
     async fn baseline(
         &self,
@@ -571,9 +571,12 @@ impl Authorization<'_> {
         // The caller owns the delegated session: this client is never closed, which would sign it out.
         let client = MistWriter::new(credential, organization.cloud_region, self.mist)
             .map_err(AuthError::Read)?;
+        // Only what the review kept is written, so only that needs a baseline: an object left out must not
+        // refuse the backup.
         let objects: Vec<LogicalObject> = bundle
             .items
             .iter()
+            .filter(|item| item.ticked(&preparable.selection))
             .map(|item| item.logical.clone())
             .collect();
         self.capture(&client, organization, &objects, manifest, access)

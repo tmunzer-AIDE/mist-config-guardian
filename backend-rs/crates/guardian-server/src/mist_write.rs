@@ -528,13 +528,17 @@ impl MistWriter {
         })
     }
 
-    /// The update and delete path of one object: the collection's for a singleton.
+    /// The read, update and delete path of one object: the collection's for a singleton. Sites are listed under
+    /// the organization but each one lives at `/sites/{id}`; Mist answers 404 under `/orgs/{org}/sites/{id}`.
     fn item(
         definition: &ObjectDefinition,
         object_id: &str,
         org_id: &str,
         site_id: Option<&str>,
     ) -> Result<String, MistWriteError> {
+        if definition.key == "sites" {
+            return Ok(format!("/api/v1/sites/{object_id}"));
+        }
         let collection = Self::collection(definition, org_id, site_id)?;
         Ok(if definition.is_list {
             format!("{collection}/{object_id}")
