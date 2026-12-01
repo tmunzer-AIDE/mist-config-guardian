@@ -1,5 +1,5 @@
-//! AI provider settings (`api/routes/ai.py`, its settings half): read and save the provider, check it, and list its
-//! models. The diff assistance routes come with the next step.
+//! AI assistance (`api/routes/ai.py`): read and save the provider, check it and list its models, and the summary
+//! of a comparison and the answers to questions about it.
 //!
 //! A test of the saved provider is recorded on the settings document with what its structured-output probe proved;
 //! a test of a draft is recorded nowhere but the request audit, because a draft is not saved. Every outbound
@@ -8,6 +8,7 @@
 use super::configuration::{administrator, get_or_create, last_four, seal, write_fields};
 use super::validate::{Body, Model, parse_body};
 use super::{Administrator, ApiError, ApiResult, Viewer, iso, iso_opt, services};
+use crate::ai_assist::{self, AssistError, Subject};
 use crate::ai_settings::{
     self, ConfigurationError, Draft, capability_detail, check_provider, draft_runtime,
     names_saved_provider, probe_structured_output, structured_output_mode,
@@ -15,11 +16,14 @@ use crate::ai_settings::{
 use crate::http::AppState;
 use axum::Json;
 use axum::body::Bytes;
+use axum::extract::FromRequestParts;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::http::request::Parts;
 use bson::{Bson, DateTime, Document};
+use guardian_core::ai_evidence::DISCLAIMER;
 use guardian_core::capture::py_strip;
+use guardian_core::diffing::{MAX_ENTRIES, diff_configurations};
 use guardian_core::vault::AI_PROVIDER_KEY_CONTEXT;
 use guardian_store::documents::application::ApplicationConfiguration;
 use serde_json::{Value, json};
@@ -321,4 +325,130 @@ pub async fn list_draft_models(
     let configuration = get_or_create(&services.store).await?;
     let runtime = draft_runtime(&configuration, &services.vault, &draft).map_err(conflict)?;
     models_of(&state, &runtime).await
+}
+
+/// `QUESTION_MAX_LENGTH`.
+const QUESTION_MAX_LENGTH: usize = 500;
+
+/// 409 when assistance is unavailable; 502 when the evidence is refused or the provider fails.
+fn assist_error(error: AssistError) -> ApiError {
+    match error {
+        AssistError::Unavailable(message) => ApiError::new(StatusCode::CONFLICT, message),
+        AssistError::Evidence(message) | AssistError::Provider(message) => {
+            ApiError::new(StatusCode::BAD_GATEWAY, message)
+        }
+    }
+}
+
+/// The comparison a request names (`DiffSummaryRequest` and `DiffFollowupRequest`), its two versions loaded and
+/// compared as the diff page shows them.
+async fn compared(
+    state: &AppState,
+    subject: Subject,
+) -> ApiResult<guardian_core::diffing::ConfigurationDiff> {
+    let services = services(state)?;
+    let (before, after) = super::diff::version_pair(
+        &services.store,
+        subject.organization_id,
+        subject.from_version_id,
+        subject.to_version_id,
+    )
+    .await?;
+    Ok(diff_configurations(
+        &before.configuration,
+        &after.configuration,
+        true,
+        None,
+        MAX_ENTRIES,
+    ))
+}
+
+/// The body's comparison and the viewer who asks, validated in FastAPI's order: the JSON first, then the viewer,
+/// then the fields.
+async fn subject_of<T>(
+    state: &AppState,
+    parts: &mut Parts,
+    body: &Bytes,
+    extra: impl FnOnce(&mut Model) -> Option<T>,
+) -> ApiResult<(Subject, T)> {
+    let body = parse_body(&parts.headers, body)?;
+    let super::Authorized(viewer) = Viewer::from_request_parts(parts, state).await?;
+    let mut model = Model::body(&body);
+    let organization_id = model.object_id("organization_id");
+    let from_version_id = model.object_id("from_version_id");
+    let to_version_id = model.object_id("to_version_id");
+    let extra = extra(&mut model);
+    model.finish()?;
+    let (Some(organization_id), Some(from_version_id), Some(to_version_id), Some(extra)) =
+        (organization_id, from_version_id, to_version_id, extra)
+    else {
+        unreachable!("a valid model yields its fields")
+    };
+    let subject = Subject {
+        organization_id,
+        from_version_id,
+        to_version_id,
+        user_id: Some(viewer.user.id),
+    };
+    Ok((subject, extra))
+}
+
+fn context<'a>(state: &'a AppState, services: &'a crate::http::Services) -> ai_assist::Context<'a> {
+    ai_assist::Context {
+        store: &services.store,
+        vault: &services.vault,
+        settings: &state.settings,
+        cache: &services.ai_summaries,
+    }
+}
+
+/// `POST /ai/diff-summary`: a summary of one comparison from its redacted evidence, reused for fifteen minutes.
+pub async fn diff_summary(
+    State(state): State<AppState>,
+    mut parts: Parts,
+    body: Bytes,
+) -> ApiResult<Json<Value>> {
+    let (subject, regenerate) = subject_of(&state, &mut parts, &body, |model| {
+        model.boolean("regenerate", false)
+    })
+    .await?;
+    let diff = compared(&state, subject).await?;
+    let services = services(&state)?;
+    let summary = ai_assist::summarize(&context(&state, &services), &diff, &subject, regenerate)
+        .await?
+        .map_err(assist_error)?;
+    Ok(Json(json!({
+        "summary": summary.summary,
+        "model": summary.model,
+        "generated_at": iso(summary.generated_at),
+        "cards": summary.cards,
+        "duration_ms": summary.duration_ms,
+        "cached": summary.cached,
+        "disclaimer": DISCLAIMER,
+    })))
+}
+
+/// `POST /ai/diff-followup`: one question answered against one fixed comparison.
+pub async fn diff_followup(
+    State(state): State<AppState>,
+    mut parts: Parts,
+    body: Bytes,
+) -> ApiResult<Json<Value>> {
+    let (subject, question) = subject_of(&state, &mut parts, &body, |model| {
+        model.string("question", 3, QUESTION_MAX_LENGTH)
+    })
+    .await?;
+    let diff = compared(&state, subject).await?;
+    let services = services(&state)?;
+    let answer = ai_assist::answer(&context(&state, &services), &diff, &subject, &question)
+        .await?
+        .map_err(assist_error)?;
+    Ok(Json(json!({
+        "question": answer.question,
+        "answer": answer.answer,
+        "model": answer.model,
+        "generated_at": iso(answer.generated_at),
+        "duration_ms": answer.duration_ms,
+        "disclaimer": DISCLAIMER,
+    })))
 }

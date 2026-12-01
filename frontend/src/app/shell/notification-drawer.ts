@@ -12,7 +12,8 @@ import {
 import { Router } from '@angular/router';
 
 import { rememberFocus, restoreFocus, trapTab } from '../core/focus';
-import { formatTime } from '../core/format';
+import { TONE_PILL } from '../core/tone';
+import { ClockService } from '../core/clock.service';
 import { AppNotification, NotificationService } from '../core/notification.service';
 import { OrganizationContextService } from '../core/organization-context.service';
 
@@ -38,6 +39,7 @@ export class NotificationDrawer {
   private readonly router = inject(Router);
   private readonly organizations = inject(OrganizationContextService);
   protected readonly notifications = inject(NotificationService);
+  private readonly clock = inject(ClockService);
 
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   /** Whatever had focus when the drawer opened — the bell, normally. */
@@ -53,8 +55,9 @@ export class NotificationDrawer {
   protected readonly rows = computed(() =>
     this.notifications.items().map((item) => ({
       ...item,
-      at: formatTime(new Date(item.created_at)),
-      tone: item.severity,
+      at: this.clock.when(item.created_at),
+      pill: TONE_PILL[item.severity],
+      kindLabel: item.kind.charAt(0).toUpperCase() + item.kind.slice(1),
       unread: item.read_at === null,
     })),
   );

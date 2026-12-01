@@ -1,156 +1,169 @@
-<div class="section-heading">
-  <h3>Sites & device findings</h3>
-</div>
-@if (historical()) {
-  <p class="notice">
-    Impact at this past instant was not retained. Return to Live to see the latest recorded
-    assessment.
-  </p>
-} @else if (detail().impact_validation === 'excluded') {
-  <p class="notice">Network impact validation skipped. {{ detail().impact_validation_reason }}</p>
-} @else {
-  <div class="reach" aria-label="Known impact across sites">
-    <div>
-      <strong>{{ sites().length }}</strong
-      ><span>linked sites</span>
+<div class="stack gap-16">
+  @if (historical()) {
+    <div class="notice neutral">
+      <span
+        >Impact at this past instant was not retained. Return to Live to see the latest recorded
+        assessment.</span
+      >
     </div>
-    <div>
-      <strong>{{ allDevices() }}</strong
-      ><span>linked devices</span>
+  } @else if (detail().impact_validation === 'excluded') {
+    <div class="notice neutral">
+      <span>Network impact validation skipped. {{ detail().impact_validation_reason }}</span>
     </div>
-    <div class="disruption">
-      <strong>{{ disrupted() }}</strong
-      ><span>with measured degradation</span>
+  } @else {
+    <div class="metrics" aria-label="Known impact across sites">
+      <div class="metric">
+        <span class="metric-value">{{ sites().length }}</span>
+        <span class="metric-label">Linked sites</span>
+      </div>
+      <div class="metric">
+        <span class="metric-value">{{ allDevices() }}</span>
+        <span class="metric-label">Linked devices</span>
+      </div>
+      <div class="metric">
+        <span class="metric-value" [class.amber-text]="disrupted() > 0">{{ disrupted() }}</span>
+        <span class="metric-label">With measured degradation</span>
+      </div>
+      <div class="metric">
+        <span class="metric-value">{{ uncertain() }}</span>
+        <span class="metric-label">Not established</span>
+      </div>
     </div>
-    <div>
-      <strong>{{ uncertain() }}</strong
-      ><span>not established</span>
-    </div>
-  </div>
-  <p class="scope-note">
-    Device health observed during this change’s window. These measurements do not establish that the
-    change caused degradation. SLEs without sampled traffic are unavailable, not 0% quality.
-  </p>
-  @if (detail().missing_monitoring_sessions) {
-    <p class="notice">
-      {{ detail().missing_monitoring_sessions }} linked monitoring windows are unavailable. This
-      view is incomplete.
+    <p class="small muted">
+      Device health observed during this change’s window. These measurements do not establish that
+      the change caused degradation. SLEs without sampled traffic are unavailable, not 0% quality.
     </p>
-  }
-  @if (detail().competing_change_group_ids.length) {
-    <p class="notice">
-      {{ detail().competing_change_group_ids.length }} other
-      {{
-        detail().competing_change_group_ids.length === 1
-          ? 'change overlapped'
-          : 'changes overlapped'
-      }}
-      this monitoring window. Attribution is uncertain.
-    </p>
-  }
-  @if (sites().length) {
-    <div class="site-list" role="group" aria-label="Impact by site">
-      @for (item of sites(); track item.site_id) {
-        <button
-          type="button"
-          class="site-card"
-          [class.active]="site()?.site_id === item.site_id"
-          [attr.aria-pressed]="site()?.site_id === item.site_id"
-          (click)="chooseSite(item.site_id)"
+    @if (detail().missing_monitoring_sessions) {
+      <div class="notice attention">
+        <span
+          >{{ detail().missing_monitoring_sessions }} linked monitoring windows are unavailable.
+          This view is incomplete.</span
         >
-          <span
-            ><strong>{{ item.site_name }}</strong
-            ><small
-              >{{ count(item) }} linked {{ count(item) === 1 ? 'device' : 'devices' }}</small
-            ></span
-          >
-          <span class="site-verdict" [class.warning]="affected(item) > 0">{{ verdict(item) }}</span>
-        </button>
-      }
-    </div>
-    @if (site(); as current) {
-      <div class="device-list cg-scroll" aria-label="Devices linked to this change">
-        @for (id of impacted(); track id) {
+      </div>
+    }
+    @if (detail().competing_change_group_ids.length) {
+      <div class="notice attention">
+        <span
+          >{{ detail().competing_change_group_ids.length }} other
+          {{
+            detail().competing_change_group_ids.length === 1
+              ? 'change overlapped'
+              : 'changes overlapped'
+          }}
+          this monitoring window. Attribution is uncertain.</span
+        >
+      </div>
+    }
+    @if (sites().length) {
+      <div class="site-list" role="group" aria-label="Impact by site">
+        @for (item of sites(); track item.site_id) {
           <button
             type="button"
-            [class.active]="deviceId() === id"
-            [attr.aria-pressed]="deviceId() === id"
-            (click)="inspect(id)"
+            class="site-card"
+            [attr.aria-pressed]="site()?.site_id === item.site_id"
+            (click)="chooseSite(item.site_id)"
           >
-            <span>{{ deviceName(id) }}</span
-            ><small [attr.data-health]="health()[id] || 'unknown'"
-              >{{ label(health()[id] || 'unknown') }} →</small
+            <span class="row-title">{{ item.site_name }}</span>
+            <span class="sub"
+              >{{ count(item) }} linked {{ count(item) === 1 ? 'device' : 'devices' }}</span
             >
+            <span class="small" [class.amber-text]="affected(item) > 0">{{ verdict(item) }}</span>
           </button>
         }
       </div>
-      @if (selected(); as device) {
-        <section class="device-detail" aria-label="Selected device impact">
-          <div class="device-heading">
-            <div>
-              <span class="device-context">Device impact</span>
-              <h4 tabindex="-1">{{ device.name }}</h4>
-              <code>{{ device.mac }}</code>
-            </div>
-            <button class="cg-btn cg-btn--sm" (click)="closeDevice()">Close device</button>
-          </div>
-          @for (window of evidence(); track window.session_id) {
-            <p class="device-headline" [attr.data-health]="window.severity">
-              {{ window.headline }}
-            </p>
-            <div class="device-facts">
-              <span
-                >Configuration: <b>{{ window.config_state }}</b></span
-              ><span
-                >Evidence: <b>{{ window.evidence_coverage || 'unknown' }}</b></span
-              ><span
-                >Monitoring: <b>{{ window.monitoring_state.replaceAll('_', ' ') }}</b></span
+      @if (site(); as current) {
+        <div class="device-list" aria-label="Devices linked to this change">
+          @for (id of impacted(); track id) {
+            <button type="button" [attr.aria-pressed]="deviceId() === id" (click)="inspect(id)">
+              <span>{{ deviceName(id) }}</span>
+              <span class="small" [attr.data-health]="health()[id] || 'unknown'"
+                >{{ label(health()[id] || 'unknown') }} →</span
               >
-            </div>
-            @if (window.completed_at) {
-              <p class="scope-note">
-                Window ended {{ date(window.completed_at) }}. This is a recorded outcome, not live
-                device health.
-              </p>
-            }
-            @if (window.shared_window) {
-              <p class="notice">
-                Shared monitoring window: more than one change may explain this outcome.
-              </p>
-            }
-            @if (window.metrics.length) {
-              <div class="metric-table" role="table" aria-label="Device metrics before and after">
-                <div role="row">
-                  <strong role="columnheader">Metric</strong
-                  ><strong role="columnheader">Before</strong
-                  ><strong role="columnheader">After</strong>
-                </div>
-                @for (m of window.metrics; track m.name) {
-                  <div role="row">
-                    <span role="cell">{{ metric(m.name) }}</span
-                    ><span role="cell">{{ value(m.baseline, m.baseline_state) }}</span
-                    ><span role="cell">{{ value(m.latest, m.latest_state) }}</span>
-                  </div>
-                }
-              </div>
-            } @else {
-              <p class="scope-note">No comparable network metrics recorded.</p>
-            }
-            @for (error of window.collection_errors; track error) {
-              <p class="notice">{{ error }}</p>
-            }
-          } @empty {
-            <p class="notice">
-              No monitoring evidence links this device to this change. Its impact is unknown.
-            </p>
+            </button>
           }
-        </section>
+        </div>
+        @if (selected(); as device) {
+          <section class="device-detail stack gap-16" aria-label="Selected device impact">
+            <div class="row spread device-heading">
+              <div class="stack gap-4">
+                <span class="small muted">Device impact</span>
+                <h4 class="h2" tabindex="-1">{{ device.name }}</h4>
+                <code class="small muted">{{ device.mac }}</code>
+              </div>
+              <button class="btn btn-sm" type="button" (click)="closeDevice()">Close device</button>
+            </div>
+            @for (window of evidence(); track window.session_id) {
+              <p class="device-headline" [attr.data-health]="window.severity">
+                {{ window.headline }}
+              </p>
+              <dl class="facts">
+                <dt>Configuration</dt>
+                <dd>{{ window.config_state }}</dd>
+                <dt>Evidence</dt>
+                <dd>{{ window.evidence_coverage || 'unknown' }}</dd>
+                <dt>Monitoring</dt>
+                <dd>{{ window.monitoring_state.replaceAll('_', ' ') }}</dd>
+              </dl>
+              @if (window.completed_at) {
+                <p class="small muted">
+                  Window ended {{ date(window.completed_at) }}. This is a recorded outcome, not live
+                  device health.
+                </p>
+              }
+              @if (window.shared_window) {
+                <div class="notice attention">
+                  <span
+                    >Shared monitoring window: more than one change may explain this outcome.</span
+                  >
+                </div>
+              }
+              @if (window.metrics.length) {
+                <div class="table-wrap result-table">
+                  <table class="tbl" aria-label="Device metrics before and after">
+                    <thead>
+                      <tr>
+                        <th scope="col">Metric</th>
+                        <th scope="col" class="num">Before</th>
+                        <th scope="col" class="num">After</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (m of window.metrics; track m.name) {
+                        <tr>
+                          <th scope="row">{{ metric(m.name) }}</th>
+                          <td class="num tabular">{{ value(m.baseline, m.baseline_state) }}</td>
+                          <td class="num tabular">{{ value(m.latest, m.latest_state) }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                <p class="small muted">No comparable network metrics recorded.</p>
+              }
+              @for (error of window.collection_errors; track error) {
+                <div class="notice failed">
+                  <span>{{ error }}</span>
+                </div>
+              }
+            } @empty {
+              <div class="notice neutral">
+                <span
+                  >No monitoring evidence links this device to this change. Its impact is
+                  unknown.</span
+                >
+              </div>
+            }
+          </section>
+        }
       }
+    } @else {
+      <div class="notice neutral">
+        <span
+          >Site and device reach has not been established. An organization-level configuration
+          change does not prove that every site received it.</span
+        >
+      </div>
     }
-  } @else {
-    <p class="notice">
-      Site and device reach has not been established. An organization-level configuration change
-      does not prove that every site received it.
-    </p>
   }
-}
+</div>

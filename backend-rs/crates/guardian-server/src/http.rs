@@ -30,6 +30,8 @@ pub struct Services {
     pub queue: guardian_jobs::JobQueue,
     /// Where requests to Mist go.
     pub mist: crate::mist::MistEndpoint,
+    /// Recent AI summaries of comparisons, as Python keeps them in its process.
+    pub ai_summaries: crate::ai_assist::SummaryCache,
 }
 
 /// The whole application: API under the configured prefix, then the web application, compressed.
@@ -139,6 +141,8 @@ pub fn router(state: AppState) -> Router {
             "/ai/models",
             get(ai::list_models).post(ai::list_draft_models),
         )
+        .route("/ai/diff-summary", post(ai::diff_summary))
+        .route("/ai/diff-followup", post(ai::diff_followup))
         .route(
             "/settings/impact-ai",
             get(configuration::get_impact_ai).put(configuration::update_impact_ai),

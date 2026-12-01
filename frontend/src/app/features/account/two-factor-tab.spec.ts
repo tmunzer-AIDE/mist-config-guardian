@@ -68,7 +68,9 @@ describe('TwoFactorTab', () => {
    * Adding an authenticator is a credential change, so the secret is only
    * issued once the account has proved who is asking.
    */
-  async function enrol(qrSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25"><path d="M2 2.5h7"/></svg>'): Promise<void> {
+  async function enrol(
+    qrSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25"><path d="M2 2.5h7"/></svg>',
+  ): Promise<void> {
     button('Set up authenticator').click();
     fixture.detectChanges();
     typePassword('old-password');
@@ -122,7 +124,9 @@ describe('TwoFactorTab', () => {
     const qr = element().querySelector('.qr');
     expect(qr?.querySelector('svg')).not.toBeNull();
     expect(qr?.getAttribute('role')).toBe('img');
-    expect(element().querySelector('.secret')?.textContent?.trim()).toBe('JBSW Y3DP EHPK 3PXP KLMN 2QRS');
+    expect(element().querySelector('.secret')?.textContent?.trim()).toBe(
+      'JBSW Y3DP EHPK 3PXP KLMN 2QRS',
+    );
     expect(element().querySelector('.uri')?.textContent).toContain('otpauth://totp/');
     expect(groupSecret('ABCDEFG')).toBe('ABCD EFG');
   });
@@ -131,7 +135,9 @@ describe('TwoFactorTab', () => {
     await enrol('');
 
     expect(element().querySelector('.qr')).toBeNull();
-    expect(element().querySelector('.secret')?.textContent?.trim()).toBe('JBSW Y3DP EHPK 3PXP KLMN 2QRS');
+    expect(element().querySelector('.secret')?.textContent?.trim()).toBe(
+      'JBSW Y3DP EHPK 3PXP KLMN 2QRS',
+    );
   });
 
   it('keeps the verify control disabled until six digits are entered', async () => {
@@ -167,7 +173,7 @@ describe('TwoFactorTab', () => {
       code.textContent?.trim(),
     );
     expect(shown).toEqual(CODES);
-    expect(element().textContent).toContain('SHOWN ONCE');
+    expect(element().textContent).toContain('Shown once');
 
     button('I have stored them').click();
     fixture.detectChanges();
@@ -225,7 +231,7 @@ describe('TwoFactorTab', () => {
 
     // The password is spent, and the panel is back to its unconfigured state.
     expect(element().querySelector('#totp-password')).toBeNull();
-    expect(element().textContent).toContain('NOT CONFIGURED');
+    expect(element().textContent).toContain('Not set up');
     http.verify();
   });
 });
