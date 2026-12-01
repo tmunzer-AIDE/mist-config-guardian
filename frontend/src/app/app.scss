@@ -49,6 +49,12 @@ app-time-bar {
   min-height: 0;
 }
 
+// A rebuilt page flows: the frame grows with it and the workspace scrolls.
+.main-frame:has(> .page-host > .page-flow),
+.page-host:has(> .page-flow) {
+  flex: 1 0 auto;
+}
+
 .page-host--hidden {
   visibility: hidden;
 }

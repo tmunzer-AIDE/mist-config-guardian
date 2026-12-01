@@ -97,6 +97,14 @@ export class ChangeGroupService {
     return response;
   }
 
+  /** One change read on the side, without touching the detail on screen. */
+  peek(organizationId: string, id: string, asOf: Date | null = null): Promise<ChangeGroupDetail> {
+    const params = asOf ? new HttpParams().set('as_of', asOf.toISOString()) : undefined;
+    return firstValueFrom(
+      this.http.get<ChangeGroupDetail>(orgPath(organizationId, `/change-groups/${id}`), { params }),
+    );
+  }
+
   clearDetail(): void {
     this.detailRequest += 1;
     this.detail.set(null);

@@ -1,0 +1,24 @@
+.site-note {
+  margin-top: 4px;
+}
+
+details.evidence > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+details.evidence > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.evidence:not([open]) > summary {
+  border-bottom: 0;
+}
+
+.rollback app-restore-page {
+  display: block;
+}
+
+details.evidence[open] > summary .link-more {
+  visibility: hidden;
+}

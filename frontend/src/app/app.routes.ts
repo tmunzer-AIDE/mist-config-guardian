@@ -27,6 +27,12 @@ export const routes: Routes = [
     title: 'Changes · Config Guardian',
   },
   {
+    path: 'changes/:id',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/changes/change-detail-page').then((m) => m.ChangeDetailPage),
+    title: 'Change · Config Guardian',
+  },
+  {
     path: 'history',
     canActivate: [authGuard, historyAccessGuard],
     runGuardsAndResolvers: 'paramsOrQueryParamsChange',

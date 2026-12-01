@@ -12,112 +12,133 @@ import { ChangedObject } from '../../core/change-group.model';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { ConfigurationDiff, DiffEntry } from '../history/diff.model';
 import { DiffService } from '../history/diff.service';
+import { typeLabel } from '../../shared/change-impact';
+
+const KIND_LABELS: Record<string, string> = {
+  ADDED: 'Added',
+  REMOVED: 'Removed',
+  MODIFIED: 'Changed',
+  CHANGED: 'Changed',
+};
 
 @Component({
   selector: 'app-change-configuration',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="section-heading">
-      <h3>What changed</h3>
-      <span class="count"
-        >{{ objects().length }} {{ objects().length === 1 ? 'object' : 'objects' }}</span
-      >
-    </div>
     @if (objects().length) {
-      <label class="object-picker"
-        >Configuration object
-        <select
-          [value]="selected()?.logical_object_id"
-          (change)="chosen.set($any($event.target).value)"
-        >
-          @for (object of objects(); track object.logical_object_id) {
-            <option [value]="object.logical_object_id">
-              {{ object.object_name }} · {{ object.object_type }}
-            </option>
-          }
-        </select>
-      </label>
-      @if (selected(); as object) {
-        <div class="object-meta">
-          <span>{{
-            object.scope === 'org' ? 'Organization configuration' : 'Site configuration'
-          }}</span
-          ><span
-            >{{ object.event }} · {{ version(object.before_version) }} →
-            {{ version(object.after_version) }}</span
+      @if (objects().length > 1) {
+        <label class="lbl object-picker">
+          Object
+          <select
+            [value]="selected()?.logical_object_id"
+            (change)="chosen.set($any($event.target).value)"
           >
+            @for (object of objects(); track object.logical_object_id) {
+              <option [value]="object.logical_object_id">
+                {{ object.object_name }} · {{ object.object_type }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+      @if (selected(); as object) {
+        <div class="row spread diff-intro">
+          <span>
+            <strong>{{ object.object_name }}</strong>
+            <span class="muted">
+              · {{ typeLabel(object.object_type) }} · {{ object.event }} ·
+              {{ version(object.before_version) }} →
+              {{ version(object.after_version) }}
+              @if (entries().length) {
+                · {{ entries().length }}
+                {{ entries().length === 1 ? 'setting' : 'settings' }} changed
+              }
+            </span>
+          </span>
+          <button class="text-button link-more" type="button" (click)="compare.emit(object)">
+            Full comparison
+          </button>
         </div>
         @if (busy()) {
-          <p class="state" role="status">Loading before and after values…</p>
+          <div class="stack gap-8" role="status" aria-label="Loading the values before and after">
+            <div class="skeleton diff-skeleton" data-slot="skeleton"></div>
+            <div class="skeleton diff-skeleton" data-slot="skeleton"></div>
+          </div>
         } @else if (error()) {
-          <p class="state" role="alert">
+          <div class="alert error-alert" role="alert">
             {{ error() }}
-            <button class="cg-btn cg-btn--sm" (click)="retry.update(increment)">Retry</button>
-          </p>
+            <button class="btn btn-sm" type="button" (click)="retry.update(increment)">
+              Try again
+            </button>
+          </div>
         } @else if (diff(); as comparison) {
-          <p class="diff-summary">{{ comparison.summary }}</p>
-          <div class="diff-table" role="table" aria-label="Configuration changes">
-            <div class="diff-head" role="row">
-              <span role="columnheader">Setting</span><span role="columnheader">Before</span
-              ><span role="columnheader">After</span>
-            </div>
-            @for (entry of visibleEntries(); track entry.field) {
-              <div class="diff-row" role="row">
-                <div class="field" role="cell">
-                  <code>{{ entry.field }}</code
-                  ><small
-                    >{{ entry.kind.toLowerCase() }}
-                    @if (entry.secret) {
-                      · redacted
-                    }
-                    @if (entry.secret_unknown) {
-                      · comparison unavailable
-                    }
-                  </small>
-                </div>
-                <pre class="before" role="cell">{{ value(entry.before) }}</pre>
-                <pre class="after" role="cell">{{ value(entry.after) }}</pre>
-                @if (entry.note) {
-                  <p class="entry-note">{{ entry.note }}</p>
+          @if (!entries().length) {
+            <p class="ink2">{{ comparison.summary }}</p>
+          }
+          @for (entry of visibleEntries(); track entry.field) {
+            <div class="field-diff">
+              <div class="field-diff-name">
+                <code>{{ entry.field }}</code>
+                <span class="sub">
+                  {{ kindLabel(entry) }}
+                  @if (entry.secret) {
+                    · hidden secret
+                  }
+                  @if (entry.secret_unknown) {
+                    · cannot be compared
+                  }
+                </span>
+                @if (entry.note && !entry.note.startsWith(entry.field)) {
+                  <span class="sub">{{ entry.note }}</span>
                 }
               </div>
-            }
-          </div>
+              <div class="diff-grid">
+                <div class="diff-before">
+                  <span class="small muted">Before</span>
+                  <pre>{{ value(entry.before) }}</pre>
+                </div>
+                <div class="diff-after">
+                  <span class="small muted">After</span>
+                  <pre>{{ value(entry.after) }}</pre>
+                </div>
+              </div>
+            </div>
+          }
           @if (entries().length > 8) {
-            <button class="cg-btn cg-btn--link" (click)="expanded.set(!expanded())">
+            <button
+              class="btn btn-sm btn-ghost more"
+              type="button"
+              (click)="expanded.set(!expanded())"
+            >
               {{
                 expanded() ? 'Show fewer settings' : 'Show all ' + entries().length + ' settings'
               }}
             </button>
           }
           @if (comparison.truncated) {
-            <p class="state">
-              This comparison is truncated. Open the full comparison to inspect the available
-              configuration.
+            <p class="small muted">
+              This comparison is cut short. Open the full comparison to see everything.
             </p>
           }
         } @else {
-          <p class="state">
+          <p class="ink2">
             {{
               object.before_version_id
-                ? 'No after version was captured. A before / after comparison is unavailable.'
-                : 'No before version was captured. Previous values are unavailable.'
+                ? 'No version after the change was captured, so the values cannot be compared.'
+                : 'No version before the change was captured, so earlier values are unknown.'
             }}
           </p>
-          <div class="field-tags">
-            @for (field of object.changed_fields; track field) {
-              <code>{{ field }}</code>
-            }
-          </div>
+          @if (object.changed_fields.length) {
+            <div class="row field-tags">
+              @for (field of object.changed_fields; track field) {
+                <code class="tag">{{ field }}</code>
+              }
+            </div>
+          }
         }
-        <button class="cg-btn cg-btn--link" (click)="compare.emit(object)">
-          Open full comparison →
-        </button>
       }
     } @else {
-      <p class="state">
-        The audit was received, but no configuration versions have been linked yet.
-      </p>
+      <p class="ink2">The audit was received, but no configuration version is linked to it yet.</p>
     }
   `,
   styleUrl: './change-configuration.scss',
@@ -151,7 +172,10 @@ export class ChangeConfiguration {
   protected readonly value = (value: string | null) =>
     value === null ? 'Not set' : value === '' ? '(empty string)' : value;
   protected readonly version = (value: number | null) =>
-    value === null ? 'not captured' : `v${value}`;
+    value === null ? 'not captured' : `version ${value}`;
+  protected readonly typeLabel = typeLabel;
+  protected readonly kindLabel = (entry: DiffEntry) =>
+    entry.reordered ? 'Order changed' : (KIND_LABELS[entry.kind] ?? entry.kind);
   constructor() {
     effect((cleanup) => {
       const org = this.orgs.selected()?.id,
