@@ -208,12 +208,7 @@ fn the_stored_fields_are_the_run_outcome_fields_in_order() {
         .keys()
         .map(String::as_str)
         .collect();
-    let mut expected = RUN_OUTCOME_FIELDS.to_vec();
-    // serde_json's map keeps insertion order only with preserve_order, so compare as sets when it is off.
-    let mut sorted = keys.clone();
-    sorted.sort_unstable();
-    expected.sort_unstable();
-    assert_eq!(sorted, expected);
+    assert_eq!(keys, RUN_OUTCOME_FIELDS.to_vec());
 }
 
 #[test]
