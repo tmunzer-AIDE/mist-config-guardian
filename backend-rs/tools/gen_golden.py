@@ -351,6 +351,7 @@ def main(out):
     write(out / "guardian_change.jsonl", guardian_change_rows(450))
     write(out / "guardian_contracts.jsonl", guardian_contract_rows(3600))
     write(out / "guardian_registry.jsonl", guardian_registry_rows(150))
+    write(out / "guardian_ledger.jsonl", guardian_ledger_rows(350))
 
 
 def action_rows(count):
@@ -1270,6 +1271,258 @@ def guardian_registry_rows(count):
             rows.append({"bounded_items": items, "budget": budget, "noted": wrapped, "view": to_json(view).decode()})
     for value in mac_forms + [None, 7, "", "aabbccddeeff\n", "AABBCCDDEEFF", "aa:bb:cc:dd:ee:ff:00", "::aabbccddeeff::"]:
         rows.append({"mac_input": value, "mac": normalized_mac(value)})
+    return rows
+
+
+
+def guardian_ledger_rows(count):
+    """Guardian's coverage ledger and deployment pairing for random audits, plans and device events.
+
+    Each row builds a change set over device and non-device objects, plug-in plans that claim, exclude or miss its
+    paths, and the device events around the change, then records the ledger, coverage, both views at several
+    budgets, the expected devices, the anchor, the pairing and the recorded deployment conclusion.
+    """
+    from datetime import UTC, datetime, timedelta  # noqa: PLC0415
+
+    from pydantic import ValidationError  # noqa: PLC0415
+    from pydantic_core import to_json  # noqa: PLC0415
+
+    from mist_config_guardian_backend.guardian import deployment as d  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian import ledger as lg  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.change import ObjectChange, build_change_set  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.contracts import (  # noqa: PLC0415
+        ExpectedDevice,
+        ObligationStatus,
+        RulePlan,
+        RunAnchor,
+    )
+    from mist_config_guardian_backend.guardian.evidence import BudgetError, EvidenceRegistry  # noqa: PLC0415
+
+    rng = random.Random(20261206)
+    macs = ["aabbccddee01", "aabbccddee02", "aabbccddee03", "aabbccddee04", "aabbccddee05", "aabbccddee06"]
+    sites = ["s1", "s2"]
+    base = datetime(2026, 12, 1, 10, 0, 0, tzinfo=UTC)
+
+    def iso(value):
+        return value.isoformat().replace("+00:00", "Z")
+
+    def json_of(value):
+        return to_json(value).decode()
+
+    def small_value():
+        if rng.random() < 0.3:
+            return {rng.choice(["mode", "vlan", "enabled", "servers"]): diff_scalar(rng) for _ in range(rng.randint(1, 3))}
+        return diff_scalar(rng)
+
+    def wide(position):
+        """An object whose walk stops at the entry cap, so its atoms are incomplete."""
+        big = {f"k{i:04d}": i for i in range(5001)}
+        return ObjectChange(logical_object_id=f"lo{position}", scope="org", object_type="wlans", name="wide", version=1,
+                            before={"big": big, "vlan_id": 1}, after={"big": {k: v + 1 for k, v in big.items()},
+                                                                     "vlan_id": 2})
+
+    def objects():
+        items = []
+        for position in range(rng.choice([0, 1, 1, 2, 2, 3])):
+            device = rng.random() < 0.35
+            before = {rng.choice(["vlan_id", "auth", "ssid", "port_usages", "dns", "radius"]): small_value()
+                      for _ in range(rng.randint(1, 4))}
+            after = {key: small_value() if rng.random() < 0.5 else value for key, value in before.items()}
+            if rng.random() < 0.3:
+                after[rng.choice(["notes", "vlan_id", "dns"])] = small_value()
+            if after == before:
+                after = {**before, "ssid": f"changed-{position}"}
+            mac = rng.choice(macs[:4])
+            items.append(ObjectChange(
+                logical_object_id=f"lo{position}", scope="site" if device else rng.choice(["org", "site"]),
+                object_type="devices" if device else rng.choice(["wlans", "networktemplates", "settings"]),
+                name=rng.choice(["", f"object {position}"]), version=1, before=before, after=after,
+                site_id=rng.choice(sites) if (device and rng.random() < 0.9) or rng.random() < 0.5 else None,
+                device_mac=mac if device else None))
+        return items
+
+    def target():
+        r = rng.random()
+        if r < 0.45:
+            return {"device_mac": rng.choice(macs), **({"site_id": rng.choice(sites)} if rng.random() < 0.3 else {})}
+        if r < 0.85:
+            return {"site_id": rng.choice(sites)}
+        return {"wlan_id": "w1"} if rng.random() < 0.5 else {}
+
+    def thorough(plugin, atoms):
+        """Every atom claimed whole at both sites, so its rows can all be covered."""
+        obligations = []
+        for atom in atoms:
+            for site in sites * rng.choice([1, 2]):
+                obligations.append({"id": f"O{len(obligations) + 1}", "owner": plugin, "role": "observation",
+                                    "kind": "rule", "change_ref": atom["id"], "paths": [[atom["attribute"]]],
+                                    "target": {"site_id": site}})
+        return {"obligations": obligations, "exclusions": []}
+
+    def plan(plugin, atoms):
+        obligations, exclusions = [], []
+        for index in range(rng.randint(0, 4)):
+            atom = rng.choice(atoms) if atoms and rng.random() < 0.99 else {"id": "A99", "paths": [["x"]], "attribute": "x"}
+            choices = atom["paths"] + [[atom["attribute"]], ["unrelated"]]
+            paths = [rng.choice(choices)[: rng.randint(1, 3)] for _ in range(rng.randint(1, 2))]
+            if rng.random() < 0.25:
+                exclusions.append({"owner": plugin, "change_ref": atom["id"], "paths": paths, "target": target(),
+                                   "reason": "Not observable"})
+                continue
+            kind = rng.choice(["rule", "rule", "monitoring"])
+            item = {"id": f"O{index + 1}", "owner": plugin if rng.random() < 0.99 else "other", "role": "observation",
+                    "kind": kind, "change_ref": atom["id"], "paths": paths, "target": target()}
+            if kind == "monitoring":
+                item |= {"metric": rng.choice(["clients", "loss"]),
+                         "empty_policy": rng.choice(["not_exercised", "incomplete"])}
+            obligations.append(item)
+        return {"obligations": obligations, "exclusions": exclusions}
+
+    def receipt(event, mac, occurred, audit):
+        timed = rng.random() > 0.12
+        received = occurred + timedelta(seconds=rng.choice([0, 1, 5, 120]))
+        return d.DeviceEventReceipt(receipt_id=f"r{rng.randint(1, 60):02d}", received_at=received, event_type=event,
+                                    device_mac=mac, site_id=rng.choice(sites), occurred_at=occurred if timed else None,
+                                    audit_id=audit)
+
+    def receipts(audit_id, anchor_time):
+        items = []
+        for mac in rng.sample(macs[:4], rng.randint(0, 4)):
+            family = rng.choice(["AP", "SW", "GW"])
+            start = anchor_time + timedelta(seconds=rng.choice([-1900, -60, 0, 0, 1, 2]) + rng.choice([0, 0, 0.4]))
+            trigger = rng.choice([f"{family}_CONFIG_CHANGED_BY_USER"] * 4 + ["AP_CONFIG_CHANGED_BY_RRM"])
+            items.append(receipt(trigger, mac, start, rng.choice([audit_id] * 4 + ["audit-2", None])))
+            if rng.random() < 0.2:
+                other = start + timedelta(seconds=rng.choice([0, 1, 5]))
+                items.append(receipt(rng.choice(["AP_CONFIG_CHANGED_BY_USER", "AP_CONFIG_CHANGED_BY_RRM"]), mac, other,
+                                     rng.choice(["audit-2", None])))
+            if rng.random() < 0.15:
+                # The same trigger again: received twice, or without its provider time.
+                again = receipt(rng.choice(["AP_CONFIG_CHANGED_BY_USER", "SW_CONFIG_CHANGED_BY_USER"]), mac,
+                                start + timedelta(seconds=rng.choice([0, 1])), items[-1].audit_id)
+                items.append(again.model_copy(update={"site_id": rng.choice(sites)}) if rng.random() < 0.5 else
+                             items[-1].model_copy(update={"site_id": rng.choice(sites)}))
+                if rng.random() < 0.4:
+                    # Both known by receipt time only: the later receipt is the one shown.
+                    items[-2:] = [item.model_copy(update={"occurred_at": None}) for item in items[-2:]]
+            for _ in range(rng.choice([0, 1, 1, 2, 3, 5])):
+                outcome = f"{family}_{rng.choice(['CONFIGURED', 'CONFIGURED', 'CONFIG_FAILED', 'CONFIG_REVERTED'])}"
+                later = start + timedelta(seconds=rng.choice([-1, 0, 1, 2, 2, 30, 1799, 1800, 1801, 2400]))
+                audit = rng.choice([audit_id, audit_id, None, None, "audit-2"])
+                items.append(receipt(outcome, mac, later, audit))
+                if rng.random() < 0.1:
+                    # Another family's outcome in the same second: one paired group, two event types.
+                    other = rng.choice([f for f in ("AP", "SW", "GW") if f != family])
+                    items.append(receipt(f"{other}_CONFIGURED", mac, later, audit))
+        for _ in range(rng.randint(0, 4)):
+            event = rng.choice(["AP_CONFIG_CHANGED_BY_USER", "AP_CONFIGURED", "SW_CONFIG_FAILED", "AP_RESTARTED",
+                                "XX_CONFIGURED", "AP_CONFIGURED_EXTRA", "AP_CONFIG_CHANGED_BY_RRM"])
+            offset = timedelta(seconds=rng.choice([-2400, -1801, -60, 0, 1, 60, 1800, 3000]))
+            items.append(receipt(event, rng.choice(macs), anchor_time + offset,
+                                 rng.choice([audit_id, "audit-2", None])))
+        rng.shuffle(items)
+        return items
+
+    rows = []
+    for index in range(count):
+        try:
+            change = build_change_set(objects() + ([wide(9)] if index % 60 == 7 else []))
+            if index % 60 == 7 and not change.atoms:
+                continue
+        except (ValueError, ValidationError, IndexError):
+            continue
+        atoms = [atom.model_dump(mode="json") for atom in change.atoms]
+        audit_id = "audit-1"
+        anchor_time = base + timedelta(microseconds=rng.choice([0, 0, 250000]))
+        events = receipts(audit_id, anchor_time)
+        as_of = anchor_time + timedelta(minutes=rng.choice([40, 40, 10] * 6 + [-31]))
+        expected = d.expected_devices(events, audit_id=audit_id, as_of=as_of)
+        devices = [item.model_dump(mode="json") for item in expected]
+        if rng.random() < 0.05 and devices:
+            devices.append(devices[0])
+        anchor_source = rng.choice(["audit", "device_trigger", "receipt"])
+        plugins = rng.sample(["dns", "wlan-auth", "switch-port"], rng.randint(0, 3))
+        if rng.random() < 0.02:
+            plugins.append("core")
+        wide_row = index % 60 == 7
+        complete = wide_row or rng.random() < 0.35
+        if wide_row and not plugins:
+            plugins = ["dns"]
+        if complete and anchor_source == "receipt":
+            anchor_source = "audit"
+        plans_json = {plugin: (thorough if complete else plan)(plugin, atoms) for plugin in plugins}
+        inputs = [] if complete else rng.choice([[]] * 6 + [["Version read was truncated"], ["x" * 600, "Session read failed"],
+                                                           ["é" * 400], [""]])
+        reported = {f"O{rng.randint(1, 16)}": rng.choice([{"status": "satisfied"}, {"status": "not_exercised"},
+                                                          {"status": "unsatisfied", "reason": "No data"}])
+                    for _ in range(rng.randint(0, 8))}
+        row = {"change": json_of(change), "devices": devices, "plans": json.dumps(plans_json), "anchor": anchor_source,
+               "inputs": inputs, "reported": reported,
+               "receipts": [json_of(item) for item in events], "as_of": iso(as_of), "anchor_time": iso(anchor_time)}
+        row["expected"] = json_of(expected)
+        row["anchors"] = [json_of(d.resolve_anchor(events, audit_id=audit_id, audit_time=time, received_at=as_of,
+                                                    as_of=as_of))
+                          for time in (None, anchor_time)]
+        try:
+            plans = {plugin: RulePlan.model_validate(value) for plugin, value in plans_json.items()}
+            ledger = lg.build_ledger(change, [ExpectedDevice.model_validate(item) for item in devices], plans,
+                                     anchor_source, inputs)
+        except (ValueError, ValidationError):
+            row["ledger"] = None
+            rows.append(row)
+            continue
+        if complete:
+            # Report every obligation the core left open, so coverage can reach complete or not_applicable.
+            exercised = rng.random() < 0.7
+            reported = {item.id: {"status": "satisfied" if exercised or item.role == "precondition" else "not_exercised"}
+                        for item in ledger.obligations if item.id not in ledger.statuses}
+            preconditions = [item.id for item in ledger.obligations if item.role == "precondition"]
+            if preconditions and rng.random() < 0.25:
+                reported[rng.choice(preconditions)] = {"status": "not_exercised"}
+            row["reported"] = reported
+        statuses = {key: ObligationStatus.model_validate(value) for key, value in reported.items()}
+        row["ledger"] = json_of(ledger)
+        row["coverage"] = lg.coverage(ledger, statuses)
+        budget = rng.choice([24000, 24000, 3000, 900, 300])
+        row["view_budget"] = budget
+        try:
+            row["view"] = json_of(lg.ledger_view(ledger, statuses, budget=budget))
+        except BudgetError:
+            row["view"] = None
+        deterministic_budget = rng.choice([6000, 6000, 700, 200])
+        row["deterministic_budget"] = deterministic_budget
+        try:
+            row["deterministic"] = json_of(lg.deterministic_view(ledger, statuses, budget=deterministic_budget))
+        except BudgetError:
+            row["deterministic"] = None
+        late = rng.choice([[], ["Monitoring phase failed"], ["a", "b" * 700]])
+        row["late"] = late
+        # The whole ledger again, so only a digest of it is kept.
+        row["with_gaps"] = hashlib.sha256(to_json(ledger.with_gaps(late))).hexdigest()
+        if plugins:
+            plugin = rng.choice(plugins)
+            local = {item["id"]: rng.choice([{"status": "satisfied"}, {"status": "unsatisfied", "reason": "r"}])
+                     for item in plans_json.get(plugin, {}).get("obligations", [])[: rng.randint(0, 3)]}
+            if rng.random() < 0.1:
+                local["O77"] = {"status": "satisfied"}
+            row["rule_plugin"] = plugin if rng.random() < 0.95 else "absent"
+            row["rule_local"] = local
+            try:
+                row["rule_statuses"] = json_of(ledger.rule_statuses(
+                    row["rule_plugin"], {k: ObligationStatus.model_validate(v) for k, v in local.items()}))
+            except lg.LedgerError:
+                row["rule_statuses"] = None
+        probes = [target() for _ in range(3)]
+        devices_of = lg.RowDevices.of(ledger)
+        row["reached"] = [[probe, list(devices_of.reached_by(lg.Target.model_validate(probe)))] for probe in probes]
+        frame = d.ReplayFrame(audit_id=audit_id, anchor=RunAnchor(changed_at=anchor_time, source="audit"), as_of=as_of)
+        replay = d.pair_deployments(events, frame=frame, ledger=ledger)
+        row["replay"] = json_of(replay)
+        row["replay_statuses"] = json_of(replay.statuses)
+        registry = EvidenceRegistry()
+        row["conclusion"] = json_of(d.record_deployment(replay, frame=frame, registry=registry))
+        row["evidence"] = [json_of(item) for item in registry.evidence]
+        rows.append(row)
     return rows
 
 
