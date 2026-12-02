@@ -158,9 +158,13 @@ Back up MongoDB first, then switch an existing release:
 ```bash
 make rust-image    # builds and pushes the image, prints its tag
 helm upgrade config-guardian ./helm/mist-config-guardian \
-  --namespace mist --reuse-values \
+  --namespace mist --reset-then-reuse-values \
   --set backend=rust --set rustImage.tag=<the printed tag> --wait --timeout 10m
 ```
+
+Use `--reset-then-reuse-values` (Helm 3.14 or later), or pass the release's own
+values with `-f`: plain `--reuse-values` keeps the previous chart's defaults and
+leaves out keys this chart added, such as `rustImage.repository`.
 
 Switching back is the same upgrade with `--set backend=python`. Signed-in
 sessions do not carry over in either direction, so everyone signs in again.
