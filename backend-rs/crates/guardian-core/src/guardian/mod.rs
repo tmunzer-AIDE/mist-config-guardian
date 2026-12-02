@@ -5,6 +5,7 @@
 //! the outage phase, which has no Python equivalent.
 
 pub mod agent;
+pub mod attempt;
 pub mod change;
 pub mod composition;
 pub mod contracts;
