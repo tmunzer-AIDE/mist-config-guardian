@@ -34,6 +34,9 @@ mongodb:
     repository: mongo
     tag: "8"
     pullPolicy: IfNotPresent
+  # Passed to mongod as GLIBC_TUNABLES when set, e.g. "glibc.pthread.rseq=0" or "glibc.pthread.rseq=1" to choose
+  # whether glibc or MongoDB 8's TCMalloc registers restartable sequences. Empty leaves the variable unset.
+  glibcTunables: ""
   persistence:
     enabled: true
     size: 5Gi
