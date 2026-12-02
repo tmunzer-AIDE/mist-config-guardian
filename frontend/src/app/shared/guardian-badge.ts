@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
-import { formatInstant } from '../core/format';
+import { ClockService } from '../core/clock.service';
 import {
   Band,
   BAND_LABEL,
@@ -50,9 +50,11 @@ import {
             >Peak: {{ band(result.peak) }} · Current: {{ band(result.current) }}
             @if (recovery()) {
               · {{ recovery() }}
-            }</span
+            }
+          </span>
+          <span
+            >Confidence: {{ result.confidence }} · Deterministic coverage: {{ coverage() }}</span
           >
-          <span>Confidence: {{ result.confidence }} · Deterministic coverage: {{ coverage() }}</span>
           @if (!compact()) {
             <span>{{ result.summary }}</span>
             <span>Evidence as of {{ at(result.evaluated_at) }} · Sources: {{ sources() }}</span>
@@ -67,17 +69,39 @@ import {
     }
   `,
   styles: `
-    :host { display: block; }
-    .guardian { display: grid; gap: .25rem; margin: .6rem 0; font-size: .75rem;
-      line-height: 1.4; overflow-wrap: anywhere; }
-    strong { font-weight: 600; } span { opacity: .8; }
-    .early { font-weight: 600; opacity: 1; }
-    .scope { font-style: italic; }
-    [data-tone='crit'] strong { color: var(--tone-critical-ink); }
-    [data-tone='warn'] strong { color: var(--tone-warning-ink); }
+    :host {
+      display: block;
+    }
+    .guardian {
+      display: grid;
+      gap: 4px;
+      margin: 10px 0;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--ink2);
+      overflow-wrap: anywhere;
+    }
+    strong {
+      font-weight: 650;
+      color: var(--ink);
+    }
+    .early {
+      font-weight: 650;
+      color: var(--ink);
+    }
+    .scope {
+      font-style: italic;
+    }
+    [data-tone='crit'] strong {
+      color: var(--red);
+    }
+    [data-tone='warn'] strong {
+      color: var(--amber);
+    }
   `,
 })
 export class GuardianBadge {
+  private readonly clock = inject(ClockService);
   readonly summary = input<GuardianSummary | null | undefined>(undefined);
   readonly compact = input(false);
   /** What the bands below are measured over, for a page whose surrounding rows are narrower. */
@@ -133,5 +157,5 @@ export class GuardianBadge {
   /** A band in words. Beside a worded headline the bare enum reads as its opposite: under an
    *  "impact not established" verdict, a current of `none` looks like a clean current state. */
   protected readonly band = (value: Band) => BAND_LABEL[value];
-  protected readonly at = (value: string) => formatInstant(new Date(value));
+  protected readonly at = (value: string) => this.clock.when(value);
 }

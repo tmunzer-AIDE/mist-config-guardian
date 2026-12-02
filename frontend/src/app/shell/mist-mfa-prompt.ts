@@ -1,30 +1,51 @@
-import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  ElementRef,
+  inject,
+  viewChild,
+} from '@angular/core';
 import { MistMfaService } from '../core/mist-mfa.service';
 
 @Component({
   selector: 'app-mist-mfa-prompt',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog aria-labelledby="mist-mfa-title" (cancel)="cancel()">
-      <form (submit)="$event.preventDefault(); verify(code.value)">
-        <h2 id="mist-mfa-title">Verify your Mist account</h2>
-        <p>{{ mfa.prompt()?.message }}</p>
-        <label class="cg-label" for="mist-mfa-code">MIST VERIFICATION CODE</label>
-        <input #code id="mist-mfa-code" name="two_factor" class="cg-input"
-          type="text" autocomplete="one-time-code" required autofocus />
-        <div class="actions">
-          <button class="cg-btn cg-btn--primary" type="submit">Verify</button>
-          <button class="cg-btn" type="button" (click)="cancel()">Cancel</button>
+    <dialog #dialog class="dialog small" aria-labelledby="mist-mfa-title" (cancel)="cancel()">
+      <form class="contents" (submit)="$event.preventDefault(); verify(code.value)">
+        <div class="dialog-head">
+          <h2 class="dialog-title" id="mist-mfa-title">Verify your Mist account</h2>
+          <p class="small muted">{{ mfa.prompt()?.message }}</p>
+        </div>
+        <div class="dialog-body">
+          <label class="lbl">
+            Mist verification code
+            <input
+              #code
+              id="mist-mfa-code"
+              name="two_factor"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              required
+              autofocus
+            />
+          </label>
+        </div>
+        <div class="dialog-foot">
+          <div class="actions">
+            <button class="btn" type="button" (click)="cancel()">Cancel</button>
+            <button class="btn btn-primary" type="submit">Verify</button>
+          </div>
         </div>
       </form>
     </dialog>
   `,
   styles: `
-    dialog { width: min(420px, calc(100vw - 48px)); padding: 24px; border: 1px solid var(--border);
-      border-radius: 12px; background: var(--surface-raised); color: var(--ink); }
-    dialog::backdrop { background: rgb(0 0 0 / 50%); }
-    h2 { margin-top: 0; } p { line-height: 1.5; } input { width: 100%; margin-top: 8px; }
-    .actions { display: flex; gap: 12px; margin-top: 24px; }
+    .contents {
+      display: contents;
+    }
   `,
 })
 export class MistMfaPrompt {

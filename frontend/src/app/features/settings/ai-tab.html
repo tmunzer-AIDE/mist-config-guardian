@@ -1,231 +1,260 @@
-<div class="tab-body">
+<div class="stack gap-16">
   @if (!canManage()) {
-    <p class="readonly" role="note">
-      AI Assist is configured by an administrator. Every count, field value and SLE figure in this
-      application is computed without a model, so the deterministic analysis you see is unaffected by this
-      setting.
-    </p>
+    <div class="notice neutral" role="note">
+      <span
+        >AI Assist is configured by an administrator. Every count, field value and SLE figure in
+        this application is computed without a model, so the deterministic analysis you see is
+        unaffected by this setting.</span
+      >
+    </div>
   } @else {
     @if (notice()) {
-      <p class="notice" role="status">{{ notice() }}</p>
+      <div class="notice neutral" role="status">
+        <span>{{ notice() }}</span>
+      </div>
     }
     @if (error()) {
-      <p class="failure" role="alert">{{ error() }}</p>
+      <div class="alert error-alert failure" role="alert">{{ error() }}</div>
     }
 
-    <section class="cg-card card card--row">
-      <div class="card-copy">
-        <h3 class="card-title">AI Assist</h3>
-        <p class="card-body">
-          When enabled, change groups and diffs gain an advisory summary. Every deterministic count, field
-          value and SLE figure in this application is computed without a model — AI Assist only ever adds a
-          narrative layer on top of them.
-        </p>
-      </div>
-      <button
-        class="cg-toggle"
-        type="button"
-        role="switch"
-        [class.cg-toggle--on]="enabled()"
-        [attr.aria-checked]="enabled()"
-        (click)="toggleEnabled()"
-      >
-        <span class="cg-toggle__track" aria-hidden="true"><span class="cg-toggle__thumb"></span></span>
-        <span class="toggle-text">{{ enabled() ? 'Enabled' : 'Disabled' }}</span>
-      </button>
-    </section>
-
-    <section class="cg-card card">
-      <h3 class="card-title">Provider</h3>
-
-      <div class="field">
-        <label class="cg-label" for="ai-base-url">OPENAI-COMPATIBLE BASE URL</label>
-        <input
-          class="cg-input cg-mono field-input"
-          id="ai-base-url"
-          type="url"
-          autocomplete="off"
-          spellcheck="false"
-          placeholder="https://api.openai.com/v1"
-          [value]="baseUrl()"
-          (input)="setBaseUrl($event)"
-        />
-        <p class="hint">
-          Any endpoint that implements the OpenAI chat-completions and models APIs — including a self-hosted
-          gateway inside your own network.
-        </p>
-      </div>
-
-      <div class="field">
-        <span class="cg-label" id="ai-key-label">API KEY</span>
-        @if (keyEditing()) {
-          <div class="key-row">
-            <input
-              class="cg-input cg-mono field-input"
-              type="password"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="sk-…"
-              aria-labelledby="ai-key-label"
-              [value]="keyDraft()"
-              (input)="setKeyDraft($event)"
-            />
-            <button
-              class="cg-btn cg-btn--sm cg-btn--primary"
-              type="button"
-              [disabled]="!keyDraft().trim() || isSaving('key')"
-              (click)="saveKey()"
-            >
-              {{ isSaving('key') ? 'Saving…' : 'Save key' }}
-            </button>
-            <button class="cg-btn cg-btn--sm" type="button" (click)="cancelKey()">Cancel</button>
-          </div>
-        } @else {
-          <div class="key-row">
-            <output class="cg-mono key-masked" aria-labelledby="ai-key-label">{{ keyMasked() }}</output>
-            <button class="cg-btn cg-btn--sm" type="button" (click)="editKey()">
-              {{ settings()?.api_key_set ? 'Replace key' : 'Add key' }}
-            </button>
-            @if (settings()?.api_key_set) {
-              <button class="cg-btn cg-btn--sm" type="button" [disabled]="isSaving('key')" (click)="clearKey()">
-                Remove key
-              </button>
-            }
-          </div>
-        }
-        <p class="hint">
-          Optional for endpoints that do not require authentication. Stored encrypted and never returned by the API. Only the last four characters are ever displayed,
-          and leaving this field untouched keeps the stored key when you save other settings.
-        </p>
-      </div>
-
-      <div class="test-row">
-        <button class="cg-btn" type="button" [disabled]="testState() === 'testing' || !baseUrl().trim()" (click)="test()">
-          Test connection
-        </button>
-        @switch (testState()) {
-          @case ('testing') {
-            <span class="test-status" role="status">
-              <span class="cg-spinner" aria-hidden="true"></span>Contacting the endpoint…
-            </span>
-          }
-          @case ('ok') {
-            <span class="test-status test-status--ok" role="status">Reachable · {{ testDetail() }}</span>
-          }
-          @case ('failed') {
-            <span class="test-status test-status--failed" role="status">Failed · {{ testDetail() }}</span>
-          }
-        }
-      </div>
-      <p class="hint">
-        Test connection and Fetch models use the values above without saving them. A stored key is used
-        only at its saved URL; enter a key to test a different endpoint that requires one.
-        Save your settings after choosing a model.
-      </p>
-      @if (lastTest()) {
-        <p class="hint">{{ lastTest() }}</p>
-      }
-    </section>
-
-    <section class="cg-card card">
-      <div class="card-head">
-        <h3 class="card-title">Model</h3>
-        <span class="cg-meta current">CURRENT · {{ model() || 'none selected' }}</span>
-        <button
-          class="cg-btn cg-btn--sm cg-btn--selected head-action"
-          type="button"
-          [disabled]="fetching() || !baseUrl().trim()"
-          (click)="fetchModels()"
-        >
-          Fetch models
-        </button>
-      </div>
-
-      @switch (modelState()) {
-        @case ('loading') {
-          <div class="loading">
-            <div class="cg-skeleton skeleton"></div>
-            <span class="test-status" role="status">
-              <span class="cg-spinner" aria-hidden="true"></span>Reading the provider's model list…
-            </span>
-          </div>
-        }
-        @case ('fetched') {
-          <div class="field">
-            <label class="cg-label" for="ai-model">MODEL</label>
-            <select class="cg-select field-input" id="ai-model" (change)="setModel($event)">
-              <option value="" [selected]="model() === ''">Select a model</option>
-              @for (option of modelOptions(); track option.id) {
-                <option [value]="option.id" [selected]="option.id === model()">
-                  {{ option.label }}{{ option.detail ? ' — ' + option.detail : '' }}
-                </option>
-              }
-            </select>
-          </div>
-        }
-        @default {
-          <p class="unfetched">
-            Models are read from the endpoint rather than hard-coded, so a self-hosted gateway lists whatever
-            it actually serves. Fetch to see what this key can reach.
+    <section class="card card-pad" aria-label="AI Assist">
+      <div class="settings-row">
+        <div class="settings-copy">
+          <h3 id="ai-enabled-title">AI Assist</h3>
+          <p>
+            When on, change groups and diffs gain an advisory summary. Every deterministic count,
+            field value and SLE figure in this application is computed without a model: AI Assist
+            only ever adds a narrative layer on top of them.
           </p>
-        }
-      }
-      @if (fetchError()) {
-        <p class="failure">{{ fetchError() }}</p>
-      }
-
-      <div class="budget">
-        <label class="budget-label" for="ai-max-tokens">Response budget</label>
-        <input
-          class="cg-input cg-input--sm cg-mono budget-input"
-          id="ai-max-tokens"
-          type="number"
-          min="256"
-          max="32000"
-          [value]="maxTokens()"
-          (change)="setMaxTokens($event)"
-        />
-        <span class="hint">tokens per summary — large gateway templates need more</span>
-      </div>
-    </section>
-
-    <section class="cg-card card">
-      <h3 class="card-title">Behaviour</h3>
-      <div class="behaviour">
+        </div>
+        <span class="small muted">{{ enabled() ? 'On' : 'Off' }}</span>
         <button
-          class="cg-toggle"
+          class="switch"
           type="button"
           role="switch"
-          [class.cg-toggle--on]="automaticSummaries()"
-          [attr.aria-checked]="automaticSummaries()"
-          aria-describedby="ai-auto-note"
-          (click)="toggleAutomatic()"
-        >
-          <span class="cg-toggle__track" aria-hidden="true"><span class="cg-toggle__thumb"></span></span>
-          <span class="toggle-text">Summarise automatically when a diff opens</span>
-        </button>
-        <p class="hint" id="ai-auto-note">
-          Off by default. Leaving it off means no diff ever leaves your network unless someone asks for a
-          summary — which is the defensible default for a read-only tool.
-        </p>
+          aria-labelledby="ai-enabled-title"
+          [attr.aria-checked]="enabled()"
+          (click)="toggleEnabled()"
+        ></button>
       </div>
     </section>
 
-    <div class="save-bar">
+    <section class="card" aria-labelledby="ai-provider-title">
+      <div class="card-head">
+        <h2 class="h2" id="ai-provider-title">Provider</h2>
+      </div>
+      <div class="card-body stack gap-16">
+        <label class="lbl"
+          >OpenAI-compatible base URL
+          <input
+            class="mono"
+            id="ai-base-url"
+            type="url"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="https://api.openai.com/v1"
+            aria-describedby="ai-base-url-help"
+            [value]="baseUrl()"
+            (input)="setBaseUrl($event)"
+          />
+          <span class="field-help" id="ai-base-url-help"
+            >Any endpoint that implements the OpenAI chat-completions and models APIs, including a
+            self-hosted gateway inside your own network.</span
+          >
+        </label>
+
+        <div class="stack gap-8">
+          <span class="lbl" id="ai-key-label">API key</span>
+          @if (keyEditing()) {
+            <div class="row">
+              <input
+                class="mono grow"
+                type="password"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="sk-…"
+                aria-labelledby="ai-key-label"
+                [value]="keyDraft()"
+                (input)="setKeyDraft($event)"
+              />
+              <button
+                class="btn btn-sm btn-primary"
+                type="button"
+                [disabled]="!keyDraft().trim() || isSaving('key')"
+                (click)="saveKey()"
+              >
+                {{ isSaving('key') ? 'Saving…' : 'Save key' }}
+              </button>
+              <button class="btn btn-sm btn-ghost" type="button" (click)="cancelKey()">
+                Cancel
+              </button>
+            </div>
+          } @else {
+            <div class="row">
+              <output class="mono" aria-labelledby="ai-key-label">{{ keyMasked() }}</output>
+              <button class="btn btn-sm" type="button" (click)="editKey()">
+                {{ settings()?.api_key_set ? 'Replace key' : 'Add key' }}
+              </button>
+              @if (settings()?.api_key_set) {
+                <button
+                  class="btn btn-sm btn-ghost"
+                  type="button"
+                  [disabled]="isSaving('key')"
+                  (click)="clearKey()"
+                >
+                  Remove key
+                </button>
+              }
+            </div>
+          }
+          <p class="small muted">
+            Optional for endpoints that do not require authentication. Stored encrypted and never
+            returned by the API. Only the last four characters are ever displayed, and leaving this
+            field untouched keeps the stored key when you save other settings.
+          </p>
+        </div>
+
+        <div class="row">
+          <button
+            class="btn"
+            type="button"
+            [disabled]="testState() === 'testing' || !baseUrl().trim()"
+            (click)="test()"
+          >
+            Test connection
+          </button>
+          @switch (testState()) {
+            @case ('testing') {
+              <span class="small muted row" role="status">
+                <span class="spinner" aria-hidden="true"></span>Contacting the endpoint…
+              </span>
+            }
+            @case ('ok') {
+              <span class="pill p-good" role="status">Reachable · {{ testDetail() }}</span>
+            }
+            @case ('failed') {
+              <span class="pill p-red" role="status">Failed · {{ testDetail() }}</span>
+            }
+          }
+        </div>
+        <p class="small muted">
+          Test connection and Fetch models use the values above without saving them. A stored key is
+          used only at its saved URL; enter a key to test a different endpoint that requires one.
+          Save your settings after choosing a model.
+        </p>
+        @if (lastTest()) {
+          <p class="small muted">{{ lastTest() }}</p>
+        }
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="ai-model-title">
+      <div class="card-head">
+        <h2 class="h2" id="ai-model-title">Model</h2>
+        <div class="row">
+          <span class="small muted">Current: {{ model() || 'none selected' }}</span>
+          <button
+            class="btn btn-sm"
+            type="button"
+            [disabled]="fetching() || !baseUrl().trim()"
+            (click)="fetchModels()"
+          >
+            Fetch models
+          </button>
+        </div>
+      </div>
+      <div class="card-body stack gap-16">
+        @switch (modelState()) {
+          @case ('loading') {
+            <div class="stack gap-8">
+              <div class="skeleton" style="height: 40px"></div>
+              <span class="small muted row" role="status">
+                <span class="spinner" aria-hidden="true"></span>Reading the provider's model list…
+              </span>
+            </div>
+          }
+          @case ('fetched') {
+            <label class="lbl"
+              >Model
+              <select id="ai-model" (change)="setModel($event)">
+                <option value="" [selected]="model() === ''">Select a model</option>
+                @for (option of modelOptions(); track option.id) {
+                  <option [value]="option.id" [selected]="option.id === model()">
+                    {{ option.label }}{{ option.detail ? ' · ' + option.detail : '' }}
+                  </option>
+                }
+              </select>
+            </label>
+          }
+          @default {
+            <p class="small ink2">
+              Models are read from the endpoint rather than hard-coded, so a self-hosted gateway
+              lists whatever it actually serves. Fetch to see what this key can reach.
+            </p>
+          }
+        }
+        @if (fetchError()) {
+          <div class="alert error-alert failure">{{ fetchError() }}</div>
+        }
+
+        <label class="lbl budget"
+          >Response budget, in tokens
+          <input
+            id="ai-max-tokens"
+            type="number"
+            min="256"
+            max="32000"
+            aria-describedby="ai-max-tokens-help"
+            [value]="maxTokens()"
+            (change)="setMaxTokens($event)"
+          />
+          <span class="field-help" id="ai-max-tokens-help"
+            >Per summary. Large gateway templates need more.</span
+          >
+        </label>
+      </div>
+    </section>
+
+    <section class="card card-pad" aria-label="Behaviour">
+      <div class="settings-row">
+        <div class="settings-copy">
+          <h3 id="ai-auto-title">Summarise automatically when a diff opens</h3>
+          <p id="ai-auto-note">
+            Off by default. Leaving it off means no diff ever leaves your network unless someone
+            asks for a summary, which is the defensible default for a read-only tool.
+          </p>
+        </div>
+        <button
+          class="switch"
+          type="button"
+          role="switch"
+          aria-labelledby="ai-auto-title"
+          aria-describedby="ai-auto-note"
+          [attr.aria-checked]="automaticSummaries()"
+          (click)="toggleAutomatic()"
+        ></button>
+      </div>
+    </section>
+
+    <div class="stack gap-8">
       @if (incomplete()) {
-        <p class="warn">A base URL and a model are required while AI Assist is enabled.</p>
+        <div class="notice attention">
+          <span>A base URL and a model are required while AI Assist is on.</span>
+        </div>
       }
-      <button
-        class="cg-btn cg-btn--lg cg-btn--primary"
-        type="button"
-        [disabled]="!dirty() || incomplete() || isSaving('settings')"
-        (click)="saveSettings()"
-      >
-        {{ isSaving('settings') ? 'Saving…' : 'Save provider settings' }}
-      </button>
-      <p class="hint">
-        Deterministic analysis — diffs, change groups, impact and restore — works with AI Assist switched
-        off. Nothing on this page affects it.
+      <div class="row">
+        <button
+          class="btn btn-primary"
+          type="button"
+          [disabled]="!dirty() || incomplete() || isSaving('settings')"
+          (click)="saveSettings()"
+        >
+          {{ isSaving('settings') ? 'Saving…' : 'Save provider settings' }}
+        </button>
+      </div>
+      <p class="small muted">
+        Deterministic analysis (diffs, change groups, impact and restore) works with AI Assist
+        switched off. Nothing on this page affects it.
       </p>
     </div>
   }

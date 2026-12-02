@@ -61,7 +61,7 @@ describe('PasswordTab', () => {
   }
 
   function submitButton(): HTMLButtonElement {
-    return element().querySelector<HTMLButtonElement>('button.cg-btn--primary')!;
+    return element().querySelector<HTMLButtonElement>('button.btn-primary')!;
   }
 
   function type(id: string, value: string): void {

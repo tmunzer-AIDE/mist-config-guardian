@@ -580,6 +580,18 @@ async fn a_snapshot_tombstones_what_a_complete_read_no_longer_returns() {
             .capture("org", "wlans", None, json!({ "id": wlan, "ssid": "guest" }))
             .await;
     }
+    // A second site, gone with its map: the cascade counts too.
+    world
+        .capture("org", "sites", None, json!({ "id": SITE_B, "name": "B" }))
+        .await;
+    world
+        .capture(
+            "site",
+            "maps",
+            Some(SITE_B),
+            json!({ "id": id(63), "name": "Floor 1" }),
+        )
+        .await;
     {
         let mut answers = world.answers.lock().unwrap();
         answers.insert(
@@ -601,15 +613,26 @@ async fn a_snapshot_tombstones_what_a_complete_read_no_longer_returns() {
         extended_coverage: false,
         side_content: None,
     };
-    processor(false)
+    let untracked = processor(false)
         .run_snapshot(world.organization.id, SnapshotKind::Manual, None)
         .await
         .unwrap();
-    assert_eq!(world.live().await.len(), 4);
-    processor(true)
+    assert_eq!(world.live().await.len(), 6);
+    assert_eq!(untracked.deleted_objects, 0);
+    let tracked = processor(true)
         .run_snapshot(world.organization.id, SnapshotKind::Manual, None)
         .await
         .unwrap();
+    // The manifest counts what it marked deleted: a WLAN, and a site with its map.
+    assert_eq!(tracked.deleted_objects, 3);
+    let stored = world
+        .store
+        .collection::<guardian_store::documents::snapshot::SnapshotManifest>()
+        .find_one(bson::doc! { "_id": tracked.id })
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(stored.deleted_objects, 3);
     assert_eq!(
         world.live().await,
         vec![

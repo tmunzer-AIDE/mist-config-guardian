@@ -7,7 +7,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
 import { AuthService, CurrentUser } from '../../core/auth.service';
 import { Organization } from '../../core/organization.model';
 import { CRON_PRESETS, OrganizationsTab, nextCronRun, presetForCron } from './organizations-tab';
-import { ConfirmRequest } from './settings-page';
+import { ConfirmRequest } from './settings-dialogs';
 
 describe('reconciliation schedule presets', () => {
   it('offers exactly the four intervals the design names', () => {
@@ -194,7 +194,9 @@ describe('webhook secret rotation', () => {
     fixture.componentInstance.confirmRequested.subscribe((request) => requests.push(request));
     fixture.detectChanges();
 
-    (fixture.componentInstance as unknown as { requestRotate(organization: Organization): void }).requestRotate(org);
+    (
+      fixture.componentInstance as unknown as { requestRotate(organization: Organization): void }
+    ).requestRotate(org);
     const running = requests[0].run();
     http
       .expectOne('/api/v1/organizations/org1/webhook-secret/rotate')
@@ -204,7 +206,9 @@ describe('webhook secret rotation', () => {
     // open with nothing on screen to say why.
     await expect(running).resolves.toBeUndefined();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.failure')?.textContent).toContain('Mist did not answer');
+    expect(fixture.nativeElement.querySelector('.failure')?.textContent).toContain(
+      'Mist did not answer',
+    );
     TestBed.resetTestingModule();
   });
 });

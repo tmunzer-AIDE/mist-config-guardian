@@ -1,7 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 
 import { AccountService } from '../features/account/account.service';
-import { MonitoringService } from '../features/impact/monitoring.service';
 import { AiAssistService } from '../features/history/ai-assist.service';
 import { AuthService } from './auth.service';
 import { ChangeGroupService } from './change-group.service';
@@ -34,7 +33,6 @@ export class SessionResetService {
   private readonly overview = inject(OverviewService);
   private readonly changeGroups = inject(ChangeGroupService);
   private readonly timeline = inject(TimelineService);
-  private readonly monitoring = inject(MonitoringService);
   private readonly account = inject(AccountService);
   private readonly ai = inject(AiAssistService);
   private readonly search = inject(SearchService);
@@ -48,7 +46,6 @@ export class SessionResetService {
     this.overview.reset();
     this.changeGroups.reset();
     this.timeline.reset();
-    this.monitoring.reset();
     this.account.reset();
     // Resolved once per session: the next user must not inherit the previous
     // one's answer about what AI can do, nor a refusal they ran into.
