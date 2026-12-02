@@ -311,13 +311,21 @@ async fn an_investigation_reads_at_most_four_runs_in_kind_and_attempt_order() {
     assert_eq!(read.unreadable_attempts, 0, "the fifth run is never read");
     assert_eq!(read.runs.len(), 1);
     assert!(read.attempts[0].published && !read.attempts[1].published);
-    // Through another organization, nothing is found.
+    // Through another organization, nothing is found, even one with its own root for the same audit.
     assert!(
         investigation(&store, ObjectId::new(), group)
             .await
             .unwrap()
             .is_none()
     );
+    let other = ObjectId::new();
+    insert(
+        &store,
+        "guardian_investigations",
+        vec![root(other, "audit", None, None)],
+    )
+    .await;
+    assert!(investigation(&store, other, group).await.unwrap().is_none());
     let one = run(&store, organization, group, ids[2])
         .await
         .unwrap()
