@@ -10,6 +10,7 @@ pub mod composition;
 pub mod contracts;
 pub mod deployment;
 pub mod evidence;
+pub mod impact_rules;
 pub mod ledger;
 pub mod mcp_allowlist;
 pub mod moment;

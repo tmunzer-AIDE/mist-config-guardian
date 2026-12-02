@@ -349,6 +349,7 @@ def main(out):
     write(out / "ai_evidence.jsonl", evidence_rows(600))
     write(out / "ai_summary.jsonl", summary_rows(1500))
     write(out / "guardian_change.jsonl", guardian_change_rows(450))
+    write(out / "guardian_impact.jsonl", guardian_impact_rows(600))
     write(out / "guardian_contracts.jsonl", guardian_contract_rows(3600))
     write(out / "guardian_registry.jsonl", guardian_registry_rows(150))
     write(out / "guardian_ledger.jsonl", guardian_ledger_rows(350))
@@ -881,6 +882,57 @@ def guardian_change_rows(count):
             except BudgetError:
                 row["view"] = None
         rows.append(row)
+    return rows
+
+
+def guardian_impact_rows(count):
+    """Digital-twin impact hints for random audits: objects of the types the rules map, and of others, created,
+    deleted and modified at the configuration roots the rules name, at others and at none."""
+    from pydantic import ValidationError  # noqa: PLC0415
+
+    from mist_config_guardian_backend.guardian.change import ObjectChange, build_change_set  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.impact_rules import agent_hints  # noqa: PLC0415
+
+    rng = random.Random(20261204)
+    types = [("org", "wlans"), ("site", "wlans"), ("org", "templates"), ("org", "nacrules"), ("org", "networks"),
+             ("site", "settings"), ("org", "sites"), ("site", "devices"), ("org", "networktemplates"),
+             ("org", "gatewaytemplates"), ("org", "sitetemplates"), ("site", "switchprofiles"),
+             ("org", "hubprofiles"), ("org", "rftemplates"), ("site", "maps"), ("org", "made_up")]
+    roots = ["networks", "org_networks", "other_ip_configs", "ip_configs", "ip_config", "port_usages", "port_config",
+             "local_port_config", "port_config_overwrite", "stp_config", "dhcpd_config", "dhcp_snooping",
+             "ospf_config", "ospf_areas", "bgp_config", "radius_config", "mist_nac", "extra_routes",
+             "extra_routes6", "switch_matching", "networktemplate_id", "gatewaytemplate_id", "sitetemplate_id",
+             "switch", "gateway", "vars", "ssid", "name", "notes", "enabled", "auth"]
+
+    def configuration():
+        return {rng.choice(roots): rng.choice([1, "a", True, {"x": rng.randint(0, 3)}, [rng.randint(0, 3)]])
+                for _ in range(rng.randint(0, 3))}
+
+    def change(position):
+        scope, object_type = rng.choice(types)
+        before = configuration()
+        after = dict(before)
+        for _ in range(rng.randint(0, 2)):
+            after[rng.choice(roots)] = rng.choice([2, "b", False, {"x": 9}])
+        r = rng.random()
+        if r < 0.15:
+            before = {}
+        elif r < 0.3:
+            after = {}
+        return {"logical_object_id": f"lo{position}", "scope": scope, "object_type": object_type,
+                "name": "n", "version": rng.randint(1, 3), "before": json.dumps(before), "after": json.dumps(after),
+                "site_id": "s1" if scope == "site" else None, "device_mac": None, "mist_id": None}
+
+    rows = []
+    for _ in range(count):
+        changes = [change(position) for position in range(rng.randint(0, 5))]
+        objects = [ObjectChange(**(item | {"before": json.loads(item["before"]), "after": json.loads(item["after"])}))
+                   for item in changes]
+        try:
+            hints = agent_hints(build_change_set(objects))
+        except (ValueError, ValidationError, IndexError):
+            hints = None
+        rows.append({"changes": changes, "hints": hints})
     return rows
 
 
