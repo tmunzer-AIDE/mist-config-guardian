@@ -149,7 +149,7 @@ fn redact_value(value: &Bson) -> Bson {
 }
 
 /// `stable_json`, for equality: any encoding that tells apart what `json.dumps` tells apart will do.
-fn stable_json(value: &Bson) -> String {
+pub fn stable_json(value: &Bson) -> String {
     let redacted = redact_value(value);
     dumps_bson(&redacted, KeyOrder::Sorted).unwrap_or_else(|_| format!("\u{0}{redacted:?}"))
 }
