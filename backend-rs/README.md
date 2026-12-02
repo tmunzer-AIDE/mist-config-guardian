@@ -365,6 +365,11 @@ expected device starts at `none` and takes the severity of each outage verdict t
 its site's. The report (`guardian/report.rs`) is the read-only view of one attempt, with Python's sections, rows and
 explanations, except that its `sites` section, the outage sites the run recorded as evidence and how many sites a
 digest counted, replaces Python's per-device monitoring section.
+The investigation repository (`guardian/repository.rs`, `guardian/repository.py`) builds every conditional write of the
+lifecycle and the tenant-scoped reads: root creation, the due query, leases that repeat the early and final windows
+on server time (`$$NOW`), commits that consume one attempt, fenced publication, recovery of expired claims, exhaustion
+after two failed final attempts, and run finalization that never touches a terminal run. Every assigned value is a
+`$literal`, and integers are written at the width Python's driver uses.
 
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of
@@ -624,7 +629,7 @@ contracts read in strict mode, 150 evidence registries, the coverage ledger and 
 audits with their device events, 260 Reader sessions with every call, rule read, rejection and transport request, 400 rule plug-in runs over
 random WLAN, switch port and DNS changes with every read, plan, evidence item and conclusion, and 250 agent runs against
 a scripted model with every stored step, prompt hash, MCP request and conclusion, 700 compositions with their
-verdicts and 250 reports. `tools/seed_python_fixtures.py` writes every collection through
+verdicts, 250 reports and 1,160 repository writes and reads. `tools/seed_python_fixtures.py` writes every collection through
 the Python models for the gate. `.github/workflows/backend-rs.yml` runs all of it on every pull request that touches
 either backend.
 
