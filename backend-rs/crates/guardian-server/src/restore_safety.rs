@@ -15,7 +15,10 @@ use bson::doc;
 use bson::oid::ObjectId;
 use guardian_core::canonical::HashKey;
 use guardian_core::capture::{bson_to_json, canonical_eq, explicit_name, json_to_bson};
-use guardian_core::fingerprint::{equivalent, fingerprint, fingerprint_matches};
+use guardian_core::fingerprint::{
+    computed_fields, equivalent, fingerprint, fingerprint_matches, restore_fingerprint,
+    restore_fingerprint_matches,
+};
 use guardian_core::registry::{ObjectDefinition, get_definition};
 use guardian_core::secrets::{protect_configuration, reveal_configuration};
 use guardian_core::vault::Vault;
@@ -41,6 +44,21 @@ pub fn refused(message: impl Into<String>) -> MistWriteError {
         status_code: None,
     }
 }
+
+/// A preflight check that stopped the run at one action: the action's order, and why. It reads as its reason.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RefusedAction {
+    pub order: i64,
+    pub error: MistWriteError,
+}
+
+impl std::fmt::Display for RefusedAction {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.error.fmt(f)
+    }
+}
+
+impl std::error::Error for RefusedAction {}
 
 fn unsupported(action: &RestoreAction) -> MistWriteError {
     refused(format!(
@@ -150,6 +168,42 @@ pub enum Assessment {
     AlreadyReversed,
 }
 
+/// Whether two configurations differ in no field but those Mist computes. Never for a type without computed fields,
+/// whose digests already say everything.
+fn same_but_computed(
+    keys: Keys<'_>,
+    definition: &ObjectDefinition,
+    recorded: &Map<String, Value>,
+    current: &Map<String, Value>,
+) -> bool {
+    !computed_fields(definition).is_empty()
+        && restore_fingerprint(definition, keys.hash, recorded)
+            == restore_fingerprint(definition, keys.hash, current)
+}
+
+/// The version a plan's action was reviewed against, for a type with computed fields: the one whose digest the plan
+/// expects of live state.
+async fn reviewed_version(
+    store: &Store,
+    keys: Keys<'_>,
+    action: &RestoreAction,
+    definition: &ObjectDefinition,
+) -> anyhow::Result<Option<Map<String, Value>>> {
+    let Some(expected) = action.expected_current_hash.as_deref() else {
+        return Ok(None);
+    };
+    if computed_fields(definition).is_empty() || action.compensates_action_order.is_some() {
+        return Ok(None);
+    }
+    let version = store
+        .collection::<ObjectVersion>()
+        .find_one(
+            doc! { "logical_object_id": action.logical_object_id, "configuration_hash": expected },
+        )
+        .await?;
+    Ok(version.and_then(|version| revealed(&version.configuration, keys.vault)))
+}
+
 fn revealed(document: &bson::Document, vault: &Vault) -> Option<Map<String, Value>> {
     reveal_configuration(document, vault)
         .ok()
@@ -162,6 +216,18 @@ pub fn assess_live_state(
     keys: Keys<'_>,
     action: &RestoreAction,
     current: Option<&Map<String, Value>>,
+) -> Result<Assessment, MistWriteError> {
+    assess_live_state_since(keys, action, current, None)
+}
+
+/// [`assess_live_state`], given the version the plan was reviewed against when it is known. Mist computes some fields
+/// itself, such as the sites a site group lists, which change whenever another object moves; the version reviewed
+/// lets such a field differ while everything a restore owns still agrees.
+pub fn assess_live_state_since(
+    keys: Keys<'_>,
+    action: &RestoreAction,
+    current: Option<&Map<String, Value>>,
+    reviewed: Option<&Map<String, Value>>,
 ) -> Result<Assessment, MistWriteError> {
     let definition = definition_of(action)?;
     let reversal = action.compensates_action_order.is_some();
@@ -185,7 +251,9 @@ pub fn assess_live_state(
     let Some(expected) = action.expected_current_hash.as_deref() else {
         return assess_without_expected_hash(keys, action, current, definition);
     };
-    if fingerprint_matches(definition, keys.hash, Some(expected), current) {
+    if restore_fingerprint_matches(definition, keys.hash, Some(expected), current)
+        || reviewed.is_some_and(|reviewed| same_but_computed(keys, definition, reviewed, current))
+    {
         return Ok(Assessment::Proceed);
     }
     if reversal
@@ -345,7 +413,11 @@ pub async fn capture_safety_snapshot<M: MistObjects>(
         {
             continue;
         }
-        let definition = definition_of(action)?;
+        let at = |error: MistWriteError| RefusedAction {
+            order: action.order,
+            error,
+        };
+        let definition = definition_of(action).map_err(at)?;
         let current = writer
             .get_current(
                 definition,
@@ -353,9 +425,12 @@ pub async fn capture_safety_snapshot<M: MistObjects>(
                 &organization.mist_org_id,
                 action.site_mist_id.as_deref(),
             )
-            .await?;
+            .await
+            .map_err(at)?;
+        let reviewed = reviewed_version(store, keys, action, definition).await?;
         let checked = async {
-            let verdict = assess_live_state(keys, action, current.as_ref())?;
+            let verdict =
+                assess_live_state_since(keys, action, current.as_ref(), reviewed.as_ref())?;
             // A reversal that finds its work already done is skipped at execution, so it creates nothing.
             if action.action == RestoreActionType::Create && verdict == Assessment::Proceed {
                 let deleted_before: HashSet<&str> = deleted_at
@@ -378,7 +453,7 @@ pub async fn capture_safety_snapshot<M: MistObjects>(
         .await;
         if let Err(error) = checked {
             log_preflight_diagnostics(store, keys, operation, action, current.as_ref()).await;
-            return Err(error.into());
+            return Err(at(error).into());
         }
         entries.push(
             build_snapshot_entry(
@@ -658,12 +733,14 @@ pub async fn check_before_write<M: MistObjects>(
             skip: false,
         });
     };
-    if !fingerprint_matches(
+    let unchanged = fingerprint_matches(
         definition,
         keys.hash,
         entry.configuration_hash.as_deref(),
         &live,
-    ) {
+    ) || revealed(&entry.configuration, keys.vault)
+        .is_some_and(|recorded| same_but_computed(keys, definition, &recorded, &live));
+    if !unchanged {
         return Err(refused(format!(
             "{name} changed in Mist after the pre-restore safety snapshot"
         ))

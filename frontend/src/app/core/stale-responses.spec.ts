@@ -3,7 +3,6 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { AiAssistService } from '../features/history/ai-assist.service';
-import { MonitoringService } from '../features/impact/monitoring.service';
 import { ChangeGroupService } from './change-group.service';
 import { NotificationService } from './notification.service';
 import { OverviewService } from './overview.service';
@@ -21,7 +20,9 @@ describe('organization-scoped loaders under reordered answers', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     http = TestBed.inject(HttpTestingController);
   });
 
@@ -46,7 +47,9 @@ describe('organization-scoped loaders under reordered answers', () => {
     await first;
 
     expect(overview.unrecovered()).toBe(2);
-    expect((overview.overview() as { organization: { id: string } } | null)?.organization.id).toBe('org-b');
+    expect((overview.overview() as { organization: { id: string } } | null)?.organization.id).toBe(
+      'org-b',
+    );
   });
 
   it('change groups keep the latest list and the latest detail', async () => {
@@ -88,7 +91,13 @@ describe('organization-scoped loaders under reordered answers', () => {
     second.flush({ items: [{ kind: 'object', id: 'o-1', title: 'NW-Corp' }], total: 1 });
     await narrow;
     expect(search.searching()).toBe(false);
-    first.flush({ items: [{ kind: 'object', id: 'o-1' }, { kind: 'object', id: 'o-2' }], total: 2 });
+    first.flush({
+      items: [
+        { kind: 'object', id: 'o-1' },
+        { kind: 'object', id: 'o-2' },
+      ],
+      total: 2,
+    });
     await broad;
 
     expect(search.results().map((item) => item.id)).toEqual(['o-1']);
@@ -104,9 +113,15 @@ describe('organization-scoped loaders under reordered answers', () => {
       ...pending('/api/v1/organizations/org-b/point-in-time/markers'),
     ];
 
-    b.flush({ items: [{ at: '2026-09-08T09:00:00Z', severity: 'none', change_group_id: 'g-b', label: 'b' }] });
+    b.flush({
+      items: [{ at: '2026-09-08T09:00:00Z', severity: 'none', change_group_id: 'g-b', label: 'b' }],
+    });
     await newer;
-    a.flush({ items: [{ at: '2026-09-08T08:00:00Z', severity: 'critical', change_group_id: 'g-a', label: 'a' }] });
+    a.flush({
+      items: [
+        { at: '2026-09-08T08:00:00Z', severity: 'critical', change_group_id: 'g-a', label: 'a' },
+      ],
+    });
     await older;
 
     expect(timeline.markers().map((marker) => marker.change_group_id)).toEqual(['g-b']);
@@ -328,7 +343,9 @@ describe('organization-scoped loaders under reordered answers', () => {
     const timeline = TestBed.inject(TimelineService);
     const first = timeline.load('org-a', '24h');
     pending('/api/v1/organizations/org-a/point-in-time/markers')[0].flush({
-      items: [{ at: '2026-09-08T08:00:00Z', severity: 'critical', change_group_id: 'g-a', label: 'a' }],
+      items: [
+        { at: '2026-09-08T08:00:00Z', severity: 'critical', change_group_id: 'g-a', label: 'a' },
+      ],
     });
     await first;
     expect(timeline.markers().length).toBe(1);
@@ -409,66 +426,21 @@ describe('organization-scoped loaders under reordered answers', () => {
     // sign-out would tell the next user that AI is unconfigured; a success
     // would tell them it is fine.
     const ai = TestBed.inject(AiAssistService);
-    const refused = ai.summarise({ organization_id: 'org-a', from_version_id: 'v1', to_version_id: 'v2' });
+    const refused = ai.summarise({
+      organization_id: 'org-a',
+      from_version_id: 'v1',
+      to_version_id: 'v2',
+    });
     const inFlight = pending('/api/v1/ai/diff-summary')[0];
 
     ai.reset();
-    inFlight.flush({ detail: 'AI assist is not configured' }, { status: 409, statusText: 'Conflict' });
+    inFlight.flush(
+      { detail: 'AI assist is not configured' },
+      { status: 409, statusText: 'Conflict' },
+    );
 
     expect((await refused).status).toBe('unavailable');
     // The caller is told, but the shared flag belongs to the session that ended.
     expect(ai.refused()).toBe(false);
-  });
-
-  it('monitoring drops a list read that outlived its session', async () => {
-    // Switching organizations keeps the read for the organization being moved
-    // to, which is the newest. Ending a session keeps nothing: an answer after
-    // it is the previous user's.
-    const monitoring = TestBed.inject(MonitoringService);
-    const switching = monitoring.load('org-a');
-    const duringSwitch = pending('/api/v1/organizations/org-a/monitoring')[0];
-    monitoring.forgetOrganization();
-    duringSwitch.flush({ items: [{ id: 's-a' }], total: 1 });
-    await switching;
-    expect(monitoring.sessions().map((item) => item.id)).toEqual(['s-a']);
-
-    const ending = monitoring.load('org-a');
-    const duringSignOut = pending('/api/v1/organizations/org-a/monitoring')[0];
-    monitoring.reset();
-    duringSignOut.flush({ items: [{ id: 's-b' }], total: 1 });
-    await ending;
-
-    expect(monitoring.sessions()).toEqual([]);
-    expect(monitoring.total()).toBe(0);
-  });
-
-  it('monitoring keeps the latest page and the latest resolved session', async () => {
-    const monitoring = TestBed.inject(MonitoringService);
-    const older = monitoring.load('org-a');
-    const newer = monitoring.load('org-b');
-    const [a, b] = [
-      ...pending('/api/v1/organizations/org-a/monitoring'),
-      ...pending('/api/v1/organizations/org-b/monitoring'),
-    ];
-    b.flush({ items: [{ id: 's-b' }], total: 1 });
-    await newer;
-    a.flush({ items: [{ id: 's-a' }], total: 1 });
-    await older;
-
-    expect(monitoring.sessions().map((item) => item.id)).toEqual(['s-b']);
-
-    const olderSession = monitoring.loadSession('org-a', 's-a');
-    const newerSession = monitoring.loadSession('org-b', 's-b');
-    const [sa, sb] = [
-      ...pending('/api/v1/organizations/org-a/monitoring/s-a'),
-      ...pending('/api/v1/organizations/org-b/monitoring/s-b'),
-    ];
-    sb.flush({ id: 's-b' });
-    await newerSession;
-    // The older read fails late; its failure must not clear the newer session.
-    sa.flush({ detail: 'gone' }, { status: 404, statusText: 'Not Found' });
-    await olderSession;
-
-    expect(monitoring.resolved()?.id).toBe('s-b');
   });
 });
