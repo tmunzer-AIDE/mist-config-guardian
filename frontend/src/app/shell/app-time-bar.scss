@@ -30,7 +30,7 @@
 }
 .time-heading > span {
   font-size: 11px;
-  color: var(--ink-soft);
+  color: var(--muted);
 }
 .live-button,
 .exact-time > summary,
@@ -40,8 +40,8 @@
   border-radius: 7px;
   padding: 8px 12px;
   background: transparent;
-  color: var(--ink-muted);
-  font: 500 12px var(--font-sans);
+  color: var(--ink2);
+  font: 500 12px var(--font);
   cursor: pointer;
 }
 .live-button {
@@ -54,14 +54,14 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--ink-faint);
+  background: var(--muted);
 }
 .live-button.active {
-  color: var(--tone-ok-ink);
+  color: var(--green);
   font-weight: 600;
 }
 .live-button.active span {
-  background: var(--tone-ok-ink);
+  background: var(--green);
 }
 .exact-time {
   position: relative;
@@ -76,7 +76,7 @@
   margin-left: 10px;
 }
 .exact-time > summary.historical {
-  color: var(--tone-warning-ink);
+  color: var(--amber);
   font-weight: 600;
 }
 .exact-time form {
@@ -86,10 +86,10 @@
   width: min(360px, calc(100vw - 88px));
   box-sizing: border-box;
   padding: 20px;
-  background: var(--surface-raised, #fff);
-  border: 1px solid var(--rule);
+  background: var(--surface);
+  border: 1px solid var(--line2);
   border-radius: 12px;
-  box-shadow: var(--shadow-menu);
+  box-shadow: var(--shadow);
   z-index: 3;
 }
 .exact-time label {
@@ -103,26 +103,23 @@
   box-sizing: border-box;
   min-height: 42px;
   padding: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 6px;
-  font: 12px var(--font-mono);
+  font: 12px var(--mono);
   color: var(--ink);
-  background: var(--surface-raised, #fff);
+  background: var(--surface);
 }
 .exact-time p {
   font-size: 12px;
   line-height: 1.6;
-  color: var(--ink-soft);
+  color: var(--muted);
   margin: 12px 0;
 }
 .exact-time p.date-error {
-  color: var(--tone-critical-ink);
+  color: var(--red);
 }
 .picker-actions {
   justify-content: flex-end;
-}
-.exact-time .cg-btn {
-  font-size: 12px;
 }
 .range-control {
   border: 1px solid transparent;
@@ -138,10 +135,10 @@
   padding: 6px 10px;
 }
 .range-control button.active {
-  background: var(--surface-raised);
-  color: var(--brand);
+  background: var(--surface);
+  color: var(--accent-text);
   font-weight: 600;
-  box-shadow: var(--shadow-hairline);
+  box-shadow: none;
 }
 .activity {
   padding: 0 10px;
@@ -168,12 +165,12 @@
 .track-line {
   left: 0;
   right: 0;
-  background: var(--surface-sunken);
-  border: 1px solid var(--rule);
+  background: var(--bg);
+  border: 1px solid var(--line2);
 }
 .track-fill {
   left: 0;
-  background: var(--brand);
+  background: var(--accent-text);
   opacity: 0.25;
 }
 .end-mark {
@@ -182,9 +179,9 @@
   width: 20px;
   height: 20px;
   transform: translateX(-50%);
-  border: 3px solid var(--brand);
+  border: 3px solid var(--accent-text);
   border-radius: 50%;
-  background: var(--surface-raised, #fff);
+  background: var(--surface);
   box-shadow: 0 2px 5px #19233325;
   pointer-events: none;
   box-sizing: border-box;
@@ -208,38 +205,38 @@
   height: 12px;
   margin: auto;
   border-radius: 3px;
-  background: var(--ink-faint);
+  background: var(--muted);
 }
 .tick[data-tone='critical']::after {
-  background: var(--tone-critical-ink);
+  background: var(--red);
   height: 20px;
 }
 .tick[data-tone='warning']::after {
-  background: var(--tone-warning-ink);
+  background: var(--amber);
   height: 16px;
 }
 .tick:hover {
-  background: var(--surface-sunken);
+  background: var(--bg);
 }
 .track-labels,
 .timeline-footer {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  color: var(--ink-soft);
-  font: 10px var(--font-mono);
+  color: var(--muted);
+  font: 10px var(--mono);
 }
 .track-labels {
   margin-top: 4px;
 }
 .track-labels span:nth-child(2) {
   text-align: center;
-  color: var(--ink-muted);
+  color: var(--ink2);
 }
 .timeline-footer {
   margin-top: 10px;
   padding-top: 8px;
-  font: 11px var(--font-sans);
+  font: 11px var(--font);
 }
 button:hover,
 summary:hover {
@@ -249,7 +246,7 @@ button:focus-visible,
 summary:focus-visible,
 .track-seek:focus-visible,
 input:focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--accent-text);
   outline-offset: 3px;
 }
 @media (max-width: 1000px) {
@@ -306,7 +303,7 @@ input:focus-visible {
   min-width: 0;
   border: 0;
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink2);
   font: inherit;
   cursor: pointer;
   padding: 4px 0;
@@ -315,7 +312,7 @@ input:focus-visible {
   align-items: center;
 }
 select:focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--accent-text);
   outline-offset: 3px;
 }
 
@@ -329,8 +326,8 @@ select:focus-visible {
 .explore-toggle {
   border: 0;
   background: none;
-  color: var(--brand);
-  font: 500 11px var(--font-sans);
+  color: var(--accent-text);
+  font: 500 11px var(--font);
   padding: 8px 0;
   cursor: pointer;
   display: flex;

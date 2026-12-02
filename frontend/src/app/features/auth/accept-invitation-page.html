@@ -1,57 +1,52 @@
-<div class="auth">
-  <section class="card">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true">
-        <i class="bar bar--dim"></i>
-        <i class="bar bar--lit"></i>
-        <i class="bar bar--dim"></i>
-      </span>
-      <span class="brand-text">
-        <span class="brand-name">Config Guardian</span>
-        <span class="brand-sub">MIST CONFIGURATION</span>
-      </span>
+<main class="login-shell">
+  <div class="login-dots" aria-hidden="true"></div>
+  <div class="login-ring" aria-hidden="true"></div>
+
+  <span class="brand">
+    <img class="brand-mark" src="favicon.svg" alt="" width="34" height="34" />
+    <span class="brand-name">Config Guardian</span>
+  </span>
+
+  <section class="login-card" aria-labelledby="invitation-title">
+    <div class="page-title">
+      <p class="eyebrow">Invitation</p>
+      <h1 class="h1" id="invitation-title">Accept your invitation<span class="stop">.</span></h1>
+      @if (hasToken()) {
+        <p class="small muted">Choose a password to activate your account.</p>
+      }
     </div>
 
-    <h1 class="title">Accept your invitation</h1>
-
     @if (!hasToken()) {
-      <p class="banner banner--error" role="alert">{{ failureMessage }}</p>
+      <p class="alert error-alert" role="alert">{{ failureMessage }}</p>
     } @else {
-      <p class="intro">Choose a password to activate your account.</p>
-
       @if (error()) {
-        <p class="banner banner--error" role="alert">{{ error() }}</p>
+        <p class="alert error-alert" role="alert">{{ error() }}</p>
       }
 
-      <form [formGroup]="acceptForm" (ngSubmit)="accept()">
-        <label class="field">
-          <span class="cg-label">PASSWORD</span>
-          <input
-            class="cg-input"
-            type="password"
-            formControlName="password"
-            autocomplete="new-password"
-            required
-          />
-          <span class="hint">At least 12 characters.</span>
+      <form [formGroup]="acceptForm" [attr.aria-busy]="busy()" (ngSubmit)="accept()">
+        <label class="lbl">
+          Password
+          <input type="password" formControlName="password" autocomplete="new-password" aria-describedby="invite-password-help" required />
+          <span class="field-help" id="invite-password-help">At least 12 characters.</span>
         </label>
-        <label class="field">
-          <span class="cg-label">CONFIRM PASSWORD</span>
+        <label class="lbl">
+          Confirm password
           <input
-            class="cg-input"
             type="password"
             formControlName="confirm"
             autocomplete="new-password"
+            [attr.aria-invalid]="acceptForm.hasError('mismatch') && acceptForm.controls.confirm.touched"
+            aria-describedby="invite-confirm-error"
             required
           />
           @if (acceptForm.hasError('mismatch') && acceptForm.controls.confirm.touched) {
-            <span class="hint hint--error">Passwords do not match.</span>
+            <span class="field-error" id="invite-confirm-error">Passwords do not match.</span>
           }
         </label>
-        <button class="cg-btn cg-btn--primary cg-btn--lg submit" type="submit" [disabled]="busy()">
+        <button class="btn btn-primary" type="submit" [disabled]="busy()">
           {{ busy() ? 'Activating…' : 'Activate account' }}
         </button>
       </form>
     }
   </section>
-</div>
+</main>

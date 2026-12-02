@@ -72,6 +72,8 @@ pub enum Effect {
     Wan,
     /// Template assignment or site variables: anything the assigned templates carry, at lower confidence.
     Assignment,
+    /// An access point's own DNS resolver: the AP may lose the cloud or its services, which its health shows.
+    DeviceDns,
     /// Pushed to devices, but not mapped to a signal: hard evidence only.
     Unmapped,
     /// Never pushed to a device: not monitored.
@@ -347,6 +349,12 @@ const WAN_FIELDS: &[&str] = &[
     "tunnel_provider_options",
 ];
 const RADIO_FIELDS: &[&str] = &["radio_config"];
+/// The keys of `ip_config` that set a device's own resolver.
+const RESOLVER_FIELDS: &[&str] = &["dns", "dns_suffix"];
+const AP_HEALTH_SIGNALS: &[Signal] = &[Signal {
+    metric: "ap-health",
+    classifiers: &[],
+}];
 /// Radio bands as RF templates and `radio_config` key them.
 const BANDS: &[&str] = &["band_24", "band_5", "band_5_on_24_radio", "band_6"];
 const ASSIGNMENT_FIELDS: &[&str] = &[
@@ -510,6 +518,7 @@ fn provisions(
             clients.extend([ClientEvidence::DhcpFailures, ClientEvidence::DnsFailures]);
         }
         Effect::Radio => signals.extend(RADIO_SIGNALS),
+        Effect::DeviceDns => signals.extend(AP_HEALTH_SIGNALS),
         Effect::SwitchPorts => {
             signals.extend(SWITCH_PORT_SIGNALS);
             events.extend(PORT_EVENTS);
@@ -634,6 +643,14 @@ fn classify_settings(items: &mut Items, change: &ObjectChange<'_>, paths: &[Vec<
             if let Some(band) = band {
                 insert_sorted(&mut item.bands, band);
             }
+        } else if ap
+            && root == "ip_config"
+            && path
+                .get(1)
+                .is_none_or(|key| RESOLVER_FIELDS.contains(&key.as_str()))
+        {
+            // The whole `ip_config` appearing or going carries the resolver too.
+            items.add(Effect::DeviceDns, path);
         } else if change.object_type == "templates" && TEMPLATE_ASSIGNMENT_FIELDS.contains(&root) {
             items.add(Effect::Assignment, path);
         } else if ROUTING_FIELDS.contains(&root) && !ap {

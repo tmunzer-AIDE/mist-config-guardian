@@ -483,23 +483,23 @@ fn locations(body: &Value) -> Vec<(Value, String)> {
 }
 
 #[tokio::test]
-async fn the_credential_is_exactly_one_token_or_one_mist_sign_in() {
+async fn the_credential_is_at_most_one_token_or_one_mist_sign_in() {
     let Some(world) = world().await else {
         return;
     };
     let draft = ObjectId::new().to_hex();
     let exactly_one = "Value error, Supply exactly one of administrator_token or mist_login";
-    for body in [
-        json!({}),
-        json!({ "administrator_token": GOOD_TOKEN, "mist_login": { "email": MIST_EMAIL, "password": "x" } }),
-    ] {
-        let (status, refused) = world.prepare(&draft, body).await;
-        assert_eq!(status, 422);
-        assert_eq!(
-            locations(&refused),
-            vec![(json!(["body"]), exactly_one.into())]
-        );
-    }
+    let (status, refused) = world
+        .prepare(
+            &draft,
+            json!({ "administrator_token": GOOD_TOKEN, "mist_login": { "email": MIST_EMAIL, "password": "x" } }),
+        )
+        .await;
+    assert_eq!(status, 422);
+    assert_eq!(
+        locations(&refused),
+        vec![(json!(["body"]), exactly_one.into())]
+    );
     let (status, refused) = world
         .prepare(&draft, json!({ "administrator_token": "mist-session:{}" }))
         .await;
@@ -555,10 +555,8 @@ async fn the_credential_is_exactly_one_token_or_one_mist_sign_in() {
         .into_iter()
         .map(|(loc, _)| loc)
         .collect();
-    assert_eq!(
-        found,
-        vec![json!(["path", "operation_id"]), json!(["body"])]
-    );
+    // Neither credential is a valid body: the stored service token is used then.
+    assert_eq!(found, vec![json!(["path", "operation_id"])]);
     let (status, missing) = world
         .prepare(&draft, json!({ "administrator_token": GOOD_TOKEN }))
         .await;
@@ -1596,12 +1594,13 @@ async fn nothing_under_a_deleted_site_is_read_back() {
         .unwrap();
     assert!(manifest.discovered_objects >= 2, "{manifest:?}");
     assert_eq!(manifest.unchanged_objects, manifest.discovered_objects);
+    // The site itself is read, at its own path, to confirm it is still deleted; nothing under it is.
     let reads: Vec<String> = world
         .requests()
         .into_iter()
-        .filter(|request| request.contains("/api/v1/sites/"))
+        .filter(|request| request.contains("/sites/"))
         .collect();
-    assert!(reads.is_empty(), "{reads:?}");
+    assert_eq!(reads, [format!("GET /api/v1/sites/{site}")]);
     world.store.database().drop().await.unwrap();
 }
 
@@ -2466,8 +2465,15 @@ async fn a_compensation_executes_with_a_fresh_administrator_credential() {
     );
     let (_, plan) = world.compensate(&restore).await;
     let plan = plan["id"].as_str().unwrap().to_string();
+    // Without a credential the stored service token is used, which here cannot even be decrypted.
     let (status, refused) = execute(json!({})).await;
-    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        (status, refused["detail"].as_str()),
+        (
+            422,
+            Some("The stored service token could not be decrypted; replace it")
+        ),
+    );
     // A refused credential, and a sign-in that cannot be kept, change nothing; a session it opened is signed out.
     let (status, refused) = execute(json!({ "administrator_token": READ_TOKEN })).await;
     assert_eq!(
@@ -2927,5 +2933,137 @@ async fn side_content_left_out_at_review_stays_out_through_preparation() {
             .collect::<Vec<_>>(),
         vec!["lobby-image"]
     );
+    world.store.database().drop().await.unwrap();
+}
+
+#[tokio::test]
+async fn an_object_left_out_at_review_is_not_backed_up() {
+    let Some(world) = world().await else {
+        return;
+    };
+    let (group, site) = (id(40), id(41));
+    world
+        .capture("sitegroups", json!({ "id": group, "name": "Stores" }))
+        .await;
+    let paris = json!({ "id": site, "name": "Paris", "sitegroup_ids": [group] });
+    world.capture("sites", paris.clone()).await;
+    world.capture_site(&site, "info", paris).await;
+    tokio::time::sleep(Duration::from_millis(5)).await;
+    world.delete_all("sitegroups").await;
+    // The site is gone from Mist too: backing it up would refuse the whole preparation.
+    let group_id = world.logical("sitegroups", &group).await.id.to_hex();
+    let left_out = [
+        world.logical("sites", &site).await.id.to_hex(),
+        world.logical("info", &site).await.id.to_hex(),
+    ];
+    let (status, created) = world
+        .call(
+            "POST",
+            "/restores/bundles",
+            ADMIN,
+            Some(json!({ "logical_object_id": group_id, "exclude": left_out })),
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let (status, plan) = world
+        .prepare(
+            created["id"].as_str().unwrap(),
+            json!({ "administrator_token": GOOD_TOKEN }),
+        )
+        .await;
+    assert_eq!(status, 201, "{plan}");
+    let written: Vec<&str> = plan["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|action| action["object_type"].as_str().unwrap())
+        .collect();
+    assert_eq!(written, ["sitegroups"]);
+    let reads: Vec<String> = world
+        .requests()
+        .into_iter()
+        .filter(|request| {
+            request.starts_with("GET /api/v1/sites/") || request.contains("/sitegroups/")
+        })
+        .collect();
+    assert_eq!(
+        reads,
+        [format!(
+            "GET /api/v1/orgs/{}/sitegroups/{group}",
+            world.mist.org_id
+        )]
+    );
+    world.store.database().drop().await.unwrap();
+}
+
+/// Store `token` as the organization's service token, sealed as onboarding seals it.
+async fn store_service_token(world: &World, token: &str) {
+    world
+        .store
+        .database()
+        .collection::<bson::Document>("organizations")
+        .update_one(
+            doc! { "_id": world.organization },
+            doc! { "$set": { "encrypted_service_token": world.vault.encrypt(token).unwrap() } },
+        )
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn a_writable_stored_token_is_accepted_and_restores_with_no_credential_given() {
+    let Some(world) = world().await else {
+        return;
+    };
+    // Replacing and re-verifying the stored token accept one that can write.
+    let (status, replaced) = world
+        .call(
+            "PUT",
+            "/service-token",
+            ADMIN,
+            Some(json!({ "service_token": GOOD_TOKEN })),
+        )
+        .await;
+    assert_eq!(status, 200, "{replaced}");
+    assert_eq!(replaced["discovered_privileges"], json!(["admin", "org"]));
+    let (status, verified) = world.call("POST", "/verify", ADMIN, None).await;
+    assert_eq!(
+        (status, verified["status"].as_str()),
+        (200, Some("verified"))
+    );
+    // Preparing and executing without a credential back up and write with it.
+    let draft = world.draft().await;
+    let (status, plan) = world.prepare(&draft, json!({})).await;
+    assert_eq!(status, 201, "{plan}");
+    assert_eq!(plan["credential_actor"], MIST_EMAIL);
+    let plan = plan["id"].as_str().unwrap().to_string();
+    let (status, queued) = world
+        .call("POST", &format!("/restores/{plan}/execute"), ADMIN, None)
+        .await;
+    assert_eq!((status, queued["status"].as_str()), (202, Some("queued")));
+    world.store.database().drop().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_read_only_stored_token_asks_for_the_administrators_credential() {
+    let Some(world) = world().await else {
+        return;
+    };
+    store_service_token(&world, READ_TOKEN).await;
+    let draft = world.draft().await;
+    let (status, refused) = world.prepare(&draft, json!({})).await;
+    assert_eq!(
+        (status, refused["detail"].as_str()),
+        (
+            422,
+            Some(guardian_server::api::restore_execution::STORED_TOKEN_READ_ONLY)
+        )
+    );
+    // The draft is left as it was, and a credential given still prepares it.
+    assert_eq!(world.operation(&draft).await.status, RestoreStatus::Planned);
+    let (status, plan) = world
+        .prepare(&draft, json!({ "administrator_token": GOOD_TOKEN }))
+        .await;
+    assert_eq!(status, 201, "{plan}");
     world.store.database().drop().await.unwrap();
 }

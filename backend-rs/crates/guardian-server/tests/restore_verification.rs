@@ -950,3 +950,73 @@ async fn a_monitoring_session_still_open_is_left_alone() {
         .unwrap();
     assert_eq!(session.monitoring_started_at, Some(started));
 }
+
+#[test]
+fn a_field_written_as_null_must_come_back_absent() {
+    use guardian_core::registry::get_definition;
+    use guardian_server::restore_verification::compare;
+    use guardian_store::documents::restore::RestoreActionType;
+    let wlans = get_definition("site", "wlans").unwrap();
+    let written = map(json!({ "name": "corp", "hide_ssid": null, "vlan_id": null }));
+    let check = |current: Value| {
+        compare(
+            wlans,
+            "corp",
+            RestoreActionType::Update,
+            Some(&map(current)),
+            Some(&written),
+        )
+    };
+    let cleared = check(json!({ "id": "w", "name": "corp", "vlan_id": null }));
+    assert_eq!(
+        (
+            cleared.status.as_str(),
+            cleared.detail.as_deref().unwrap_or_default()
+        ),
+        ("ok", "3 written fields match")
+    );
+    let kept = check(json!({ "id": "w", "name": "guest", "hide_ssid": true }));
+    assert_eq!(
+        (
+            kept.status.as_str(),
+            kept.detail.as_deref().unwrap_or_default()
+        ),
+        ("failed", "Mist stored different values for hide_ssid, name")
+    );
+}
+
+#[test]
+fn a_site_group_is_verified_without_the_sites_mist_lists_in_it() {
+    use guardian_core::registry::get_definition;
+    use guardian_server::restore_verification::compare;
+    use guardian_store::documents::restore::RestoreActionType;
+    let sitegroups = get_definition("org", "sitegroups").unwrap();
+    let written = map(json!({ "name": "sbx-group", "site_ids": ["site-a"] }));
+    let check = |current: Value| {
+        compare(
+            sitegroups,
+            "sbx-group",
+            RestoreActionType::Update,
+            Some(&map(current)),
+            Some(&written),
+        )
+    };
+    // A site assigned to the group after the restored version: Mist lists it, whatever the write sent.
+    let relisted =
+        check(json!({ "id": "g", "name": "sbx-group", "site_ids": ["site-a", "site-b"] }));
+    assert_eq!(
+        (
+            relisted.status.as_str(),
+            relisted.detail.as_deref().unwrap_or_default()
+        ),
+        ("ok", "1 written fields match")
+    );
+    let renamed = check(json!({ "id": "g", "name": "other", "site_ids": [] }));
+    assert_eq!(
+        (
+            renamed.status.as_str(),
+            renamed.detail.as_deref().unwrap_or_default()
+        ),
+        ("failed", "Mist stored different values for name")
+    );
+}

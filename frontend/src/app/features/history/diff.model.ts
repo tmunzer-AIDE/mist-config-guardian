@@ -1,4 +1,3 @@
-import { Tone } from '../../core/tone';
 import { ConfigurationEvent } from './history.model';
 
 /** Change classification, uppercase exactly as the API emits it. */
@@ -96,53 +95,3 @@ export interface RawConfigurationDiff {
 }
 
 export type DiffExportFormat = 'json' | 'patch';
-
-/** How many entries a section shows before the "show more" control appears. */
-export const SECTION_PAGE_SIZE = 6;
-
-/** The absent side of an addition or removal, as the design renders it. */
-export const ABSENT = '—';
-
-/** Render one side of a change, mapping the API's null onto an em dash. */
-export function diffValue(value: string | null): string {
-  return value === null || value === '' ? ABSENT : value;
-}
-
-/** Tone for an ADDED / MODIFIED / REMOVED tag. */
-export function entryTone(kind: DiffChangeKind): Tone {
-  if (kind === 'ADDED') {
-    return 'ok';
-  }
-  return kind === 'REMOVED' ? 'crit' : 'warn';
-}
-
-/** `14 changes · 3 added, 10 modified, 1 removed` — the section head line. */
-export function sectionCountLabel(section: DiffSection): string {
-  const changed = section.counts.changed;
-  return `${changed} ${changed === 1 ? 'change' : 'changes'} · ${section.detail}`;
-}
-
-/**
- * Pretty-print a redacted document for the raw side-by-side view.
- *
- * Keys are sorted so the two columns line up the way the API counted them, and
- * so a re-ordered document does not read as a change.
- */
-export function renderDocument(document: Record<string, unknown>): string[] {
-  return JSON.stringify(sortValue(document), null, 2).split('\n');
-}
-
-function sortValue(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(sortValue);
-  }
-  if (value !== null && typeof value === 'object') {
-    const source = value as Record<string, unknown>;
-    const sorted: Record<string, unknown> = {};
-    for (const key of Object.keys(source).sort()) {
-      sorted[key] = sortValue(source[key]);
-    }
-    return sorted;
-  }
-  return value;
-}

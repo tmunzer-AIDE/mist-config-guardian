@@ -1,53 +1,52 @@
 <div class="page">
-  <header class="head">
-    <h1 class="cg-page-title">Search</h1>
-    <p class="head-sub">{{ subtitle() }}</p>
-  </header>
+  <div class="page-head">
+    <div class="page-title">
+      <h1 class="h1">Search</h1>
+      <p class="ink2 head-sub">{{ subtitle() }}</p>
+    </div>
+  </div>
 
   @if (available().length > 1) {
-    <div class="filters" role="group" aria-label="Result kind">
-      <button
-        class="cg-chip"
-        type="button"
-        [class.cg-chip--on]="kind() === 'all'"
-        [attr.aria-pressed]="kind() === 'all'"
-        (click)="kinds.set('all')"
-      >
+    <div class="seg" role="group" aria-label="Result kind">
+      <button type="button" [attr.aria-pressed]="kind() === 'all'" (click)="kinds.set('all')">
         All
       </button>
       @for (facet of available(); track facet.kind) {
         <button
-          class="cg-chip"
           type="button"
-          [class.cg-chip--on]="kind() === facet.kind"
           [attr.aria-pressed]="kind() === facet.kind"
           (click)="kinds.set(facet.kind)"
         >
-          {{ facet.label }} {{ facet.count }}
+          {{ facet.label }}<span> · {{ facet.count }}</span>
         </button>
       }
     </div>
   }
 
   @if (results().length > 0) {
-    <ul class="cg-panel results cg-scroll">
-      @for (result of results(); track result.kind + result.id) {
-        <li>
-          <button class="row" type="button" (click)="open(result)">
-            <span class="cg-badge row-kind">{{ result.kindLabel }}</span>
-            <span class="row-text">
-              <span class="row-title">{{ result.title }}</span>
-              <span class="row-subtitle">{{ result.subtitle }}</span>
-            </span>
-            <span class="row-meta">{{ result.meta }}</span>
-          </button>
-        </li>
-      }
-    </ul>
+    <section class="card" aria-label="Results">
+      <ul class="results">
+        @for (result of results(); track result.kind + result.id) {
+          <li>
+            <button class="result" type="button" (click)="open(result)">
+              <span class="tag">{{ result.kindLabel }}</span>
+              <span class="grow">
+                <span class="row-title">{{ result.title }}</span>
+                <span class="sub">{{ result.subtitle }}</span>
+              </span>
+              <span class="small muted nowrap">{{ result.meta }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
   } @else if (query().trim().length >= 2) {
-    <p class="empty">
-      Nothing matched. Search covers configuration object names and types, change-group actors and audit IDs, sites,
-      and restore operations in the selected organization.
-    </p>
+    <section class="card card-pad stack empty-state">
+      <h2 class="h2">Nothing matched</h2>
+      <p class="ink2">
+        Search covers configuration object names and types, change-group actors and audit IDs,
+        sites, and restore operations in the selected organization.
+      </p>
+    </section>
   }
 </div>
