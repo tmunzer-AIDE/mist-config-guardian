@@ -264,6 +264,7 @@ async fn world(name: &str) -> Option<World> {
             vault: Vault::new(&settings.credential_encryption_key),
             queue: guardian_jobs::JobQueue::new(db, "outage-routes-test", Duration::from_secs(30)),
             mist: guardian_server::mist::MistEndpoint::default(),
+            ai_summaries: Default::default(),
         })),
     });
     Some(World {

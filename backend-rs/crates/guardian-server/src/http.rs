@@ -30,6 +30,8 @@ pub struct Services {
     pub queue: guardian_jobs::JobQueue,
     /// Where requests to Mist go.
     pub mist: crate::mist::MistEndpoint,
+    /// Recent AI summaries of comparisons, as Python keeps them in its process.
+    pub ai_summaries: crate::ai_assist::SummaryCache,
 }
 
 /// The whole application: API under the configured prefix, then the web application, compressed.
@@ -40,7 +42,7 @@ pub fn router(state: AppState) -> Router {
         .trim_end_matches('/')
         .to_string();
     use crate::api::{
-        account, approvals, auth, bundles, change_groups, configuration, diff, health, history,
+        account, ai, approvals, auth, bundles, change_groups, configuration, diff, health, history,
         notifications, organizations, outages, overview, passkeys, point_in_time,
         restore_execution, restores, search, snapshots, user_admin,
     };
@@ -129,6 +131,18 @@ pub fn router(state: AppState) -> Router {
             post(user_admin::deactivate_user),
         )
         .route("/users/{user_id}/activate", post(user_admin::activate_user))
+        .route(
+            "/ai/settings",
+            get(ai::get_settings).put(ai::update_settings),
+        )
+        .route("/ai/status", get(ai::get_status))
+        .route("/ai/settings/test", post(ai::test_connection))
+        .route(
+            "/ai/models",
+            get(ai::list_models).post(ai::list_draft_models),
+        )
+        .route("/ai/diff-summary", post(ai::diff_summary))
+        .route("/ai/diff-followup", post(ai::diff_followup))
         .route(
             "/settings/impact-ai",
             get(configuration::get_impact_ai).put(configuration::update_impact_ai),

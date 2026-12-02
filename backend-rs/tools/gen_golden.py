@@ -345,6 +345,108 @@ def main(out):
     write(out / "ingest.jsonl", asyncio.run(ingest_rows(1500)))
     write(out / "diff.jsonl", diff_rows(1000))
     write(out / "approvals.jsonl", approval_rows(300))
+    write(out / "agent_schema.jsonl", action_rows(2000))
+    write(out / "ai_evidence.jsonl", evidence_rows(600))
+    write(out / "ai_summary.jsonl", summary_rows(1500))
+    write(out / "guardian_change.jsonl", guardian_change_rows(450))
+    write(out / "guardian_contracts.jsonl", guardian_contract_rows(3600))
+    write(out / "guardian_registry.jsonl", guardian_registry_rows(150))
+    write(out / "guardian_ledger.jsonl", guardian_ledger_rows(350))
+
+
+def action_rows(count):
+    """Candidate answers to the agent's action schema, near the valid shapes, and whether Python accepts each."""
+    from mist_config_guardian_backend.guardian.agent_schema import (  # noqa: PLC0415
+        ACTION_SCHEMA,
+        ACTION_SCHEMA_VERSION,
+        capability_fingerprint,
+        probe_request,
+        validates_as_action,
+    )
+
+    rng = random.Random(20261130)
+    bands = ["none", "info", "warning", "critical"]
+    texts = ["", "x", "é", "😀", "a" * 499, "a" * 500, "a" * 501, "😀" * 500, "😀" * 501, "a" * 64, "a" * 65,
+             "a" * 32, "a" * 33, "a" * 2000, "a" * 2001, "é" * 2000, "\n", " "]
+    ids = ["E1", "E9", "E10", "E999999", "E1000000", "E0", "E01", "e1", "E", "E1\n", "E1\n\n", "\nE1", "E1 ", "E١",
+           "E１", 1, None]
+    junk = [None, True, False, 0, 1, 1.5, "", "none", "call", "report", [], {}, ["E1"], {"a": 1}]
+
+    short = [t for t in texts if len(t) < 30]
+
+    def some(values):
+        return rng.choice(values)
+
+    def listed():
+        """Text inside a list: the long boundary values only now and then, so the file stays small."""
+        return some(texts) if rng.random() < 0.05 else some(short)
+
+    def evidence():
+        return [some(ids) if rng.random() < 0.3 else rng.choice(["E1", "E2", "E35"]) for _ in range(rng.choice([0, 1, 2, 19, 20, 21]))]
+
+    def cited(name):
+        item = {name: listed() if rng.random() < 0.3 else "ok", "impact": some(bands)}
+        if rng.random() < 0.5:
+            item["evidence"] = evidence()
+        return item
+
+    def call():
+        action = {"action": "call", "tool": some(texts) if rng.random() < 0.3 else "mist_get_sle",
+                  "arguments": rng.choice([{}, {"site_id": "s"}, {"a": [1, {"b": None}]}])}
+        if rng.random() < 0.5:
+            action["purpose"] = some(texts)
+        return action
+
+    def report():
+        action = {"action": "report", "peak_impact": some(bands), "current_impact": some(bands),
+                  "confidence": rng.choice(["low", "medium"]), "summary": some(texts) if rng.random() < 0.3 else "fine",
+                  "evidence": evidence()}
+        for key, make in (("findings", lambda: cited("text")), ("impacted_devices", lambda: cited("mac")),
+                          ("gaps", listed)):
+            if rng.random() < 0.5:
+                action[key] = [make() for _ in range(rng.choice([0, 1, 3, 20, 21]))]
+        return action
+
+    def mutate(value, depth=0):
+        if isinstance(value, dict) and value:
+            key = rng.choice(list(value))
+            choice = rng.random()
+            if choice < 0.25:
+                del value[key]
+            elif choice < 0.45:
+                value[rng.choice(["extra", "Action", "tool", "evidence", "findings", "confidence"])] = some(junk)
+            elif choice < 0.8 and depth < 3:
+                value[key] = mutate(value[key], depth + 1)
+            else:
+                value[key] = some(junk)
+        elif isinstance(value, list) and value:
+            index = rng.randrange(len(value))
+            value[index] = mutate(value[index], depth + 1) if rng.random() < 0.6 else some(junk)
+        else:
+            value = some(junk)
+        return value
+
+    rows = []
+    for _ in range(count):
+        action = call() if rng.random() < 0.35 else report()
+        for _ in range(rng.choice([0, 0, 1, 1, 2])):
+            action = mutate(action)
+        kind = rng.random()
+        if kind < 0.85:
+            content = json.dumps(action, ensure_ascii=rng.random() < 0.5)
+        elif kind < 0.9:
+            content = "```json\n" + json.dumps(action) + "\n```"
+        elif kind < 0.95:
+            content = json.dumps([action])
+        else:
+            content = "  " + json.dumps(action, indent=1) + "\n"
+        rows.append({"content": content, "valid": validates_as_action(content)})
+    rows.append({"schema": json.dumps(ACTION_SCHEMA, separators=(",", ":")), "version": ACTION_SCHEMA_VERSION,
+                 "probe_request": probe_request(),
+                 "fingerprints": [[url, model, capability_fingerprint(base_url=url, model=model)]
+                                  for url, model in [("http://x/v1", "m"), ("https://api.example/v1/", "gpt-4o"),
+                                                     ("http://127.0.0.1:8000///", "é 😀"), ("", "")]]})
+    return rows
 
 
 APPROVAL_TYPES = ["wlans", "sites", "networktemplates", "rftemplates", "WLANs", "devices", "maps", "psks", "İd", "ﬁ"]
@@ -555,6 +657,872 @@ def diff_rows(count):
                                                                                         "to_version"}),
                      "patch": build_json_patch(before, after), "lines": count_document_lines(before, after),
                      "redacted": redact_document(after)})
+    return rows
+
+
+
+def evidence_rows(count):
+    """What AI assistance sends about a comparison: the evidence at a given limit, and both prompts.
+
+    The diffs are built like ``diff_rows``, every shape of entry list and section filter included, some wide enough
+    to pass the evidence limit and some with a display value that still names a marker.
+    """
+    from mist_config_guardian_backend.services.ai_assist import (  # noqa: PLC0415
+        _FOLLOWUP_SYSTEM_PROMPT,
+        _SUMMARY_SYSTEM_PROMPT,
+        MAX_EVIDENCE_ENTRIES,
+        AiEvidenceError,
+        build_evidence,
+        build_followup_messages,
+        build_summary_messages,
+    )
+    from mist_config_guardian_backend.services.diff import diff_configurations  # noqa: PLC0415
+
+    def attempt(build):
+        try:
+            return {"text": build()}
+        except AiEvidenceError as exc:
+            return {"error": str(exc)}
+
+    rng = random.Random(20261201)
+    questions = ["What changed?", "Pourquoi « ça » a changé ?", "q" * 500, "tab\tnl\n \"quote\" back\\ 😀 \x7f",
+                 "Is $encrypted sent?"]
+    rows = [{"summary_system": _SUMMARY_SYSTEM_PROMPT, "followup_system": _FOLLOWUP_SYSTEM_PROMPT}]
+    for index in range(count):
+        before = {rng.choice(DIFF_KEYS): diff_value(rng) for _ in range(rng.randint(0, 7))}
+        if index % 4 == 0:
+            identity = rng.choice(["id", "name", "mac"])
+            before["networks"] = [{identity: f"k{i % rng.randint(1, 8)}", "vlan": diff_scalar(rng),
+                                   "psk": diff_secret(rng)} for i in range(rng.randint(1, 8))]
+        if index % 15 == 0:
+            before |= {f"w{i:03d}": rng.choice(DIFF_SCALARS) for i in range(rng.randint(100, 180))}
+        after = diff_mutate(rng, before)
+        if not isinstance(after, dict):
+            after = {"replaced": after}
+        if index % 15 == 0:
+            after |= {f"w{i:03d}": rng.choice(DIFF_SCALARS) for i in range(0, 180, rng.choice([1, 2, 3]))}
+        if rng.random() < 0.05:
+            after[rng.choice(DIFF_KEYS)] = rng.choice(["$encrypted", "a $fingerprint b", "$Encrypted", "$finger"])
+        if index % 7 == 0:
+            before, after = after, before
+        default = rng.random() < 0.5
+        include_entries = True if default else rng.random() < 0.8
+        sections = None if default else rng.choice([None, [], [rng.choice(DIFF_KEYS)], list(before)[:2]])
+        max_entries = 5000 if default else rng.choice([5000, 3, 1, 0])
+        limit = rng.choice([120, 120, 0, 1, 2, 5, 30])
+        question = rng.choice(questions)
+        diff = diff_configurations(before, after, include_entries=include_entries, sections=sections,
+                                   max_entries=max_entries)
+        row = {"before": json.dumps(before), "after": json.dumps(after), "include_entries": include_entries,
+               "sections": sections, "max_entries": max_entries, "limit": limit, "question": question,
+               "evidence": attempt(lambda diff=diff, limit=limit: json.dumps(
+                   build_evidence(diff, limit=limit), separators=(",", ":"), default=str))}
+        # The prompts repeat the evidence at its default limit, so they are kept where they add something.
+        if limit != MAX_EVIDENCE_ENTRIES:
+            row["summary"] = attempt(lambda diff=diff: build_summary_messages(diff)[1].content)
+        if index % 25 == 0:
+            row["followup"] = attempt(lambda diff=diff, question=question: build_followup_messages(diff, question)[1].content)
+        rows.append(row)
+    return rows
+
+
+def summary_rows(count):
+    """Provider answers to a summary request, near the asked-for JSON object, and what Python reads from each."""
+    from mist_config_guardian_backend.services.ai_assist import parse_summary  # noqa: PLC0415
+
+    rng = random.Random(20261202)
+    texts = ["", " ", "\x1c\u3000 ", "Adds a guest VLAN.", "  padded summary \n", "\ufeffbom", "日本語の要約",
+             "quote ' and \" both", "it's"]
+    oddities = [None, 0, 1, -2, 0.0, 1.5, 1e16, 2.5e-5, True, False, [], [1, "a", None], {}, {"k": "v'", "n": [True]},
+                "\x00ctl", "tab\tnl"]
+    levels = ["info", "warn", "crit", "CRIT", "Info", " warn", "danger", "", None, 3, True, "İnfo", "ℹnfo"]
+    refs = ["auth.psk", "", None, 5, ["x"], " vlan_id "]
+
+    def text():
+        return rng.choice(texts) if rng.random() < 0.7 else rng.choice(oddities)
+
+    def flag():
+        if rng.random() < 0.1:
+            return rng.choice(oddities)
+        item = {}
+        for key, pick in (("level", lambda: rng.choice(levels)), ("text", text), ("ref", lambda: rng.choice(refs))):
+            if rng.random() < 0.8:
+                item[key] = pick()
+        if rng.random() < 0.1:
+            item["extra"] = rng.choice(oddities)
+        return item
+
+    rows = []
+    for _ in range(count):
+        r = rng.random()
+        if r < 0.1:
+            content = rng.choice(texts + ["not json {", "[1, 2]", "\"a string\"", "42", "null", "{\"summary\": "])
+        else:
+            payload = {}
+            if rng.random() < 0.85:
+                payload["summary"] = text()
+            if rng.random() < 0.7:
+                intent = [text() for _ in range(rng.randint(0, 5))]
+                payload["intent"] = intent if rng.random() < 0.9 else rng.choice(oddities)
+            if rng.random() < 0.7:
+                flags = [flag() for _ in range(rng.randint(0, 5))]
+                payload["flags"] = flags if rng.random() < 0.9 else rng.choice(oddities)
+            if rng.random() < 0.1:
+                payload["other"] = rng.choice(oddities)
+            keys = list(payload)
+            rng.shuffle(keys)
+            payload = {key: payload[key] for key in keys}
+            content = json.dumps(payload, ensure_ascii=rng.random() < 0.5, indent=rng.choice([None, None, 2]))
+            if rng.random() < 0.2:
+                content = rng.choice(["  ", "\n", "\x1c"]) + content + rng.choice(["", " \n", "\u3000"])
+        summary, cards = parse_summary(content)
+        rows.append({"content": content, "summary": summary, "cards": [card.model_dump() for card in cards]})
+    return rows
+
+
+def guardian_change_rows(count):
+    """Guardian's change set for random audits of a few objects, and its bounded view at several budgets.
+
+    Objects of every registry type and of unknown types, so each is compared under its own ignored fields; created
+    and deleted objects; keys too long to name; walks cut at the entry cap; and identities that do not validate.
+    Each model is written as ``pydantic_core.to_json`` writes it, so the byte budgets are compared exactly.
+    """
+    from pydantic import ValidationError  # noqa: PLC0415
+    from pydantic_core import to_json  # noqa: PLC0415
+
+    from mist_config_guardian_backend.guardian.change import ObjectChange, build_change_set, change_view  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.evidence import BudgetError  # noqa: PLC0415
+
+    rng = random.Random(20261203)
+    types = [(item.scope, item.key) for item in ORG_OBJECTS + SITE_OBJECTS] + [("org", "unknown"), ("site", "made_up")]
+    long_key = "k" * 129
+    keys = DIFF_KEYS + ["read_only_url", "url", "portal_image", "thumbnail_url", "image2_url"]
+
+    def configuration():
+        config = {rng.choice(keys): diff_value(rng) for _ in range(rng.randint(0, 6))}
+        if rng.random() < 0.05:
+            config.setdefault("nested", {})
+            if isinstance(config["nested"], dict):
+                config["nested"][long_key] = rng.choice(DIFF_SCALARS)
+        if rng.random() < 0.01:
+            config[rng.choice([long_key, ""])] = 1
+        if rng.random() < 0.05:
+            # Every segment nameable, but the displayed path longer than a view shows.
+            config["p" * rng.choice([89, 90, 100])] = {"q" * 110: rng.choice(DIFF_SCALARS)}
+        return config
+
+    def change(position):
+        scope, object_type = rng.choice(types)
+        before = configuration()
+        after = diff_mutate(rng, before)
+        if not isinstance(after, dict):
+            after = {"replaced": after}
+        r = rng.random()
+        if r < 0.1:
+            before = {}
+        elif r < 0.2:
+            after = {}
+        odd = rng.random() < 0.08
+        return {
+            "logical_object_id": rng.choice(["x" * 129, ""]) if odd and rng.random() < 0.3 else
+            f"lo{rng.randint(1, 6) if rng.random() < 0.05 else 9 - position}",
+            "scope": scope,
+            "object_type": object_type,
+            "name": rng.choice(STRINGS + ["n" * 140, "Guest WLAN"]),
+            "version": 0 if odd and rng.random() < 0.3 else rng.randint(1, 3),
+            "before": json.dumps(before),
+            "after": json.dumps(after),
+            "site_id": rng.choice([None, "s1", ""] if odd else [None, "s1", "site-2"]),
+            "device_mac": rng.choice([None, "aabbccddeeff", "AA:BB:CC:DD:EE:FF"] if odd else [None, "aabbccddeeff"]),
+            "mist_id": rng.choice([None, "8c1a7c3e-0000-4000-8000-000000000001"]),
+        }
+
+    def wide():
+        big = {f"k{i:04d}": i for i in range(5010)}
+        before = {"big": big, "zz": 1, "aa": 2, "mid": {"x": 1}}
+        after = {"big": {key: value + 1 for key, value in big.items()}, "zz": 2, "aa": 3, "mid": {"x": 2}}
+        return {"logical_object_id": "lo-wide", "scope": "org", "object_type": "wlans", "name": "wide", "version": 1,
+                "before": json.dumps(before), "after": json.dumps(after), "site_id": None, "device_mac": None,
+                "mist_id": None}
+
+    rows = []
+    for index in range(count):
+        changes = [change(position) for position in range(rng.randint(0, 6))]
+        if index % 225 == 0:
+            changes = [wide()]
+        budget = rng.choice([6000, 6000, 2000, 600, 250, 80, 20])
+        row = {"changes": changes, "budget": budget}
+        objects = [ObjectChange(**(item | {"before": json.loads(item["before"]), "after": json.loads(item["after"])}))
+                   for item in changes]
+        try:
+            change_set = build_change_set(objects)
+        except (ValueError, ValidationError, IndexError):
+            # IndexError: a configuration that is itself a secret marker changes at the empty path.
+            row["set"] = None
+        else:
+            row["set"] = to_json(change_set).decode()
+            try:
+                row["view"] = to_json(change_view(change_set, budget=budget)).decode()
+            except BudgetError:
+                row["view"] = None
+        rows.append(row)
+    return rows
+
+
+GUARDIAN_ODD = ["", "E1", "E0", "E1\n", "E1234567", "O1", "O12", "A1", "A0", "x" * 129, "x" * 501, "core", "rule:dns",
+                "rule:Dns", "mcp:get_stats", "mcp:9x", "monitoring", "deployment", "agent", "aabbccddeeff",
+                "AABBCCDDEEFF", "aa:bb:cc:dd:ee:ff", None, 0, 1, 5, -1, 11, True, [], {}, "none", "info", "warning",
+                "critical", "complete", "partial", "insufficient", "recovered", "unrecovered", "low", "medium",
+                "2026-12-01T00:00:00Z", "2026-12-01T00:00:00.123456Z", "2026-12-01T00:00:00", "bad\x01line",
+                "a" * 300, "a" * 301, "a" * 400, "a" * 401, "a" * 2001, "ok\n", "\x7f", "precondition", "observation",
+                "anchor", "rule", "input", "not_exercised", "incomplete", "satisfied", "unsatisfied", "claimed",
+                "excluded", "uncovered", "full", "digest", "error", "service_health", "configuration", ["E1"],
+                ["E0"], [["auth", "psk"]], [[]], [["a" * 129]], [""]]
+
+
+def guardian_contract_rows(count):
+    """Guardian's contracts read from near-valid JSON in strict mode: whether each validates, and how it is written."""
+    from pydantic import ValidationError  # noqa: PLC0415
+    from pydantic_core import to_json  # noqa: PLC0415
+
+    from mist_config_guardian_backend.guardian import contracts as c  # noqa: PLC0415
+
+    rng = random.Random(20261204)
+    bands = list(c.BANDS)
+
+    def band():
+        return rng.choice(bands)
+
+    def mac():
+        return rng.choice(["aabbccddeeff", "001122334455", "a0b1c2d3e4f5"])
+
+    def ids(prefix, low=0, high=3):
+        return [f"{prefix}{rng.randint(1, 30)}" for _ in range(rng.randint(low, high))]
+
+    def target():
+        return {key: value for key, value in (("device_mac", mac()), ("site_id", "s1"), ("port_id", "ge-0/0/1"),
+                                               ("wlan_id", "w1")) if rng.random() < 0.5}
+
+    def paths(low=1):
+        return [rng.choice([["auth", "psk"], ["vlan_id"], ["port_usages", "trunk", "networks"]])
+                for _ in range(rng.randint(low, 3))]
+
+    def obligation():
+        kind = rng.choice(["anchor", "deployment", "monitoring", "rule", "rule", "input", "monitoring"])
+        core = kind in ("anchor", "deployment", "input")
+        item = {"id": f"O{rng.randint(1, 40)}", "owner": "core" if core else rng.choice(["dns", "wlan-auth"]),
+                "role": "precondition" if kind in ("anchor", "deployment") else "observation", "kind": kind,
+                "target": target()}
+        if kind in ("monitoring", "rule"):
+            item |= {"change_ref": f"A{rng.randint(1, 9)}", "paths": paths()}
+        if kind == "monitoring":
+            item |= {"metric": rng.choice(["clients", "packet_loss"]),
+                     "empty_policy": rng.choice(["not_exercised", "incomplete"])}
+        return item
+
+    def status():
+        value = rng.choice(["satisfied", "not_exercised", "unsatisfied"])
+        item = {"status": value, "evidence_ids": ids("E")}
+        if value == "unsatisfied":
+            item["reason"] = rng.choice(["No data", "Timed out reading the device"])
+        return item
+
+    def finding():
+        return {"text": rng.choice(["Clients dropped", "日本語の所見"]), "severity": band(), "evidence_ids": ids("E")}
+
+    def impact(peak):
+        return {"mac": mac(), "severity": bands[rng.randint(0, bands.index(peak))], "evidence_ids": ids("E")}
+
+    def conclusion():
+        peak = band()
+        return {"statuses": {f"O{rng.randint(1, 9)}": status() for _ in range(rng.randint(0, 3))}, "peak": peak,
+                "current": bands[rng.randint(0, bands.index(peak))], "findings": [finding() for _ in range(rng.randint(0, 2))],
+                "impacted_devices": [impact(peak) for _ in range(rng.randint(0, 2))], "gaps": ["No AP data"][: rng.randint(0, 1)]}
+
+    def agent():
+        if rng.random() < 0.3:
+            return {"concluded": False, "reason": rng.choice(["Model timed out", "No provider"])}
+        item = conclusion()
+        del item["statuses"]
+        return item | {"concluded": True, "confidence": rng.choice(["low", "medium"]), "summary": "Stable after the change.",
+                       "evidence_ids": ids("E")}
+
+    def evidence():
+        source = rng.choice(["monitoring", "deployment", "rule:dns", "mcp:get_stats"])
+        kind = {"monitoring": "service_health", "deployment": "deployment"}.get(source, rng.choice(["configuration", "reference"]))
+        collection = rng.choice(["complete", "partial", "error"])
+        item = {"id": f"E{rng.randint(1, 30)}", "source": source, "kind": kind, "title": "Client counts",
+                "captured_at": rng.choice(["2026-12-01T10:00:00Z", "2026-12-01T10:00:00.250000Z"]),
+                "collection": collection, "representation": rng.choice(["full", "digest"]),
+                "payload": {"rows": [{"mac": mac(), "value": rng.choice(FLOATS + [3, -7, "x"])} for _ in range(rng.randint(0, 3))]}}
+        if rng.random() < 0.5:
+            item["window"] = {"start": "2026-12-01T09:00:00Z", "end": rng.choice(["2026-12-01T10:00:00Z", "2026-12-01T08:00:00Z"])}
+        if rng.random() < 0.5:
+            item["scope"] = {"site_ids": ["s1"], "device_macs": [mac()]}
+        if collection == "error" or rng.random() < 0.3:
+            item["detail"] = "Read failed"
+        return item
+
+    def ledger():
+        resolution = rng.choice(["claimed", "excluded", "uncovered"])
+        item = {"atom_id": f"A{rng.randint(1, 9)}", "target": target(), "resolution": resolution}
+        if resolution == "claimed":
+            item["obligation_ids"] = ids("O", 1)
+        if resolution == "uncovered":
+            item["uncovered_paths"] = paths(0)
+        return item
+
+    def verdict():
+        peak = band()
+        current = bands[rng.randint(0, bands.index(peak))]
+        coverage = "complete" if current == "none" else rng.choice(["complete", "partial", "insufficient", "not_applicable"])
+        return {"peak": peak, "current": current, "recovery": c.recovery_for(peak, current), "confidence": "low",
+                "coverage": coverage, "sources": rng.sample(["monitoring", "deployment", "agent", "rule:dns"], rng.randint(0, 3)),
+                "summary": "Composed.", "gaps": [{"source": rng.choice(["core", "agent"]), "text": "Partial data"}][: rng.randint(0, 1)],
+                "impacted_devices": [{"mac": mac(), "site_id": "s1", "name": "AP-1", "peak": peak, "current": current}][: rng.randint(0, 1)],
+                "impacted_devices_omitted": rng.randint(0, 3)}
+
+    builders = {
+        "Target": target,
+        "ExpectedDevice": lambda: {"mac": mac(), "site_id": "s1", "device_type": rng.choice([None, "ap", "switch", "gateway"])},
+        "Obligation": obligation,
+        "Exclusion": lambda: {"owner": "dns", "change_ref": "A1", "paths": paths(), "target": target(), "reason": "Not used"},
+        "ObligationStatus": status,
+        "RulePlan": lambda: {"obligations": [obligation() for _ in range(rng.randint(0, 3))],
+                             "incident_types": ["dns_failure"], "finding_kinds": []},
+        "Evidence": evidence,
+        "Finding": finding,
+        "DeviceImpact": lambda: impact("critical"),
+        "Conclusion": conclusion,
+        "AgentConclusion": agent,
+        "LedgerRow": ledger,
+        "ChangeAtom": lambda: {"id": "A1", "logical_object_id": "lo1", "version": rng.randint(1, 3), "attribute": "auth",
+                               "paths": paths(), "paths_complete": rng.random() < 0.8},
+        "RunAnchor": lambda: {"changed_at": "2026-12-01T10:00:00Z", "source": rng.choice(["audit", "device_trigger", "receipt"])},
+        "RunBudget": lambda: {"model_turns": rng.randint(0, 10), "mcp_calls": rng.randint(0, 7), "rule_reads": rng.randint(0, 8)},
+        "CompactImpactedDevice": lambda: {"mac": mac(), "site_id": "s1", "peak": "warning", "current": rng.choice(bands)},
+        "Gap": lambda: {"source": rng.choice(["core", "rule:dns", "mcp:x"]), "text": "Missing"},
+        "Verdict": verdict,
+    }
+
+    def mutate(value):
+        if not isinstance(value, dict):
+            return value
+        r = rng.random()
+        if r < 0.45 or not value:
+            return value
+        key = rng.choice(list(value))
+        if r < 0.55:
+            return {k: v for k, v in value.items() if k != key}
+        if r < 0.6:
+            return value | {"unexpected": 1}
+        if r < 0.75 and isinstance(value[key], (dict, list)):
+            child = value[key]
+            if isinstance(child, list) and child and isinstance(child[0], dict):
+                index = rng.randrange(len(child))
+                return value | {key: [*child[:index], mutate(child[index]), *child[index + 1:]]}
+            return value | {key: mutate(child)}
+        return value | {key: rng.choice(GUARDIAN_ODD)}
+
+    obligation_base = {"id": "O1", "owner": "core", "role": "observation", "kind": "input", "target": {}}
+    rule_base = {"id": "O2", "owner": "dns", "role": "observation", "kind": "rule", "change_ref": "A1",
+                 "paths": [["auth"]], "target": {}}
+    monitoring_base = rule_base | {"kind": "monitoring", "metric": "clients", "empty_policy": "incomplete"}
+    verdict_base = {"peak": "none", "current": "none", "recovery": "none", "confidence": "low", "coverage": "complete",
+                    "summary": ""}
+    agent_base = {"concluded": True, "peak": "warning", "current": "info", "confidence": "low"}
+    edges = [
+        ("Obligation", obligation_base), ("Obligation", obligation_base | {"paths": [["a"]]}),
+        ("Obligation", obligation_base | {"change_ref": "A1"}), ("Obligation", obligation_base | {"role": "precondition"}),
+        ("Obligation", obligation_base | {"owner": "dns"}), ("Obligation", rule_base),
+        ("Obligation", rule_base | {"empty_policy": "incomplete"}), ("Obligation", rule_base | {"paths": []}),
+        ("Obligation", rule_base | {"change_ref": None}), ("Obligation", rule_base | {"role": "precondition"}),
+        ("Obligation", monitoring_base), ("Obligation", monitoring_base | {"metric": None}),
+        ("Obligation", monitoring_base | {"empty_policy": None}),
+        ("Obligation", {"id": "O3", "owner": "core", "role": "precondition", "kind": "anchor", "target": {}}),
+        ("Obligation", {"id": "O3", "owner": "dns", "role": "precondition", "kind": "deployment", "target": {}}),
+        ("Obligation", {"id": "O3", "owner": "core", "role": "observation", "kind": "deployment", "target": {}}),
+        ("Exclusion", {"owner": "dns", "change_ref": "A1", "paths": [], "target": {}, "reason": "x"}),
+        ("Exclusion", {"owner": "dns", "change_ref": "A1", "paths": [["a"]], "target": {}, "reason": "x"}),
+        ("RulePlan", {"obligations": [rule_base, rule_base]}), ("RulePlan", {"obligations": [obligation_base]}),
+        ("RulePlan", {"obligations": [rule_base, monitoring_base | {"id": "O3"}]}),
+        ("ObligationStatus", {"status": "satisfied", "reason": "x"}), ("ObligationStatus", {"status": "unsatisfied"}),
+        ("Verdict", verdict_base), ("Verdict", verdict_base | {"coverage": "partial"}),
+        ("Verdict", verdict_base | {"recovery": "recovered"}),
+        ("Verdict", verdict_base | {"peak": "warning", "current": "info", "recovery": "recovered", "coverage": "partial"}),
+        ("Verdict", verdict_base | {"peak": "warning", "current": "info", "recovery": "none", "coverage": "partial"}),
+        ("Verdict", verdict_base | {"impacted_devices_omitted": -1}),
+        ("Verdict", verdict_base | {"peak": "info", "current": "info", "coverage": "partial", "impacted_devices": [
+            {"mac": "aabbccddeeff", "site_id": "s1", "peak": "warning", "current": "info"}]}),
+        ("Verdict", verdict_base | {"peak": "warning", "current": "info", "recovery": "recovered", "coverage": "partial",
+                                    "impacted_devices": [{"mac": "aabbccddeeff", "site_id": "s1", "peak": "warning",
+                                                          "current": "info"}]}), ("Verdict", verdict_base | {"summary": "s" * 2001}),
+        ("AgentConclusion", agent_base), ("AgentConclusion", agent_base | {"reason": "r"}),
+        ("AgentConclusion", {"concluded": False, "reason": "r" * 300}),
+        ("AgentConclusion", {"concluded": False, "reason": "r" * 301}),
+        ("AgentConclusion", {"concluded": False, "reason": "line\nbreak"}),
+        ("AgentConclusion", {"concluded": False, "reason": "r", "findings": [{"text": "t", "severity": "info"}]}),
+        ("AgentConclusion", {"concluded": False, "reason": "r", "impacted_devices": [{"mac": "aabbccddeeff", "severity": "none"}]}),
+        ("AgentConclusion", {"concluded": False, "reason": "r", "confidence": "low"}),
+        ("AgentConclusion", agent_base | {"impacted_devices": [{"mac": "aabbccddeeff", "severity": "critical"}]}),
+        ("AgentConclusion", agent_base | {"summary": "s" * 2001}),
+        ("Conclusion", {"peak": "info", "impacted_devices": [{"mac": "aabbccddeeff", "severity": "warning"}]}),
+        ("Evidence", {"id": "E1", "source": "rule:dns", "kind": "reference", "title": "t", "captured_at": "2026-12-01T00:00:00Z",
+                      "collection": "error", "representation": "full"}),
+        ("Evidence", {"id": "E1", "source": "rule:dns", "kind": "reference", "title": "t", "captured_at": "2026-12-01T00:00:00Z",
+                      "collection": "complete", "representation": "full", "detail": "d" * 1001}),
+        ("Evidence", {"id": "E1", "source": "monitoring", "kind": "reference", "title": "t", "captured_at": "2026-12-01T00:00:00Z",
+                      "collection": "complete", "representation": "full"}),
+        ("Evidence", {"id": "E1", "source": "rule:dns", "kind": "deployment", "title": "t", "captured_at": "2026-12-01T00:00:00Z",
+                      "collection": "complete", "representation": "full"}),
+        ("Evidence", {"id": "E1", "source": "rule:dns", "kind": "reference", "title": "t", "captured_at": "2026-12-01T00:00:00Z",
+                      "collection": "complete", "representation": "full",
+                      "window": {"start": "2026-12-01T00:00:00Z", "end": "2026-12-01T00:00:00Z"}}),
+        ("LedgerRow", {"atom_id": "A1", "target": {}, "resolution": "excluded", "obligation_ids": ["O1"]}),
+        ("LedgerRow", {"atom_id": "A1", "target": {}, "resolution": "claimed"}),
+        ("LedgerRow", {"atom_id": "A1", "target": {}, "resolution": "claimed", "obligation_ids": ["O1"], "uncovered_paths": [["a"]]}),
+        ("LedgerRow", {"atom_id": "A1", "target": {}, "resolution": "uncovered", "uncovered_paths": [["a"]]}),
+        ("ChangeAtom", {"id": "A1", "logical_object_id": "l", "version": 0, "attribute": "a", "paths": [], "paths_complete": True}),
+        ("RunBudget", {"model_turns": 11}), ("RunBudget", {"mcp_calls": 7, "rule_reads": 8, "model_turns": 10}),
+        ("RunBudget", {"mcp_calls": 8}), ("RunBudget", {"rule_reads": -1}),
+        ("CompactImpactedDevice", {"mac": "aabbccddeeff", "site_id": "s", "name": "n" * 128, "peak": "info", "current": "info"}),
+        ("CompactImpactedDevice", {"mac": "aabbccddeeff", "site_id": "s", "name": "n" * 129, "peak": "info", "current": "info"}),
+        ("CompactImpactedDevice", {"mac": "aabbccddeeff", "site_id": "s", "peak": "info", "current": "warning"}),
+        ("Target", {"port_id": ""}), ("Target", {"wlan_id": "w" * 128}),
+    ]
+    rows = []
+    for name, value in edges:
+        text = json.dumps(value)
+        try:
+            model = getattr(c, name).model_validate_json(text, strict=True)
+        except ValidationError:
+            rows.append({"model": name, "input": text, "output": None})
+        else:
+            rows.append({"model": name, "input": text, "output": to_json(model).decode()})
+    for text in ["", " ", "a\n\tb", " x ", "\x1c\x1d", "\u3000a\u3000", "a\x00b", "\x7f", "a" * 299, "a" * 300,
+                 "a" * 301, "a" * 299 + " b", "é" * 400, "\u0085x\u00a0y"]:
+        rows.append({"model": "bound_reason", "input": text, "output": c.bound_reason(text)})
+    names = list(builders)
+    for index in range(count):
+        name = names[index % len(names)]
+        text = json.dumps(mutate(builders[name]()))
+        try:
+            model = getattr(c, name).model_validate_json(text, strict=True)
+        except ValidationError:
+            rows.append({"model": name, "input": text, "output": None})
+        else:
+            rows.append({"model": name, "input": text, "output": to_json(model).decode()})
+    return rows
+
+
+def guardian_registry_rows(count):
+    """Reservations and records against one attempt's evidence registry, the device mentions of what it kept, and
+    MAC normalization."""
+    from pydantic import ValidationError  # noqa: PLC0415
+    from pydantic_core import to_json  # noqa: PLC0415
+
+    from mist_config_guardian_backend.guardian.contracts import Evidence  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.evidence import (  # noqa: PLC0415
+        BudgetError,
+        Bounded,
+        EvidenceError,
+        EvidenceRegistry,
+        bounded,
+        json_size,
+        mentions_device,
+        normalized_mac,
+    )
+
+    rng = random.Random(20261205)
+    sources = ["monitoring", "deployment", "rule:dns", "rule:wlan-auth", "mcp:get_stats", "mcp:search_events"]
+    macs = ["aabbccddeeff", "001122334455"]
+    mac_forms = ["aabbccddeeff", "AA:BB:CC:DD:EE:FF", "aa-bb-cc-dd-ee-ff", "aabb.ccdd.eeff", "001122334455",
+                 "00:11:22:33:44:5", "0011223344556", "g01122334455", "ＡＡbbccddeeff"]
+
+    def nested(value, depth):
+        for _ in range(depth):
+            value = rng.choice([[value], {"n": value}])
+        return value
+
+    def payload(small=False):
+        size = rng.choice([0, 10, 300, 1500, 3000, 3700, 3850, 4100, 6000] + ([0, 10] * 6 if small else []))
+        blob = "".join(rng.choice("aé日😀\"\\\n") if rng.random() < 0.1 else "a" for _ in range(size))
+        rows_ = [{"device": rng.choice(mac_forms), "value": rng.choice(FLOATS)} for _ in range(rng.randint(0, 3))]
+        item = {"blob": blob, "rows": rows_}
+        if rng.random() < 0.3:
+            item["deep"] = nested(rng.choice(mac_forms), rng.randint(9, 14))
+        return item
+
+    rows = []
+    for _ in range(count):
+        registry = EvidenceRegistry()
+        reserved = []
+        ops = []
+        # Half the registries draw on one family only, so its aggregate budget fills up.
+        family = rng.choice(sources) if rng.random() < 0.5 else None
+        for _ in range(rng.randint(1, 24) if family else rng.randint(1, 14)):
+            if not reserved or rng.random() < 0.4:
+                source = rng.choice(sources + ["agent", "rule:", "mcp:Bad"]) if rng.random() < 0.1 else family or rng.choice(sources)
+                try:
+                    evidence_id = registry.reserve(source)
+                except ValidationError:
+                    ops.append({"reserve": source, "result": None})
+                else:
+                    reserved.append((evidence_id, source))
+                    ops.append({"reserve": source, "result": evidence_id})
+                continue
+            evidence_id, source = reserved[-1] if rng.random() < 0.6 else rng.choice(reserved)
+            if rng.random() < 0.1:
+                evidence_id = rng.choice(["E1", "E2", "E40", f"E{len(reserved) + 1}"])
+            if rng.random() < 0.05:
+                source = rng.choice(sources)
+            kind = {"monitoring": "service_health", "deployment": "deployment"}.get(source.split(":")[0], "reference")
+            item = {"id": evidence_id, "source": source, "kind": kind, "title": "Read",
+                    "captured_at": "2026-12-01T10:00:00.000500Z", "collection": rng.choice(["complete", "partial"]),
+                    "representation": "full", "payload": payload(small=family is not None and rng.random() < 0.5),
+                    "scope": {"site_ids": [], "device_macs": rng.sample(macs, rng.randint(0, 1))}}
+            text = json.dumps(item)
+            try:
+                evidence = Evidence.model_validate_json(text, strict=True)
+            except ValidationError:
+                ops.append({"record": text, "result": None})
+                continue
+            try:
+                registry.record(evidence)
+            except EvidenceError as exc:
+                ops.append({"record": text, "result": str(exc)})
+            else:
+                ops.append({"record": text, "result": "ok", "size": json_size(evidence),
+                            "json": to_json(evidence).decode() if len(text) < 1000 else None})
+        kept = registry.evidence
+        rows.append({"ops": ops, "evidence": [item.id for item in kept],
+                     "mentions": [[mentions_device(item, mac) for mac in macs] for item in kept]})
+    for size in (12, 25):
+        # More than nine items, recorded out of order: E-ids sort by number, not as text.
+        registry = EvidenceRegistry()
+        ops = [{"reserve": "rule:dns", "result": registry.reserve("rule:dns")} for _ in range(size)]
+        for number in rng.sample(range(1, size + 1), size):
+            item = {"id": f"E{number}", "source": "rule:dns", "kind": "reference", "title": "Read",
+                    "captured_at": "2026-12-01T10:00:00Z", "collection": "complete", "representation": "full",
+                    "payload": {"blob": "a" * rng.choice([10, 1000, 3000])}}
+            text = json.dumps(item)
+            try:
+                registry.record(Evidence.model_validate_json(text, strict=True))
+            except EvidenceError as exc:
+                ops.append({"record": text, "result": str(exc)})
+            else:
+                ops.append({"record": text, "result": "ok", "size": json_size(registry.get(item["id"])), "json": None})
+        kept = registry.evidence
+        rows.append({"ops": ops, "evidence": [item.id for item in kept],
+                     "mentions": [[mentions_device(item, mac) for mac in macs] for item in kept]})
+    for family, budget in (("monitoring", 18_000), ("rule:dns", 32_000), ("mcp:get_stats", 28_000)):
+        # Items sized so the family's total lands exactly on its budget, then one byte past it.
+        for overshoot in (0, 1):
+            registry = EvidenceRegistry()
+            ops, used = [], 0
+            kind = "service_health" if family == "monitoring" else "reference"
+            for index in range(1, 12):
+                evidence_id = registry.reserve(family)
+                ops.append({"reserve": family, "result": evidence_id})
+                item = {"id": evidence_id, "source": family, "kind": kind, "title": "Read",
+                        "captured_at": "2026-12-01T10:00:00Z", "collection": "complete", "representation": "full",
+                        "payload": {"blob": ""}}
+                empty = json_size(Evidence.model_validate(item))
+                left = budget - used
+                # Leave the last item room for its own envelope, so the total can land exactly.
+                target = (3990 if left - 3990 >= 300 else left - 300) if left > 3990 else left + overshoot
+                item["payload"]["blob"] = "a" * max(target - empty, 0)
+                text = json.dumps(item)
+                evidence = Evidence.model_validate_json(text, strict=True)
+                try:
+                    registry.record(evidence)
+                except EvidenceError as exc:
+                    ops.append({"record": text, "result": str(exc)})
+                    break
+                used += json_size(evidence)
+                ops.append({"record": text, "result": "ok", "size": json_size(evidence), "json": None})
+            kept = registry.evidence
+            rows.append({"ops": ops, "evidence": [item.id for item in kept],
+                         "mentions": [[mentions_device(item, mac) for mac in macs] for item in kept]})
+    from mist_config_guardian_backend.guardian.contracts import Contract  # noqa: PLC0415
+
+    class Noted(Contract):
+        """A view whose wrapper grows once anything is counted, as the deployment item's does."""
+
+        items: tuple[str, ...] = ()
+        omitted: dict[str, int] = {}
+        detail: str = ""
+
+    def noted(kept, omitted):
+        return Noted(items=kept, omitted=omitted, detail="Some items are only counted" if omitted else "")
+
+    for index in range(400):
+        # `bounded` alone, over items of uneven size, so every byte of its estimate decides what is kept.
+        items = ["x" * rng.randint(0, 30) for _ in range(rng.randint(0, 9))]
+        budget = rng.randint(10, 200)
+        wrapped = index % 2 == 1
+        try:
+            view = bounded(items, budget=budget, priority=lambda item: (-len(item), item),
+                           category=lambda item: "even" if len(item) % 2 == 0 else "odd",
+                           build=noted if wrapped else lambda kept, omitted: Bounded[str](items=kept, omitted=omitted))
+        except BudgetError:
+            rows.append({"bounded_items": items, "budget": budget, "noted": wrapped, "view": None})
+        else:
+            rows.append({"bounded_items": items, "budget": budget, "noted": wrapped, "view": to_json(view).decode()})
+    for value in mac_forms + [None, 7, "", "aabbccddeeff\n", "AABBCCDDEEFF", "aa:bb:cc:dd:ee:ff:00", "::aabbccddeeff::"]:
+        rows.append({"mac_input": value, "mac": normalized_mac(value)})
+    return rows
+
+
+
+def guardian_ledger_rows(count):
+    """Guardian's coverage ledger and deployment pairing for random audits, plans and device events.
+
+    Each row builds a change set over device and non-device objects, plug-in plans that claim, exclude or miss its
+    paths, and the device events around the change, then records the ledger, coverage, both views at several
+    budgets, the expected devices, the anchor, the pairing and the recorded deployment conclusion.
+    """
+    from datetime import UTC, datetime, timedelta  # noqa: PLC0415
+
+    from pydantic import ValidationError  # noqa: PLC0415
+    from pydantic_core import to_json  # noqa: PLC0415
+
+    from mist_config_guardian_backend.guardian import deployment as d  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian import ledger as lg  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.change import ObjectChange, build_change_set  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.contracts import (  # noqa: PLC0415
+        ExpectedDevice,
+        ObligationStatus,
+        RulePlan,
+        RunAnchor,
+    )
+    from mist_config_guardian_backend.guardian.evidence import BudgetError, EvidenceRegistry  # noqa: PLC0415
+
+    rng = random.Random(20261206)
+    macs = ["aabbccddee01", "aabbccddee02", "aabbccddee03", "aabbccddee04", "aabbccddee05", "aabbccddee06"]
+    sites = ["s1", "s2"]
+    base = datetime(2026, 12, 1, 10, 0, 0, tzinfo=UTC)
+
+    def iso(value):
+        return value.isoformat().replace("+00:00", "Z")
+
+    def json_of(value):
+        return to_json(value).decode()
+
+    def small_value():
+        if rng.random() < 0.3:
+            return {rng.choice(["mode", "vlan", "enabled", "servers"]): diff_scalar(rng) for _ in range(rng.randint(1, 3))}
+        return diff_scalar(rng)
+
+    def wide(position):
+        """An object whose walk stops at the entry cap, so its atoms are incomplete."""
+        big = {f"k{i:04d}": i for i in range(5001)}
+        return ObjectChange(logical_object_id=f"lo{position}", scope="org", object_type="wlans", name="wide", version=1,
+                            before={"big": big, "vlan_id": 1}, after={"big": {k: v + 1 for k, v in big.items()},
+                                                                     "vlan_id": 2})
+
+    def objects():
+        items = []
+        for position in range(rng.choice([0, 1, 1, 2, 2, 3])):
+            device = rng.random() < 0.35
+            before = {rng.choice(["vlan_id", "auth", "ssid", "port_usages", "dns", "radius"]): small_value()
+                      for _ in range(rng.randint(1, 4))}
+            after = {key: small_value() if rng.random() < 0.5 else value for key, value in before.items()}
+            if rng.random() < 0.3:
+                after[rng.choice(["notes", "vlan_id", "dns"])] = small_value()
+            if after == before:
+                after = {**before, "ssid": f"changed-{position}"}
+            mac = rng.choice(macs[:4])
+            items.append(ObjectChange(
+                logical_object_id=f"lo{position}", scope="site" if device else rng.choice(["org", "site"]),
+                object_type="devices" if device else rng.choice(["wlans", "networktemplates", "settings"]),
+                name=rng.choice(["", f"object {position}"]), version=1, before=before, after=after,
+                site_id=rng.choice(sites) if (device and rng.random() < 0.9) or rng.random() < 0.5 else None,
+                device_mac=mac if device else None))
+        return items
+
+    def target():
+        r = rng.random()
+        if r < 0.45:
+            return {"device_mac": rng.choice(macs), **({"site_id": rng.choice(sites)} if rng.random() < 0.3 else {})}
+        if r < 0.85:
+            return {"site_id": rng.choice(sites)}
+        return {"wlan_id": "w1"} if rng.random() < 0.5 else {}
+
+    def thorough(plugin, atoms):
+        """Every atom claimed whole at both sites, so its rows can all be covered."""
+        obligations = []
+        for atom in atoms:
+            for site in sites * rng.choice([1, 2]):
+                obligations.append({"id": f"O{len(obligations) + 1}", "owner": plugin, "role": "observation",
+                                    "kind": "rule", "change_ref": atom["id"], "paths": [[atom["attribute"]]],
+                                    "target": {"site_id": site}})
+        return {"obligations": obligations, "exclusions": []}
+
+    def plan(plugin, atoms):
+        obligations, exclusions = [], []
+        for index in range(rng.randint(0, 4)):
+            atom = rng.choice(atoms) if atoms and rng.random() < 0.99 else {"id": "A99", "paths": [["x"]], "attribute": "x"}
+            choices = atom["paths"] + [[atom["attribute"]], ["unrelated"]]
+            paths = [rng.choice(choices)[: rng.randint(1, 3)] for _ in range(rng.randint(1, 2))]
+            if rng.random() < 0.25:
+                exclusions.append({"owner": plugin, "change_ref": atom["id"], "paths": paths, "target": target(),
+                                   "reason": "Not observable"})
+                continue
+            kind = rng.choice(["rule", "rule", "monitoring"])
+            item = {"id": f"O{index + 1}", "owner": plugin if rng.random() < 0.99 else "other", "role": "observation",
+                    "kind": kind, "change_ref": atom["id"], "paths": paths, "target": target()}
+            if kind == "monitoring":
+                item |= {"metric": rng.choice(["clients", "loss"]),
+                         "empty_policy": rng.choice(["not_exercised", "incomplete"])}
+            obligations.append(item)
+        return {"obligations": obligations, "exclusions": exclusions}
+
+    def receipt(event, mac, occurred, audit):
+        timed = rng.random() > 0.12
+        received = occurred + timedelta(seconds=rng.choice([0, 1, 5, 120]))
+        return d.DeviceEventReceipt(receipt_id=f"r{rng.randint(1, 60):02d}", received_at=received, event_type=event,
+                                    device_mac=mac, site_id=rng.choice(sites), occurred_at=occurred if timed else None,
+                                    audit_id=audit)
+
+    def receipts(audit_id, anchor_time):
+        items = []
+        for mac in rng.sample(macs[:4], rng.randint(0, 4)):
+            family = rng.choice(["AP", "SW", "GW"])
+            start = anchor_time + timedelta(seconds=rng.choice([-1900, -60, 0, 0, 1, 2]) + rng.choice([0, 0, 0.4]))
+            trigger = rng.choice([f"{family}_CONFIG_CHANGED_BY_USER"] * 4 + ["AP_CONFIG_CHANGED_BY_RRM"])
+            items.append(receipt(trigger, mac, start, rng.choice([audit_id] * 4 + ["audit-2", None])))
+            if rng.random() < 0.2:
+                other = start + timedelta(seconds=rng.choice([0, 1, 5]))
+                items.append(receipt(rng.choice(["AP_CONFIG_CHANGED_BY_USER", "AP_CONFIG_CHANGED_BY_RRM"]), mac, other,
+                                     rng.choice(["audit-2", None])))
+            if rng.random() < 0.15:
+                # The same trigger again: received twice, or without its provider time.
+                again = receipt(rng.choice(["AP_CONFIG_CHANGED_BY_USER", "SW_CONFIG_CHANGED_BY_USER"]), mac,
+                                start + timedelta(seconds=rng.choice([0, 1])), items[-1].audit_id)
+                items.append(again.model_copy(update={"site_id": rng.choice(sites)}) if rng.random() < 0.5 else
+                             items[-1].model_copy(update={"site_id": rng.choice(sites)}))
+                if rng.random() < 0.4:
+                    # Both known by receipt time only: the later receipt is the one shown.
+                    items[-2:] = [item.model_copy(update={"occurred_at": None}) for item in items[-2:]]
+            for _ in range(rng.choice([0, 1, 1, 2, 3, 5])):
+                outcome = f"{family}_{rng.choice(['CONFIGURED', 'CONFIGURED', 'CONFIG_FAILED', 'CONFIG_REVERTED'])}"
+                later = start + timedelta(seconds=rng.choice([-1, 0, 1, 2, 2, 30, 1799, 1800, 1801, 2400]))
+                audit = rng.choice([audit_id, audit_id, None, None, "audit-2"])
+                items.append(receipt(outcome, mac, later, audit))
+                if rng.random() < 0.1:
+                    # Another family's outcome in the same second: one paired group, two event types.
+                    other = rng.choice([f for f in ("AP", "SW", "GW") if f != family])
+                    items.append(receipt(f"{other}_CONFIGURED", mac, later, audit))
+        for _ in range(rng.randint(0, 4)):
+            event = rng.choice(["AP_CONFIG_CHANGED_BY_USER", "AP_CONFIGURED", "SW_CONFIG_FAILED", "AP_RESTARTED",
+                                "XX_CONFIGURED", "AP_CONFIGURED_EXTRA", "AP_CONFIG_CHANGED_BY_RRM"])
+            offset = timedelta(seconds=rng.choice([-2400, -1801, -60, 0, 1, 60, 1800, 3000]))
+            items.append(receipt(event, rng.choice(macs), anchor_time + offset,
+                                 rng.choice([audit_id, "audit-2", None])))
+        rng.shuffle(items)
+        return items
+
+    rows = []
+    for index in range(count):
+        try:
+            change = build_change_set(objects() + ([wide(9)] if index % 60 == 7 else []))
+            if index % 60 == 7 and not change.atoms:
+                continue
+        except (ValueError, ValidationError, IndexError):
+            continue
+        atoms = [atom.model_dump(mode="json") for atom in change.atoms]
+        audit_id = "audit-1"
+        anchor_time = base + timedelta(microseconds=rng.choice([0, 0, 250000]))
+        events = receipts(audit_id, anchor_time)
+        as_of = anchor_time + timedelta(minutes=rng.choice([40, 40, 10] * 6 + [-31]))
+        expected = d.expected_devices(events, audit_id=audit_id, as_of=as_of)
+        devices = [item.model_dump(mode="json") for item in expected]
+        if rng.random() < 0.05 and devices:
+            devices.append(devices[0])
+        anchor_source = rng.choice(["audit", "device_trigger", "receipt"])
+        plugins = rng.sample(["dns", "wlan-auth", "switch-port"], rng.randint(0, 3))
+        if rng.random() < 0.02:
+            plugins.append("core")
+        wide_row = index % 60 == 7
+        complete = wide_row or rng.random() < 0.35
+        if wide_row and not plugins:
+            plugins = ["dns"]
+        if complete and anchor_source == "receipt":
+            anchor_source = "audit"
+        plans_json = {plugin: (thorough if complete else plan)(plugin, atoms) for plugin in plugins}
+        inputs = [] if complete else rng.choice([[]] * 6 + [["Version read was truncated"], ["x" * 600, "Session read failed"],
+                                                           ["é" * 400], [""]])
+        reported = {f"O{rng.randint(1, 16)}": rng.choice([{"status": "satisfied"}, {"status": "not_exercised"},
+                                                          {"status": "unsatisfied", "reason": "No data"}])
+                    for _ in range(rng.randint(0, 8))}
+        row = {"change": json_of(change), "devices": devices, "plans": json.dumps(plans_json), "anchor": anchor_source,
+               "inputs": inputs, "reported": reported,
+               "receipts": [json_of(item) for item in events], "as_of": iso(as_of), "anchor_time": iso(anchor_time)}
+        row["expected"] = json_of(expected)
+        row["anchors"] = [json_of(d.resolve_anchor(events, audit_id=audit_id, audit_time=time, received_at=as_of,
+                                                    as_of=as_of))
+                          for time in (None, anchor_time)]
+        try:
+            plans = {plugin: RulePlan.model_validate(value) for plugin, value in plans_json.items()}
+            ledger = lg.build_ledger(change, [ExpectedDevice.model_validate(item) for item in devices], plans,
+                                     anchor_source, inputs)
+        except (ValueError, ValidationError):
+            row["ledger"] = None
+            rows.append(row)
+            continue
+        if complete:
+            # Report every obligation the core left open, so coverage can reach complete or not_applicable.
+            exercised = rng.random() < 0.7
+            reported = {item.id: {"status": "satisfied" if exercised or item.role == "precondition" else "not_exercised"}
+                        for item in ledger.obligations if item.id not in ledger.statuses}
+            preconditions = [item.id for item in ledger.obligations if item.role == "precondition"]
+            if preconditions and rng.random() < 0.25:
+                reported[rng.choice(preconditions)] = {"status": "not_exercised"}
+            row["reported"] = reported
+        statuses = {key: ObligationStatus.model_validate(value) for key, value in reported.items()}
+        row["ledger"] = json_of(ledger)
+        row["coverage"] = lg.coverage(ledger, statuses)
+        budget = rng.choice([24000, 24000, 3000, 900, 300])
+        row["view_budget"] = budget
+        try:
+            row["view"] = json_of(lg.ledger_view(ledger, statuses, budget=budget))
+        except BudgetError:
+            row["view"] = None
+        deterministic_budget = rng.choice([6000, 6000, 700, 200])
+        row["deterministic_budget"] = deterministic_budget
+        try:
+            row["deterministic"] = json_of(lg.deterministic_view(ledger, statuses, budget=deterministic_budget))
+        except BudgetError:
+            row["deterministic"] = None
+        late = rng.choice([[], ["Monitoring phase failed"], ["a", "b" * 700]])
+        row["late"] = late
+        # The whole ledger again, so only a digest of it is kept.
+        row["with_gaps"] = hashlib.sha256(to_json(ledger.with_gaps(late))).hexdigest()
+        if plugins:
+            plugin = rng.choice(plugins)
+            local = {item["id"]: rng.choice([{"status": "satisfied"}, {"status": "unsatisfied", "reason": "r"}])
+                     for item in plans_json.get(plugin, {}).get("obligations", [])[: rng.randint(0, 3)]}
+            if rng.random() < 0.1:
+                local["O77"] = {"status": "satisfied"}
+            row["rule_plugin"] = plugin if rng.random() < 0.95 else "absent"
+            row["rule_local"] = local
+            try:
+                row["rule_statuses"] = json_of(ledger.rule_statuses(
+                    row["rule_plugin"], {k: ObligationStatus.model_validate(v) for k, v in local.items()}))
+            except lg.LedgerError:
+                row["rule_statuses"] = None
+        probes = [target() for _ in range(3)]
+        devices_of = lg.RowDevices.of(ledger)
+        row["reached"] = [[probe, list(devices_of.reached_by(lg.Target.model_validate(probe)))] for probe in probes]
+        frame = d.ReplayFrame(audit_id=audit_id, anchor=RunAnchor(changed_at=anchor_time, source="audit"), as_of=as_of)
+        replay = d.pair_deployments(events, frame=frame, ledger=ledger)
+        row["replay"] = json_of(replay)
+        row["replay_statuses"] = json_of(replay.statuses)
+        registry = EvidenceRegistry()
+        row["conclusion"] = json_of(d.record_deployment(replay, frame=frame, registry=registry))
+        row["evidence"] = [json_of(item) for item in registry.evidence]
+        rows.append(row)
     return rows
 
 

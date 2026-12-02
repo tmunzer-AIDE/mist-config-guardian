@@ -45,7 +45,7 @@ fn diff_response(diff: &ConfigurationDiff, before: &ObjectVersion, after: &Objec
 }
 
 /// `load_version_pair`: both versions, each only when it belongs to the organization.
-async fn version_pair(
+pub(super) async fn version_pair(
     store: &Store,
     organization_id: ObjectId,
     from_version_id: ObjectId,

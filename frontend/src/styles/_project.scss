@@ -94,15 +94,12 @@
   text-align: left;
 }
 
-// Routed pages rebuilt for the new shell flow in the workspace and scroll with
-// it. Pages that have not been rebuilt yet fill it and scroll inside
-// themselves (styles.scss).
+// Routed pages flow in the workspace and scroll with it.
 .page-flow {
   display: block;
 }
 
-// Text inputs the shipped field rule does not list, styled like it. Kept in the
-// `homelab` layer so the old pages' own input styles still win over it.
+// Text inputs the shipped field rule does not list, styled like it.
 @layer homelab {
   input[type='email'],
   input[type='url'],
@@ -120,4 +117,89 @@
     font-size: 13px;
     max-width: 100%;
   }
+}
+
+// Config Guardian components from the redesign mockups (project-layer.css),
+// built from the Homelab tokens, in the `homelab` layer so component styles win.
+@layer homelab {
+  .grow { flex: 1; min-width: 0; }
+  .nowrap { white-space: nowrap; }
+  .spread { justify-content: space-between; }
+  .gap-4 { gap: 4px; } .gap-8 { gap: 8px; } .gap-16 { gap: 16px; } .gap-20 { gap: 20px; }
+  .plain-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .plain-list.numbered { list-style: decimal; padding-inline-start: 18px; }
+  ol.steps { list-style: none; margin: 0; padding: 0; }
+  .incident-banner { align-items: flex-start; gap: 16px; }
+
+  /* Lists of changes and incidents */
+  .toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+  .toolbar > .lbl { flex: 1 1 150px; min-width: 0; }
+  .toolbar > .lbl.wide { flex: 2 1 240px; }
+  .tbl tbody tr.group-row > td { padding-top: 16px; padding-bottom: 6px; border-bottom: 0; font-size: 12px; font-weight: 650; color: var(--muted); }
+  .row-title { font-size: 14px; font-weight: 650; color: var(--ink); }
+  .change-summary { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; font-size: 12px; color: var(--ink2); }
+  .card-body.pagination { border-top: 1px solid var(--line2); }
+
+  /* Field-by-field diff: a named field beside the shipped before and after blocks */
+  .field-diff { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line2); }
+  .field-diff:last-child { padding-bottom: 0; }
+  .field-diff-name { font-size: 13px; padding-top: 4px; }
+  .field-diff-name code { overflow-wrap: anywhere; }
+  .field-diff .diff-grid { gap: 10px; }
+  .field-diff .diff-grid > div { padding: 8px 12px; gap: 2px; border-radius: 10px; font-size: 13px; }
+  .diff-note { margin: 8px 0 4px; }
+  .diff-intro { margin-bottom: 10px; }
+  @media (max-width: 479px) { .field-diff { grid-template-columns: minmax(0, 1fr); } }
+
+  /* Incident reasoning and timeline markers */
+  .reason-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+  .reason-list li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; }
+  .reason-list .is-yes { color: var(--green); }
+  .reason-list .is-no { color: var(--stop); }
+  .timeline li.is-failed::before { background: var(--red); border-radius: 1px; }
+  .timeline li.is-neutral::before { background: var(--stop); }
+  .timeline { font-size: 13px; }
+  .plot.plot-annotated svg { height: auto; }
+  .chart-feature .chart-grid line { stroke: color-mix(in srgb, var(--chart-label) 24%, transparent); }
+  .chart-text { fill: var(--chart-label); font: 600 11px var(--font); }
+  .chart-text-strong { fill: var(--chart-ink); font-weight: 650; font-size: 12px; }
+  /* Overview landing page */
+  .attention-list li:first-child { border-top: 0; padding-top: 0; }
+  .attention-list li:last-child { padding-bottom: 0; }
+  .attention-list li { align-items: flex-start; flex-wrap: nowrap; gap: 16px; }
+  .attention-list .row { flex: none; }
+  .attention-list .grow .row { flex: initial; }
+  .overview-chart { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+  .overview-total strong { display: block; font-size: 44px; line-height: 1.15; font-weight: 750; letter-spacing: -1px; }
+  .overview-total p { font-size: 13px; }
+  .chart-feature .chart-bars rect { fill: var(--chart-mark); }
+  a.metric { color: var(--ink); }
+  a.metric:hover { text-decoration: none; background: var(--raised); }
+
+  /* Restore dialog */
+  .step[aria-current='step'] { color: var(--ink); }
+  .step[aria-current='step'] b { background: var(--accent); color: var(--on-accent); }
+  .step.is-done b { background: var(--accent-soft); color: var(--accent-text); }
+  .check.is-child { margin-left: 28px; }
+  .check .check-copy { flex: 1; min-width: 0; }
+  .check > .tag, .check > .pill { margin-left: auto; align-self: center; }
+  .result-bar { margin: 6px 0; }
+  .result-table { border: 1px solid var(--line2); border-radius: 12px; }
+
+  /* Configuration browser */
+  .config-split { align-items: stretch; }
+  .config-tree { flex: 0 1 300px; min-width: 240px; }
+  .tree-browser summary .muted { font-weight: 500; }
+  .tree-browser .tree-node { display: block; width: 100%; }
+  .tree-node.tree-deleted { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tree-node.tree-deleted:hover { text-decoration: none; background: var(--raised); }
+  .tree-option { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line2); }
+  .object-head { align-items: flex-start; }
+  .version-list { flex: 0 1 250px; min-width: 210px; }
+  .version-diff { flex: 999 1 420px; min-width: 0; }
+
+  /* Settings and Your account */
+  .stack > .seg, .stack > .theme-switch { align-self: flex-start; }
+  .text-button.red-text { color: var(--red); }
+  .text-button:disabled { opacity: .45; cursor: not-allowed; }
 }

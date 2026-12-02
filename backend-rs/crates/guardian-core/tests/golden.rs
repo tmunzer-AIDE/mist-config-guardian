@@ -286,3 +286,481 @@ fn configuration_diffs_match_python() {
         );
     }
 }
+
+#[test]
+fn agent_actions_validate_like_python() {
+    use guardian_core::agent_schema::{
+        ACTION_SCHEMA, ACTION_SCHEMA_VERSION, capability_fingerprint, probe_request,
+        validates_as_action,
+    };
+    let rows = rows("agent_schema.jsonl");
+    let mut checked = 0;
+    for row in &rows {
+        if let Some(schema) = row.get("schema") {
+            assert_eq!(schema, ACTION_SCHEMA);
+            assert_eq!(row["version"], ACTION_SCHEMA_VERSION);
+            assert_eq!(row["probe_request"], probe_request().as_str());
+            for case in row["fingerprints"].as_array().unwrap() {
+                let [url, model, expected] = [0, 1, 2].map(|i| case[i].as_str().unwrap());
+                assert_eq!(
+                    capability_fingerprint(url, model, ACTION_SCHEMA_VERSION),
+                    expected
+                );
+            }
+            continue;
+        }
+        let content = row["content"].as_str().unwrap();
+        assert_eq!(
+            validates_as_action(content),
+            row["valid"].as_bool().unwrap(),
+            "{content}"
+        );
+        checked += 1;
+    }
+    assert!(checked >= 1000);
+}
+
+/// One attempt to build a prompt, as the golden row records it: the text, or the refusal.
+fn attempted(result: Result<String, guardian_core::ai_evidence::EvidenceError>) -> Value {
+    match result {
+        Ok(text) => serde_json::json!({ "text": text }),
+        Err(error) => serde_json::json!({ "error": error.to_string() }),
+    }
+}
+
+#[test]
+fn ai_evidence_matches_python() {
+    use guardian_core::ai_evidence::{
+        FOLLOWUP_SYSTEM_PROMPT, MAX_EVIDENCE_ENTRIES, SUMMARY_SYSTEM_PROMPT, evidence_json,
+        followup_prompt, summary_prompt,
+    };
+    use guardian_core::diffing::diff_configurations;
+    let rows = rows("ai_evidence.jsonl");
+    assert!(rows.len() > 500);
+    assert_eq!(rows[0]["summary_system"], SUMMARY_SYSTEM_PROMPT);
+    assert_eq!(rows[0]["followup_system"], FOLLOWUP_SYSTEM_PROMPT);
+    let (mut refused, mut cut, mut followups) = (0, 0, 0);
+    for (i, row) in rows.iter().enumerate().skip(1) {
+        let sections = row["sections"]
+            .as_array()
+            .map(|_| strings(&row["sections"]));
+        let diff = diff_configurations(
+            &configuration(&row["before"]),
+            &configuration(&row["after"]),
+            row["include_entries"].as_bool().unwrap(),
+            sections.as_deref(),
+            usize::try_from(row["max_entries"].as_u64().unwrap()).unwrap(),
+        );
+        let limit = usize::try_from(row["limit"].as_u64().unwrap()).unwrap();
+        let evidence = attempted(evidence_json(&diff, limit));
+        assert_eq!(evidence, row["evidence"], "row {i}: evidence");
+        refused += usize::from(evidence.get("error").is_some());
+        cut += usize::from(diff.counts.changed > limit as i64);
+        let summary = attempted(summary_prompt(&diff));
+        if limit == MAX_EVIDENCE_ENTRIES {
+            assert_eq!(summary, evidence, "row {i}: summary");
+        } else {
+            assert_eq!(summary, row["summary"], "row {i}: summary");
+        }
+        if let Some(expected) = row.get("followup") {
+            let question = row["question"].as_str().unwrap();
+            assert_eq!(
+                attempted(followup_prompt(&diff, question)),
+                *expected,
+                "row {i}: followup"
+            );
+            followups += 1;
+        }
+    }
+    assert!(
+        refused > 0 && cut > 50 && followups > 10,
+        "{refused} {cut} {followups}"
+    );
+}
+
+#[test]
+fn ai_summaries_parse_like_python() {
+    use guardian_core::ai_evidence::parse_summary;
+    let rows = rows("ai_summary.jsonl");
+    assert!(rows.len() > 1000);
+    for (i, row) in rows.iter().enumerate() {
+        let (summary, cards) = parse_summary(row["content"].as_str().unwrap());
+        assert_eq!(summary, row["summary"], "row {i}: summary");
+        assert_eq!(
+            serde_json::to_value(&cards).unwrap(),
+            row["cards"],
+            "row {i}: cards"
+        );
+    }
+}
+
+/// A Guardian contract read and validated, written as Pydantic writes it; `None` where Python refused it.
+fn guardian_contract<T>(input: &str) -> Option<String>
+where
+    T: serde::de::DeserializeOwned
+        + serde::Serialize
+        + guardian_core::guardian::contracts::Validate,
+{
+    let value: T = serde_json::from_str(input).ok()?;
+    value.validate().ok()?;
+    Some(guardian_core::pyjson::pydantic_json(
+        &serde_json::to_value(&value).unwrap(),
+    ))
+}
+
+#[test]
+fn guardian_contracts_validate_like_python() {
+    use guardian_core::guardian::contracts::*;
+    let rows = rows("guardian_contracts.jsonl");
+    assert!(rows.len() >= 3600);
+    for row in rows {
+        let input = row["input"].as_str().unwrap();
+        let read = match row["model"].as_str().unwrap() {
+            "bound_reason" => Some(bound_reason(input)),
+            "Target" => guardian_contract::<Target>(input),
+            "ExpectedDevice" => guardian_contract::<ExpectedDevice>(input),
+            "Obligation" => guardian_contract::<Obligation>(input),
+            "Exclusion" => guardian_contract::<Exclusion>(input),
+            "ObligationStatus" => guardian_contract::<ObligationStatus>(input),
+            "RulePlan" => guardian_contract::<RulePlan>(input),
+            "Evidence" => guardian_contract::<Evidence>(input),
+            "Finding" => guardian_contract::<Finding>(input),
+            "DeviceImpact" => guardian_contract::<DeviceImpact>(input),
+            "Conclusion" => guardian_contract::<Conclusion>(input),
+            "AgentConclusion" => guardian_contract::<AgentConclusion>(input),
+            "LedgerRow" => guardian_contract::<LedgerRow>(input),
+            "ChangeAtom" => guardian_contract::<ChangeAtom>(input),
+            "RunAnchor" => guardian_contract::<RunAnchor>(input),
+            "RunBudget" => guardian_contract::<RunBudget>(input),
+            "CompactImpactedDevice" => guardian_contract::<CompactImpactedDevice>(input),
+            "Gap" => guardian_contract::<Gap>(input),
+            "Verdict" => guardian_contract::<Verdict>(input),
+            other => panic!("unknown contract {other}"),
+        };
+        assert_eq!(read.as_deref(), row["output"].as_str(), "{row}");
+    }
+}
+
+#[test]
+fn guardian_change_sets_match_python() {
+    use guardian_core::guardian::change::{ObjectChange, Scope, build_change_set, change_view};
+    use guardian_core::pyjson::pydantic_json;
+    let rows = rows("guardian_change.jsonl");
+    assert!(rows.len() >= 450);
+    let text = |v: &Value| v.as_str().map(str::to_string);
+    let (mut built, mut viewed, mut truncated) = (0, 0, 0);
+    for row in rows {
+        let changes = row["changes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| ObjectChange {
+                logical_object_id: text(&item["logical_object_id"]).unwrap(),
+                scope: if item["scope"] == "site" {
+                    Scope::Site
+                } else {
+                    Scope::Org
+                },
+                object_type: text(&item["object_type"]).unwrap(),
+                name: text(&item["name"]).unwrap(),
+                version: item["version"].as_i64().unwrap(),
+                before: configuration(&item["before"]),
+                after: configuration(&item["after"]),
+                site_id: text(&item["site_id"]),
+                device_mac: text(&item["device_mac"]),
+                mist_id: text(&item["mist_id"]),
+            })
+            .collect();
+        let set = build_change_set(changes).ok();
+        let written = set
+            .as_ref()
+            .map(|set| pydantic_json(&serde_json::to_value(set).unwrap()));
+        assert_eq!(written.as_deref(), row["set"].as_str(), "{row}");
+        let Some(set) = set else { continue };
+        built += 1;
+        truncated += usize::from(set.atoms.iter().any(|atom| !atom.paths_complete));
+        let budget = row["budget"].as_i64().unwrap();
+        let view = change_view(&set, budget)
+            .ok()
+            .map(|view| pydantic_json(&serde_json::to_value(&view).unwrap()));
+        assert_eq!(view.as_deref(), row["view"].as_str(), "{row}");
+        if let Some(view) = view {
+            assert!(view.len() as i64 <= budget);
+            viewed += 1;
+        }
+    }
+    assert!(
+        built > 300 && viewed > 250 && truncated >= 2,
+        "{built} {viewed} {truncated}"
+    );
+}
+
+#[test]
+fn guardian_evidence_registry_matches_python() {
+    use guardian_core::guardian::contracts::{Evidence, Validate};
+    use guardian_core::guardian::evidence::{
+        Bounded, EvidenceRegistry, bounded, json_size, mentions_device, normalized_mac,
+    };
+    use guardian_core::pyjson::pydantic_json;
+    let rows = rows("guardian_registry.jsonl");
+    let (mut recorded, mut refused, mut macs, mut packed) = (0, 0, 0, 0);
+    for row in rows {
+        if let Some(items) = row.get("bounded_items") {
+            /// A view whose wrapper grows once anything is counted, as the deployment item's does.
+            #[derive(serde::Serialize)]
+            struct Noted {
+                items: Vec<String>,
+                omitted: guardian_core::guardian::evidence::Counts,
+                detail: &'static str,
+            }
+            let items: Vec<String> = serde_json::from_value(items.clone()).unwrap();
+            let budget = row["budget"].as_i64().unwrap();
+            let priority = |item: &String| (std::cmp::Reverse(item.chars().count()), item.clone());
+            let category = |item: &String| {
+                if item.len().is_multiple_of(2) {
+                    "even"
+                } else {
+                    "odd"
+                }
+                .to_string()
+            };
+            let written =
+                |view: Result<Value, _>| view.ok().map(|view: Value| pydantic_json(&view));
+            let view = if row["noted"] == true {
+                written(
+                    bounded(items, budget, priority, category, |kept, omitted| Noted {
+                        items: kept.to_vec(),
+                        omitted: omitted.clone(),
+                        detail: if omitted.is_empty() {
+                            ""
+                        } else {
+                            "Some items are only counted"
+                        },
+                    })
+                    .map(|view| serde_json::to_value(view).unwrap()),
+                )
+            } else {
+                written(
+                    bounded(items, budget, priority, category, Bounded::new)
+                        .map(|view| serde_json::to_value(view).unwrap()),
+                )
+            };
+            assert_eq!(view.as_deref(), row["view"].as_str(), "{row}");
+            packed += 1;
+            continue;
+        }
+        if let Some(input) = row.get("mac_input") {
+            assert_eq!(
+                normalized_mac(input),
+                row["mac"].as_str().map(str::to_string),
+                "{row}"
+            );
+            macs += 1;
+            continue;
+        }
+        let mut registry = EvidenceRegistry::new();
+        for op in row["ops"].as_array().unwrap() {
+            if let Some(source) = op.get("reserve") {
+                let id = registry.reserve(source.as_str().unwrap()).ok();
+                assert_eq!(id.as_deref(), op["result"].as_str(), "{op}");
+                continue;
+            }
+            let evidence = serde_json::from_str::<Evidence>(op["record"].as_str().unwrap())
+                .ok()
+                .filter(|evidence| evidence.validate().is_ok());
+            let Some(evidence) = evidence else {
+                assert!(op["result"].is_null(), "{op}");
+                continue;
+            };
+            match registry.record(evidence) {
+                Ok(evidence) => {
+                    assert_eq!(op["result"], "ok", "{op}");
+                    assert_eq!(json_size(&evidence), op["size"].as_i64().unwrap());
+                    if let Some(json) = op["json"].as_str() {
+                        assert_eq!(
+                            pydantic_json(&serde_json::to_value(&evidence).unwrap()),
+                            json
+                        );
+                    }
+                    recorded += 1;
+                }
+                Err(error) => {
+                    assert_eq!(Some(error.0.as_str()), op["result"].as_str(), "{op}");
+                    refused += 1;
+                }
+            }
+        }
+        let kept = registry.evidence();
+        let ids: Vec<&str> = kept.iter().map(|e| e.id.as_str()).collect();
+        assert_eq!(serde_json::json!(ids), row["evidence"]);
+        let mentions: Vec<Vec<bool>> = kept
+            .iter()
+            .map(|e| {
+                ["aabbccddeeff", "001122334455"]
+                    .iter()
+                    .map(|mac| mentions_device(e, mac))
+                    .collect()
+            })
+            .collect();
+        assert_eq!(serde_json::json!(mentions), row["mentions"], "{row}");
+    }
+    assert!(
+        recorded > 200 && refused > 100 && macs > 10 && packed >= 400,
+        "{recorded} {refused} {macs} {packed}"
+    );
+}
+
+#[test]
+fn guardian_ledgers_and_deployments_match_python() {
+    use guardian_core::guardian::change::ChangeSet;
+    use guardian_core::guardian::contracts::{
+        AnchorSource, ExpectedDevice, ObligationStatus, RulePlan, RunAnchor, Target,
+    };
+    use guardian_core::guardian::deployment::{
+        DeviceEventReceipt, ReplayFrame, expected_devices, pair_deployments, record_deployment,
+        resolve_anchor,
+    };
+    use guardian_core::guardian::evidence::EvidenceRegistry;
+    use guardian_core::guardian::ledger::{
+        RowDevices, build_ledger, coverage, deterministic_view, ledger_view,
+    };
+    use guardian_core::guardian::moment::Moment;
+    use guardian_core::pyjson::pydantic_json;
+    use indexmap::IndexMap;
+    use sha2::Digest as _;
+
+    fn written<T: serde::Serialize>(value: &T) -> String {
+        pydantic_json(&serde_json::to_value(value).unwrap())
+    }
+    fn parse<T: serde::de::DeserializeOwned>(value: &Value) -> T {
+        match value {
+            Value::String(text) => serde_json::from_str(text).unwrap(),
+            other => serde_json::from_value(other.clone()).unwrap(),
+        }
+    }
+
+    let rows = rows("guardian_ledger.jsonl");
+    assert!(rows.len() >= 300);
+    let mut seen = std::collections::BTreeMap::<String, usize>::new();
+    for row in rows {
+        let change: ChangeSet = parse(&row["change"]);
+        let receipts: Vec<DeviceEventReceipt> = row["receipts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(parse)
+            .collect();
+        let as_of = Moment::parse(row["as_of"].as_str().unwrap()).unwrap();
+        let anchor_time = Moment::parse(row["anchor_time"].as_str().unwrap()).unwrap();
+        assert_eq!(
+            written(&expected_devices(&receipts, "audit-1", as_of)),
+            row["expected"].as_str().unwrap()
+        );
+        for (time, expected) in [None, Some(anchor_time)]
+            .into_iter()
+            .zip(row["anchors"].as_array().unwrap())
+        {
+            let anchor = resolve_anchor(&receipts, "audit-1", time, as_of, as_of);
+            assert_eq!(written(&anchor), expected.as_str().unwrap());
+        }
+        let devices: Vec<ExpectedDevice> = parse(&row["devices"]);
+        let plans: IndexMap<String, RulePlan> = parse(&row["plans"]);
+        let anchor: AnchorSource = serde_json::from_value(row["anchor"].clone()).unwrap();
+        let inputs: Vec<String> = parse(&row["inputs"]);
+        let plans_valid = plans.values().all(|plan| {
+            use guardian_core::guardian::contracts::Validate;
+            plan.validate().is_ok()
+        });
+        let ledger = plans_valid
+            .then(|| build_ledger(&change, &devices, &plans, anchor, &inputs).ok())
+            .flatten();
+        let Some(ledger) = ledger else {
+            assert!(row["ledger"].is_null(), "{row}");
+            *seen.entry("refused".into()).or_default() += 1;
+            continue;
+        };
+        assert_eq!(written(&ledger), row["ledger"].as_str().unwrap(), "{row}");
+        let reported: IndexMap<String, ObligationStatus> = parse(&row["reported"]);
+        let covered = coverage(&ledger, &reported);
+        assert_eq!(covered.as_str(), row["coverage"].as_str().unwrap());
+        *seen.entry(covered.as_str().into()).or_default() += 1;
+        let view = ledger_view(&ledger, &reported, row["view_budget"].as_i64().unwrap())
+            .ok()
+            .map(|view| written(&view));
+        assert_eq!(view.as_deref(), row["view"].as_str(), "{row}");
+        let deterministic = deterministic_view(
+            &ledger,
+            &reported,
+            row["deterministic_budget"].as_i64().unwrap(),
+        )
+        .ok()
+        .map(|view| written(&view));
+        assert_eq!(
+            deterministic.as_deref(),
+            row["deterministic"].as_str(),
+            "{row}"
+        );
+        let late: Vec<String> = parse(&row["late"]);
+        let with_gaps = written(&ledger.with_gaps(&late).unwrap());
+        assert_eq!(
+            hex::encode(sha2::Sha256::digest(with_gaps.as_bytes())),
+            row["with_gaps"].as_str().unwrap()
+        );
+        if let Some(plugin) = row.get("rule_plugin") {
+            let local: IndexMap<String, ObligationStatus> = parse(&row["rule_local"]);
+            let mapped = ledger
+                .rule_statuses(plugin.as_str().unwrap(), &local)
+                .ok()
+                .map(|statuses| written(&statuses));
+            assert_eq!(mapped.as_deref(), row["rule_statuses"].as_str(), "{row}");
+        }
+        let devices_of = RowDevices::of(&ledger);
+        for probe in row["reached"].as_array().unwrap() {
+            let target: Target = parse(&probe[0]);
+            assert_eq!(serde_json::json!(devices_of.reached_by(&target)), probe[1]);
+        }
+        let frame = ReplayFrame {
+            audit_id: "audit-1".into(),
+            anchor: RunAnchor {
+                changed_at: anchor_time,
+                source: AnchorSource::Audit,
+            },
+            as_of,
+        };
+        let replay = pair_deployments(&receipts, &frame, &ledger);
+        assert_eq!(written(&replay), row["replay"].as_str().unwrap(), "{row}");
+        assert_eq!(
+            written(&replay.statuses()),
+            row["replay_statuses"].as_str().unwrap()
+        );
+        let mut registry = EvidenceRegistry::new();
+        let conclusion = record_deployment(&replay, &frame, &mut registry).unwrap();
+        assert_eq!(
+            written(&conclusion),
+            row["conclusion"].as_str().unwrap(),
+            "{row}"
+        );
+        let evidence: Vec<String> = registry.evidence().iter().map(written).collect();
+        assert_eq!(serde_json::json!(evidence), row["evidence"]);
+        for device in &replay.devices {
+            *seen.entry(format!("{:?}", device.state)).or_default() += 1;
+        }
+    }
+    for kind in [
+        "refused",
+        "partial",
+        "complete",
+        "insufficient",
+        "not_applicable",
+        "Configured",
+        "Failed",
+        "Reverted",
+        "Ambiguous",
+        "Unknown",
+    ] {
+        assert!(
+            seen.get(kind).copied().unwrap_or(0) >= 5,
+            "{kind}: {seen:?}"
+        );
+    }
+}

@@ -28,17 +28,17 @@ use serde_json::{Value, json};
 const IMPACT_AI_KEY_CONTEXT: &str = "impact-ai-api-key";
 const SECURITIES: &[&str] = &["starttls", "tls", "none"];
 
-async fn administrator(parts: &mut Parts, state: &AppState) -> ApiResult<Authenticated> {
+pub(crate) async fn administrator(parts: &mut Parts, state: &AppState) -> ApiResult<Authenticated> {
     Ok(Administrator::from_request_parts(parts, state).await?.0)
 }
 
 /// `ApplicationConfigurationError`: a 422 whose detail is the message.
-fn refused(message: &str) -> ApiError {
+pub(crate) fn refused(message: &str) -> ApiError {
     ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, message)
 }
 
 /// `_get_or_create`: the singleton, inserted with every default when there is none yet.
-async fn get_or_create(store: &Store) -> ApiResult<ApplicationConfiguration> {
+pub(crate) async fn get_or_create(store: &Store) -> ApiResult<ApplicationConfiguration> {
     let collection = store.collection::<ApplicationConfiguration>();
     if let Some(found) = collection.find_one(doc! { "key": "global" }).await? {
         return Ok(found);
@@ -84,7 +84,7 @@ async fn get_or_create(store: &Store) -> ApiResult<ApplicationConfiguration> {
 }
 
 /// `_write_fields`: a targeted `$set` with `updated_at`, mirrored onto the copy in hand.
-async fn write_fields(
+pub(crate) async fn write_fields(
     store: &Store,
     configuration: &mut ApplicationConfiguration,
     fields: Document,
@@ -104,13 +104,13 @@ async fn write_fields(
 }
 
 /// The last four characters of a secret, padded with `*` when it is shorter.
-fn last_four(secret: &str) -> String {
+pub(crate) fn last_four(secret: &str) -> String {
     let chars: Vec<char> = secret.chars().collect();
     let tail: String = chars[chars.len().saturating_sub(4)..].iter().collect();
     format!("{}{tail}", "*".repeat(4 - tail.chars().count()))
 }
 
-fn seal(vault: &Vault, secret: &str, context: &str) -> ApiResult<String> {
+pub(crate) fn seal(vault: &Vault, secret: &str, context: &str) -> ApiResult<String> {
     vault
         .encrypt_for_context(secret, context)
         .map_err(|_| ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "Internal Server Error"))

@@ -5,7 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AuthService, CurrentUser, UserRole } from '../../core/auth.service';
 import { ManagedUser, UserInviteResult, UsersService } from './users.service';
 import { demotionGuard, UsersTab } from './users-tab';
-import { ConfirmRequest } from './settings-page';
+import { ConfirmRequest } from './settings-dialogs';
 
 interface TabInternals {
   rows(): {
@@ -75,7 +75,10 @@ describe('demotionGuard', () => {
 describe('UsersTab', () => {
   let http: HttpTestingController;
 
-  async function render(role: UserRole, users: ManagedUser[] = []): Promise<ComponentFixture<UsersTab>> {
+  async function render(
+    role: UserRole,
+    users: ManagedUser[] = [],
+  ): Promise<ComponentFixture<UsersTab>> {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -84,10 +87,12 @@ describe('UsersTab', () => {
     if (users.length > 0) {
       const service = TestBed.inject(UsersService);
       const loaded = service.load();
-      http.expectOne((request) => request.url === '/api/v1/users').flush({
-        items: users,
-        total: users.length,
-      });
+      http
+        .expectOne((request) => request.url === '/api/v1/users')
+        .flush({
+          items: users,
+          total: users.length,
+        });
       await loaded;
     }
     const fixture = TestBed.createComponent(UsersTab);
@@ -142,8 +147,8 @@ describe('UsersTab', () => {
     const fixture = await render('administrator', [managed({ id: 'sole', role: 'administrator' })]);
     const element = fixture.nativeElement as HTMLElement;
 
-    const badge = element.querySelector('tbody .cg-badge');
-    expect(badge?.textContent?.trim()).toBe('ADMINISTRATOR');
+    const badge = element.querySelector('tbody .pill');
+    expect(badge?.textContent?.trim()).toBe('Administrator');
     expect(badge?.getAttribute('title')).toContain('last active administrator');
     // No editable control exists for a row the API would refuse to change.
     expect(element.querySelector('tbody select')).toBeNull();
@@ -173,7 +178,9 @@ describe('UsersTab', () => {
       managed({ id: 'admin', role: 'administrator' }),
       managed({ id: 'reader' }),
     ]);
-    const select = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('tbody select')!;
+    const select = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
+      'tbody select',
+    )!;
 
     select.value = 'operator';
     select.dispatchEvent(new Event('change'));
@@ -188,13 +195,18 @@ describe('UsersTab', () => {
 
   it('lets an administrator revoke a pending invitation', async () => {
     const invited = managed({ id: 'newcomer', status: 'invited', is_active: false });
-    const fixture = await render('administrator', [managed({ id: 'admin', role: 'administrator' }), invited]);
+    const fixture = await render('administrator', [
+      managed({ id: 'admin', role: 'administrator' }),
+      invited,
+    ]);
     const requests: ConfirmRequest[] = [];
     fixture.componentInstance.confirmRequested.subscribe((request) => requests.push(request));
     fixture.detectChanges();
 
     const row = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')][1];
-    const labels = [...row.querySelectorAll('button')].map((button) => (button.textContent ?? '').trim());
+    const labels = [...row.querySelectorAll('button')].map((button) =>
+      (button.textContent ?? '').trim(),
+    );
     // Activation is for a deactivated account; an invitation is accepted, not activated.
     expect(labels).not.toContain('Activate');
     const revoke = [...row.querySelectorAll<HTMLButtonElement>('button')].find(
@@ -206,13 +218,18 @@ describe('UsersTab', () => {
     expect(requests[0].confirmLabel).toBe('Revoke invitation');
     const running = requests[0].run();
     http
-      .expectOne((request) => request.method === 'POST' && request.url === '/api/v1/users/newcomer/deactivate')
+      .expectOne(
+        (request) =>
+          request.method === 'POST' && request.url === '/api/v1/users/newcomer/deactivate',
+      )
       .flush({ ...invited, status: 'deactivated' });
     await running;
     await settle(fixture);
 
-    expect(row.textContent).toContain('DEACTIVATED');
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Invitation for newcomer was revoked.');
+    expect(row.textContent).toContain('Deactivated');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Invitation for newcomer was revoked.',
+    );
   });
 
   it('offers to send a revoked invitation again, never to activate it', async () => {
@@ -222,18 +239,26 @@ describe('UsersTab', () => {
       is_active: false,
       invitation_revoked_at: '2026-10-01T00:00:00Z',
     });
-    const fixture = await render('administrator', [managed({ id: 'admin', role: 'administrator' }), revoked]);
+    const fixture = await render('administrator', [
+      managed({ id: 'admin', role: 'administrator' }),
+      revoked,
+    ]);
 
     const row = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')][1];
     const buttons = [...row.querySelectorAll<HTMLButtonElement>('button')];
     // Activating it would make an account nobody ever set a password for; the API refuses it.
     expect(buttons.map((button) => (button.textContent ?? '').trim())).not.toContain('Activate');
-    const resend = buttons.find((button) => (button.textContent ?? '').trim() === 'Resend invitation');
+    const resend = buttons.find(
+      (button) => (button.textContent ?? '').trim() === 'Resend invitation',
+    );
     expect(resend?.disabled).toBe(false);
 
     resend!.click();
     http
-      .expectOne((request) => request.method === 'POST' && request.url === '/api/v1/users/newcomer/resend-invitation')
+      .expectOne(
+        (request) =>
+          request.method === 'POST' && request.url === '/api/v1/users/newcomer/resend-invitation',
+      )
       .flush({
         user: { ...revoked, status: 'invited', invitation_revoked_at: null },
         invitation_expires_at: '2026-10-12T00:00:00Z',
@@ -244,7 +269,7 @@ describe('UsersTab', () => {
       });
     await settle(fixture);
 
-    expect(row.textContent).toContain('INVITED');
+    expect(row.textContent).toContain('Invited');
   });
 });
 
@@ -296,18 +321,25 @@ describe('UsersTab invitation link', () => {
   }
 
   /** Submits the open invite form and resolves the mocked POST with `result`. */
-  async function submitInvite(fixture: ComponentFixture<UsersTab>, result: UserInviteResult): Promise<void> {
+  async function submitInvite(
+    fixture: ComponentFixture<UsersTab>,
+    result: UserInviteResult,
+  ): Promise<void> {
     const form = element(fixture).querySelector('form');
     if (!form) {
       throw new Error('invite form is not open');
     }
     form.dispatchEvent(new Event('submit', { cancelable: true }));
-    http.expectOne((request) => request.url === '/api/v1/users' && request.method === 'POST').flush(result);
+    http
+      .expectOne((request) => request.url === '/api/v1/users' && request.method === 'POST')
+      .flush(result);
     await fixture.whenStable();
     fixture.detectChanges();
   }
 
-  function inviteResult(patch: Partial<UserInviteResult> & { user: ManagedUser }): UserInviteResult {
+  function inviteResult(
+    patch: Partial<UserInviteResult> & { user: ManagedUser },
+  ): UserInviteResult {
     return {
       invitation_expires_at: null,
       delivery: 'not_configured',
@@ -336,7 +368,9 @@ describe('UsersTab invitation link', () => {
       'https://guardian.example.com/accept-invitation#token=abc',
     );
     const link = element(fixture).querySelector<HTMLAnchorElement>('a.token-value');
-    expect(link?.getAttribute('href')).toBe('https://guardian.example.com/accept-invitation#token=abc');
+    expect(link?.getAttribute('href')).toBe(
+      'https://guardian.example.com/accept-invitation#token=abc',
+    );
   });
 
   it('builds a link from the document base when the backend could not', async () => {
