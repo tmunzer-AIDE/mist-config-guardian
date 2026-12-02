@@ -60,6 +60,9 @@ pub struct Settings {
     /// `OUTAGE_DETECTION`, default off: evaluate each change with the redesigned outage detection
     /// (`outage_evaluation`) and keep its verdicts in this backend's own collection. Python's monitoring is unchanged.
     pub outage_detection: bool,
+    /// `MIST_MCP_URL`, default `https://mcp.ai.juniper.net/mcp/mist`: the Mist MCP endpoint Guardian's agent reads
+    /// through; empty skips the agent.
+    pub mist_mcp_url: String,
     /// `GUARDIAN_LISTEN`, default `0.0.0.0:8000`.
     pub listen: SocketAddr,
     /// `GUARDIAN_STATIC_DIR`: the built Angular application to serve, if any.
@@ -183,6 +186,7 @@ impl Settings {
                 .collect(),
             outage_detection: parse_bool(&get("OUTAGE_DETECTION", "false"))
                 .context("OUTAGE_DETECTION")?,
+            mist_mcp_url: get("MIST_MCP_URL", "https://mcp.ai.juniper.net/mcp/mist"),
             listen: get("GUARDIAN_LISTEN", "0.0.0.0:8000")
                 .parse()
                 .context("GUARDIAN_LISTEN must be host:port")?,
@@ -390,6 +394,7 @@ mod tests {
         assert!(!s.deletion_tracking && !s.extended_coverage && !s.side_content);
         assert!(s.side_content_hosts.is_empty());
         assert!(!s.outage_detection);
+        assert_eq!(s.mist_mcp_url, "https://mcp.ai.juniper.net/mcp/mist");
         assert!(
             settings(&[("OUTAGE_DETECTION", "true")])
                 .unwrap()
