@@ -91686,6 +91686,4681 @@
    }
   },
   {
+   "name": "guardian summaries on the change list, the detail and the overview while Guardian is on",
+   "settings": {
+    "GUARDIAN_ENABLED": "true"
+   },
+   "steps": [
+    {
+     "op": "insert",
+     "collection": "users",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000001"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Pfpl75/veVIY9pd2n6sXKw$B2WAa+sTVafyeOsN0ngZqNmq2Zpp6dOM23vPsksrTT0",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000002"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$JzdVxQ3MJPUMeNKU+zNCZw$ap/PGHcbPGEhnRO3cfE2X3Imb0VCQNuD8K9jgJoGUnY",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000003"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$h8bK6tOWvmAYYGBEb0TEdA$kBUrPtGS5uGnBVsxB3DfrGLvRJ7wpH2ZPTZlUlEPx+U",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000004"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "gone@example.net",
+       "display_name": "Gone",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Kx4ydqZlNZ1jWn9AkKZD0w$64XiQyQnyVbXmUyiIQg9VhBIav9T6R0gIVl0UYH2j2U",
+       "role": "operator",
+       "is_active": false,
+       "status": "deactivated",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "organizations",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "created_at": {
+        "$now": -900
+       },
+       "updated_at": {
+        "$now": -900
+       },
+       "mist_org_id": "mist-one",
+       "name": "Org mist-one",
+       "cloud_region": "global_01",
+       "status": "verified",
+       "encrypted_service_token": "v1:UgPtZG43O5h4lmEJuxHcGwsBPs4ofTYjyPaz-yu0scEeorffGt6So0-gRPQe-Q==",
+       "service_token_last_four": "1234"
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000a2"
+       },
+       "created_at": {
+        "$now": -900
+       },
+       "updated_at": {
+        "$now": -900
+       },
+       "mist_org_id": "mist-two",
+       "name": "Org mist-two",
+       "cloud_region": "global_01",
+       "status": "verified",
+       "encrypted_service_token": "v1:Th24tTdjWtVUxqfff6TWkW6GjIGpLyH74p-nM7lc4pLik6Rl2cjvUpfl2QwnAQ==",
+       "service_token_last_four": "1234"
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "audit_change_groups",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000731"
+       },
+       "created_at": {
+        "$now": -91
+       },
+       "updated_at": {
+        "$now": -90
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0731",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -90
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000732"
+       },
+       "created_at": {
+        "$now": -51
+       },
+       "updated_at": {
+        "$now": -50
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0732",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -50
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000733"
+       },
+       "created_at": {
+        "$now": -41
+       },
+       "updated_at": {
+        "$now": -40
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0733",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -40
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000734"
+       },
+       "created_at": {
+        "$now": -31
+       },
+       "updated_at": {
+        "$now": -30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0734",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -30
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000735"
+       },
+       "created_at": {
+        "$now": -21
+       },
+       "updated_at": {
+        "$now": -20
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0735",
+       "actor": null,
+       "method": null,
+       "message": "Add Asset \"Badge\"",
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -20
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "assets",
+         "object_name": "Badge",
+         "scope": "site",
+         "site_mist_id": "site-paris",
+         "event": "created",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": []
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000736"
+       },
+       "created_at": {
+        "$now": -11
+       },
+       "updated_at": {
+        "$now": -10
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0736",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -10
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "guardian_investigations",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f000000000000000075f"
+       },
+       "created_at": {
+        "$now": -60
+       },
+       "updated_at": {
+        "$now": -30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0731",
+       "changed_at": {
+        "$now": -60
+       },
+       "anchor_known": true,
+       "status": "done",
+       "status_reason": "Final run published",
+       "next_check_at": null,
+       "claim": null,
+       "attempts": {
+        "early": 0,
+        "final": 1
+       },
+       "early_run_id": null,
+       "final_run_id": {
+        "$oid": "65a1f0000000000000000723"
+       },
+       "result": {
+        "run_id": {
+         "$oid": "65a1f0000000000000000723"
+        },
+        "run_kind": "final",
+        "evaluated_at": {
+         "$now": -40
+        },
+        "peak": "warning",
+        "current": "none",
+        "recovery": "recovered",
+        "confidence": "low",
+        "coverage": "complete",
+        "sources": [
+         "monitoring"
+        ],
+        "impacted_devices": [
+         {
+          "mac": "aabbccddee01",
+          "site_id": "site-paris",
+          "name": "ap-1",
+          "peak": "warning",
+          "current": "none"
+         }
+        ],
+        "impacted_device_count": 2,
+        "summary": "Peak warning, now none"
+       },
+       "retained_until": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000760"
+       },
+       "created_at": {
+        "$now": -60
+       },
+       "updated_at": {
+        "$now": -30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0732",
+       "changed_at": {
+        "$now": -60
+       },
+       "anchor_known": true,
+       "status": "waiting",
+       "status_reason": null,
+       "next_check_at": {
+        "$now": 1
+       },
+       "claim": null,
+       "attempts": {
+        "early": 0,
+        "final": 0
+       },
+       "early_run_id": null,
+       "final_run_id": null,
+       "result": null,
+       "retained_until": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000762"
+       },
+       "created_at": {
+        "$now": -60
+       },
+       "updated_at": {
+        "$now": -30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0734",
+       "changed_at": {
+        "$now": -60
+       },
+       "anchor_known": true,
+       "status": "done",
+       "status_reason": null,
+       "next_check_at": null,
+       "claim": null,
+       "attempts": {
+        "early": 0,
+        "final": 0
+       },
+       "early_run_id": null,
+       "final_run_id": null,
+       "result": null,
+       "retained_until": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000763"
+       },
+       "created_at": {
+        "$now": -60
+       },
+       "updated_at": {
+        "$now": -30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0735",
+       "changed_at": {
+        "$now": -60
+       },
+       "anchor_known": true,
+       "status": "waiting",
+       "status_reason": null,
+       "next_check_at": {
+        "$now": 1
+       },
+       "claim": null,
+       "attempts": {
+        "early": 0,
+        "final": 0
+       },
+       "early_run_id": null,
+       "final_run_id": null,
+       "result": null,
+       "retained_until": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000764"
+       },
+       "created_at": {
+        "$now": -60
+       },
+       "updated_at": {
+        "$now": -30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a2"
+       },
+       "audit_id": "audit-0736",
+       "changed_at": {
+        "$now": -60
+       },
+       "anchor_known": true,
+       "status": "waiting",
+       "status_reason": null,
+       "next_check_at": {
+        "$now": 1
+       },
+       "claim": null,
+       "attempts": {
+        "early": 0,
+        "final": 0
+       },
+       "early_run_id": null,
+       "final_run_id": null,
+       "result": null,
+       "retained_until": null
+      }
+     ]
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "viewer@example.net",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "as_of": {
+       "$now": -5
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000731"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000732"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000733"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000734"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000735"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000736"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000731",
+     "query": {
+      "as_of": {
+       "$now": -5
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/overview"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/overview",
+     "query": {
+      "counts_only": "true"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/overview",
+     "query": {
+      "as_of": {
+       "$now": -5
+      }
+     }
+    },
+    {
+     "op": "update",
+     "collection": "guardian_investigations",
+     "filter": {},
+     "update": {
+      "$set": {
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a2"
+       }
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/overview"
+    }
+   ],
+   "results": [
+    null,
+    null,
+    null,
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#1",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#1",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id1",
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "audit_id": "audit-0736",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -10m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id3",
+        "audit_id": "audit-0735",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -20m Z>",
+        "title": "Site asset created · Badge",
+        "summary": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id4",
+        "audit_id": "audit-0734",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -30m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": {
+         "availability": "projected",
+         "status": "done",
+         "status_reason": null,
+         "result": null,
+         "impacted": null
+        },
+        "is_mine": false
+       },
+       {
+        "id": "id5",
+        "audit_id": "audit-0733",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id6",
+        "audit_id": "audit-0732",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": {
+         "availability": "projected",
+         "status": "waiting",
+         "status_reason": null,
+         "result": null,
+         "impacted": null
+        },
+        "is_mine": false
+       },
+       {
+        "id": "id7",
+        "audit_id": "audit-0731",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -90m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": {
+         "availability": "projected",
+         "status": "done",
+         "status_reason": "Final run published",
+         "result": {
+          "run_id": "id8",
+          "run_kind": "final",
+          "evaluated_at": "<iso -40m Z>",
+          "peak": "warning",
+          "current": "none",
+          "recovery": "recovered",
+          "confidence": "low",
+          "coverage": "complete",
+          "sources": [
+           "monitoring"
+          ],
+          "impacted_devices": [
+           {
+            "mac": "aabbccddee01",
+            "site_id": "site-paris",
+            "name": "ap-1",
+            "peak": "warning",
+            "current": "none"
+           }
+          ],
+          "impacted_device_count": 2,
+          "summary": "Peak warning, now none"
+         },
+         "impacted": null
+        },
+        "is_mine": false
+       }
+      ],
+      "total": 6
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "audit_id": "audit-0736",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -10m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id3",
+        "audit_id": "audit-0735",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -20m Z>",
+        "title": "Site asset created · Badge",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id4",
+        "audit_id": "audit-0734",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -30m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id5",
+        "audit_id": "audit-0733",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id6",
+        "audit_id": "audit-0732",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id7",
+        "audit_id": "audit-0731",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -90m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       }
+      ],
+      "total": 6
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id7",
+      "audit_id": "audit-0731",
+      "actor": null,
+      "source": "webhook",
+      "occurred_at": "<iso -90m Z>",
+      "title": "Guest PSK rotated",
+      "summary": "",
+      "object_count": 1,
+      "device_count": 0,
+      "affected_site_ids": [],
+      "devices_label": "org-wide",
+      "impact_severity": "none",
+      "recovery_state": "not_applicable",
+      "impact_label": "NO IMPACT",
+      "degraded_metrics": [],
+      "metrics": [],
+      "monitoring_session_ids": [],
+      "impact_known": true,
+      "impact_source": "legacy",
+      "impact_validation": "required",
+      "impact_validation_reason": null,
+      "guardian": {
+       "availability": "projected",
+       "status": "done",
+       "status_reason": "Final run published",
+       "result": {
+        "run_id": "id8",
+        "run_kind": "final",
+        "evaluated_at": "<iso -40m Z>",
+        "peak": "warning",
+        "current": "none",
+        "recovery": "recovered",
+        "confidence": "low",
+        "coverage": "complete",
+        "sources": [
+         "monitoring"
+        ],
+        "impacted_devices": [
+         {
+          "mac": "aabbccddee01",
+          "site_id": "site-paris",
+          "name": "ap-1",
+          "peak": "warning",
+          "current": "none"
+         }
+        ],
+        "impacted_device_count": 2,
+        "summary": "Peak warning, now none"
+       },
+       "impacted": null
+      },
+      "is_mine": false,
+      "message": null,
+      "method": null,
+      "baseline_confidence": "none",
+      "deterministic_assessment": null,
+      "evidence": [],
+      "changed_objects": [
+       {
+        "logical_object_id": "id9",
+        "object_type": "wlans",
+        "object_name": "Guest",
+        "scope": "org",
+        "site_mist_id": null,
+        "event": "updated",
+        "before_version_id": null,
+        "after_version_id": null,
+        "before_version": null,
+        "after_version": null,
+        "changed_fields": [
+         "auth.psk"
+        ]
+       }
+      ],
+      "affected_devices": [],
+      "competing_change_group_ids": [],
+      "site_impacts": [],
+      "missing_monitoring_sessions": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id6",
+      "audit_id": "audit-0732",
+      "actor": null,
+      "source": "webhook",
+      "occurred_at": "<iso -50m Z>",
+      "title": "Guest PSK rotated",
+      "summary": "",
+      "object_count": 1,
+      "device_count": 0,
+      "affected_site_ids": [],
+      "devices_label": "org-wide",
+      "impact_severity": "none",
+      "recovery_state": "not_applicable",
+      "impact_label": "NO IMPACT",
+      "degraded_metrics": [],
+      "metrics": [],
+      "monitoring_session_ids": [],
+      "impact_known": true,
+      "impact_source": "legacy",
+      "impact_validation": "required",
+      "impact_validation_reason": null,
+      "guardian": {
+       "availability": "projected",
+       "status": "waiting",
+       "status_reason": null,
+       "result": null,
+       "impacted": null
+      },
+      "is_mine": false,
+      "message": null,
+      "method": null,
+      "baseline_confidence": "none",
+      "deterministic_assessment": null,
+      "evidence": [],
+      "changed_objects": [
+       {
+        "logical_object_id": "id9",
+        "object_type": "wlans",
+        "object_name": "Guest",
+        "scope": "org",
+        "site_mist_id": null,
+        "event": "updated",
+        "before_version_id": null,
+        "after_version_id": null,
+        "before_version": null,
+        "after_version": null,
+        "changed_fields": [
+         "auth.psk"
+        ]
+       }
+      ],
+      "affected_devices": [],
+      "competing_change_group_ids": [],
+      "site_impacts": [],
+      "missing_monitoring_sessions": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id5",
+      "audit_id": "audit-0733",
+      "actor": null,
+      "source": "webhook",
+      "occurred_at": "<iso -40m Z>",
+      "title": "Guest PSK rotated",
+      "summary": "",
+      "object_count": 1,
+      "device_count": 0,
+      "affected_site_ids": [],
+      "devices_label": "org-wide",
+      "impact_severity": "none",
+      "recovery_state": "not_applicable",
+      "impact_label": "NO IMPACT",
+      "degraded_metrics": [],
+      "metrics": [],
+      "monitoring_session_ids": [],
+      "impact_known": true,
+      "impact_source": "legacy",
+      "impact_validation": "required",
+      "impact_validation_reason": null,
+      "guardian": null,
+      "is_mine": false,
+      "message": null,
+      "method": null,
+      "baseline_confidence": "none",
+      "deterministic_assessment": null,
+      "evidence": [],
+      "changed_objects": [
+       {
+        "logical_object_id": "id9",
+        "object_type": "wlans",
+        "object_name": "Guest",
+        "scope": "org",
+        "site_mist_id": null,
+        "event": "updated",
+        "before_version_id": null,
+        "after_version_id": null,
+        "before_version": null,
+        "after_version": null,
+        "changed_fields": [
+         "auth.psk"
+        ]
+       }
+      ],
+      "affected_devices": [],
+      "competing_change_group_ids": [],
+      "site_impacts": [],
+      "missing_monitoring_sessions": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id4",
+      "audit_id": "audit-0734",
+      "actor": null,
+      "source": "webhook",
+      "occurred_at": "<iso -30m Z>",
+      "title": "Guest PSK rotated",
+      "summary": "",
+      "object_count": 1,
+      "device_count": 0,
+      "affected_site_ids": [],
+      "devices_label": "org-wide",
+      "impact_severity": "none",
+      "recovery_state": "not_applicable",
+      "impact_label": "NO IMPACT",
+      "degraded_metrics": [],
+      "metrics": [],
+      "monitoring_session_ids": [],
+      "impact_known": true,
+      "impact_source": "legacy",
+      "impact_validation": "required",
+      "impact_validation_reason": null,
+      "guardian": {
+       "availability": "projected",
+       "status": "done",
+       "status_reason": null,
+       "result": null,
+       "impacted": null
+      },
+      "is_mine": false,
+      "message": null,
+      "method": null,
+      "baseline_confidence": "none",
+      "deterministic_assessment": null,
+      "evidence": [],
+      "changed_objects": [
+       {
+        "logical_object_id": "id9",
+        "object_type": "wlans",
+        "object_name": "Guest",
+        "scope": "org",
+        "site_mist_id": null,
+        "event": "updated",
+        "before_version_id": null,
+        "after_version_id": null,
+        "before_version": null,
+        "after_version": null,
+        "changed_fields": [
+         "auth.psk"
+        ]
+       }
+      ],
+      "affected_devices": [],
+      "competing_change_group_ids": [],
+      "site_impacts": [],
+      "missing_monitoring_sessions": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id3",
+      "audit_id": "audit-0735",
+      "actor": null,
+      "source": "webhook",
+      "occurred_at": "<iso -20m Z>",
+      "title": "Site asset created · Badge",
+      "summary": "Asset records describe tracked BLE assets; they do not configure network service.",
+      "object_count": 1,
+      "device_count": 0,
+      "affected_site_ids": [],
+      "devices_label": "org-wide",
+      "impact_severity": "none",
+      "recovery_state": "not_applicable",
+      "impact_label": "NOT APPLICABLE",
+      "degraded_metrics": [],
+      "metrics": [],
+      "monitoring_session_ids": [],
+      "impact_known": true,
+      "impact_source": "legacy",
+      "impact_validation": "excluded",
+      "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+      "guardian": null,
+      "is_mine": false,
+      "message": "Add Asset \"Badge\"",
+      "method": null,
+      "baseline_confidence": "none",
+      "deterministic_assessment": "Asset records describe tracked BLE assets; they do not configure network service.",
+      "evidence": [
+       {
+        "label": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "severity": "none"
+       }
+      ],
+      "changed_objects": [
+       {
+        "logical_object_id": "id9",
+        "object_type": "assets",
+        "object_name": "Badge",
+        "scope": "site",
+        "site_mist_id": "site-paris",
+        "event": "created",
+        "before_version_id": null,
+        "after_version_id": null,
+        "before_version": null,
+        "after_version": null,
+        "changed_fields": []
+       }
+      ],
+      "affected_devices": [],
+      "competing_change_group_ids": [],
+      "site_impacts": [],
+      "missing_monitoring_sessions": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id2",
+      "audit_id": "audit-0736",
+      "actor": null,
+      "source": "webhook",
+      "occurred_at": "<iso -10m Z>",
+      "title": "Guest PSK rotated",
+      "summary": "",
+      "object_count": 1,
+      "device_count": 0,
+      "affected_site_ids": [],
+      "devices_label": "org-wide",
+      "impact_severity": "none",
+      "recovery_state": "not_applicable",
+      "impact_label": "NO IMPACT",
+      "degraded_metrics": [],
+      "metrics": [],
+      "monitoring_session_ids": [],
+      "impact_known": true,
+      "impact_source": "legacy",
+      "impact_validation": "required",
+      "impact_validation_reason": null,
+      "guardian": null,
+      "is_mine": false,
+      "message": null,
+      "method": null,
+      "baseline_confidence": "none",
+      "deterministic_assessment": null,
+      "evidence": [],
+      "changed_objects": [
+       {
+        "logical_object_id": "id9",
+        "object_type": "wlans",
+        "object_name": "Guest",
+        "scope": "org",
+        "site_mist_id": null,
+        "event": "updated",
+        "before_version_id": null,
+        "after_version_id": null,
+        "before_version": null,
+        "after_version": null,
+        "changed_fields": [
+         "auth.psk"
+        ]
+       }
+      ],
+      "affected_devices": [],
+      "competing_change_group_ids": [],
+      "site_impacts": [],
+      "missing_monitoring_sessions": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id7",
+      "audit_id": "audit-0731",
+      "actor": null,
+      "source": "webhook",
+      "occurred_at": "<iso -90m Z>",
+      "title": "Guest PSK rotated",
+      "summary": "",
+      "object_count": 1,
+      "device_count": 0,
+      "affected_site_ids": [],
+      "devices_label": "",
+      "impact_severity": "none",
+      "recovery_state": "not_applicable",
+      "impact_label": "",
+      "degraded_metrics": [],
+      "metrics": [],
+      "monitoring_session_ids": [],
+      "impact_known": false,
+      "impact_source": null,
+      "impact_validation": "required",
+      "impact_validation_reason": null,
+      "guardian": null,
+      "is_mine": false,
+      "message": null,
+      "method": null,
+      "baseline_confidence": "none",
+      "deterministic_assessment": null,
+      "evidence": [],
+      "changed_objects": [
+       {
+        "logical_object_id": "id9",
+        "object_type": "wlans",
+        "object_name": "Guest",
+        "scope": "org",
+        "site_mist_id": null,
+        "event": "updated",
+        "before_version_id": null,
+        "after_version_id": null,
+        "before_version": null,
+        "after_version": null,
+        "changed_fields": [
+         "auth.psk"
+        ]
+       }
+      ],
+      "affected_devices": [],
+      "competing_change_group_ids": [],
+      "site_impacts": [],
+      "missing_monitoring_sessions": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "generated_at": "<iso 0m Z>",
+      "range_start": "<iso -1440m Z>",
+      "range_end": "<iso 0m Z>",
+      "counts": {
+       "change_groups": 6,
+       "impacting": 0,
+       "mine": 0,
+       "unrecovered": 0,
+       "pending_approvals": 0,
+       "failed_restores": 0,
+       "impact_source": "legacy"
+      },
+      "change_groups": [
+       {
+        "id": "id2",
+        "audit_id": "audit-0736",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -10m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id3",
+        "audit_id": "audit-0735",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -20m Z>",
+        "title": "Site asset created · Badge",
+        "summary": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id4",
+        "audit_id": "audit-0734",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -30m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": {
+         "availability": "projected",
+         "status": "done",
+         "status_reason": null,
+         "result": null,
+         "impacted": null
+        },
+        "is_mine": false
+       },
+       {
+        "id": "id5",
+        "audit_id": "audit-0733",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id6",
+        "audit_id": "audit-0732",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": {
+         "availability": "projected",
+         "status": "waiting",
+         "status_reason": null,
+         "result": null,
+         "impacted": null
+        },
+        "is_mine": false
+       },
+       {
+        "id": "id7",
+        "audit_id": "audit-0731",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -90m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": {
+         "availability": "projected",
+         "status": "done",
+         "status_reason": "Final run published",
+         "result": {
+          "run_id": "id8",
+          "run_kind": "final",
+          "evaluated_at": "<iso -40m Z>",
+          "peak": "warning",
+          "current": "none",
+          "recovery": "recovered",
+          "confidence": "low",
+          "coverage": "complete",
+          "sources": [
+           "monitoring"
+          ],
+          "impacted_devices": [
+           {
+            "mac": "aabbccddee01",
+            "site_id": "site-paris",
+            "name": "ap-1",
+            "peak": "warning",
+            "current": "none"
+           }
+          ],
+          "impacted_device_count": 2,
+          "summary": "Peak warning, now none"
+         },
+         "impacted": null
+        },
+        "is_mine": false
+       }
+      ],
+      "safety_net": [
+       {
+        "key": "backup",
+        "label": "No snapshot recorded",
+        "status": "warn",
+        "detail": "—"
+       },
+       {
+        "key": "webhook",
+        "label": "Webhook not configured",
+        "status": "warn",
+        "detail": "—"
+       },
+       {
+        "key": "credential",
+        "label": "Token not verified",
+        "status": "warn",
+        "detail": "—"
+       }
+      ],
+      "pending_approvals": [],
+      "failed_restores": [],
+      "latest_snapshot_at": null,
+      "latest_snapshot_objects": null,
+      "historical": false,
+      "guardian_feed_counts": {
+       "scope": "returned_feed",
+       "total": 6,
+       "not_recorded": 3,
+       "unavailable": 0,
+       "pending": 2,
+       "none": 0,
+       "info": 0,
+       "warning": 1,
+       "critical": 0
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "generated_at": "<iso 0m Z>",
+      "range_start": "<iso -1440m Z>",
+      "range_end": "<iso 0m Z>",
+      "counts": {
+       "change_groups": 6,
+       "impacting": 0,
+       "mine": 0,
+       "unrecovered": 0,
+       "pending_approvals": 0,
+       "failed_restores": 0,
+       "impact_source": "legacy"
+      },
+      "change_groups": [],
+      "safety_net": [],
+      "pending_approvals": [],
+      "failed_restores": [],
+      "latest_snapshot_at": null,
+      "latest_snapshot_objects": null,
+      "historical": false,
+      "guardian_feed_counts": null
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "generated_at": "<iso 0m Z>",
+      "range_start": "<iso -1445m Z>",
+      "range_end": "<iso -5m Z>",
+      "counts": {
+       "change_groups": 6,
+       "impacting": 0,
+       "mine": 0,
+       "unrecovered": 0,
+       "pending_approvals": 0,
+       "failed_restores": 0,
+       "impact_source": null
+      },
+      "change_groups": [
+       {
+        "id": "id2",
+        "audit_id": "audit-0736",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -10m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id3",
+        "audit_id": "audit-0735",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -20m Z>",
+        "title": "Site asset created · Badge",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id4",
+        "audit_id": "audit-0734",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -30m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id5",
+        "audit_id": "audit-0733",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id6",
+        "audit_id": "audit-0732",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id7",
+        "audit_id": "audit-0731",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -90m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       }
+      ],
+      "safety_net": [],
+      "pending_approvals": [],
+      "failed_restores": [],
+      "latest_snapshot_at": null,
+      "latest_snapshot_objects": null,
+      "historical": true,
+      "guardian_feed_counts": null
+     }
+    },
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "generated_at": "<iso 0m Z>",
+      "range_start": "<iso -1440m Z>",
+      "range_end": "<iso 0m Z>",
+      "counts": {
+       "change_groups": 6,
+       "impacting": 0,
+       "mine": 0,
+       "unrecovered": 0,
+       "pending_approvals": 0,
+       "failed_restores": 0,
+       "impact_source": "legacy"
+      },
+      "change_groups": [
+       {
+        "id": "id2",
+        "audit_id": "audit-0736",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -10m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id3",
+        "audit_id": "audit-0735",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -20m Z>",
+        "title": "Site asset created · Badge",
+        "summary": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id4",
+        "audit_id": "audit-0734",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -30m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id5",
+        "audit_id": "audit-0733",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id6",
+        "audit_id": "audit-0732",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id7",
+        "audit_id": "audit-0731",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -90m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       }
+      ],
+      "safety_net": [
+       {
+        "key": "backup",
+        "label": "No snapshot recorded",
+        "status": "warn",
+        "detail": "—"
+       },
+       {
+        "key": "webhook",
+        "label": "Webhook not configured",
+        "status": "warn",
+        "detail": "—"
+       },
+       {
+        "key": "credential",
+        "label": "Token not verified",
+        "status": "warn",
+        "detail": "—"
+       }
+      ],
+      "pending_approvals": [],
+      "failed_restores": [],
+      "latest_snapshot_at": null,
+      "latest_snapshot_objects": null,
+      "historical": false,
+      "guardian_feed_counts": null
+     }
+    }
+   ],
+   "dump": {
+    "users": [
+     {
+      "_id": "id10",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "administrator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id11",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id1",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "viewer@example.net",
+      "display_name": "Viewer",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "Europe/Paris",
+       "clock": "12h",
+       "landing_page": "changes"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id12",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "gone@example.net",
+      "display_name": "Gone",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": false,
+      "status": "deactivated",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     }
+    ],
+    "user_sessions": [
+     {
+      "_id": "id13",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "token_hash": "sha256(cg_session#1)",
+      "csrf_hash": "sha256(cg_csrf#1)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": null
+     }
+    ],
+    "throttle_buckets": [
+     {
+      "_id": "id14",
+      "key": "address:127.0.0.1",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 15m>",
+      "failures": 0,
+      "updated_at": "<date 0m>"
+     }
+    ],
+    "organizations": [
+     {
+      "_id": "id15",
+      "created_at": "<date -900m>",
+      "updated_at": "<date -900m>",
+      "mist_org_id": "mist-one",
+      "name": "Org mist-one",
+      "cloud_region": "global_01",
+      "status": "verified",
+      "encrypted_service_token": "<sealed mist-api-credential: service-token-1234>",
+      "service_token_last_four": "1234"
+     },
+     {
+      "_id": "id16",
+      "created_at": "<date -900m>",
+      "updated_at": "<date -900m>",
+      "mist_org_id": "mist-two",
+      "name": "Org mist-two",
+      "cloud_region": "global_01",
+      "status": "verified",
+      "encrypted_service_token": "<sealed mist-api-credential: service-token-1234>",
+      "service_token_last_four": "1234"
+     }
+    ]
+   }
+  },
+  {
+   "name": "guardian summaries stay out of the change list, the detail and the overview while Guardian is off",
+   "settings": {},
+   "steps": [
+    {
+     "op": "insert",
+     "collection": "users",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000001"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ehQjTaS76lfsrzaDGfh9WA$xyK05SGcFxmwSjMl9QwVsEQs1qqtzWQtIhNI65YQGDs",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000002"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$RbgoZ2gnAN/TPD6elgqmbQ$2ksxWGJz9NvA1+EJFpHhZ9TlIOlyL9STtP/PtXk9rn0",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000003"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$tV/H71761r8jTXpq52L/Hg$+rjP7aeDLfGFSa8qtIN0tu1FT/kVzuMmVRz6jr/iLPM",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000004"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "gone@example.net",
+       "display_name": "Gone",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$9s48NIvrLOfjq6fGeJLKkg$/+e7UUoOzeY0qyxXW28dcuvBnFroWyCSrP0Vlk4c0iw",
+       "role": "operator",
+       "is_active": false,
+       "status": "deactivated",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "organizations",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "created_at": {
+        "$now": -900
+       },
+       "updated_at": {
+        "$now": -900
+       },
+       "mist_org_id": "mist-one",
+       "name": "Org mist-one",
+       "cloud_region": "global_01",
+       "status": "verified",
+       "encrypted_service_token": "v1:MgY2QCOUTn8YF6xTW2nqdNQ-pGvoP7gkLNPhx-TewNkRuMB3VIVAvYkIGWmabQ==",
+       "service_token_last_four": "1234"
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000a2"
+       },
+       "created_at": {
+        "$now": -900
+       },
+       "updated_at": {
+        "$now": -900
+       },
+       "mist_org_id": "mist-two",
+       "name": "Org mist-two",
+       "cloud_region": "global_01",
+       "status": "verified",
+       "encrypted_service_token": "v1:1n7Gr8zDIWWTnREwYK7Hzq6HjSVkNPyiSH-XQ8rjZtVLC6BHpGTb6owFBm0gGA==",
+       "service_token_last_four": "1234"
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "audit_change_groups",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000731"
+       },
+       "created_at": {
+        "$now": -91
+       },
+       "updated_at": {
+        "$now": -90
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0731",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -90
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000732"
+       },
+       "created_at": {
+        "$now": -51
+       },
+       "updated_at": {
+        "$now": -50
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0732",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -50
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000733"
+       },
+       "created_at": {
+        "$now": -41
+       },
+       "updated_at": {
+        "$now": -40
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0733",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -40
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000734"
+       },
+       "created_at": {
+        "$now": -31
+       },
+       "updated_at": {
+        "$now": -30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0734",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -30
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000735"
+       },
+       "created_at": {
+        "$now": -21
+       },
+       "updated_at": {
+        "$now": -20
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0735",
+       "actor": null,
+       "method": null,
+       "message": "Add Asset \"Badge\"",
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -20
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "assets",
+         "object_name": "Badge",
+         "scope": "site",
+         "site_mist_id": "site-paris",
+         "event": "created",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": []
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000736"
+       },
+       "created_at": {
+        "$now": -11
+       },
+       "updated_at": {
+        "$now": -10
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0736",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -10
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "guardian_investigations",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f000000000000000075f"
+       },
+       "created_at": {
+        "$now": -60
+       },
+       "updated_at": {
+        "$now": -30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0731",
+       "changed_at": {
+        "$now": -60
+       },
+       "anchor_known": true,
+       "status": "done",
+       "status_reason": "Final run published",
+       "next_check_at": null,
+       "claim": null,
+       "attempts": {
+        "early": 0,
+        "final": 1
+       },
+       "early_run_id": null,
+       "final_run_id": {
+        "$oid": "65a1f0000000000000000723"
+       },
+       "result": {
+        "run_id": {
+         "$oid": "65a1f0000000000000000723"
+        },
+        "run_kind": "final",
+        "evaluated_at": {
+         "$now": -40
+        },
+        "peak": "warning",
+        "current": "none",
+        "recovery": "recovered",
+        "confidence": "low",
+        "coverage": "complete",
+        "sources": [
+         "monitoring"
+        ],
+        "impacted_devices": [
+         {
+          "mac": "aabbccddee01",
+          "site_id": "site-paris",
+          "name": "ap-1",
+          "peak": "warning",
+          "current": "none"
+         }
+        ],
+        "impacted_device_count": 2,
+        "summary": "Peak warning, now none"
+       },
+       "retained_until": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000760"
+       },
+       "created_at": {
+        "$now": -60
+       },
+       "updated_at": {
+        "$now": -30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0732",
+       "changed_at": {
+        "$now": -60
+       },
+       "anchor_known": true,
+       "status": "waiting",
+       "status_reason": null,
+       "next_check_at": {
+        "$now": 1
+       },
+       "claim": null,
+       "attempts": {
+        "early": 0,
+        "final": 0
+       },
+       "early_run_id": null,
+       "final_run_id": null,
+       "result": null,
+       "retained_until": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000762"
+       },
+       "created_at": {
+        "$now": -60
+       },
+       "updated_at": {
+        "$now": -30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0734",
+       "changed_at": {
+        "$now": -60
+       },
+       "anchor_known": true,
+       "status": "done",
+       "status_reason": null,
+       "next_check_at": null,
+       "claim": null,
+       "attempts": {
+        "early": 0,
+        "final": 0
+       },
+       "early_run_id": null,
+       "final_run_id": null,
+       "result": null,
+       "retained_until": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000763"
+       },
+       "created_at": {
+        "$now": -60
+       },
+       "updated_at": {
+        "$now": -30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0735",
+       "changed_at": {
+        "$now": -60
+       },
+       "anchor_known": true,
+       "status": "waiting",
+       "status_reason": null,
+       "next_check_at": {
+        "$now": 1
+       },
+       "claim": null,
+       "attempts": {
+        "early": 0,
+        "final": 0
+       },
+       "early_run_id": null,
+       "final_run_id": null,
+       "result": null,
+       "retained_until": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000764"
+       },
+       "created_at": {
+        "$now": -60
+       },
+       "updated_at": {
+        "$now": -30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a2"
+       },
+       "audit_id": "audit-0736",
+       "changed_at": {
+        "$now": -60
+       },
+       "anchor_known": true,
+       "status": "waiting",
+       "status_reason": null,
+       "next_check_at": {
+        "$now": 1
+       },
+       "claim": null,
+       "attempts": {
+        "early": 0,
+        "final": 0
+       },
+       "early_run_id": null,
+       "final_run_id": null,
+       "result": null,
+       "retained_until": null
+      }
+     ]
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "viewer@example.net",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups",
+     "query": {
+      "as_of": {
+       "$now": -5
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000731"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000732"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000733"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000734"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000735"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000736"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000731",
+     "query": {
+      "as_of": {
+       "$now": -5
+      }
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/overview"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/overview",
+     "query": {
+      "counts_only": "true"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/overview",
+     "query": {
+      "as_of": {
+       "$now": -5
+      }
+     }
+    }
+   ],
+   "results": [
+    null,
+    null,
+    null,
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#1",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#1",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id1",
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "audit_id": "audit-0736",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -10m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id3",
+        "audit_id": "audit-0735",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -20m Z>",
+        "title": "Site asset created · Badge",
+        "summary": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id4",
+        "audit_id": "audit-0734",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -30m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id5",
+        "audit_id": "audit-0733",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id6",
+        "audit_id": "audit-0732",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id7",
+        "audit_id": "audit-0731",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -90m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       }
+      ],
+      "total": 6
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "items": [
+       {
+        "id": "id2",
+        "audit_id": "audit-0736",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -10m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id3",
+        "audit_id": "audit-0735",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -20m Z>",
+        "title": "Site asset created · Badge",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id4",
+        "audit_id": "audit-0734",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -30m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id5",
+        "audit_id": "audit-0733",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id6",
+        "audit_id": "audit-0732",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id7",
+        "audit_id": "audit-0731",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -90m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       }
+      ],
+      "total": 6
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id7",
+      "audit_id": "audit-0731",
+      "actor": null,
+      "source": "webhook",
+      "occurred_at": "<iso -90m Z>",
+      "title": "Guest PSK rotated",
+      "summary": "",
+      "object_count": 1,
+      "device_count": 0,
+      "affected_site_ids": [],
+      "devices_label": "org-wide",
+      "impact_severity": "none",
+      "recovery_state": "not_applicable",
+      "impact_label": "NO IMPACT",
+      "degraded_metrics": [],
+      "metrics": [],
+      "monitoring_session_ids": [],
+      "impact_known": true,
+      "impact_source": "legacy",
+      "impact_validation": "required",
+      "impact_validation_reason": null,
+      "guardian": null,
+      "is_mine": false,
+      "message": null,
+      "method": null,
+      "baseline_confidence": "none",
+      "deterministic_assessment": null,
+      "evidence": [],
+      "changed_objects": [
+       {
+        "logical_object_id": "id8",
+        "object_type": "wlans",
+        "object_name": "Guest",
+        "scope": "org",
+        "site_mist_id": null,
+        "event": "updated",
+        "before_version_id": null,
+        "after_version_id": null,
+        "before_version": null,
+        "after_version": null,
+        "changed_fields": [
+         "auth.psk"
+        ]
+       }
+      ],
+      "affected_devices": [],
+      "competing_change_group_ids": [],
+      "site_impacts": [],
+      "missing_monitoring_sessions": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id6",
+      "audit_id": "audit-0732",
+      "actor": null,
+      "source": "webhook",
+      "occurred_at": "<iso -50m Z>",
+      "title": "Guest PSK rotated",
+      "summary": "",
+      "object_count": 1,
+      "device_count": 0,
+      "affected_site_ids": [],
+      "devices_label": "org-wide",
+      "impact_severity": "none",
+      "recovery_state": "not_applicable",
+      "impact_label": "NO IMPACT",
+      "degraded_metrics": [],
+      "metrics": [],
+      "monitoring_session_ids": [],
+      "impact_known": true,
+      "impact_source": "legacy",
+      "impact_validation": "required",
+      "impact_validation_reason": null,
+      "guardian": null,
+      "is_mine": false,
+      "message": null,
+      "method": null,
+      "baseline_confidence": "none",
+      "deterministic_assessment": null,
+      "evidence": [],
+      "changed_objects": [
+       {
+        "logical_object_id": "id8",
+        "object_type": "wlans",
+        "object_name": "Guest",
+        "scope": "org",
+        "site_mist_id": null,
+        "event": "updated",
+        "before_version_id": null,
+        "after_version_id": null,
+        "before_version": null,
+        "after_version": null,
+        "changed_fields": [
+         "auth.psk"
+        ]
+       }
+      ],
+      "affected_devices": [],
+      "competing_change_group_ids": [],
+      "site_impacts": [],
+      "missing_monitoring_sessions": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id5",
+      "audit_id": "audit-0733",
+      "actor": null,
+      "source": "webhook",
+      "occurred_at": "<iso -40m Z>",
+      "title": "Guest PSK rotated",
+      "summary": "",
+      "object_count": 1,
+      "device_count": 0,
+      "affected_site_ids": [],
+      "devices_label": "org-wide",
+      "impact_severity": "none",
+      "recovery_state": "not_applicable",
+      "impact_label": "NO IMPACT",
+      "degraded_metrics": [],
+      "metrics": [],
+      "monitoring_session_ids": [],
+      "impact_known": true,
+      "impact_source": "legacy",
+      "impact_validation": "required",
+      "impact_validation_reason": null,
+      "guardian": null,
+      "is_mine": false,
+      "message": null,
+      "method": null,
+      "baseline_confidence": "none",
+      "deterministic_assessment": null,
+      "evidence": [],
+      "changed_objects": [
+       {
+        "logical_object_id": "id8",
+        "object_type": "wlans",
+        "object_name": "Guest",
+        "scope": "org",
+        "site_mist_id": null,
+        "event": "updated",
+        "before_version_id": null,
+        "after_version_id": null,
+        "before_version": null,
+        "after_version": null,
+        "changed_fields": [
+         "auth.psk"
+        ]
+       }
+      ],
+      "affected_devices": [],
+      "competing_change_group_ids": [],
+      "site_impacts": [],
+      "missing_monitoring_sessions": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id4",
+      "audit_id": "audit-0734",
+      "actor": null,
+      "source": "webhook",
+      "occurred_at": "<iso -30m Z>",
+      "title": "Guest PSK rotated",
+      "summary": "",
+      "object_count": 1,
+      "device_count": 0,
+      "affected_site_ids": [],
+      "devices_label": "org-wide",
+      "impact_severity": "none",
+      "recovery_state": "not_applicable",
+      "impact_label": "NO IMPACT",
+      "degraded_metrics": [],
+      "metrics": [],
+      "monitoring_session_ids": [],
+      "impact_known": true,
+      "impact_source": "legacy",
+      "impact_validation": "required",
+      "impact_validation_reason": null,
+      "guardian": null,
+      "is_mine": false,
+      "message": null,
+      "method": null,
+      "baseline_confidence": "none",
+      "deterministic_assessment": null,
+      "evidence": [],
+      "changed_objects": [
+       {
+        "logical_object_id": "id8",
+        "object_type": "wlans",
+        "object_name": "Guest",
+        "scope": "org",
+        "site_mist_id": null,
+        "event": "updated",
+        "before_version_id": null,
+        "after_version_id": null,
+        "before_version": null,
+        "after_version": null,
+        "changed_fields": [
+         "auth.psk"
+        ]
+       }
+      ],
+      "affected_devices": [],
+      "competing_change_group_ids": [],
+      "site_impacts": [],
+      "missing_monitoring_sessions": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id3",
+      "audit_id": "audit-0735",
+      "actor": null,
+      "source": "webhook",
+      "occurred_at": "<iso -20m Z>",
+      "title": "Site asset created · Badge",
+      "summary": "Asset records describe tracked BLE assets; they do not configure network service.",
+      "object_count": 1,
+      "device_count": 0,
+      "affected_site_ids": [],
+      "devices_label": "org-wide",
+      "impact_severity": "none",
+      "recovery_state": "not_applicable",
+      "impact_label": "NOT APPLICABLE",
+      "degraded_metrics": [],
+      "metrics": [],
+      "monitoring_session_ids": [],
+      "impact_known": true,
+      "impact_source": "legacy",
+      "impact_validation": "excluded",
+      "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+      "guardian": null,
+      "is_mine": false,
+      "message": "Add Asset \"Badge\"",
+      "method": null,
+      "baseline_confidence": "none",
+      "deterministic_assessment": "Asset records describe tracked BLE assets; they do not configure network service.",
+      "evidence": [
+       {
+        "label": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "severity": "none"
+       }
+      ],
+      "changed_objects": [
+       {
+        "logical_object_id": "id8",
+        "object_type": "assets",
+        "object_name": "Badge",
+        "scope": "site",
+        "site_mist_id": "site-paris",
+        "event": "created",
+        "before_version_id": null,
+        "after_version_id": null,
+        "before_version": null,
+        "after_version": null,
+        "changed_fields": []
+       }
+      ],
+      "affected_devices": [],
+      "competing_change_group_ids": [],
+      "site_impacts": [],
+      "missing_monitoring_sessions": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id2",
+      "audit_id": "audit-0736",
+      "actor": null,
+      "source": "webhook",
+      "occurred_at": "<iso -10m Z>",
+      "title": "Guest PSK rotated",
+      "summary": "",
+      "object_count": 1,
+      "device_count": 0,
+      "affected_site_ids": [],
+      "devices_label": "org-wide",
+      "impact_severity": "none",
+      "recovery_state": "not_applicable",
+      "impact_label": "NO IMPACT",
+      "degraded_metrics": [],
+      "metrics": [],
+      "monitoring_session_ids": [],
+      "impact_known": true,
+      "impact_source": "legacy",
+      "impact_validation": "required",
+      "impact_validation_reason": null,
+      "guardian": null,
+      "is_mine": false,
+      "message": null,
+      "method": null,
+      "baseline_confidence": "none",
+      "deterministic_assessment": null,
+      "evidence": [],
+      "changed_objects": [
+       {
+        "logical_object_id": "id8",
+        "object_type": "wlans",
+        "object_name": "Guest",
+        "scope": "org",
+        "site_mist_id": null,
+        "event": "updated",
+        "before_version_id": null,
+        "after_version_id": null,
+        "before_version": null,
+        "after_version": null,
+        "changed_fields": [
+         "auth.psk"
+        ]
+       }
+      ],
+      "affected_devices": [],
+      "competing_change_group_ids": [],
+      "site_impacts": [],
+      "missing_monitoring_sessions": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id7",
+      "audit_id": "audit-0731",
+      "actor": null,
+      "source": "webhook",
+      "occurred_at": "<iso -90m Z>",
+      "title": "Guest PSK rotated",
+      "summary": "",
+      "object_count": 1,
+      "device_count": 0,
+      "affected_site_ids": [],
+      "devices_label": "",
+      "impact_severity": "none",
+      "recovery_state": "not_applicable",
+      "impact_label": "",
+      "degraded_metrics": [],
+      "metrics": [],
+      "monitoring_session_ids": [],
+      "impact_known": false,
+      "impact_source": null,
+      "impact_validation": "required",
+      "impact_validation_reason": null,
+      "guardian": null,
+      "is_mine": false,
+      "message": null,
+      "method": null,
+      "baseline_confidence": "none",
+      "deterministic_assessment": null,
+      "evidence": [],
+      "changed_objects": [
+       {
+        "logical_object_id": "id8",
+        "object_type": "wlans",
+        "object_name": "Guest",
+        "scope": "org",
+        "site_mist_id": null,
+        "event": "updated",
+        "before_version_id": null,
+        "after_version_id": null,
+        "before_version": null,
+        "after_version": null,
+        "changed_fields": [
+         "auth.psk"
+        ]
+       }
+      ],
+      "affected_devices": [],
+      "competing_change_group_ids": [],
+      "site_impacts": [],
+      "missing_monitoring_sessions": 0
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "generated_at": "<iso 0m Z>",
+      "range_start": "<iso -1440m Z>",
+      "range_end": "<iso 0m Z>",
+      "counts": {
+       "change_groups": 6,
+       "impacting": 0,
+       "mine": 0,
+       "unrecovered": 0,
+       "pending_approvals": 0,
+       "failed_restores": 0,
+       "impact_source": "legacy"
+      },
+      "change_groups": [
+       {
+        "id": "id2",
+        "audit_id": "audit-0736",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -10m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id3",
+        "audit_id": "audit-0735",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -20m Z>",
+        "title": "Site asset created · Badge",
+        "summary": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NOT APPLICABLE",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id4",
+        "audit_id": "audit-0734",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -30m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id5",
+        "audit_id": "audit-0733",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id6",
+        "audit_id": "audit-0732",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id7",
+        "audit_id": "audit-0731",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -90m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "org-wide",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "NO IMPACT",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": true,
+        "impact_source": "legacy",
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       }
+      ],
+      "safety_net": [
+       {
+        "key": "backup",
+        "label": "No snapshot recorded",
+        "status": "warn",
+        "detail": "—"
+       },
+       {
+        "key": "webhook",
+        "label": "Webhook not configured",
+        "status": "warn",
+        "detail": "—"
+       },
+       {
+        "key": "credential",
+        "label": "Token not verified",
+        "status": "warn",
+        "detail": "—"
+       }
+      ],
+      "pending_approvals": [],
+      "failed_restores": [],
+      "latest_snapshot_at": null,
+      "latest_snapshot_objects": null,
+      "historical": false,
+      "guardian_feed_counts": null
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "generated_at": "<iso 0m Z>",
+      "range_start": "<iso -1440m Z>",
+      "range_end": "<iso 0m Z>",
+      "counts": {
+       "change_groups": 6,
+       "impacting": 0,
+       "mine": 0,
+       "unrecovered": 0,
+       "pending_approvals": 0,
+       "failed_restores": 0,
+       "impact_source": "legacy"
+      },
+      "change_groups": [],
+      "safety_net": [],
+      "pending_approvals": [],
+      "failed_restores": [],
+      "latest_snapshot_at": null,
+      "latest_snapshot_objects": null,
+      "historical": false,
+      "guardian_feed_counts": null
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "generated_at": "<iso 0m Z>",
+      "range_start": "<iso -1445m Z>",
+      "range_end": "<iso -5m Z>",
+      "counts": {
+       "change_groups": 6,
+       "impacting": 0,
+       "mine": 0,
+       "unrecovered": 0,
+       "pending_approvals": 0,
+       "failed_restores": 0,
+       "impact_source": null
+      },
+      "change_groups": [
+       {
+        "id": "id2",
+        "audit_id": "audit-0736",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -10m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id3",
+        "audit_id": "audit-0735",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -20m Z>",
+        "title": "Site asset created · Badge",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "excluded",
+        "impact_validation_reason": "Asset records describe tracked BLE assets; they do not configure network service.",
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id4",
+        "audit_id": "audit-0734",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -30m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id5",
+        "audit_id": "audit-0733",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -40m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id6",
+        "audit_id": "audit-0732",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -50m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       },
+       {
+        "id": "id7",
+        "audit_id": "audit-0731",
+        "actor": null,
+        "source": "webhook",
+        "occurred_at": "<iso -90m Z>",
+        "title": "Guest PSK rotated",
+        "summary": "",
+        "object_count": 1,
+        "device_count": 0,
+        "affected_site_ids": [],
+        "devices_label": "",
+        "impact_severity": "none",
+        "recovery_state": "not_applicable",
+        "impact_label": "",
+        "degraded_metrics": [],
+        "metrics": [],
+        "monitoring_session_ids": [],
+        "impact_known": false,
+        "impact_source": null,
+        "impact_validation": "required",
+        "impact_validation_reason": null,
+        "guardian": null,
+        "is_mine": false
+       }
+      ],
+      "safety_net": [],
+      "pending_approvals": [],
+      "failed_restores": [],
+      "latest_snapshot_at": null,
+      "latest_snapshot_objects": null,
+      "historical": true,
+      "guardian_feed_counts": null
+     }
+    }
+   ],
+   "dump": {
+    "users": [
+     {
+      "_id": "id9",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "administrator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id10",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id1",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "viewer@example.net",
+      "display_name": "Viewer",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "Europe/Paris",
+       "clock": "12h",
+       "landing_page": "changes"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id11",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "gone@example.net",
+      "display_name": "Gone",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": false,
+      "status": "deactivated",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     }
+    ],
+    "user_sessions": [
+     {
+      "_id": "id12",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "token_hash": "sha256(cg_session#1)",
+      "csrf_hash": "sha256(cg_csrf#1)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": null
+     }
+    ],
+    "throttle_buckets": [
+     {
+      "_id": "id13",
+      "key": "address:127.0.0.1",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 15m>",
+      "failures": 0,
+      "updated_at": "<date 0m>"
+     }
+    ],
+    "organizations": [
+     {
+      "_id": "id14",
+      "created_at": "<date -900m>",
+      "updated_at": "<date -900m>",
+      "mist_org_id": "mist-one",
+      "name": "Org mist-one",
+      "cloud_region": "global_01",
+      "status": "verified",
+      "encrypted_service_token": "<sealed mist-api-credential: service-token-1234>",
+      "service_token_last_four": "1234"
+     },
+     {
+      "_id": "id15",
+      "created_at": "<date -900m>",
+      "updated_at": "<date -900m>",
+      "mist_org_id": "mist-two",
+      "name": "Org mist-two",
+      "cloud_region": "global_01",
+      "status": "verified",
+      "encrypted_service_token": "<sealed mist-api-credential: service-token-1234>",
+      "service_token_last_four": "1234"
+     }
+    ]
+   }
+  },
+  {
    "name": "the client address a trusted proxy forwards",
    "settings": {},
    "steps": [

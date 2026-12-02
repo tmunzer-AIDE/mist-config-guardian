@@ -396,9 +396,12 @@ publishes with their reports rendered on read, every attempt, and how many store
 it). `guardian/reads.rs` reads a stored root or run as Python's models load it, every constraint and cross-field rule
 included, so a document Python cannot load is counted or answers 404 here too; it also holds the response shapes of
 `schemas/guardian.py`. The batched summaries of the same file (status, published result, and on request the published
-run's device rows, `unavailable` when a read fails) are ported but not yet shown: Python shows them on the change list,
-the overview and site impact only with `GUARDIAN_ENABLED`, which comes with Guardian's worker. The API test compares
-both routes with Python's answers except the report's device section, which this backend replaces with `sites`.
+run's device rows, `unavailable` when a read fails) are shown, as in Python, only while `GUARDIAN_ENABLED` is on:
+each change list row and the change detail carry their audit's `guardian` summary unless the change is excluded from
+impact validation or the view is in the past, and the overview buckets its returned rows into `guardian_feed_counts`,
+left out when no row carries a projection. Python also shows them on site impact, whose per-device monitoring pages
+this backend does not port. The API test compares both routes with Python's answers except the report's device
+section, which this backend replaces with `sites`, and the summaries with Guardian on and off.
 
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of
