@@ -1,0 +1,20 @@
+:host {
+  display: contents;
+}
+
+.restore-dialog {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.choice-picker select {
+  max-width: 420px;
+}
+
+.check-results li {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+}
+
+.notice .plain-list {
+  margin-top: 4px;
+}

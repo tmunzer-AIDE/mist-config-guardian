@@ -1,18 +1,21 @@
 <div class="page">
-  <header class="head">
-    <h1 class="cg-page-title">Settings</h1>
-    <p class="head-sub">Organizations, accounts, AI Assist, email delivery and service health.</p>
-  </header>
+  <div class="page-head">
+    <div class="page-title">
+      <h1 class="h1">Settings</h1>
+      <p class="ink2 head-sub">
+        Organizations, accounts, AI Assist, email delivery and service health.
+      </p>
+    </div>
+  </div>
 
-  <div class="cg-tabs tabs" role="tablist" aria-label="Settings sections">
+  <div class="tabs" role="tablist" aria-label="Settings sections">
     @for (item of tabs(); track item.key; let index = $index) {
       <button
         #tabButton
-        class="cg-tab tab"
+        class="tab"
         type="button"
         role="tab"
         [id]="'settings-tab-' + item.key"
-        [class.cg-tab--on]="item.current"
         [attr.aria-selected]="item.current"
         [attr.aria-controls]="'settings-panel-' + item.key"
         [attr.tabindex]="item.current ? 0 : -1"
@@ -28,7 +31,7 @@
   </div>
 
   <div
-    class="panel cg-scroll"
+    class="panel"
     role="tabpanel"
     tabindex="0"
     [id]="'settings-panel-' + active()"
@@ -59,117 +62,127 @@
 </div>
 
 @if (cron(); as dialog) {
-  <div class="scrim" (click)="closeDialogs()" (keydown)="onDialogKey($event)">
-    <div
-      #dialogBody
-      class="cg-menu modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="cron-dialog-title"
-      tabindex="-1"
-      (click)="$event.stopPropagation()"
-    >
-      <div class="modal-head">
-        <h2 class="modal-title" id="cron-dialog-title">Schedule for {{ dialog.name }}</h2>
-      </div>
-      <div class="modal-body">
-        <p class="modal-text">
-          The presets write a cron expression the scheduler evaluates in UTC. This is what
-          <b>{{ dialog.preset }}</b> becomes.
-        </p>
-        <div class="cg-mono modal-value">{{ dialog.expression }}</div>
-        <p class="modal-note">Next run {{ dialog.nextRun }}.</p>
-        @if (copyNotice()) {
-          <p class="modal-note" role="status">{{ copyNotice() }}</p>
-        }
-      </div>
-      <div class="modal-foot">
-        <button class="cg-btn cg-btn--lg" type="button" (click)="copy(dialog.expression, 'Cron expression')">
+  <dialog
+    #modal
+    class="dialog small"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cron-dialog-title"
+    (cancel)="onCancel($event)"
+  >
+    <div class="dialog-head">
+      <h2 class="dialog-title" id="cron-dialog-title">Schedule for {{ dialog.name }}</h2>
+    </div>
+    <div class="dialog-body">
+      <p>
+        The presets write a cron expression the scheduler evaluates in UTC. This is what
+        <strong>{{ dialog.preset }}</strong> becomes.
+      </p>
+      <code class="secret-value">{{ dialog.expression }}</code>
+      <p class="small muted">Next run {{ dialog.nextRun }}.</p>
+      @if (copyNotice()) {
+        <p class="small muted" role="status">{{ copyNotice() }}</p>
+      }
+    </div>
+    <div class="dialog-foot">
+      <div class="actions">
+        <button class="btn" type="button" (click)="copy(dialog.expression, 'Cron expression')">
           Copy expression
         </button>
-        <button class="cg-btn cg-btn--lg cg-btn--primary" type="button" (click)="closeDialogs()">Close</button>
+        <button class="btn btn-primary" type="button" (click)="closeDialogs()">Close</button>
       </div>
     </div>
-  </div>
+  </dialog>
 }
 
 @if (confirm(); as dialog) {
-  <div class="scrim" (click)="closeDialogs()" (keydown)="onDialogKey($event)">
-    <div
-      #dialogBody
-      class="cg-menu modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-dialog-title"
-      tabindex="-1"
-      (click)="$event.stopPropagation()"
-    >
-      <div class="modal-head">
-        <h2 class="modal-title" id="confirm-dialog-title">{{ dialog.title }}</h2>
-      </div>
-      <div class="modal-body">
-        <p class="modal-text">{{ dialog.body }}</p>
-        @if (dialog.detail) {
-          <p class="modal-note">{{ dialog.detail }}</p>
-        }
-      </div>
-      <div class="modal-foot modal-foot--split">
-        <button class="cg-btn cg-btn--lg" type="button" [disabled]="confirmBusy()" (click)="closeDialogs()">
+  <dialog
+    #modal
+    class="dialog small"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="confirm-dialog-title"
+    (cancel)="onCancel($event)"
+  >
+    <div class="dialog-head">
+      @if (dialog.danger) {
+        <p class="dialog-kicker danger">Review action</p>
+      }
+      <h2 class="dialog-title" id="confirm-dialog-title">{{ dialog.title }}</h2>
+    </div>
+    <div class="dialog-body">
+      <p>{{ dialog.body }}</p>
+      @if (dialog.detail) {
+        <p class="small muted">{{ dialog.detail }}</p>
+      }
+    </div>
+    <div class="dialog-foot">
+      <div class="actions">
+        <button
+          class="btn btn-ghost"
+          type="button"
+          [disabled]="confirmBusy()"
+          (click)="closeDialogs()"
+        >
           Cancel
         </button>
         <button
-          class="cg-btn cg-btn--lg"
+          class="btn"
           type="button"
-          [class.cg-btn--danger]="dialog.danger"
-          [class.cg-btn--primary]="!dialog.danger"
+          [class.btn-danger]="dialog.danger"
+          [class.btn-primary]="!dialog.danger"
           [disabled]="confirmBusy()"
           (click)="runConfirmed()"
         >
           @if (confirmBusy()) {
-            <span class="cg-spinner" aria-hidden="true"></span>
+            <span class="spinner" aria-hidden="true"></span>
           }
           {{ confirmBusy() ? 'Working…' : dialog.confirmLabel }}
         </button>
       </div>
     </div>
-  </div>
+  </dialog>
 }
 
 @if (secret(); as dialog) {
-  <div class="scrim" (keydown)="onDialogKey($event)">
-    <div
-      #dialogBody
-      class="cg-menu modal modal--wide"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="secret-dialog-title"
-      tabindex="-1"
-    >
-      <div class="modal-head modal-head--flag">
-        <span class="cg-badge once">SHOWN ONCE</span>
-        <h2 class="modal-title" id="secret-dialog-title">{{ dialog.title }}</h2>
-      </div>
-      <div class="modal-body">
-        <p class="modal-text">{{ dialog.body }}</p>
-        <div class="cg-mono modal-value modal-value--secret">{{ dialog.value }}</div>
-        @if (dialog.endpoint) {
-          <p class="modal-note">Endpoint <span class="cg-mono">{{ dialog.endpoint }}</span></p>
-        }
-        <p class="modal-warn">
-          This value is encrypted at rest so deliveries can be verified against it, but no page in this
-          application can display it again. Closing this dialog discards it — rotate the secret to issue a
-          replacement if you lose it.
+  <dialog
+    #modal
+    class="dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="secret-dialog-title"
+    (cancel)="onCancel($event)"
+  >
+    <div class="dialog-head">
+      <p class="dialog-kicker">Shown once</p>
+      <h2 class="dialog-title" id="secret-dialog-title">{{ dialog.title }}</h2>
+    </div>
+    <div class="dialog-body">
+      <p>{{ dialog.body }}</p>
+      <code class="secret-value">{{ dialog.value }}</code>
+      @if (dialog.endpoint) {
+        <p class="small muted">
+          Endpoint <code>{{ dialog.endpoint }}</code>
         </p>
-        @if (copyNotice()) {
-          <p class="modal-note" role="status">{{ copyNotice() }}</p>
-        }
+      }
+      <div class="notice attention">
+        <span>
+          This value is encrypted at rest so deliveries can be verified against it, but no page in
+          this application can display it again. Closing this dialog discards it: rotate the secret
+          to issue a replacement if you lose it.
+        </span>
       </div>
-      <div class="modal-foot">
-        <button class="cg-btn cg-btn--lg cg-btn--primary" type="button" (click)="copy(dialog.value, 'Secret')">
+      @if (copyNotice()) {
+        <p class="small muted" role="status">{{ copyNotice() }}</p>
+      }
+    </div>
+    <div class="dialog-foot">
+      <div class="actions">
+        <button class="btn" type="button" (click)="closeDialogs()">I have stored it</button>
+        <button class="btn btn-primary" type="button" (click)="copy(dialog.value, 'Secret')">
           Copy secret
         </button>
-        <button class="cg-btn cg-btn--lg" type="button" (click)="closeDialogs()">I have stored it</button>
       </div>
     </div>
-  </div>
+  </dialog>
 }

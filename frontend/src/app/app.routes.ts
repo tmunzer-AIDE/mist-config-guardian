@@ -1,11 +1,12 @@
 import { inject } from '@angular/core';
 import { RedirectFunction, Router, Routes } from '@angular/router';
 
-import { authGuard, historyAccessGuard, roleGuard } from './core/auth.guard';
+import { authGuard, roleGuard } from './core/auth.guard';
 
 /** Send `/<page>/<tab>` to `/<page>?tab=<tab>`, the one route that mounts the page. */
 function tabRedirect(page: string): RedirectFunction {
-  return ({ params }) => inject(Router).createUrlTree([page], { queryParams: { tab: params['tab'] } });
+  return ({ params }) =>
+    inject(Router).createUrlTree([page], { queryParams: { tab: params['tab'] } });
 }
 
 export const routes: Routes = [
@@ -27,35 +28,71 @@ export const routes: Routes = [
     title: 'Changes · Config Guardian',
   },
   {
-    path: 'history',
-    canActivate: [authGuard, historyAccessGuard],
-    runGuardsAndResolvers: 'paramsOrQueryParamsChange',
-    loadComponent: () => import('./features/history/history-page').then((m) => m.HistoryPage),
-    title: 'Configuration library · Config Guardian',
+    path: 'changes/:id',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/changes/change-detail-page').then((m) => m.ChangeDetailPage),
+    title: 'Change · Config Guardian',
   },
   {
-    path: 'restore',
-    canActivate: [authGuard, roleGuard('operator')],
-    loadComponent: () => import('./features/restore/restore-page').then(m => m.RestorePage),
-    title: 'Restore activity · Config Guardian',
+    path: 'configuration',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/configuration/configuration-page').then((m) => m.ConfigurationPage),
+    title: 'Configuration · Config Guardian',
   },
-  ...['history/restore'].map(path => ({
+  // The Configuration library's old address: its object and its two versions carry over.
+  {
+    path: 'history',
+    pathMatch: 'full',
+    redirectTo: (({ queryParams }) => {
+      const params: Record<string, string> = {};
+      const pick = (key: string, as: string) => {
+        if (typeof queryParams[key] === 'string' && queryParams[key]) params[as] = queryParams[key];
+      };
+      pick('object', 'object');
+      pick('a', 'version');
+      pick('b', 'compare');
+      return inject(Router).createUrlTree(['/configuration'], { queryParams: params });
+    }) as RedirectFunction,
+  },
+  {
+    path: 'restores',
+    canActivate: [authGuard, roleGuard('operator')],
+    loadComponent: () => import('./features/restore/restores-page').then((m) => m.RestoresPage),
+    title: 'Restores · Config Guardian',
+  },
+  {
+    path: 'restores/:id',
+    canActivate: [authGuard, roleGuard('operator')],
+    loadComponent: () =>
+      import('./features/restore/restore-detail-page').then((m) => m.RestoreDetailPage),
+    title: 'Restore · Config Guardian',
+  },
+  // Links written before Restores had a page of their own: `?operation=` opens that restore.
+  ...['restore', 'history/restore'].map((path) => ({
     path,
-    redirectTo: (({ queryParams, fragment }) => inject(Router).createUrlTree(
-      ['/history'], { queryParams: { ...queryParams, restore: '1' }, fragment: fragment ?? undefined },
-    )) as RedirectFunction,
+    redirectTo: (({ queryParams }) => {
+      const operation = queryParams['operation'];
+      return inject(Router).createUrlTree(
+        typeof operation === 'string' && operation ? ['/restores', operation] : ['/restores'],
+      );
+    }) as RedirectFunction,
   })),
   {
     path: 'impact',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/impact/site-impact-page').then((m) => m.SiteImpactPage),
+    loadComponent: () => import('./features/impact/impact-list-page').then((m) => m.ImpactListPage),
     title: 'Impact · Config Guardian',
   },
+  // The per-device monitoring evidence the outage detection replaced.
+  { path: 'impact/sessions', redirectTo: '/impact', pathMatch: 'full' },
   {
-    path: 'impact/sessions',
+    path: 'impact/:id',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/impact/impact-page').then((m) => m.ImpactPage),
-    title: 'Impact evidence · Config Guardian',
+    loadComponent: () =>
+      import('./features/impact/impact-detail-page').then((m) => m.ImpactDetailPage),
+    title: 'Impact · Config Guardian',
   },
   {
     path: 'search',

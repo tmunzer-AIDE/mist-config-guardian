@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
-import { formatInstant } from '../../core/format';
+import { ClockService } from '../../core/clock.service';
 import { ComponentStatus, SystemHealthService } from '../../core/system-health.service';
-import { Tone } from '../../core/tone';
+import { Tone, TONE_PILL } from '../../core/tone';
 
 /**
  * The service health panel.
@@ -20,6 +20,7 @@ import { Tone } from '../../core/tone';
 })
 export class HealthTab {
   private readonly service = inject(SystemHealthService);
+  private readonly clock = inject(ClockService);
 
   protected readonly refreshing = signal(false);
   protected readonly health = this.service.health;
@@ -30,7 +31,7 @@ export class HealthTab {
       label: component.label,
       status: component.status,
       statusLabel: LABELS[component.status],
-      tone: toneFor(component.status),
+      pill: TONE_PILL[toneFor(component.status)],
       detail: component.detail,
       latency: component.latency_ms === null ? '' : `${component.latency_ms} ms`,
     })),
@@ -45,12 +46,12 @@ export class HealthTab {
     return {
       status: current.status,
       statusLabel: LABELS[current.status],
-      tone: toneFor(current.status),
+      pill: TONE_PILL[toneFor(current.status)],
       summary:
         degraded === 0
           ? 'Every component is responding normally.'
           : `${degraded} of ${current.components.length} components ${degraded === 1 ? 'is' : 'are'} not healthy.`,
-      checkedAt: formatInstant(new Date(current.checked_at)),
+      checkedAt: this.clock.when(current.checked_at),
     };
   });
 
@@ -68,9 +69,9 @@ export class HealthTab {
 }
 
 const LABELS: Record<ComponentStatus, string> = {
-  ok: 'HEALTHY',
-  degraded: 'DEGRADED',
-  failed: 'FAILED',
+  ok: 'Healthy',
+  degraded: 'Degraded',
+  failed: 'Failed',
 };
 
 function toneFor(status: ComponentStatus): Tone {

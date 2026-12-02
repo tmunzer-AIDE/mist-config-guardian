@@ -13,7 +13,8 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { firstValueFrom } from 'rxjs';
 
 import { AuthService } from '../../core/auth.service';
-import { formatCount, formatInstant } from '../../core/format';
+import { ClockService } from '../../core/clock.service';
+import { formatCount } from '../../core/format';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import {
   MIST_REGIONS,
@@ -23,13 +24,13 @@ import {
   SnapshotManifest,
 } from '../../core/organization.model';
 import { OrganizationService } from '../../core/organization.service';
-import { Tone } from '../../core/tone';
+import { Tone, TONE_PILL } from '../../core/tone';
 import {
   copyToClipboard,
   type ConfirmRequest,
   type CronReveal,
   type SecretReveal,
-} from './settings-page';
+} from './settings-dialogs';
 
 /** One "check for changes" preset and the cron expression it writes. */
 export interface CronPreset {
@@ -163,6 +164,7 @@ export class OrganizationsTab {
   private readonly api = inject(OrganizationService);
   private readonly context = inject(OrganizationContextService);
   private readonly auth = inject(AuthService);
+  private readonly clock = inject(ClockService);
 
   readonly cronRequested = output<CronReveal>();
   readonly confirmRequested = output<ConfirmRequest>();
@@ -250,9 +252,8 @@ export class OrganizationsTab {
       id: organization.id,
       name: organization.name,
       expanded,
-      caret: expanded ? '▾' : '▸',
-      status: organization.status.toUpperCase(),
-      statusTone: statusTone(organization.status),
+      status: sentenceCase(organization.status),
+      statusPill: TONE_PILL[statusTone(organization.status)],
       isCurrent: organization.id === this.currentId(),
       region: regionLabel(organization.cloud_region),
       mistId: organization.mist_org_id,
@@ -260,16 +261,16 @@ export class OrganizationsTab {
         ? `•••• ${organization.service_token_last_four}`
         : 'Not set',
       verifiedAt: organization.credential_verified_at
-        ? formatInstant(new Date(organization.credential_verified_at))
+        ? this.clock.when(organization.credential_verified_at)
         : 'Never',
       credentialError: organization.credential_error,
-      snapshotLabel: snapshotLabel(organization, latest),
+      snapshotLabel: snapshotLabel(organization, latest, (at) => this.clock.when(at)),
       cron: draft.cron,
       presetLabel: preset?.label ?? 'a custom expression',
       reconSummary: preset
-        ? `${sentenceCase(preset.label)} · runs ${preset.rate}${next ? ` · next run ${formatInstant(next)}` : ''}`
-        : `Custom schedule ${draft.cron}${next ? ` · next run ${formatInstant(next)}` : ''}`,
-      nextRunLabel: next ? formatInstant(next) : 'unknown — the expression could not be read',
+        ? `${sentenceCase(preset.label)} · runs ${preset.rate}${next ? ` · next run ${this.clock.when(next)}` : ''}`
+        : `Custom schedule ${draft.cron}${next ? ` · next run ${this.clock.when(next)}` : ''}`,
+      nextRunLabel: next ? this.clock.when(next) : 'unknown, the expression could not be read',
       reconWarn:
         preset !== null && preset.minutes >= 10080
           ? 'At this interval a missed webhook could hide a change for days. Weekly or monthly suits archival snapshots, not day-to-day assurance.'
@@ -282,10 +283,10 @@ export class OrganizationsTab {
         draft.monitoringRetention !== organization.monitoring_retention_days,
       webhookLabel: organization.webhook_secret_set
         ? `Configured · secret •••• ${organization.webhook_secret_last_four ?? '????'}`
-        : 'Not configured — no secret has been generated',
+        : 'Not configured: no secret has been generated',
       webhookConfigured: organization.webhook_secret_set,
       webhookLastReceived: organization.webhook_last_received_at
-        ? formatInstant(new Date(organization.webhook_last_received_at))
+        ? this.clock.when(organization.webhook_last_received_at)
         : 'never',
       endpoint: this.endpointFor(organization),
       tokenEditing: this.tokenEditingId() === organization.id,
@@ -301,12 +302,12 @@ export class OrganizationsTab {
     const seconds = started && completed ? (completed.getTime() - started.getTime()) / 1000 : null;
     return {
       id: manifest.id,
-      at: formatInstant(new Date(manifest.created_at)),
+      at: this.clock.when(manifest.created_at),
       kind: KINDS[manifest.kind],
       objects: formatCount(manifest.discovered_objects),
       duration: seconds === null ? '—' : `${seconds.toFixed(1)}s`,
       status: STATUS_LABELS[manifest.status],
-      tone: snapshotTone(manifest.status),
+      pill: TONE_PILL[snapshotTone(manifest.status)],
     };
   }
 
@@ -448,7 +449,7 @@ export class OrganizationsTab {
       name: organization.name,
       preset: presetForCron(draft.cron)?.label ?? 'this custom schedule',
       expression: draft.cron,
-      nextRun: next ? formatInstant(next) : 'unknown — the expression could not be read',
+      nextRun: next ? this.clock.when(next) : 'unknown, the expression could not be read',
     });
   }
 
@@ -593,11 +594,11 @@ const KINDS: Record<SnapshotManifest['kind'], string> = {
 };
 
 const STATUS_LABELS: Record<SnapshotManifest['status'], string> = {
-  pending: 'PENDING',
-  running: 'RUNNING',
-  completed: 'OK',
-  partial: 'PARTIAL',
-  failed: 'FAILED',
+  pending: 'Pending',
+  running: 'Running',
+  completed: 'Completed',
+  partial: 'Partial',
+  failed: 'Failed',
 };
 
 function snapshotTone(status: SnapshotManifest['status']): Tone {
@@ -623,13 +624,17 @@ function statusTone(status: Organization['status']): Tone {
   }
 }
 
-function snapshotLabel(organization: Organization, latest: SnapshotManifest | undefined): string {
+function snapshotLabel(
+  organization: Organization,
+  latest: SnapshotManifest | undefined,
+  when: (at: string) => string,
+): string {
   if (latest) {
-    const at = formatInstant(new Date(latest.completed_at ?? latest.created_at));
+    const at = when(latest.completed_at ?? latest.created_at);
     return `${at} · ${formatCount(latest.discovered_objects)} objects`;
   }
   return organization.initial_snapshot_completed_at
-    ? `Initial snapshot ${formatInstant(new Date(organization.initial_snapshot_completed_at))}`
+    ? `Initial snapshot ${when(organization.initial_snapshot_completed_at)}`
     : 'No snapshot yet';
 }
 

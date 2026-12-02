@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
-import { formatInstant } from '../../core/format';
+import { ClockService } from '../../core/clock.service';
 import { AccountSession } from './account.model';
 import { AccountService, detailOf } from './account.service';
 
@@ -13,6 +13,7 @@ import { AccountService, detailOf } from './account.service';
 })
 export class SessionsTab {
   private readonly account = inject(AccountService);
+  private readonly time = inject(ClockService);
 
   protected readonly busyId = signal('');
   protected readonly revokingOthers = signal(false);
@@ -65,16 +66,15 @@ export class SessionsTab {
   }
 
   private toRow(session: AccountSession) {
-    const clock = this.account.clock();
     const where = session.location ?? session.ip_address ?? 'Unknown location';
     const when = session.current
-      ? 'ACTIVE NOW'
-      : formatInstant(new Date(session.last_seen_at), clock);
+      ? 'active now'
+      : `last seen ${this.time.when(session.last_seen_at)}`;
     return {
       id: session.id,
       label: session.label,
       current: session.current,
-      meta: `${where.toUpperCase()} · ${when}`,
+      meta: `${where} · ${when}`,
     };
   }
 }

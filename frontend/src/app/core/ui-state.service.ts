@@ -115,7 +115,7 @@ function titleFor(status: number, context: string): string {
   return `${context} failed`;
 }
 
-function extractDetail(error: HttpErrorResponse): string {
+export function extractDetail(error: HttpErrorResponse): string {
   const body: unknown = error.error;
   if (typeof body === 'string' && body.trim()) {
     return body;
@@ -128,7 +128,9 @@ function extractDetail(error: HttpErrorResponse): string {
     if (Array.isArray(detail)) {
       return detail
         .map((item) =>
-          item && typeof item === 'object' && 'msg' in item ? String((item as { msg: unknown }).msg) : String(item),
+          item && typeof item === 'object' && 'msg' in item
+            ? String((item as { msg: unknown }).msg)
+            : String(item),
         )
         .join('; ');
     }

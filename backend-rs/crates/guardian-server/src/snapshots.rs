@@ -36,6 +36,7 @@ struct Counts {
     discovered: i64,
     created: i64,
     unchanged: i64,
+    deleted: u64,
     side_content_errors: Vec<SnapshotError>,
 }
 
@@ -336,8 +337,9 @@ impl Processor {
                         .await?;
                 }
             }
-            // Only a complete read says what is gone: a failed one was skipped above.
-            recorder
+            // Only a complete read says what is gone: a failed one was skipped above. Python never tombstones in a
+            // snapshot, so its count stays 0; this one counts what it marked deleted, cascades included.
+            counts.deleted += recorder
                 .tombstone_missing(organization.id, definition, site_id, &objects, None, None)
                 .await?;
             if definition.scope == Scope::Org && definition.key == "sites" {
@@ -360,6 +362,7 @@ impl Processor {
         manifest.discovered_objects = counts.discovered;
         manifest.created_versions = counts.created;
         manifest.unchanged_objects = counts.unchanged;
+        manifest.deleted_objects = i64::try_from(counts.deleted).unwrap_or(i64::MAX);
         manifest.errors = errors;
         manifest.side_content_errors = counts.side_content_errors;
         manifest.updated_at = now();
