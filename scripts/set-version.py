@@ -72,7 +72,7 @@ def main() -> None:
         "helm/mist-config-guardian/values.yaml",
         r'^  tag: ".*"$',
         f'  tag: "{version}"',
-        expected=2,
+        expected=3,
         check=check,
     )
 

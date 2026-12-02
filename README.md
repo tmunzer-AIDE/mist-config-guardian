@@ -144,6 +144,31 @@ The chart includes `questions.yaml` for guided installation in Rancher-compatibl
 catalog UIs. Configure the container images, workload sizing, the datastores,
 networking, and application secrets through the form.
 
+### Python or Rust backend
+
+`backend` picks which backend runs the release, on the same MongoDB data. With
+`python` (the default) the chart runs the API, the Celery worker and scheduler,
+Redis, InfluxDB and the nginx frontend. With `rust` it runs one Rust service,
+built from `backend-rs/Dockerfile` with the `with-ui` target, that does all of
+that and serves the web application; only MongoDB stays. The Redis and InfluxDB
+volumes are kept while the Rust service runs, so switching back finds them.
+
+Back up MongoDB first, then switch an existing release:
+
+```bash
+make rust-image    # builds and pushes the image, prints its tag
+helm upgrade config-guardian ./helm/mist-config-guardian \
+  --namespace mist --reuse-values \
+  --set backend=rust --set rustImage.tag=<the printed tag> --wait --timeout 10m
+```
+
+Switching back is the same upgrade with `--set backend=python`. Signed-in
+sessions do not carry over in either direction, so everyone signs in again.
+The Rust service grades each change's impact per site (the Impact pages) while
+`rust.outageDetection` is `true`; Python's per-device monitoring sessions are
+not used by it. Never run both backends' jobs on one database at once: the
+upgrade removes the Python worker and scheduler as it starts the Rust service.
+
 Set `config.guardianEnabled` to `true` to run Guardian, the audit impact
 investigation. It is `false` by default: no investigation is started, the pages
 show nothing for it, and the per-device monitoring verdicts, badges and

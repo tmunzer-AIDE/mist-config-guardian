@@ -8,6 +8,23 @@ frontendImage:
   tag: "0.9.4"
   pullPolicy: IfNotPresent
 
+# Which backend runs the application, on the same MongoDB data.
+#   python: the API, the Celery worker and scheduler, Redis, InfluxDB and the nginx frontend.
+#   rust:   one Rust service that does all of that and serves the web application; MongoDB only.
+# Switching is an upgrade with the other value. The Redis and InfluxDB volumes are kept while the Rust service runs, so
+# switching back to python finds them. Signed-in sessions do not carry over in either direction.
+backend: python
+
+# The Rust service image, built from backend-rs/Dockerfile with the with-ui target. Used when backend is rust.
+rustImage:
+  repository: docker.io/tmunzer/mist-config-guardian-rs
+  tag: "0.9.4"
+  pullPolicy: IfNotPresent
+
+rust:
+  # Grade each change's impact per site from Mist service levels and device events (the Impact pages).
+  outageDetection: true
+
 replicaCount: 1
 workerReplicaCount: 1
 

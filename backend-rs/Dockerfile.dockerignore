@@ -1,0 +1,13 @@
+# The build context is the repository root (see Dockerfile). Send only what the image is built from, so a developer
+# checkout's node_modules, virtual environments and build output stay out of it.
+*
+!backend-rs/Cargo.toml
+!backend-rs/Cargo.lock
+!backend-rs/crates
+!frontend
+frontend/node_modules
+frontend/dist
+frontend/.angular
+frontend/test-results
+frontend/playwright-report
+**/target
