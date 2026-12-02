@@ -522,7 +522,7 @@ pub async fn overview(
         "latest_snapshot_at": null,
         "latest_snapshot_objects": null,
         "historical": historical,
-        // Guardian summaries are phase 7; without them no row carries a projection and the card is left out.
+        // Filled from the returned rows below; with Guardian off no row carries a projection and the card is left out.
         "guardian_feed_counts": null,
     });
     if !counts_only {
@@ -534,8 +534,19 @@ pub async fn overview(
             .await?
             .try_collect()
             .await?;
-        response["change_groups"] =
-            Value::Array(summaries(store, organization_id, &groups, email, historical).await?);
+        let rows = summaries(
+            store,
+            organization_id,
+            &groups,
+            email,
+            historical,
+            state.settings.guardian_enabled,
+        )
+        .await?;
+        if !historical {
+            response["guardian_feed_counts"] = guardian_feed_counts(&rows);
+        }
+        response["change_groups"] = Value::Array(rows);
         // Change history has a past; approvals, failed restores and the safety net only have a present.
         if !historical {
             let approvals: Vec<RestoreApproval> = store
@@ -576,6 +587,94 @@ pub async fn overview(
     }
     response["generated_at"] = json!(echo(now())?);
     Ok(Json(response))
+}
+
+/// `guardian_feed_counts`: the returned rows bucketed by what Guardian recorded, each row exactly once: no root
+/// (`not_recorded`), an unreadable projection (`unavailable`), a root with nothing published (`pending`), or the
+/// published peak. When no row carries a projection at all there is nothing to summarize and the card is left out.
+pub fn guardian_feed_counts(rows: &[Value]) -> Value {
+    if rows.iter().all(|row| row["guardian"].is_null()) {
+        return Value::Null;
+    }
+    let buckets = [
+        "not_recorded",
+        "unavailable",
+        "pending",
+        "none",
+        "info",
+        "warning",
+        "critical",
+    ];
+    let mut counts = [0usize; 7];
+    for row in rows {
+        let guardian = &row["guardian"];
+        let bucket = if guardian.is_null() {
+            "not_recorded"
+        } else if guardian["availability"] == "unavailable" {
+            "unavailable"
+        } else {
+            guardian["result"]["peak"].as_str().unwrap_or("pending")
+        };
+        if let Some(index) = buckets.iter().position(|name| *name == bucket) {
+            counts[index] += 1;
+        }
+    }
+    let mut counted = serde_json::Map::new();
+    counted.insert("scope".into(), json!("returned_feed"));
+    counted.insert("total".into(), json!(rows.len()));
+    for (name, count) in buckets.iter().zip(counts) {
+        counted.insert((*name).into(), json!(count));
+    }
+    Value::Object(counted)
+}
+
+#[cfg(test)]
+mod feed_tests {
+    use super::guardian_feed_counts;
+    use serde_json::{Value, json};
+
+    #[test]
+    fn each_row_falls_in_one_guardian_bucket() {
+        let rows = vec![
+            json!({ "guardian": null }),
+            json!({ "guardian": { "availability": "unavailable", "status": null, "result": null } }),
+            json!({ "guardian": { "availability": "projected", "status": "waiting", "result": null } }),
+            json!({ "guardian": { "availability": "projected", "status": "done", "result": { "peak": "critical" } } }),
+            json!({ "guardian": { "availability": "projected", "status": "done", "result": { "peak": "none" } } }),
+        ];
+        assert_eq!(
+            guardian_feed_counts(&rows),
+            json!({
+                "scope": "returned_feed", "total": 5, "not_recorded": 1, "unavailable": 1, "pending": 1,
+                "none": 1, "info": 0, "warning": 0, "critical": 1,
+            })
+        );
+        let keys: Vec<String> = guardian_feed_counts(&rows)
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect();
+        assert_eq!(
+            keys,
+            [
+                "scope",
+                "total",
+                "not_recorded",
+                "unavailable",
+                "pending",
+                "none",
+                "info",
+                "warning",
+                "critical"
+            ]
+        );
+        assert_eq!(
+            guardian_feed_counts(&[json!({ "guardian": null })]),
+            Value::Null
+        );
+        assert_eq!(guardian_feed_counts(&[]), Value::Null);
+    }
 }
 
 #[cfg(test)]

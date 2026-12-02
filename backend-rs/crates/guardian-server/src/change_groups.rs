@@ -885,7 +885,8 @@ pub struct ChangeGroupSummary {
     pub impact_source: Option<&'static str>,
     pub impact_validation: &'static str,
     pub impact_validation_reason: Option<String>,
-    pub guardian: Option<()>,
+    /// The audit's Guardian summary, read only while Guardian is on and the change needs impact validation.
+    pub guardian: Option<guardian_core::guardian::reads::Summary>,
     pub is_mine: bool,
 }
 

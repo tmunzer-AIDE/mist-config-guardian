@@ -3301,9 +3301,82 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
         ],
     }
 
+    # With Guardian on, the change list, the detail and the overview carry each audit's Guardian summary, and the
+    # overview buckets the returned rows; an excluded change, a past view and another tenant's root carry none.
+    s_published, s_pending, s_none, s_broken, s_excluded, s_foreign_root = (
+        "65a1f0000000000000000731", "65a1f0000000000000000732", "65a1f0000000000000000733",
+        "65a1f0000000000000000734", "65a1f0000000000000000735", "65a1f0000000000000000736")
+
+    def summary_root(audit: str, status: str, organization_id: str = org, **fields: object) -> dict:
+        document = {"_id": {"$oid": "65a1f00000000000000007" + format(int(audit[-2:]) + 0x40, "02x")},
+                    "created_at": {"$now": -60}, "updated_at": {"$now": -30},
+                    "organization_id": oid(organization_id), "audit_id": audit, "changed_at": {"$now": -60},
+                    "anchor_known": True, "status": status, "status_reason": None,
+                    "next_check_at": {"$now": 1}, "claim": None, "attempts": {"early": 0, "final": 0},
+                    "early_run_id": None, "final_run_id": None, "result": None, "retained_until": None}
+        document.update(fields)
+        return document
+
+    guardian_summaries = {
+        "name": "guardian summaries on the change list, the detail and the overview while Guardian is on",
+        "settings": {"GUARDIAN_ENABLED": "true"},
+        "steps": [
+            staff(hash_password),
+            {"op": "insert", "collection": "organizations",
+             "documents": [organization(org, "mist-one"), organization(other_org, "mist-two")]},
+            {"op": "insert", "collection": "audit_change_groups", "documents": [
+                change_group(s_published, "audit-0731", -90, changed_objects=[psk]),
+                change_group(s_pending, "audit-0732", -50, changed_objects=[psk]),
+                change_group(s_none, "audit-0733", -40, changed_objects=[psk]),
+                change_group(s_broken, "audit-0734", -30, changed_objects=[psk]),
+                change_group(s_excluded, "audit-0735", -20, message="Add Asset \"Badge\"",
+                             changed_objects=[touched("assets", "Badge", event="created", site=paris,
+                                                      scope="site")]),
+                change_group(s_foreign_root, "audit-0736", -10, changed_objects=[psk]),
+            ]},
+            {"op": "insert", "collection": "guardian_investigations", "documents": [
+                summary_root("audit-0731", "done", status_reason="Final run published", next_check_at=None,
+                             attempts={"early": 0, "final": 1}, final_run_id=oid(run_final),
+                             result=guardian_result(run_final, "final", "warning", "none", "recovered",
+                                                    "complete", impacted_devices=[device],
+                                                    impacted_device_count=2)),
+                summary_root("audit-0732", "waiting"),
+                # Done without a reason: no model of it loads.
+                summary_root("audit-0734", "done", next_check_at=None),
+                # The excluded change's root, never shown.
+                summary_root("audit-0735", "waiting"),
+                # Another organization's root for an audit of this one.
+                summary_root("audit-0736", "waiting", organization_id=other_org),
+            ]},
+            login("v", "viewer@example.net"),
+            get("v", f"/organizations/{org}/change-groups"),
+            get("v", f"/organizations/{org}/change-groups", query={"as_of": {"$now": -5}}),
+            get("v", f"/organizations/{org}/change-groups/{s_published}"),
+            get("v", f"/organizations/{org}/change-groups/{s_pending}"),
+            get("v", f"/organizations/{org}/change-groups/{s_none}"),
+            get("v", f"/organizations/{org}/change-groups/{s_broken}"),
+            get("v", f"/organizations/{org}/change-groups/{s_excluded}"),
+            get("v", f"/organizations/{org}/change-groups/{s_foreign_root}"),
+            get("v", f"/organizations/{org}/change-groups/{s_published}", query={"as_of": {"$now": -5}}),
+            get("v", f"/organizations/{org}/overview"),
+            get("v", f"/organizations/{org}/overview", query={"counts_only": "true"}),
+            get("v", f"/organizations/{org}/overview", query={"as_of": {"$now": -5}}),
+            {"op": "update", "collection": "guardian_investigations", "filter": {},
+             "update": {"$set": {"organization_id": oid(other_org)}}},
+            # No row carries a projection: the overview leaves the card out.
+            get("v", f"/organizations/{org}/overview"),
+        ],
+    }
+
+    # The same data with Guardian off: no row, detail or overview carries a summary, and the card is left out.
+    guardian_off = {
+        "name": "guardian summaries stay out of the change list, the detail and the overview while Guardian is off",
+        "steps": [step for step in guardian_summaries["steps"] if step.get("op") != "update"][:-1],
+    }
+
     return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, passkeys,
             passkey_sign_in, profile, email_change, password, sessions, administration, invitations, delivery,
             single_origin, ai_settings, ai_provider, smtp_settings, production_mail, refused_mail, notifications, onboarding, managing, mist_sign_in,
             history, diffs, ai_diff, change_list, change_detail, search, point_in_time, overview, snapshots, approvals, janitors,
-            restore_reads, guardian_reads,
+            restore_reads, guardian_reads, guardian_summaries, guardian_off,
             behind_proxy, trusted_network, trusting_all, guard, cors]
