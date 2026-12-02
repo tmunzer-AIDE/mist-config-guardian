@@ -561,3 +561,51 @@ fn a_port_entry_that_is_not_a_mapping_is_never_read_as_disabled() {
     assert_eq!(items[0].ports, ["ge-0/0/7"]);
     assert_eq!(items[0].expected, None);
 }
+
+#[test]
+fn an_access_points_own_resolver_is_watched_through_ap_health() {
+    for object_type in ["devices", "deviceprofiles"] {
+        let before = doc! { "type": "ap", "name": "ap-1", "ip_config": { "type": "static", "ip": "10.0.0.5", "dns": ["10.0.0.53"] } };
+        let mut after = before.clone();
+        after.insert(
+            "ip_config",
+            doc! { "type": "static", "ip": "10.0.0.5", "dns": ["10.0.0.54"], "dns_suffix": ["corp"] },
+        );
+        let items = one(object_type, before.clone(), after);
+        assert_eq!(effects(&items), [Effect::DeviceDns], "{object_type}");
+        let item = &items[0];
+        assert_eq!(item.families, [Family::Ap]);
+        assert_eq!(metrics(item), ["ap-health"]);
+        assert!(item.signals[0].classifiers.is_empty());
+        assert_eq!(item.paths, ["ip_config.dns.0", "ip_config.dns_suffix.0"]);
+        assert_eq!(item.device_events, ["AP_CONFIG_FAILED", "AP_DISCONNECTED"]);
+        assert_eq!(item.confidence, Confidence::Direct);
+        // The whole ip_config appearing carries the resolver too, beside its address.
+        let mut bare = before.clone();
+        bare.remove("ip_config");
+        let appeared = one(object_type, bare, before.clone());
+        assert_eq!(effects(&appeared), [Effect::DeviceDns, Effect::Unmapped]);
+        assert_eq!(appeared[0].paths, ["ip_config.dns.0"]);
+        // A resolver cleared whole is still the resolver.
+        let mut cleared = before.clone();
+        cleared.insert("ip_config", bson::Bson::Null);
+        assert_eq!(
+            effects(&one(object_type, before.clone(), cleared))[0],
+            Effect::DeviceDns
+        );
+        // Its address alone is not the resolver.
+        let mut moved = before.clone();
+        moved.insert(
+            "ip_config",
+            doc! { "type": "static", "ip": "10.0.0.6", "dns": ["10.0.0.53"] },
+        );
+        assert_eq!(
+            effects(&one(object_type, before, moved)),
+            [Effect::Unmapped]
+        );
+    }
+    // A switch's resolver is not an access point's.
+    let before = doc! { "type": "switch", "ip_config": { "dns": ["10.0.0.53"] } };
+    let after = doc! { "type": "switch", "ip_config": { "dns": ["10.0.0.54"] } };
+    assert_eq!(effects(&one("devices", before, after)), [Effect::Unmapped]);
+}
