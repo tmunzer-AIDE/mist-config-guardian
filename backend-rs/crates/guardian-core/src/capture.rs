@@ -93,7 +93,7 @@ pub fn py_str(value: &Value) -> String {
 
 /// Python's `repr` of a JSON value. Non-ASCII characters Python considers unprintable are approximated by the
 /// common categories (controls, format characters, separators, private use); no Mist identifier contains them.
-fn py_repr(value: &Value) -> String {
+pub fn py_repr(value: &Value) -> String {
     match value {
         Value::Null => "None".into(),
         Value::Bool(true) => "True".into(),
