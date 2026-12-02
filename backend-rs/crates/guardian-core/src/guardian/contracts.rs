@@ -73,6 +73,8 @@ literal!(StatusValue { Satisfied = "satisfied", NotExercised = "not_exercised", 
 literal!(LedgerResolution { Claimed = "claimed", Excluded = "excluded", Uncovered = "uncovered" });
 literal!(AnchorSource { Audit = "audit", DeviceTrigger = "device_trigger", Receipt = "receipt" });
 literal!(DeviceType { Ap = "ap", Switch = "switch", Gateway = "gateway" });
+literal!(RunKind { Early = "early", Final = "final" });
+literal!(RunState { Running = "running", Succeeded = "succeeded", Failed = "failed", Abandoned = "abandoned" });
 
 impl Band {
     /// `band_rank`.

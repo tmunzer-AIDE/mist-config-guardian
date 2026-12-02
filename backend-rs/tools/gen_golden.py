@@ -354,6 +354,10 @@ def main(out):
     write(out / "guardian_ledger.jsonl", guardian_ledger_rows(350))
     write(out / "guardian_reader.jsonl", guardian_reader_rows(260))
     write(out / "guardian_plugins.jsonl", guardian_plugin_rows(400))
+    write(out / "guardian_agent.jsonl", guardian_agent_rows(250))
+    write(out / "guardian_composition.jsonl", guardian_composition_rows(700))
+    write(out / "guardian_report.jsonl", guardian_report_rows(250))
+    write(out / "guardian_repository.jsonl", guardian_repository_rows(1160))
 
 
 def action_rows(count):
@@ -361,6 +365,7 @@ def action_rows(count):
     from mist_config_guardian_backend.guardian.agent_schema import (  # noqa: PLC0415
         ACTION_SCHEMA,
         ACTION_SCHEMA_VERSION,
+        action_error,
         capability_fingerprint,
         probe_request,
         validates_as_action,
@@ -442,7 +447,15 @@ def action_rows(count):
             content = json.dumps([action])
         else:
             content = "  " + json.dumps(action, indent=1) + "\n"
-        rows.append({"content": content, "valid": validates_as_action(content)})
+        row = {"content": content, "valid": validates_as_action(content)}
+        try:
+            parsed = json.loads(content)
+        except ValueError:
+            pass
+        else:
+            # The location the agent's schema_mismatch rejection names, from jsonschema's best_match.
+            row["error"] = action_error(parsed)
+        rows.append(row)
     rows.append({"schema": json.dumps(ACTION_SCHEMA, separators=(",", ":")), "version": ACTION_SCHEMA_VERSION,
                  "probe_request": probe_request(),
                  "fingerprints": [[url, model, capability_fingerprint(base_url=url, model=model)]
@@ -1968,6 +1981,874 @@ def guardian_reader_rows(count):
     while len(rows) < count:
         # The session keeps its key order (arguments, schemas and results are read in order), so it is one string.
         rows.append({"session": json.dumps(asyncio.run(session()), ensure_ascii=False)})
+    return rows
+
+
+def guardian_agent_rows(count):
+    """Agent runs: a seeded evidence registry, a change view, a deterministic conclusion and plug-in hints, with a
+    scripted model and a scripted MCP transport answering every turn, and every step, request and conclusion
+    recorded."""
+    import asyncio  # noqa: PLC0415
+    import os  # noqa: PLC0415
+    from datetime import UTC, datetime, timedelta  # noqa: PLC0415
+
+    from pydantic_core import to_json  # noqa: PLC0415
+
+    import mist_config_guardian_backend  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian import agent, mcp_allowlist  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.change import AtomView  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.contracts import Evidence  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.evidence import (  # noqa: PLC0415
+        Bounded,
+        EvidenceError,
+        EvidenceRegistry,
+        json_size,
+    )
+    from mist_config_guardian_backend.guardian.ledger import DeterministicView, ObligationView  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.reader import (  # noqa: PLC0415
+        Reader,
+        SiteAuthority,
+        TransportError,
+        evidence_windows,
+    )
+
+    fixture = Path(mist_config_guardian_backend.__file__).resolve().parents[2] / "tests" / "fixtures"
+
+    def plain(value, names=False):
+        if isinstance(value, dict):
+            return {key: plain(item, key == "properties") for key, item in value.items()
+                    if names or key != "description"}
+        if isinstance(value, list):
+            return [plain(item) for item in value]
+        return value
+
+    catalogue = [plain(tool) for tool in json.loads((fixture / "mist_mcp_catalog.json").read_text())]
+    debug = bool(os.environ.get("GUARDIAN_AGENT_PROMPTS"))
+    rng = random.Random(20261208)
+    org = "4ac1dcf4-9d8b-7211-65c4-057819f0862b"
+    sites = ["978c48e6-6ef6-11e6-8bbf-02e208b2d34f", "a1b2c3d4-0000-1111-2222-333344445555"]
+    other_site = "11111111-2222-3333-4444-555555555555"
+    secret = "s3cr3t-T0KEN-value"
+    macs = ["aabbccddeeff", "001122334455", "5c5b35000001", "d420b0123456", "f01c2d3e4f50"]
+    plugins = ["dns", "wlan-auth", "wlan-removal", "switch-port"]
+
+    def written_mac(mac):
+        return rng.choice([
+            mac, mac.upper(), ":".join(mac[i:i + 2] for i in range(0, 12, 2)),
+            "-".join(mac[i:i + 2] for i in range(0, 12, 2)).upper(), ".".join(mac[i:i + 4] for i in range(0, 12, 4)),
+        ])
+
+    def text(limit=60):
+        return rng.choice([
+            "AP lost its uplink", "clients failed to authenticate", "café wlan", "line\nbreak", "tab\there",
+            f"key {secret} inside", "Bearer abc.def-ghi", "  padded  ", "x" * rng.randint(1, limit), "é" * 300,
+            "日本語のテキスト", "'q' \"dq\"",
+        ])
+
+    class Transport:
+        def __init__(self, tools):
+            self.tools = tools
+            self.answers = []
+            self.requests = []
+
+        async def list_tools(self, *, timeout, max_bytes):
+            self.requests.append(["list_tools", timeout, max_bytes])
+            if isinstance(self.tools, str):
+                raise TransportError(self.tools)
+            return self.tools
+
+        async def call_tool(self, name, arguments, *, timeout, max_bytes):
+            self.requests.append(["call_tool", name, dict(arguments), timeout, max_bytes])
+            answer = tool_answer()
+            self.answers.append(answer)
+            if isinstance(answer, str):
+                raise TransportError(answer)
+            return answer
+
+    def rows_naming(count, wide=False):
+        items = []
+        for _ in range(count):
+            item = {"mac": written_mac(rng.choice(macs))} if rng.random() < 0.7 else {}
+            item["name"] = text(30)
+            if rng.random() < 0.3:
+                item["site_id"] = rng.choice(sites)
+            if wide:
+                item["note"] = "n" * rng.randint(100, 300)
+            if rng.random() < 0.1:
+                item["password"] = secret
+            items.append(item)
+        return items
+
+    def tool_answer():
+        roll = rng.random()
+        if roll < 0.1:
+            return rng.choice(["connection reset", f"HTTP 401 Bearer {secret}", "", "x" * 1200])
+        result = {"results": rows_naming(rng.choice([0, 1, 3, 10, 30]), wide=rng.random() < 0.4)}
+        if roll < 0.7:
+            return {"structuredContent": result}
+        if roll < 0.9:
+            return {"content": [{"type": "text", "text": json.dumps(result)}]}
+        return {"structuredContent": result, "isError": True}
+
+    def evidence_seed(registry, windows, source, kind, target, collection="complete"):
+        identity = registry.reserve(source)
+        payload = {}
+        if collection != "error":
+            payload = rng.choice([
+                {"results": rows_naming(rng.randint(0, 4))},
+                {"summary": {"failed": rng.randint(0, 9), "mac": written_mac(rng.choice(macs))}},
+                {"rows": [[written_mac(rng.choice(macs))]]},
+                {},
+            ])
+        seed = {
+            "source": source,
+            "kind": kind,
+            "title": rng.choice(["Monitoring results", "Deployment pairing", "WLAN sessions"] * 3 + ["t" * 500]),
+            "captured_at": windows.as_of,
+            "window": rng.choice([None, windows.before, windows.after, windows.combined]),
+            "scope": {"site_ids": rng.sample(sites, rng.randint(0, 2)),
+                      "device_macs": sorted(rng.sample(macs, rng.choice([0, 0, 1, 2])))},
+            "collection": collection,
+            "representation": rng.choice(["full", "digest"]),
+            "payload": payload,
+            "detail": rng.choice(["The read failed: boom", f"failed {secret}"]) if collection == "error"
+            else rng.choice(["", "", "12 rows"]),
+        }
+        evidence = Evidence(id=identity, **seed)
+        pad = 0
+        if target:
+            pad = max(target - json_size(evidence) - (9 if payload else 8), 0)
+            if pad:
+                evidence = Evidence(id=identity, **{**seed, "payload": {**payload, "pad": "p" * pad}})
+        try:
+            registry.record(evidence)
+            recorded = True
+        except EvidenceError:
+            recorded = False
+        dumped = json.loads(to_json(evidence))
+        dumped.pop("id")
+        dumped["payload"].pop("pad", None)
+        return {"evidence": dumped, "pad": pad, "recorded": recorded}
+
+    def seeds(registry, windows, heavy):
+        made = []
+        for _ in range(rng.choice([0, 1, 2, 3]) if not heavy else 4):
+            made.append(evidence_seed(registry, windows, "monitoring", "service_health",
+                                      4_400 if heavy else rng.choice([0, 0, 2_000])))
+        if rng.random() < (1 if heavy else 0.6):
+            made.append(evidence_seed(registry, windows, "deployment", "deployment",
+                                      3_900 if heavy else rng.choice([0, 4_100])))
+        for _ in range(8 if heavy else rng.choice([0, 1, 2, 4])):
+            made.append(evidence_seed(
+                registry, windows, f"rule:{rng.choice(plugins)}",
+                rng.choice(["service_health", "service_health", "configuration", "reference"]),
+                rng.choice([3_900, 3_990]) if heavy else rng.choice([0, 0, 1_000, 4_100]),
+                collection=rng.choice(["complete", "complete", "partial", "error"]),
+            ))
+        for _ in range(rng.choice([4, 6, 7]) if heavy else rng.choice([0, 0, 1])):
+            made.append(evidence_seed(
+                registry, windows, f"mcp:{rng.choice(['search_mist_data', 'get_mist_stats', 'get_mist_config'])}",
+                rng.choice(["service_health", "configuration"]),
+                rng.choice([3_900, 3_990]) if heavy else rng.choice([0, 1_000]),
+                collection=rng.choice(["complete", "partial", "error"]),
+            ))
+        return made
+
+    def change_view(heavy):
+        atoms = []
+        for index in range(rng.choice([1, 2, 3, 4]) if not heavy else 6):
+            atoms.append(AtomView.model_validate({
+                "id": f"A{index + 1}",
+                "object_type": rng.choice(["wlans", "sites", "devices", "networktemplates"]),
+                "name": rng.choice(["", "corp", "café", "n" * 128]),
+                "site_id": rng.choice([None, *sites]),
+                "device_mac": rng.choice([None, None, *macs]),
+                "attribute": rng.choice(["auth", "enabled", "port_config", "dns_servers"]),
+                "path_count": rng.randint(1, 9),
+                "paths_complete": rng.random() < 0.8,
+                "changes": [
+                    {"path": rng.choice(["auth.type", "port_config.ge-0/0/1.poe_disabled", "p" * 200]),
+                     "kind": rng.choice(["added", "modified", "removed"]),
+                     "before": rng.choice([None, "psk", "v" * (280 if heavy else 20)]),
+                     "after": rng.choice([None, "eap", "w" * (280 if heavy else 20)])}
+                    for _ in range(rng.randint(0, 3) if not heavy else 3)
+                ],
+            }))
+        omitted = {"atom": rng.randint(1, 30)} if rng.random() < 0.2 else {}
+        return Bounded[AtomView](items=tuple(atoms), omitted=omitted)
+
+    def deterministic(heavy):
+        views = []
+        for index in range(rng.choice([0, 1, 2, 5]) if not heavy else 14):
+            views.append(ObligationView.model_validate({
+                "id": f"O{index + 1}",
+                "owner": rng.choice(["core", *plugins]),
+                "kind": rng.choice(["monitoring", "rule", "deployment"]),
+                "role": rng.choice(["precondition", "observation"]),
+                "change_ref": rng.choice([None, "A1", "A2"]),
+                "target": rng.choice([{}, {"site_id": sites[0]}, {"device_mac": macs[0], "site_id": sites[1]},
+                                      {"site_id": sites[0], "port_id": "ge-0/0/1", "device_mac": macs[1]}]),
+                "metric": rng.choice([None, "ap-health", "successful-connect"]),
+                "status": rng.choice(["unsatisfied", "not_exercised"]),
+                "reason": rng.choice([None, "The read failed.", "r" * 300]),
+                "evidence_ids": rng.choice([[], ["E1"], ["E2", "E3"]]),
+            }))
+        omitted = {"obligation": rng.randint(1, 9)} if rng.random() < 0.2 else {}
+        return DeterministicView(
+            coverage=rng.choice(["complete", "complete", "partial", "insufficient", "not_applicable"]),
+            unsatisfied=Bounded[ObligationView](items=tuple(views), omitted=omitted),
+        )
+
+    def hints(heavy):
+        names = ["impact-rules-wlan", "impact-rules-port", "dns", "switch-port", "impact-rules-" + "x" * 130,
+                 "wlan-auth", "a-first"]
+        chosen = rng.sample(names, rng.choice([0, 0, 1, 2, 4]) if not heavy else 6)
+        return {name: rng.choice(["Check the RADIUS reachability.", "h" * 600, "multi\nline hint", "",
+                                  f"secret {secret}"]) for name in chosen}
+
+    def window_args(windows):
+        name = rng.choice(["before", "after", "combined"])
+        window = getattr(windows, name)
+        start, end = int(window.start.timestamp()), int(window.end.timestamp())
+        if rng.random() < 0.15:
+            start += 1
+        return {"start_time": start, "end_time": end}
+
+    def call_action(windows):
+        tool = rng.choice([*mcp_allowlist.ALLOWLIST, *mcp_allowlist.ALLOWLIST, "get_mist_self", "made_up"])
+        entry = mcp_allowlist.ALLOWLIST.get(tool)
+        arguments = {}
+        if entry is not None:
+            arguments[entry.discriminator] = (rng.choice(list(entry.kinds)) if rng.random() < 0.92
+                                              else "nonsense")
+            if entry.site_scopable and rng.random() < 0.8:
+                arguments["site_id"] = rng.choice([*sites, sites[0], other_site])
+            if entry.time_ranged and rng.random() < 0.9:
+                arguments |= window_args(windows)
+        roll = rng.random()
+        if roll < 0.08:
+            arguments["password"] = secret
+        elif roll < 0.14:
+            arguments["filters"] = {"note": f"Bearer {secret}"}
+        elif roll < 0.2:
+            arguments["filters"] = {"blob": "b" * rng.choice([500, 1200, 3000])}
+        elif roll < 0.24:
+            arguments |= {f"k{index}": index for index in range(30)} | {"blob": "z" * 900}
+        action = {"action": "call", "tool": tool, "arguments": arguments}
+        if rng.random() < 0.6:
+            action["purpose"] = rng.choice(["Compare client sessions.", "p" * 500])
+        return action
+
+    def report_action(user, coverage, registry):
+        visible = [line.split('"', 4)[3] for line in user.split("\n") if line.startswith('{"id":"E')]
+        withheld = [line.split(":", 1)[0] for line in user.split("\n") if line.endswith(": withheld (not citable)")]
+        citable = [identity for identity in visible if registry.get(identity).collection != "error"]
+        health = [identity for identity in citable if registry.get(identity).kind == "service_health"]
+        careful = rng.random() < 0.65
+
+        def cite(limit=3):
+            pool = citable if careful else [*visible, *withheld, "E999", "E1", *citable]
+            chosen = rng.sample(pool, min(len(pool), rng.randint(0, limit))) if pool else []
+            if careful and health and rng.random() < 0.8:
+                chosen.append(rng.choice(health))
+            return chosen
+
+        bands = ["none", "info", "warning", "critical"]
+        peak = rng.choice(bands)
+        if careful and peak == "none" and coverage != "complete" and rng.random() < 0.8:
+            peak = rng.choice(bands[1:])
+        current = rng.choice(bands[: bands.index(peak) + 1]) if careful else rng.choice(bands)
+        action = {
+            "action": "report",
+            "peak_impact": peak,
+            "current_impact": current,
+            "confidence": rng.choice(["low", "medium"]),
+            "summary": rng.choice(["Clients lost service after the change."] * 3 + [text(500), "s" * 2000, ""]),
+            "evidence": cite(),
+        }
+        if rng.random() < 0.6:
+            many = rng.random() < 0.15
+            action["findings"] = [
+                {"text": "f" * 500 if many else text(), "impact": rng.choice(bands[: bands.index(peak) + 1]),
+                 "evidence": cite(2) if careful or rng.random() < 0.7 else []}
+                for _ in range(20 if many else rng.randint(0, 4))
+            ]
+            for finding in action["findings"]:
+                if not finding["evidence"] and rng.random() < 0.7:
+                    finding.pop("evidence")
+        if rng.random() < 0.4:
+            devices = []
+            for _ in range(rng.randint(1, 3)):
+                cited = cite(2)
+                named = [mac for identity in cited if registry.get(identity) is not None
+                         for mac in macs if mac in to_json(registry.get(identity)).decode().replace(":", "")
+                         .replace("-", "").replace(".", "").lower()]
+                mac = rng.choice(named) if named and careful else rng.choice([*macs, "not-a-mac", "AABBCCDDEEFF"])
+                devices.append({"mac": written_mac(mac) if len(mac) == 12 else mac,
+                                "impact": rng.choice(bands[: bands.index(peak) + 1]) if careful
+                                else rng.choice(bands), "evidence": cited})
+            action["impacted_devices"] = devices
+        if rng.random() < 0.5:
+            many = rng.random() < 0.15
+            action["gaps"] = [("g" * 500 if many else text()) for _ in range(20 if many else rng.randint(0, 3))]
+        return action
+
+    def malformed():
+        return rng.choice([
+            {"action": "call", "tool": "x"},
+            {"action": "report", "peak_impact": "severe", "current_impact": "none", "confidence": "low",
+             "summary": "", "evidence": []},
+            {"action": "report", "peak_impact": "none", "current_impact": "none", "confidence": "low",
+             "summary": "s", "evidence": ["e1"]},
+            {"action": "call", "tool": "search_mist_data", "arguments": [], "purpose": "x"},
+            {"action": "dance"},
+            {"action": "report", "peak_impact": "info", "current_impact": "info", "confidence": "low",
+             "summary": "s", "evidence": [], "findings": [{"text": "", "impact": "info"}]},
+            [1, 2],
+            "report",
+        ])
+
+    async def session():
+        heavy = rng.random() < 0.15
+        changed_at = datetime(2026, 9, 16, 4, 41, 35, rng.choice([0, 500000]), tzinfo=UTC)
+        as_of = changed_at + timedelta(minutes=rng.choice([5, 30, 60, 90]))
+        windows = evidence_windows(changed_at, as_of)
+        registry = EvidenceRegistry()
+        seeded = seeds(registry, windows, heavy)
+        inputs = agent.AgentInputs(change=change_view(heavy), deterministic=deterministic(heavy), hints=hints(heavy))
+        authority = {"site_ids": sorted(rng.choice([sites, sites, sites, [sites[0]], []])),
+                     "org_wide": rng.random() < 0.3}
+        deadlines = {"rule": 100.0, "agent": rng.choice([200.0, 200.0, 200.0, 12.0])}
+        reader_now = rng.choice([0.0, 0.0, 10.0])
+        secrets = rng.choice([[], [secret]])
+        roll = rng.random()
+        if roll < 0.65:
+            tools = {"tools": list(catalogue)}
+        elif roll < 0.92:
+            tools = {"tools": rng.sample(catalogue, rng.randint(3, len(catalogue)))}
+        else:
+            tools = rng.choice(["connection refused", {"tools": []}])
+        transport = Transport(tools) if rng.random() < 0.96 else None
+        times = []
+        now = [0.0]
+        reader = Reader(
+            org_id=org,
+            authority=SiteAuthority(site_ids=frozenset(authority["site_ids"]), org_wide=authority["org_wide"]),
+            windows=windows,
+            registry=registry,
+            deadlines=deadlines,
+            rule_allowances={},
+            mcp_transport=transport,
+            rule_transport=None,
+            # The Reader reads the agent's clock without advancing it, so a call can outlive the agent deadline.
+            clock=lambda: now[0] + reader_now,
+            secrets=secrets,
+        )
+        deadline = rng.choice([60.0] * 14 + [5.0, 0.0])
+
+        def clock():
+            now[0] = round(now[0] + rng.choice([0.0, 0.25, 1.5, 3.0, 4.125]), 3)
+            times.append(now[0])
+            return now[0]
+
+        answers = []
+        prompts = []
+        style = rng.choice(["caller", "careful"] if heavy else ["caller", "reporter", "chaotic", "careful"])
+
+        class Model:
+            async def complete(self, system, user):
+                prompts.append(user)
+                roll = rng.random()
+                if roll < 0.04:
+                    message = rng.choice(["rate limited", f"HTTP 500 Bearer {secret}", "e" * 1500, " multi\nline "])
+                    answers.append({"error": message})
+                    raise agent.ModelError(message)
+                roll = rng.random()
+                calls = {"caller": 0.75, "reporter": 0.15, "chaotic": 0.35, "careful": 0.45}[style]
+                if roll < 0.06 and style != "careful":
+                    output = rng.choice(["not json", "", "```json\n{}\n```", '{"action":"call"', "  ", "{} {}"])
+                elif roll < 0.14 and style != "careful":
+                    output = json.dumps(malformed())
+                elif roll < 0.14 + calls:
+                    output = json.dumps(call_action(windows), ensure_ascii=rng.random() < 0.5)
+                else:
+                    action = report_action(user, inputs.deterministic.coverage, registry)
+                    output = json.dumps(action, ensure_ascii=rng.random() < 0.5,
+                                        indent=2 if rng.random() < 0.1 else None)
+                answers.append({"output": output})
+                return output
+
+        client = Model() if rng.random() < 0.97 else None
+        catalogue_budget = rng.choice([agent.TOOL_CATALOGUE_BUDGET] * 7 + [3_000, 1_200, 200])
+        run = await agent.run_agent(
+            client=client,
+            reader=reader,
+            registry=registry,
+            inputs=inputs,
+            deadline=deadline,
+            clock=clock,
+            secrets=secrets,
+            catalogue_budget=catalogue_budget,
+        )
+        return {
+            "org": org,
+            "authority": authority,
+            "changed_at": changed_at.isoformat().replace("+00:00", "Z"),
+            "as_of": as_of.isoformat().replace("+00:00", "Z"),
+            "deadlines": deadlines,
+            "reader_now": reader_now,
+            "secrets": secrets,
+            "seeds": seeded,
+            "inputs": {"change": inputs.change.model_dump(mode="json"),
+                       "deterministic": inputs.deterministic.model_dump(mode="json"),
+                       "hints": inputs.hints},
+            # The catalogue is written once, in the file's first row; a session names the tools it discovers.
+            "tools": None if transport is None else (
+                {"names": [tool["name"] for tool in tools["tools"]]} if isinstance(tools, dict) else tools),
+            "answers": [] if transport is None else transport.answers,
+            "model": None if client is None else answers,
+            "clock": times,
+            "deadline": deadline,
+            "catalogue_budget": catalogue_budget,
+            "steps": [step.model_dump(mode="json") for step in run.steps],
+            "conclusion": run.conclusion.model_dump(mode="json"),
+            "turns": run.turns,
+            "requests": [] if transport is None else transport.requests,
+            "budget": reader.budget.model_dump(),
+            # What the run itself recorded; the seeded evidence is in the seeds.
+            "evidence": [json.loads(to_json(item)) for item in registry.evidence if int(item.id[1:]) > len(seeded)],
+            **({"prompts": prompts} if debug else {}),
+        }
+
+    rows = [{"catalogue": json.dumps(catalogue)}]
+    while len(rows) < count + 1:
+        rows.append({"session": json.dumps(asyncio.run(session()), ensure_ascii=False)})
+    return rows
+
+
+def guardian_composition_rows(count):
+    """Verdict compositions: random conclusions from every source, agent reports, evidence and per-device rows,
+    with the verdict Python composes from them."""
+    from pydantic import ValidationError  # noqa: PLC0415
+
+    from mist_config_guardian_backend.guardian.composition import DeviceSeverity, compose  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.contracts import (  # noqa: PLC0415
+        AgentConclusion,
+        Conclusion,
+        Evidence,
+    )
+
+    rng = random.Random(20261209)
+    bands = ["none", "info", "warning", "critical"]
+    sites = ["978c48e6-6ef6-11e6-8bbf-02e208b2d34f", "a1b2c3d4-0000-1111-2222-333344445555"]
+
+    def macs(count):
+        return [f"{index:012x}" for index in rng.sample(range(1, 400), count)]
+
+    def ordered():
+        peak = rng.choices(bands, weights=[5, 3, 2, 1])[0]
+        return peak, rng.choice(bands[: bands.index(peak) + 1])
+
+    def gap_texts():
+        pool = ["No outage evaluation covers the site", "read failed", "café gap", "shared gap"] * 3 + ["g" * 500]
+        return [rng.choice(pool) if rng.random() < 0.7 else f"gap {rng.randint(1, 60)}"
+                for _ in range(rng.choice([0, 0, 1, 2, 5, 12]))]
+
+    def impacts(pool, peak, ids):
+        return [{"mac": rng.choice(pool), "severity": rng.choice(bands[: bands.index(peak) + 1]),
+                 "evidence_ids": rng.sample(ids, rng.randint(0, min(2, len(ids))))}
+                for _ in range(rng.choice([0, 0, 1, 3, 8]))]
+
+    def conclusion(pool, ids):
+        peak, current = ordered()
+        return Conclusion.model_validate({
+            "peak": peak, "current": current,
+            "findings": [{"text": "finding", "severity": rng.choice(bands), "evidence_ids": []}
+                         for _ in range(rng.randint(0, 2))],
+            "impacted_devices": impacts(pool, peak, ids),
+            "gaps": gap_texts(),
+        })
+
+    def agent(pool, ids):
+        if rng.random() < 0.3:
+            return AgentConclusion(concluded=False, reason=rng.choice(["The provider failed: boom", "r" * 300]),
+                                   gaps=gap_texts())
+        peak, current = ordered()
+        return AgentConclusion.model_validate({
+            "concluded": True, "peak": peak, "current": current, "confidence": rng.choice(["low", "medium"]),
+            "summary": "s", "evidence_ids": rng.sample(ids, rng.randint(0, min(2, len(ids)))),
+            "findings": [{"text": "f", "severity": rng.choice(bands),
+                          "evidence_ids": rng.sample(ids, rng.randint(0, min(1, len(ids))))}
+                         for _ in range(rng.randint(0, 2))],
+            "impacted_devices": impacts(pool, peak, ids),
+            "gaps": gap_texts(),
+        })
+
+    def evidence(count):
+        items = []
+        for index in range(1, count + 1):
+            collection = rng.choice(["complete", "partial", "error"])
+            source = rng.choice(["monitoring", "deployment", "rule:dns", "mcp:search_mist_data"])
+            kind = ("service_health" if source == "monitoring" else "deployment" if source == "deployment"
+                    else rng.choice(["service_health", "configuration", "reference"]))
+            items.append(Evidence.model_validate({
+                "id": f"E{index}", "source": source, "kind": kind, "title": "t",
+                "captured_at": "2026-09-16T05:41:35Z", "collection": collection, "representation": "full",
+                "detail": "failed" if collection == "error" else "",
+            }))
+        return items
+
+    rows = []
+    while len(rows) < count:
+        many = rng.random() < 0.05
+        pool = macs(150 if many else 12)
+        known = pool[: rng.randint(len(pool) - 10 if many else 0, len(pool))]
+        devices = []
+        for mac in known:
+            peak, current = ordered()
+            if many:
+                # Enough devices at warning or above to pass the impacted-devices budget.
+                peak, current = rng.choice([("warning", "info"), ("critical", "warning"), ("critical", "none")])
+            devices.append(DeviceSeverity(mac=mac, site_id=rng.choice(sites), name=rng.choice(["", "", "ap-1", "ap-2", "n" * 128]),
+                                          peak=peak, current=current))
+        if devices and rng.random() < 0.1:
+            devices.append(devices[0].model_copy(update={"site_id": sites[1], "peak": "critical"}))
+        items = evidence(rng.randint(0, 8))
+        ids = [item.id for item in items] + ["E99"]
+        rules = {rng.choice(["wlan-auth", "dns", "switch-port", "wlan-removal", "a-first"]): conclusion(pool, ids)
+                 for _ in range(rng.choice([0, 1, 2, 4]))}
+        inputs = {
+            "coverage": rng.choice(["complete", "partial", "insufficient", "not_applicable"]),
+            "monitoring": conclusion(pool, ids) if rng.random() < (0.95 if many else 0.7) else None,
+            "deployment": conclusion(pool, ids) if rng.random() < 0.6 else None,
+            "rules": rules,
+            "agent": agent(pool, ids) if rng.random() < 0.7 else None,
+            "evidence": items,
+            "devices": devices,
+            "core_gaps": gap_texts(),
+        }
+        try:
+            verdict = compose(**inputs).model_dump(mode="json")
+        except ValidationError as error:
+            verdict = {"error": error.errors()[0]["msg"]}
+        # Composition reads an evidence item's id, kind and collection alone; the rest is rebuilt the same way.
+        brief = [{key: item.model_dump(mode="json")[key] for key in ("id", "source", "kind", "collection")}
+                 for item in items]
+        dumped = {
+            key: (None if value is None else
+                  {name: item.model_dump(mode="json") for name, item in value.items()} if key == "rules" else
+                  [item.model_dump(mode="json") if hasattr(item, "model_dump") else item for item in value]
+                  if isinstance(value, list) else
+                  value.model_dump(mode="json") if hasattr(value, "model_dump") else value)
+            for key, value in inputs.items()
+        } | {"evidence": brief}
+        rows.append({"composition": json.dumps({"inputs": dumped, "verdict": verdict}, ensure_ascii=False)})
+    return rows
+
+
+def guardian_report_rows(count):
+    """Run reports: random run documents in every state, with verdicts composed from their own conclusions, and the
+    report Python renders from each (without its per-device monitoring section, which this backend replaces)."""
+    from datetime import UTC, datetime, timedelta  # noqa: PLC0415
+
+    from beanie import PydanticObjectId  # noqa: PLC0415
+
+    from mist_config_guardian_backend.guardian.composition import compose  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.contracts import (  # noqa: PLC0415
+        AgentConclusion,
+        ChangeAtom,
+        Conclusion,
+        Evidence,
+        LedgerRow,
+        ObligationOutcome,
+    )
+    from mist_config_guardian_backend.guardian.report import render_report  # noqa: PLC0415
+    from mist_config_guardian_backend.models.guardian import GuardianRun  # noqa: PLC0415
+
+    rng = random.Random(20261210)
+    bands = ["none", "info", "warning", "critical"]
+    site = "978c48e6-6ef6-11e6-8bbf-02e208b2d34f"
+    started = datetime(2026, 9, 16, 4, 41, 35, 250000, tzinfo=UTC)
+
+    def ordered():
+        peak = rng.choices(bands, weights=[4, 3, 2, 1])[0]
+        return peak, rng.choice(bands[: bands.index(peak) + 1])
+
+    def sized():
+        # Mostly short lists; now and then one at the display limit or one past it.
+        return rng.choices([0, 1, 2, 3, 50, 51], weights=[8, 6, 4, 4, 1, 1])[0]
+
+    def texts():
+        return [rng.choice(["read failed", "café gap", "shared gap", "g" * 500]) for _ in range(rng.choice([0, 1, 3]))]
+
+    def conclusion():
+        peak, current = ordered()
+        return Conclusion.model_validate({
+            "statuses": {f"O{index}": {"status": "unsatisfied", "reason": "No outage evaluation covers the site"}
+                         for index in range(1, rng.randint(1, 4))},
+            "peak": peak, "current": current,
+            "findings": [{"text": rng.choice(["AP down", "f" * 500, "line  two"]),
+                          "severity": rng.choice(bands), "evidence_ids": rng.choice([[], ["E1"]])}
+                         for _ in range(rng.choice([0, 0, 1, 2]))],
+            "impacted_devices": [{"mac": f"{rng.randint(1, 30):012x}", "severity": peak}
+                                 for _ in range(rng.choice([0, 1]))],
+            "gaps": texts(),
+        })
+
+    def agent():
+        if rng.random() < 0.35:
+            return AgentConclusion(concluded=False, reason=rng.choice(["The provider failed: boom", "r" * 300]),
+                                   gaps=texts())
+        peak, current = ordered()
+        return AgentConclusion.model_validate({
+            "concluded": True, "peak": peak, "current": current, "confidence": "low",
+            "summary": rng.choice(["", "Clients lost service.", "s" * 2000]), "evidence_ids": ["E1"],
+            "findings": [{"text": "agent finding", "severity": rng.choice(bands), "evidence_ids": ["E1"]}
+                         for _ in range(rng.choice([0, 1]))],
+            "gaps": texts(),
+        })
+
+    def evidence(total):
+        items = []
+        for index in range(1, total + 1):
+            collection = rng.choice(["complete", "partial", "error"])
+            source = rng.choice(["monitoring", "deployment", "rule:dns", "mcp:search_mist_data"])
+            kind = ("service_health" if source == "monitoring" else "deployment" if source == "deployment"
+                    else rng.choice(["service_health", "configuration"]))
+            items.append(Evidence.model_validate({
+                "id": f"E{index}", "source": source, "kind": kind, "title": rng.choice(["t", "Evidence title"]),
+                "captured_at": started + timedelta(minutes=30),
+                "window": rng.choice([None, {"start": started, "end": started + timedelta(minutes=30)}]),
+                "scope": {"site_ids": rng.choice([[], [site]]), "device_macs": rng.choice([[], ["0000000000aa"]])},
+                "collection": collection, "representation": rng.choice(["full", "digest"]),
+                "payload": {"n": index}, "detail": "failed" if collection == "error" else rng.choice(["", "12 rows"]),
+            }))
+        return items
+
+    def obligation(index):
+        return ObligationOutcome.model_validate({
+            "obligation": {"id": f"O{index}", "owner": "dns", "change_ref": "A1", "paths": [["dns_servers"]],
+                           "role": "observation", "kind": "monitoring", "target": {"site_id": site},
+                           "metric": "ap-health", "empty_policy": "not_exercised"},
+            "status": rng.choice([{"status": "satisfied", "evidence_ids": ["E1"]},
+                                  {"status": "unsatisfied", "reason": "No outage evaluation covers the site"}]),
+        })
+
+    original = GuardianRun.get_pymongo_collection
+    GuardianRun.get_pymongo_collection = lambda *_: None
+    try:
+        rows = []
+        while len(rows) < count:
+            state = rng.choice(["running", "succeeded", "succeeded", "failed", "abandoned"])
+            items = evidence(sized())
+            monitoring = conclusion() if rng.random() < 0.7 else None
+            deployment = conclusion() if rng.random() < 0.6 else None
+            rules = {rng.choice(["wlan-auth", "dns", "switch-port"]): conclusion() for _ in range(rng.choice([0, 1, 2]))}
+            reported = agent() if rng.random() < 0.7 else None
+            coverage = rng.choice(["complete", "partial", "insufficient", "not_applicable"])
+            verdict = None
+            if state == "succeeded" or rng.random() < 0.1:
+                verdict = compose(coverage=coverage, monitoring=monitoring, deployment=deployment, rules=rules,
+                                  agent=reported, evidence=items, core_gaps=texts())
+            terminal = state != "running"
+            run = GuardianRun(
+                id=PydanticObjectId(),
+                organization_id=PydanticObjectId(),
+                investigation_id=PydanticObjectId(),
+                audit_id=rng.choice(["audit-1", "6a1b2c3d4e5f"]),
+                kind=rng.choice(["early", "final"]),
+                attempt=rng.randint(1, 2),
+                state=state,
+                started_at=started,
+                finished_at=started + timedelta(minutes=31) if terminal else None,
+                failure_reason=rng.choice(["The Mist read failed", "x  y", "r" * 300])
+                if state in ("failed", "abandoned") else None,
+                anchor=rng.choice([None, {"changed_at": started - timedelta(minutes=5), "source": "audit"}]),
+                as_of=rng.choice([None, started + timedelta(minutes=30)]),
+                change=[ChangeAtom(id=f"A{index}", logical_object_id="networktemplate:1", version=3,
+                                   attribute="dns_servers", paths=(("dns_servers", "0"),), paths_complete=True)
+                        for index in range(1, sized() + 1)],
+                change_omitted=rng.choice([0, 0, 4]),
+                evidence=items,
+                ledger=[LedgerRow.model_validate({"atom_id": "A1", "target": {"site_id": site},
+                                                  "resolution": "claimed", "obligation_ids": ["O1"]})
+                        for _ in range(sized())],
+                ledger_omitted=rng.choice([0, 0, 7]),
+                obligations=[obligation(index) for index in range(1, sized() + 1)],
+                obligations_omitted=rng.choice([0, 0, 2]),
+                monitoring=monitoring,
+                deployment=deployment,
+                rules=rules,
+                agent=reported,
+                verdict=verdict,
+                budget={"model_turns": rng.randint(0, 10), "mcp_calls": rng.randint(0, 7),
+                        "rule_reads": rng.randint(0, 8)},
+            )
+            report = render_report(run).model_dump(mode="json")
+            report.pop("devices")
+            dumped = run.model_dump(mode="json", exclude={"id", "revision_id", "created_at", "updated_at",
+                                                          "organization_id", "investigation_id"})
+            rows.append({"report": json.dumps({"run": dumped, "report": report}, ensure_ascii=False)})
+    finally:
+        GuardianRun.get_pymongo_collection = original
+    return rows
+
+
+def guardian_repository_rows(count):
+    """Guardian lifecycle writes: every repository builder over random identities, kinds, fences and outcomes, with
+    the filter and update (or read) Python builds, in canonical extended JSON, or the message it refuses with."""
+    from datetime import UTC, datetime, timedelta  # noqa: PLC0415
+
+    from bson import ObjectId, json_util  # noqa: PLC0415
+    from bson.json_util import CANONICAL_JSON_OPTIONS  # noqa: PLC0415
+
+    from mist_config_guardian_backend.guardian import repository as repo  # noqa: PLC0415
+
+    rng = random.Random(20261211)
+
+    def ext(value):
+        return json.loads(json_util.dumps(value, json_options=CANONICAL_JSON_OPTIONS))
+
+    def oid():
+        return ObjectId(bytes(rng.getrandbits(8) for _ in range(12)))
+
+    def when():
+        base = datetime(2026, 9, 16, 4, 41, 35, tzinfo=UTC)
+        return base + timedelta(milliseconds=rng.randint(-10**8, 10**8))
+
+    def text(low, high):
+        alphabet = ["a", "b", " ", "$x", "é", "\n", "\x7f", "\x85", "…"]
+        return "".join(rng.choice(alphabet) if rng.random() < 0.05 else rng.choice("abcdefgh $") for _ in range(rng.randint(low, high)))
+
+    def reason():
+        roll = rng.random()
+        if roll < 0.1:
+            return None
+        if roll < 0.2:
+            return ""
+        if roll < 0.3:
+            return rng.choice(["x" * 300, "x" * 301, "y" * 400, "y" * 401])
+        return text(1, 40)
+
+    def fence(committed=None):
+        attempt = None
+        if committed is None:
+            committed = rng.random() < 0.5
+        if committed:
+            attempt = rng.choice([1, 2, 2, 1, 0, 3]) if rng.random() < 0.2 else rng.choice([1, 2])
+        return {"root_id": oid(), "token": oid(), "attempt": attempt}
+
+    def as_write(write):
+        return {"filter": ext(write.filter), "update": ext(write.update), "upsert": write.upsert}
+
+    def as_read(read):
+        return {"filter": ext(read.filter), "projection": ext(read.projection), "sort": [list(item) for item in read.sort]}
+
+    def committed_attempt():
+        return {"token": oid(), "organization_id": oid(), "investigation_id": oid(), "audit_id": text(1, 12),
+                "kind": rng.choice(["early", "final"]), "attempt": rng.choice([1, 2]), "started_at": when(),
+                "retained_until": rng.choice([None, when()])}
+
+    builders = ["ensure", "due", "nothing_due", "lease", "release", "commit", "commit_applied", "recover", "expired",
+                "claimed", "for_audits", "identity", "runs", "run", "published", "last_failed", "publish_succeeded",
+                "publish_failed", "exhaust", "running", "abandoned", "finalize", "abandon"] + ["publish_succeeded", "finalize"] * 3
+    rows = []
+    for index in range(count):
+        name = builders[index % len(builders)]
+        args = {}
+        try:
+            if name == "ensure":
+                args = {"organization_id": oid(), "audit_id": text(1, 20), "changed_at": when(),
+                        "anchor_known": rng.random() < 0.5, "now": when(), "retained_until": rng.choice([None, when()])}
+                out = as_write(repo.ensure_investigation(**args))
+            elif name == "due":
+                args = {"now": when()}
+                out = {"filter": ext(repo.due_candidates_filter(args["now"]))}
+            elif name == "nothing_due":
+                args = {"root_id": oid()}
+                out = as_write(repo.nothing_due(args["root_id"]))
+            elif name == "lease":
+                args = {"root_id": oid(), "kind": rng.choice(["early", "final"]), "token": oid()}
+                out = as_write(repo.lease(args["root_id"], kind=args["kind"], token=args["token"]))
+            elif name in {"release", "commit", "commit_applied", "recover", "expired", "claimed", "publish_failed"}:
+                args = {"fence": fence()}
+                built = repo.ClaimFence(**args["fence"])
+                if name == "release":
+                    out = as_write(repo.release(built))
+                elif name == "commit":
+                    args["kind"] = rng.choice(["early", "final"])
+                    out = as_write(repo.commit_attempt(built, kind=args["kind"]))
+                elif name == "commit_applied":
+                    out = {"filter": ext(repo.commit_applied_filter(built))}
+                elif name == "recover":
+                    out = as_write(repo.recover_uncommitted_claim(built))
+                elif name == "expired":
+                    out = {"filter": ext(repo.expired_committed_claim_filter(built))}
+                elif name == "claimed":
+                    args["organization_id"] = oid()
+                    out = {"filter": ext(repo.claimed_run(built, organization_id=args["organization_id"]))}
+                else:
+                    out = as_write(repo.publish_failed_run(built))
+            elif name == "for_audits":
+                args = {"organization_id": oid(), "audit_ids": [text(1, 8) for _ in range(rng.randint(0, 4))]}
+                out = as_read(repo.investigations_for_audits(args["organization_id"], args["audit_ids"]))
+            elif name == "identity":
+                args = {"organization_id": oid(), "audit_id": text(1, 10)}
+                out = as_read(repo.investigation_identity(args["organization_id"], args["audit_id"]))
+            elif name == "runs":
+                args = {"root_id": oid(), "organization_id": oid()}
+                out = as_read(repo.investigation_runs(args["root_id"], organization_id=args["organization_id"]))
+            elif name == "run":
+                args = {"run_id": oid(), "root_id": oid(), "organization_id": oid()}
+                out = as_read(repo.run_in_investigation(args["run_id"], root_id=args["root_id"],
+                                                        organization_id=args["organization_id"]))
+            elif name == "published":
+                args = {"pointers": [[oid(), oid()] for _ in range(rng.randint(1, 4))], "organization_id": oid()}
+                out = as_read(repo.published_runs([tuple(p) for p in args["pointers"]],
+                                                  organization_id=args["organization_id"]))
+            elif name == "last_failed":
+                args = {"root_id": oid(), "organization_id": oid()}
+                out = as_read(repo.last_failed_final_run(args["root_id"], organization_id=args["organization_id"]))
+            elif name == "publish_succeeded":
+                args = {"fence": fence(rng.random() < 0.9), "kind": rng.choice(["early", "final"])}
+                built = repo.ClaimFence(**args["fence"])
+                run_id = built.token if rng.random() < 0.9 else oid()
+                run_kind = args["kind"] if rng.random() < 0.9 else rng.choice(["early", "final"])
+                args["result"] = {"run_id": run_id, "run_kind": run_kind, "summary": "$peak " + text(0, 10),
+                                  "evaluated_at": when(), "impacted_devices": [], "impacted_device_count": 0}
+                if args["kind"] == "final":
+                    args["status_reason"] = reason() if rng.random() < 0.6 else text(1, 30)
+                else:
+                    args["status_reason"] = None if rng.random() < 0.85 else text(1, 10)
+                out = as_write(repo.publish_succeeded_run(built, kind=args["kind"], result=args["result"],
+                                                          status_reason=args["status_reason"]))
+            elif name == "exhaust":
+                args = {"root_id": oid(), "last_failure_reason": reason() or ""}
+                out = as_write(repo.exhaust_final_attempts(args["root_id"], last_failure_reason=args["last_failure_reason"]))
+            elif name in {"running", "abandoned"}:
+                args = {"attempt": committed_attempt(), "now": when()}
+                built = repo.CommittedAttempt(**args["attempt"])
+                document = (repo.running_run_document if name == "running" else repo.abandoned_run_document)(built, now=args["now"])
+                out = {"document": ext(document)}
+            elif name == "finalize":
+                state = rng.choice(["succeeded", "failed", "succeeded", "failed", "abandoned"])
+                names = sorted(repo.RUN_OUTCOME_FIELDS)
+                fields = {}
+                for field in rng.sample(names, rng.randint(0, 6)):
+                    fields[field] = rng.choice([None, 3, text(0, 6), {"$set": "x", "n": [1, "$y"]}, [{"a": when()}]])
+                if state == "succeeded" and rng.random() < 0.85:
+                    fields["verdict"] = {"peak": "none", "summary": "$verdict"}
+                if rng.random() < 0.12:
+                    fields[rng.choice(["state", "verdicts", "_id", "zeta"])] = 1
+                failure = reason() if state != "succeeded" or rng.random() < 0.25 else None
+                args = {"token": oid(), "state": state, "fields": fields, "failure_reason": failure}
+                out = as_write(repo.finalize_run(args["token"], state=state, fields=fields, failure_reason=failure))
+            else:
+                args = {"token": oid()}
+                out = as_write(repo.abandon_running_run(args["token"]))
+        except ValueError as error:
+            out = {"error": str(error)}
+        rows.append({"builder": name, "args": ext(args), **out})
     return rows
 
 

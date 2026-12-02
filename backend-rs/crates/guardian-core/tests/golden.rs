@@ -290,11 +290,11 @@ fn configuration_diffs_match_python() {
 #[test]
 fn agent_actions_validate_like_python() {
     use guardian_core::agent_schema::{
-        ACTION_SCHEMA, ACTION_SCHEMA_VERSION, capability_fingerprint, probe_request,
+        ACTION_SCHEMA, ACTION_SCHEMA_VERSION, action_error, capability_fingerprint, probe_request,
         validates_as_action,
     };
     let rows = rows("agent_schema.jsonl");
-    let mut checked = 0;
+    let (mut checked, mut located) = (0, 0);
     for row in &rows {
         if let Some(schema) = row.get("schema") {
             assert_eq!(schema, ACTION_SCHEMA);
@@ -315,9 +315,22 @@ fn agent_actions_validate_like_python() {
             row["valid"].as_bool().unwrap(),
             "{content}"
         );
+        if let Some(expected) = row.get("error") {
+            let parsed: Value = serde_json::from_str(content).unwrap();
+            assert_eq!(
+                action_error(&parsed).as_deref(),
+                expected.as_str(),
+                "{content}"
+            );
+            located += usize::from(
+                expected
+                    .as_str()
+                    .is_some_and(|e| !e.ends_with("answer itself.")),
+            );
+        }
         checked += 1;
     }
-    assert!(checked >= 1000);
+    assert!(checked >= 1000 && located >= 300, "{checked} {located}");
 }
 
 /// One attempt to build a prompt, as the golden row records it: the text, or the refusal.
@@ -1201,4 +1214,711 @@ fn guardian_plugins_match_python() {
             "{key}: {seen:?}"
         );
     }
+}
+
+/// An MCP transport that lists a recorded catalogue and hands back recorded answers in call order.
+struct Replayed<'a>(&'a std::sync::Mutex<(Value, std::collections::VecDeque<Value>, Vec<Value>)>);
+
+impl guardian_core::guardian::reader::McpTransport for Replayed<'_> {
+    fn list_tools(
+        &self,
+        timeout: f64,
+        max_bytes: usize,
+    ) -> guardian_core::guardian::reader::BoxFuture<
+        '_,
+        Result<Value, guardian_core::guardian::reader::TransportError>,
+    > {
+        let mut state = self.0.lock().unwrap();
+        state
+            .2
+            .push(serde_json::json!(["list_tools", timeout, max_bytes]));
+        scripted(&state.0.clone())
+    }
+
+    fn call_tool<'a>(
+        &'a self,
+        name: &'a str,
+        arguments: &'a serde_json::Map<String, Value>,
+        timeout: f64,
+        max_bytes: usize,
+    ) -> guardian_core::guardian::reader::BoxFuture<
+        'a,
+        Result<Value, guardian_core::guardian::reader::TransportError>,
+    > {
+        let mut state = self.0.lock().unwrap();
+        state.2.push(serde_json::json!([
+            "call_tool",
+            name,
+            arguments,
+            timeout,
+            max_bytes
+        ]));
+        let answer = state.1.pop_front().expect("a recorded answer");
+        scripted(&answer)
+    }
+}
+
+/// A model that gives the recorded answers in turn order and keeps every user prompt it was shown.
+struct ReplayedModel(std::sync::Mutex<(std::collections::VecDeque<Value>, Vec<String>)>);
+
+impl guardian_core::guardian::agent::ModelClient for ReplayedModel {
+    fn complete<'a>(
+        &'a self,
+        _system: &'a str,
+        user: &'a str,
+    ) -> guardian_core::guardian::reader::BoxFuture<
+        'a,
+        Result<String, guardian_core::guardian::agent::ModelError>,
+    > {
+        let mut state = self.0.lock().unwrap();
+        state.1.push(user.to_string());
+        let answer = state.0.pop_front().expect("a recorded model answer");
+        let outcome = match (answer.get("output"), answer.get("error")) {
+            (Some(Value::String(output)), _) => Ok(output.clone()),
+            (_, Some(Value::String(error))) => {
+                Err(guardian_core::guardian::agent::ModelError(error.clone()))
+            }
+            _ => panic!("{answer}"),
+        };
+        Box::pin(std::future::ready(outcome))
+    }
+}
+
+#[test]
+fn guardian_agent_matches_python() {
+    use guardian_core::guardian::agent::{AgentBounds, AgentInputs, ModelClient, run_agent};
+    use guardian_core::guardian::contracts::Evidence;
+    use guardian_core::guardian::evidence::EvidenceRegistry;
+    use guardian_core::guardian::moment::Moment;
+    use guardian_core::guardian::reader::{
+        Deadlines, McpTransport, Reader, ReaderSetup, SiteAuthority, evidence_windows,
+    };
+    use serde_json::json;
+    use std::collections::{BTreeMap, VecDeque};
+    use std::sync::{Arc, Mutex};
+
+    let mut rows = rows("guardian_agent.jsonl").into_iter();
+    let header = rows.next().unwrap();
+    let catalogue: Vec<Value> =
+        serde_json::from_str(header["catalogue"].as_str().unwrap()).unwrap();
+    let mut seen: BTreeMap<String, usize> = BTreeMap::new();
+    let mut sessions = 0;
+    for row in rows {
+        sessions += 1;
+        let session: Value = serde_json::from_str(row["session"].as_str().unwrap()).unwrap();
+        let mut registry = EvidenceRegistry::new();
+        let seeds = session["seeds"].as_array().unwrap();
+        for seed in seeds {
+            let mut item = seed["evidence"].clone();
+            let source = item["source"].as_str().unwrap().to_string();
+            item["id"] = json!(registry.reserve(&source).unwrap());
+            let pad = seed["pad"].as_u64().unwrap() as usize;
+            if pad > 0 {
+                item["payload"]["pad"] = json!("p".repeat(pad));
+            }
+            let evidence: Evidence = serde_json::from_value(item).unwrap();
+            let recorded = registry.record(evidence);
+            assert_eq!(
+                recorded.is_ok(),
+                seed["recorded"] == true,
+                "{recorded:?} {seed}"
+            );
+        }
+        let tools = match &session["tools"] {
+            Value::Object(found) => {
+                let names = strings(&found["names"]);
+                let listed: Vec<&Value> = names
+                    .iter()
+                    .map(|name| {
+                        catalogue
+                            .iter()
+                            .find(|tool| tool["name"] == *name.as_str())
+                            .unwrap()
+                    })
+                    .collect();
+                json!({"tools": listed})
+            }
+            other => other.clone(),
+        };
+        let answers: VecDeque<Value> = session["answers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .cloned()
+            .collect();
+        let mcp = Mutex::new((tools, answers, Vec::new()));
+        let times: Arc<Mutex<(VecDeque<f64>, f64)>> = Arc::new(Mutex::new((
+            session["clock"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|t| t.as_f64().unwrap())
+                .collect(),
+            0.0,
+        )));
+        let (agent_times, reader_times) = (Arc::clone(&times), Arc::clone(&times));
+        let reader_now = session["reader_now"].as_f64().unwrap();
+        let authority = &session["authority"];
+        let secrets = strings(&session["secrets"]);
+        let mut reader = Reader::new(
+            ReaderSetup {
+                org_id: session["org"].as_str().unwrap().to_string(),
+                authority: SiteAuthority {
+                    site_ids: strings(&authority["site_ids"]).into_iter().collect(),
+                    org_wide: authority["org_wide"].as_bool().unwrap(),
+                },
+                windows: evidence_windows(
+                    Moment::parse(session["changed_at"].as_str().unwrap()).unwrap(),
+                    Moment::parse(session["as_of"].as_str().unwrap()).unwrap(),
+                ),
+                deadlines: Deadlines {
+                    rule: session["deadlines"]["rule"].as_f64().unwrap(),
+                    agent: session["deadlines"]["agent"].as_f64().unwrap(),
+                },
+                rule_allowances: indexmap::IndexMap::new(),
+                mcp: (!session["tools"].is_null())
+                    .then(|| Box::new(Replayed(&mcp)) as Box<dyn McpTransport>),
+                rules: None,
+                clock: Box::new(move || reader_times.lock().unwrap().1 + reader_now),
+                secrets: secrets.clone(),
+            },
+            &mut registry,
+        );
+        let inputs = AgentInputs {
+            change: serde_json::from_value(session["inputs"]["change"].clone()).unwrap(),
+            deterministic: serde_json::from_value(session["inputs"]["deterministic"].clone())
+                .unwrap(),
+            hints: serde_json::from_value(session["inputs"]["hints"].clone()).unwrap(),
+        };
+        let model = session["model"].as_array().map(|answers| {
+            ReplayedModel(Mutex::new((answers.iter().cloned().collect(), Vec::new())))
+        });
+        let clock = move || {
+            let mut state = agent_times.lock().unwrap();
+            let now = state.0.pop_front().expect("a recorded clock reading");
+            state.1 = now;
+            now
+        };
+        let bounds = AgentBounds {
+            deadline: session["deadline"].as_f64().unwrap(),
+            clock: &clock,
+            secrets: &secrets,
+            catalogue_budget: session["catalogue_budget"].as_i64().unwrap(),
+        };
+        let run = ready(run_agent(
+            model.as_ref().map(|model| model as &dyn ModelClient),
+            &mut reader,
+            &inputs,
+            &bounds,
+        ));
+        let steps = serde_json::to_value(&run.steps).unwrap();
+        if let (true, Some(model), Some(prompts)) = (
+            written(&steps) != written(&session["steps"]),
+            &model,
+            session.get("prompts"),
+        ) {
+            // Prompts are recorded only by a debugging run of the generator (GUARDIAN_AGENT_PROMPTS).
+            let shown = &model.0.lock().unwrap().1;
+            for (rust, python) in shown.iter().zip(strings(prompts)) {
+                assert_eq!(rust, &python, "prompt");
+            }
+        }
+        assert_eq!(written(&steps), written(&session["steps"]), "{session}");
+        let conclusion = serde_json::to_value(&run.conclusion).unwrap();
+        assert_eq!(
+            written(&conclusion),
+            written(&session["conclusion"]),
+            "{session}"
+        );
+        assert_eq!(json!(run.turns), session["turns"]);
+        assert_eq!(
+            serde_json::to_value(reader.budget()).unwrap(),
+            session["budget"],
+            "{session}"
+        );
+        let made: Vec<Value> = reader
+            .registry()
+            .evidence()
+            .iter()
+            .filter(|item| item.id[1..].parse::<usize>().unwrap() > seeds.len())
+            .map(|item| serde_json::to_value(item).unwrap())
+            .collect();
+        assert_eq!(
+            written(&json!(made)),
+            written(&session["evidence"]),
+            "{session}"
+        );
+        let state = mcp.lock().unwrap();
+        assert_eq!(
+            written(&json!(state.2)),
+            written(&session["requests"]),
+            "{session}"
+        );
+        assert!(
+            state.1.is_empty() && times.lock().unwrap().0.is_empty(),
+            "{session}"
+        );
+        if let Some(model) = &model {
+            assert!(model.0.lock().unwrap().0.is_empty(), "{session}");
+        }
+        let mut count = |key: String| *seen.entry(key).or_default() += 1;
+        count(format!("concluded {}", run.conclusion.concluded));
+        for step in &run.steps {
+            count(
+                step.rejection
+                    .map_or("accepted".to_string(), |r| r.as_str().to_string()),
+            );
+            if step.evidence_id.is_some() {
+                count("recorded call".into());
+            }
+            if !step.withheld_evidence_ids.is_empty() {
+                count("withheld".into());
+            }
+        }
+        if let Some(reason) = &run.conclusion.reason {
+            count(
+                reason
+                    .split_whitespace()
+                    .take(4)
+                    .collect::<Vec<_>>()
+                    .join(" "),
+            );
+        }
+        if run
+            .conclusion
+            .gaps
+            .iter()
+            .any(|gap| gap.contains("were not stored"))
+        {
+            count("trimmed".into());
+        }
+    }
+    assert!(sessions >= 200, "{sessions}");
+    for (key, least) in [
+        ("concluded true", 100),
+        ("accepted", 150),
+        ("recorded call", 60),
+        ("withheld", 40),
+        ("trimmed", 10),
+        ("json_invalid", 15),
+        ("schema_mismatch", 30),
+        ("tool_not_allowed", 50),
+        ("out_of_scope", 30),
+        ("argument_invalid", 15),
+        ("report_required", 20),
+        ("citation_invalid", 15),
+        ("citation_required", 30),
+        ("coverage_required", 3),
+        ("device_not_in_evidence", 5),
+        ("severity_order", 20),
+        ("The provider failed: rate", 3),
+        ("The agent turn failed:", 2),
+        ("The agent phase deadline", 15),
+        ("No AI runtime is", 3),
+        ("The agent did not", 10),
+    ] {
+        assert!(
+            seen.get(key).copied().unwrap_or(0) >= least,
+            "{key}: {seen:?}"
+        );
+    }
+}
+
+#[test]
+fn guardian_compositions_match_python() {
+    use guardian_core::guardian::composition::{DeviceSeverity, Inputs, compose};
+    use guardian_core::guardian::contracts::{AgentConclusion, Conclusion, Coverage, Evidence};
+    use serde_json::json;
+
+    let rows = rows("guardian_composition.jsonl");
+    assert!(rows.len() >= 500);
+    let mut refused = 0;
+    let mut seen: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
+    for row in rows {
+        let case: Value = serde_json::from_str(row["composition"].as_str().unwrap()).unwrap();
+        let inputs = &case["inputs"];
+        let evidence: Vec<Evidence> = inputs["evidence"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|brief| {
+                let mut item = brief.clone();
+                item["title"] = json!("t");
+                item["captured_at"] = json!("2026-09-16T05:41:35Z");
+                item["representation"] = json!("full");
+                if item["collection"] == "error" {
+                    item["detail"] = json!("failed");
+                }
+                serde_json::from_value(item).unwrap()
+            })
+            .collect();
+        let monitoring: Option<Conclusion> =
+            serde_json::from_value(inputs["monitoring"].clone()).unwrap();
+        let deployment: Option<Conclusion> =
+            serde_json::from_value(inputs["deployment"].clone()).unwrap();
+        let rules: indexmap::IndexMap<String, Conclusion> =
+            serde_json::from_value(inputs["rules"].clone()).unwrap();
+        let agent: Option<AgentConclusion> =
+            serde_json::from_value(inputs["agent"].clone()).unwrap();
+        let devices: Vec<DeviceSeverity> =
+            serde_json::from_value(inputs["devices"].clone()).unwrap();
+        let coverage: Coverage = serde_json::from_value(inputs["coverage"].clone()).unwrap();
+        let verdict = compose(
+            coverage,
+            &Inputs {
+                monitoring: monitoring.as_ref(),
+                deployment: deployment.as_ref(),
+                rules: Some(&rules),
+                agent: agent.as_ref(),
+                evidence: &evidence,
+                devices: &devices,
+                core_gaps: &strings(&inputs["core_gaps"]),
+            },
+        );
+        match verdict {
+            Ok(verdict) => {
+                assert_eq!(
+                    written(&serde_json::to_value(&verdict).unwrap()),
+                    written(&case["verdict"]),
+                    "{case}"
+                );
+                let texts: Vec<&str> = verdict.gaps.iter().map(|g| g.text.as_str()).collect();
+                for (key, hit) in [
+                    (
+                        "medium",
+                        verdict.confidence
+                            == guardian_core::guardian::contracts::Confidence::Medium,
+                    ),
+                    ("agent", verdict.sources.iter().any(|s| s == "agent")),
+                    ("omitted", verdict.impacted_devices_omitted > 0),
+                    ("truncated", texts.iter().any(|t| t.contains("further gap"))),
+                    (
+                        "unidentified",
+                        texts.iter().any(|t| t.contains("could not be listed")),
+                    ),
+                    (
+                        "below",
+                        texts.iter().any(|t| t.contains("below the published")),
+                    ),
+                    (
+                        "not exercised",
+                        verdict.summary.starts_with("The change was not"),
+                    ),
+                ] {
+                    *seen.entry(key).or_default() += usize::from(hit);
+                }
+            }
+            Err(error) => {
+                assert!(case["verdict"].get("error").is_some(), "{error}: {case}");
+                refused += 1;
+            }
+        }
+    }
+    assert_eq!(refused, 0);
+    for key in [
+        "medium",
+        "agent",
+        "omitted",
+        "truncated",
+        "unidentified",
+        "below",
+        "not exercised",
+    ] {
+        assert!(seen.get(key).copied().unwrap_or(0) >= 10, "{key}: {seen:?}");
+    }
+}
+
+#[test]
+fn guardian_reports_match_python() {
+    use guardian_core::guardian::report::{ReportedRun, render_report};
+
+    let rows = rows("guardian_report.jsonl");
+    assert!(rows.len() >= 200);
+    let mut seen: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
+    for row in rows {
+        let case: Value = serde_json::from_str(row["report"].as_str().unwrap()).unwrap();
+        let run: ReportedRun = serde_json::from_value(case["run"].clone()).unwrap();
+        let mut report = serde_json::to_value(render_report(&run)).unwrap();
+        // The outage sites replace Python's per-device monitoring rows, so that section is checked on its own.
+        report.as_object_mut().unwrap().shift_remove("sites");
+        assert_eq!(written(&report), written(&case["report"]), "{case}");
+        for (key, hit) in [
+            ("no verdict", report["header"].is_null()),
+            ("ai summary", !report["summary"]["ai"].is_null()),
+            ("cut", report["change"]["omitted"].as_i64() > Some(0)),
+            (
+                "findings",
+                !report["findings"]["items"].as_array().unwrap().is_empty(),
+            ),
+            ("unfound", !report["findings"]["explanation"].is_null()),
+        ] {
+            *seen.entry(key).or_default() += usize::from(hit);
+        }
+    }
+    for key in ["no verdict", "ai summary", "cut", "findings", "unfound"] {
+        assert!(seen.get(key).copied().unwrap_or(0) >= 10, "{key}: {seen:?}");
+    }
+}
+
+#[test]
+fn guardian_repository_writes_match_python() {
+    use bson::oid::ObjectId;
+    use bson::{Bson, DateTime, Document};
+    use guardian_core::guardian::contracts::RunKind;
+    use guardian_core::guardian::repository::{
+        self as repo, ClaimFence, CommittedAttempt, Outcome, Read, Update, Write,
+    };
+
+    fn bson(value: &Value) -> Bson {
+        Bson::try_from(value.clone()).unwrap()
+    }
+    fn ext(value: Bson) -> Value {
+        value.into_canonical_extjson()
+    }
+    fn oid(value: &Value) -> ObjectId {
+        bson(value).as_object_id().unwrap()
+    }
+    fn date(value: &Value) -> DateTime {
+        *bson(value).as_datetime().unwrap()
+    }
+    fn opt_date(value: &Value) -> Option<DateTime> {
+        (!value.is_null()).then(|| date(value))
+    }
+    fn text(value: &Value) -> &str {
+        value.as_str().unwrap()
+    }
+    fn opt_text(value: &Value) -> Option<&str> {
+        value.as_str()
+    }
+    fn kind(value: &Value) -> RunKind {
+        if text(value) == "early" {
+            RunKind::Early
+        } else {
+            RunKind::Final
+        }
+    }
+    fn document(value: &Value) -> Document {
+        bson(value).as_document().unwrap().clone()
+    }
+    fn attempt(value: &Value) -> Option<i64> {
+        (!value.is_null()).then(|| bson(value).as_i32().map(i64::from).unwrap())
+    }
+    fn written(write: Write) -> Value {
+        let update = match write.update {
+            Update::Pipeline(stages) => {
+                Bson::Array(stages.into_iter().map(Bson::Document).collect())
+            }
+            Update::Document(update) => Bson::Document(update),
+        };
+        serde_json::json!({"filter": ext(write.filter.into()), "update": ext(update), "upsert": write.upsert})
+    }
+    fn read(read: Read) -> Value {
+        let sort: Vec<Value> = read
+            .sort
+            .iter()
+            .map(|(name, order)| serde_json::json!([name, order.as_i32().unwrap()]))
+            .collect();
+        serde_json::json!({
+            "filter": ext(read.filter.into()),
+            "projection": read.projection.map_or(Value::Null, |p| ext(p.into())),
+            "sort": sort,
+        })
+    }
+    fn outcome(result: Result<Value, repo::RepositoryError>) -> Value {
+        result.unwrap_or_else(|error| serde_json::json!({"error": error.0}))
+    }
+
+    let rows = rows("guardian_repository.jsonl");
+    assert!(rows.len() >= 900);
+    let mut refused: std::collections::BTreeMap<String, usize> = Default::default();
+    for row in &rows {
+        let builder = text(&row["builder"]);
+        let args = &row["args"];
+        let fence = || {
+            let f = &args["fence"];
+            ClaimFence::new(oid(&f["root_id"]), oid(&f["token"]), attempt(&f["attempt"]))
+        };
+        let committed = || {
+            let a = &args["attempt"];
+            let built = CommittedAttempt {
+                token: oid(&a["token"]),
+                organization_id: oid(&a["organization_id"]),
+                investigation_id: oid(&a["investigation_id"]),
+                audit_id: text(&a["audit_id"]).to_string(),
+                kind: kind(&a["kind"]),
+                attempt: attempt(&a["attempt"]).unwrap(),
+                started_at: date(&a["started_at"]),
+                retained_until: opt_date(&a["retained_until"]),
+            };
+            built.check().unwrap();
+            built
+        };
+        let got = match builder {
+            "ensure" => written(repo::ensure_investigation(
+                oid(&args["organization_id"]),
+                text(&args["audit_id"]),
+                date(&args["changed_at"]),
+                args["anchor_known"].as_bool().unwrap(),
+                date(&args["now"]),
+                opt_date(&args["retained_until"]),
+            )),
+            "due" => {
+                serde_json::json!({"filter": ext(repo::due_candidates_filter(date(&args["now"])).into())})
+            }
+            "nothing_due" => written(repo::nothing_due(oid(&args["root_id"]))),
+            "lease" => written(repo::lease(
+                oid(&args["root_id"]),
+                kind(&args["kind"]),
+                oid(&args["token"]),
+            )),
+            "release" => outcome(fence().and_then(|f| repo::release(&f)).map(written)),
+            "commit" => outcome(
+                fence()
+                    .and_then(|f| repo::commit_attempt(&f, kind(&args["kind"])))
+                    .map(written),
+            ),
+            "commit_applied" => outcome(
+                fence()
+                    .and_then(|f| repo::commit_applied_filter(&f))
+                    .map(|filter| serde_json::json!({"filter": ext(filter.into())})),
+            ),
+            "recover" => outcome(
+                fence()
+                    .and_then(|f| repo::recover_uncommitted_claim(&f))
+                    .map(written),
+            ),
+            "expired" => outcome(
+                fence()
+                    .and_then(|f| repo::expired_committed_claim_filter(&f))
+                    .map(|filter| serde_json::json!({"filter": ext(filter.into())})),
+            ),
+            "claimed" => outcome(
+                fence()
+                    .and_then(|f| repo::claimed_run(&f, oid(&args["organization_id"])))
+                    .map(|filter| serde_json::json!({"filter": ext(filter.into())})),
+            ),
+            "publish_failed" => outcome(
+                fence()
+                    .and_then(|f| repo::publish_failed_run(&f))
+                    .map(written),
+            ),
+            "for_audits" => {
+                let ids: Vec<String> = strings(&args["audit_ids"]);
+                read(repo::investigations_for_audits(
+                    oid(&args["organization_id"]),
+                    &ids,
+                ))
+            }
+            "identity" => read(repo::investigation_identity(
+                oid(&args["organization_id"]),
+                text(&args["audit_id"]),
+            )),
+            "runs" => read(repo::investigation_runs(
+                oid(&args["root_id"]),
+                oid(&args["organization_id"]),
+            )),
+            "run" => read(repo::run_in_investigation(
+                oid(&args["run_id"]),
+                oid(&args["root_id"]),
+                oid(&args["organization_id"]),
+            )),
+            "published" => {
+                let pointers: Vec<(ObjectId, ObjectId)> = args["pointers"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|pair| (oid(&pair[0]), oid(&pair[1])))
+                    .collect();
+                read(repo::published_runs(
+                    &pointers,
+                    oid(&args["organization_id"]),
+                ))
+            }
+            "last_failed" => read(repo::last_failed_final_run(
+                oid(&args["root_id"]),
+                oid(&args["organization_id"]),
+            )),
+            "publish_succeeded" => outcome(
+                fence()
+                    .and_then(|f| {
+                        repo::publish_succeeded_run(
+                            &f,
+                            kind(&args["kind"]),
+                            &document(&args["result"]),
+                            opt_text(&args["status_reason"]),
+                        )
+                    })
+                    .map(written),
+            ),
+            "exhaust" => outcome(
+                repo::exhaust_final_attempts(
+                    oid(&args["root_id"]),
+                    text(&args["last_failure_reason"]),
+                )
+                .map(written),
+            ),
+            "running" => serde_json::json!({
+                "document": ext(repo::running_run_document(&committed(), date(&args["now"])).into())
+            }),
+            "abandoned" => serde_json::json!({
+                "document": ext(repo::abandoned_run_document(&committed(), date(&args["now"])).into())
+            }),
+            "finalize" => {
+                let state = match text(&args["state"]) {
+                    "succeeded" => Some(Outcome::Succeeded),
+                    "failed" => Some(Outcome::Failed),
+                    _ => None,
+                };
+                match state {
+                    // The outcome type has no other state, which Python refuses at run time instead.
+                    None => serde_json::json!({
+                        "error": "Finalization moves a running run to the terminal state succeeded or failed"
+                    }),
+                    Some(state) => outcome(
+                        repo::finalize_run(
+                            oid(&args["token"]),
+                            state,
+                            &document(&args["fields"]),
+                            opt_text(&args["failure_reason"]),
+                        )
+                        .map(written),
+                    ),
+                }
+            }
+            "abandon" => written(repo::abandon_running_run(oid(&args["token"]))),
+            other => panic!("unknown builder {other}"),
+        };
+        let mut expected = row.as_object().unwrap().clone();
+        expected.shift_remove("builder");
+        expected.shift_remove("args");
+        if let Some(error) = expected.get("error") {
+            *refused
+                .entry(error.as_str().unwrap().to_string())
+                .or_default() += 1;
+        }
+        assert_eq!(got, Value::Object(expected), "{builder} {args}");
+    }
+    for message in [
+        "A committed attempt is numbered 1 to 2",
+        "This transition needs an uncommitted claim",
+        "This transition needs a committed claim",
+        "A published result describes the run it points at",
+        "A final publication needs a bounded single-line status reason",
+        "An early publication sets no status reason",
+        "Exhaustion reports the last final run's bounded failure reason",
+        "A succeeded run needs a verdict",
+        "A succeeded run has no failure reason",
+        "A failed run needs a bounded single-line failure reason",
+    ] {
+        assert!(
+            refused.get(message).copied().unwrap_or(0) >= 3,
+            "{message}: {refused:?}"
+        );
+    }
+    assert!(
+        refused
+            .keys()
+            .any(|m| m.starts_with("Not a run outcome field: ")),
+        "{refused:?}"
+    );
 }
