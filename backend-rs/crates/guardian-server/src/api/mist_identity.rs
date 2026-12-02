@@ -1,5 +1,5 @@
-//! Who a Mist credential belongs to (`integrations/mist.py`, `integrations/mist_session.py`): a read-only
-//! organization token proved read-only and bound to one organization, and a Mist password sign-in run as a
+//! Who a Mist credential belongs to (`integrations/mist.py`, `integrations/mist_session.py`): an organization
+//! service token bound to one organization, read-only or able to write, and a Mist password sign-in run as a
 //! browser session and signed out again.
 //!
 //! The errors carry Python's messages, because they reach the person as the response's `detail`.
@@ -15,6 +15,9 @@ use std::time::Duration;
 const READ_ONLY_ROLES: &[&str] = &["read", "readonly", "read_only", "viewer"];
 const WRITE_ROLES: &[&str] = &["admin", "super_admin", "write"];
 const TIMEOUT: Duration = Duration::from_secs(30);
+/// The refusal of a credential that reaches the organization without write access.
+pub const WRITE_ACCESS_REQUIRED: &str =
+    "A Mist administrator credential with write access is required";
 
 /// Why a credential cannot be used.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,7 +40,7 @@ fn refused(message: &str) -> MistError {
     MistError::Verification(message.to_string())
 }
 
-/// `MistOrganizationAccess`: the one organization a read-only token reaches.
+/// `MistOrganizationAccess`: the one organization a service token reaches.
 #[derive(Debug, Clone)]
 pub struct Access {
     pub org_id: String,
@@ -159,8 +162,10 @@ fn role(privilege: &Map<String, Value>) -> String {
     }
 }
 
-/// `verify_read_only_token`: the token reaches exactly one organization, and only to read it.
-pub async fn verify_read_only_token(
+/// `verify_read_only_token`, widened on purpose: the token reaches exactly one organization, with a role Mist names
+/// as read-only or as able to write. Python refuses a token that can write; here the stored token may also be the
+/// one a restore writes with when the administrator supplies none.
+pub async fn verify_service_token(
     token: &str,
     region: MistCloudRegion,
     endpoint: &MistEndpoint,
@@ -192,10 +197,7 @@ pub async fn verify_read_only_token(
     }
     let privilege = organizations[0];
     let role = role(privilege);
-    if WRITE_ROLES.contains(&role.as_str()) {
-        return Err(refused("The stored service token must be read-only"));
-    }
-    if !READ_ONLY_ROLES.contains(&role.as_str()) {
+    if !READ_ONLY_ROLES.contains(&role.as_str()) && !WRITE_ROLES.contains(&role.as_str()) {
         return Err(refused(
             "Mist did not provide enough privilege metadata to prove the token is read-only",
         ));
@@ -242,9 +244,7 @@ pub async fn verify_write_token(
         ));
     };
     if !WRITE_ROLES.contains(&role(privilege).as_str()) {
-        return Err(refused(
-            "A Mist administrator credential with write access is required",
-        ));
+        return Err(refused(WRITE_ACCESS_REQUIRED));
     }
     let org_id_value = json!(org_id);
     Ok(Access {

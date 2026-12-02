@@ -6,6 +6,9 @@ import { MistMfaService } from '../../core/mist-mfa.service';
 import { orgPath } from '../../core/api';
 import {
   ApprovalRequest,
+  BundleOperation,
+  BundlePreview,
+  BundleRequest,
   RestoreCredential,
   RestoreMode,
   RestoreOperation,
@@ -27,13 +30,26 @@ export class RestoreService {
   private readonly http = inject(HttpClient);
   private readonly mistMfa = inject(MistMfaService);
 
-  private authorize(path: string, credential: RestoreCredential): Promise<RestoreOperation> {
-    if (typeof credential === 'string') {
-      return firstValueFrom(this.http.post<RestoreOperation>(path, { administrator_token: credential }));
+  /**
+   * Prepare or execute with a credential, or with none: the organization's stored
+   * token then writes, when it can (the server refuses a read-only one).
+   */
+  private authorize(path: string, credential: RestoreCredential | null): Promise<RestoreOperation> {
+    if (credential === null) {
+      return firstValueFrom(this.http.post<RestoreOperation>(path, {}));
     }
-    return this.mistMfa.run((two_factor) => firstValueFrom(this.http.post<RestoreOperation>(path, {
-      mist_login: { ...credential.mist_login, ...(two_factor ? { two_factor } : {}) },
-    })));
+    if (typeof credential === 'string') {
+      return firstValueFrom(
+        this.http.post<RestoreOperation>(path, { administrator_token: credential }),
+      );
+    }
+    return this.mistMfa.run((two_factor) =>
+      firstValueFrom(
+        this.http.post<RestoreOperation>(path, {
+          mist_login: { ...credential.mist_login, ...(two_factor ? { two_factor } : {}) },
+        }),
+      ),
+    );
   }
 
   /** Build a side-effect-free plan from the selected version ids. */
@@ -52,15 +68,51 @@ export class RestoreService {
     );
   }
 
+  /** What restoring one object at one instant takes with it, and the actions a selection plans. Stores nothing. */
+  previewBundle(organizationId: string, request: BundleRequest): Promise<BundlePreview> {
+    return firstValueFrom(
+      this.http.post<BundlePreview>(orgPath(organizationId, '/restores/bundles/preview'), request),
+    );
+  }
+
+  /** Store the plan for one selection as a planned restore operation. */
+  createBundle(organizationId: string, request: BundleRequest): Promise<BundleOperation> {
+    return firstValueFrom(
+      this.http.post<BundleOperation>(orgPath(organizationId, '/restores/bundles'), request),
+    );
+  }
+
+  /** A second administrator's decision on a restore plan. */
+  decide(
+    organizationId: string,
+    approvalId: string,
+    approve: boolean,
+    reason: string,
+  ): Promise<ApprovalRequest> {
+    return firstValueFrom(
+      this.http.post<ApprovalRequest>(
+        orgPath(organizationId, `/approvals/${approvalId}/${approve ? 'approve' : 'reject'}`),
+        reason ? { reason } : {},
+      ),
+    );
+  }
+
   /** Capture a fresh backup and return a new plan for review. */
-  prepare(organizationId: string, operationId: string, credential: RestoreCredential): Promise<RestoreOperation> {
+  prepare(
+    organizationId: string,
+    operationId: string,
+    credential: RestoreCredential | null,
+  ): Promise<RestoreOperation> {
     return this.authorize(orgPath(organizationId, `/restores/${operationId}/prepare`), credential);
   }
 
   /** Queue a prepared plan with the administrator session its fresh backup retained. */
   executePrepared(organizationId: string, operationId: string): Promise<RestoreOperation> {
     return firstValueFrom(
-      this.http.post<RestoreOperation>(orgPath(organizationId, `/restores/${operationId}/execute`), {}),
+      this.http.post<RestoreOperation>(
+        orgPath(organizationId, `/restores/${operationId}/execute`),
+        {},
+      ),
     );
   }
 
@@ -134,9 +186,12 @@ export class RestoreService {
   executeCompensation(
     organizationId: string,
     operationId: string,
-    administratorToken: RestoreCredential,
+    administratorToken: RestoreCredential | null,
   ): Promise<RestoreOperation> {
-    return this.authorize(orgPath(organizationId, `/restores/${operationId}/compensation/execute`), administratorToken);
+    return this.authorize(
+      orgPath(organizationId, `/restores/${operationId}/compensation/execute`),
+      administratorToken,
+    );
   }
 
   /** Ask a second administrator to review this plan. */

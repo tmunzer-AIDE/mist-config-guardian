@@ -1,104 +1,38 @@
 @use 'styles/breakpoints' as bp;
-@use 'styles/fonts';
-@use 'styles/tokens';
-@use 'styles/keyframes';
-@use 'styles/primitives';
-@use 'styles/health';
+@use 'styles/project';
 
-* {
+// The Homelab UI stylesheet and its optional components, shipped unchanged by
+// the Homelab UI Design skill, in a cascade layer. Everything unlayered wins
+// over a layer whatever its specificity, so each component's own styles refine
+// the Homelab rules; most project rules (styles/project) sit in the same layer.
+@import url('./styles/homelab/homelab-ui.css') layer(homelab);
+@import url('./styles/homelab/components.css') layer(homelab);
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
 html,
 body {
-  margin: 0;
-  padding: 0;
   height: 100%;
-  background: var(--surface);
-  font-family: var(--font-sans);
-  font-size: var(--text-base);
-  line-height: var(--leading-base);
-  color: var(--ink);
-  -webkit-font-smoothing: antialiased;
 }
 
-a {
-  color: var(--brand);
-  text-decoration: none;
-
-  &:hover {
-    color: var(--brand-hover);
-  }
-}
-
-button,
-input,
-select,
-textarea {
-  font-family: inherit;
-}
-
-:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-:where(button:disabled) {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-::selection {
-  background: var(--brand-soft);
-  color: var(--ink);
-}
-
-:where(.cg-mono, time, output) {
+:where(time, output) {
   font-variant-numeric: tabular-nums;
 }
 
-.cg-data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-  .cg-row-selected {
-    background: var(--surface-selected);
-  }
-
-  th,
-  td {
-    text-align: left;
-    padding: 12px 8px;
-    border-bottom: 1px solid var(--rule);
-    overflow-wrap: anywhere;
-  }
-  th {
-    position: sticky;
-    top: 0;
-    background: var(--surface);
-    color: var(--ink-muted);
-  }
-  small {
-    display: block;
-    color: var(--ink-soft);
-    margin-top: 5px;
-  }
-}
-
-:where(.cg-scroll, .library-table, .table-card, .change-list, .details) {
+:where(.table-card, .config-tree) {
   scrollbar-width: thin;
-  scrollbar-color: var(--rule-strong) transparent;
+  scrollbar-color: var(--line) transparent;
   overscroll-behavior: contain;
 }
 
 // Use a 4px rail on WebKit/Chromium; Firefox keeps its native thin scrollbar.
 @supports selector(::-webkit-scrollbar) {
-  .cg-scroll,
-  .cg-scroll-x,
-  .library-table,
   .table-card,
-  .change-list,
-  .details {
+  .config-tree {
     scrollbar-width: auto;
     scrollbar-color: auto;
 
@@ -112,12 +46,12 @@ textarea {
     }
 
     &::-webkit-scrollbar-thumb {
-      background: var(--rule-strong);
+      background: var(--line);
       border-radius: 4px;
     }
 
     &::-webkit-scrollbar-thumb:hover {
-      background: var(--ink-soft);
+      background: var(--muted);
     }
   }
 }
@@ -133,45 +67,16 @@ textarea {
   }
 }
 
-.cg-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-// Every feature page is a `.page` with 20px of padding. Below `narrow` that is
-// most of a phone's width spent on margin, so it is reclaimed globally rather
-// than in each of the eight page stylesheets.
-@include bp.below(narrow) {
-  .page {
-    padding: 14px 12px;
-  }
-}
-
-// Content that cannot reflow — a fixed-column action table, a wide diff —
-// scrolls inside its own box. The page itself must never scroll sideways.
-.cg-scroll-x {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
 // Propagate the available shell height through routed page hosts. Long pages
 // retain their natural height and scroll inside main, including on phones.
-:where(.page-host, .workspace-content) > router-outlet + * {
+:where(.page-host) > router-outlet + :where(:not(.page-flow)) {
   display: block;
   height: 100%;
   min-height: 0;
   overflow: hidden;
 }
 
-.page-host > router-outlet + * > .page,
-.workspace-content > router-outlet + * > .page {
+.page-host > router-outlet + * > .page {
   min-height: 0;
 }
 

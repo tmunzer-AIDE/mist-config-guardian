@@ -98,16 +98,16 @@ describe('PasskeysTab', () => {
       );
       expect(names).toEqual(['MacBook Pro · Touch ID', 'YubiKey 5C']);
 
-      const kinds = Array.from(element().querySelectorAll('.cg-badge')).map((node) =>
+      const kinds = Array.from(element().querySelectorAll('.entry .tag')).map((node) =>
         node.textContent?.trim(),
       );
-      expect(kinds).toEqual(['PLATFORM', 'SECURITY KEY']);
+      expect(kinds).toEqual(['This device', 'Security key']);
 
       const meta = Array.from(element().querySelectorAll('.entry-meta')).map((node) =>
         node.textContent?.trim(),
       );
-      expect(meta[0]).toBe('ADDED 12 Aug 2026 · LAST USED 07 SEP 14:20Z');
-      expect(meta[1]).toContain('LAST USED NEVER');
+      expect(meta[0]).toBe('Added 12 Aug 2026 · last used 7 Sept at 14:20');
+      expect(meta[1]).toContain('last used never');
 
       expect(button('Rename')).toBeDefined();
       expect(button('Remove')).toBeDefined();

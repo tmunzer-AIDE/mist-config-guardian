@@ -7,13 +7,14 @@ use bson::{Bson, DateTime, doc};
 use futures_util::TryStreamExt as _;
 use futures_util::future::BoxFuture;
 use guardian_core::canonical::{HashKey, canonical_json};
+use guardian_core::fingerprint::restore_fingerprint;
 use guardian_core::registry::{ObjectDefinition, get_definition};
 use guardian_core::secrets::reveal_configuration;
 use guardian_core::vault::{Vault, restore_context};
 use guardian_server::mist_write::{Assignment, MistObjects, MistWriteError, WriteErrorKind};
 use guardian_server::restore_executor::{
     Applied, ExecutionError, Executor, MistOpener, RestoreNotices, VerificationCheck,
-    VerificationResult, Verify, insert_next_version,
+    VerificationResult, Verify, insert_next_version, is_default_wxlan_rule,
 };
 use guardian_server::restores::{ANOTHER_RESTORE_RUNNING, acquire_lease};
 use guardian_store::Store;
@@ -85,6 +86,10 @@ struct MistState {
     forget_updates: bool,
     keep_deletes: bool,
     update_error: Option<MistWriteError>,
+    /// Site WxLAN rules by id, with the default one Mist creates with each new site.
+    site_rules: Vec<String>,
+    /// A read of this object fails.
+    read_error: Option<(String, MistWriteError)>,
     /// Unassigned devices by MAC, which an assignment puts on a site.
     inventory: HashMap<String, Map<String, Value>>,
     assign_refusal: Option<String>,
@@ -130,7 +135,7 @@ impl MistObjects for Mist {
         definition: &ObjectDefinition,
         configuration: &Map<String, Value>,
         org_id: &str,
-        _: Option<&str>,
+        site_id: Option<&str>,
     ) -> Result<Map<String, Value>, MistWriteError> {
         let created = {
             let mut state = self.state.lock().unwrap();
@@ -140,17 +145,35 @@ impl MistObjects for Mist {
                 .unwrap_or_default()
                 .to_string();
             state.writes.push(("create".into(), name));
-            let id = state
-                .created_id
-                .clone()
-                .unwrap_or_else(|| "new-uuid".into());
+            let id = if definition.key == "wxrules" {
+                format!("rule-{}", state.site_rules.len())
+            } else {
+                state
+                    .created_id
+                    .clone()
+                    .unwrap_or_else(|| "new-uuid".into())
+            };
             let mut created = configuration.clone();
             created.insert("id".into(), json!(id));
+            if definition.key == "wxrules" {
+                created.insert("site_id".into(), json!(site_id));
+                state.site_rules.push(id.clone());
+            }
             if definition.key == "sites" {
                 created.insert("org_id".into(), json!(org_id));
                 state
                     .settings
                     .insert(id.clone(), map(json!({ "site_id": id, "org_id": org_id })));
+                // As Mist does: every new site comes with a default WxLAN rule.
+                let rule = format!("{id}-default-rule");
+                state.objects.insert(
+                    rule.clone(),
+                    map(json!({
+                        "id": rule, "site_id": id, "org_id": org_id, "order": -1, "action": "allow",
+                        "dst_allow_wxtags": [], "enabled": true,
+                    })),
+                );
+                state.site_rules.push(rule);
             }
             state.objects.insert(id.clone(), created.clone());
             if state.no_id_on_create {
@@ -173,6 +196,11 @@ impl MistObjects for Mist {
         state
             .reads
             .push((object_id.into(), site_id.map(str::to_string)));
+        if let Some((failing, error)) = &state.read_error
+            && failing == object_id
+        {
+            return Err(error.clone());
+        }
         Ok(if definition.key == "settings" {
             state.settings.get(site_id.unwrap_or_default()).cloned()
         } else {
@@ -182,12 +210,21 @@ impl MistObjects for Mist {
 
     async fn list_objects(
         &self,
-        _: &ObjectDefinition,
+        definition: &ObjectDefinition,
         _: &str,
-        _: Option<&str>,
+        site_id: Option<&str>,
     ) -> Result<Vec<Map<String, Value>>, MistWriteError> {
-        // Nothing else in this Mist carries the name of an object a plan creates.
-        Ok(Vec::new())
+        // Only site WxLAN rules are listed, whatever the type asked for, so a check of the type is seen; nothing
+        // else in this Mist carries the name of an object a plan creates.
+        let _ = definition;
+        let state = self.state.lock().unwrap();
+        Ok(state
+            .site_rules
+            .iter()
+            .filter_map(|id| state.objects.get(id))
+            .filter(|rule| rule.get("site_id").and_then(Value::as_str) == site_id)
+            .cloned()
+            .collect())
     }
 
     async fn update(
@@ -205,9 +242,23 @@ impl MistObjects for Mist {
                 return Err(error);
             }
             if !state.forget_updates {
-                let mut stored = configuration.clone();
-                if definition.key == "settings" {
-                    let site = site_id.unwrap_or_default().to_string();
+                // As Mist does: a PUT merges by top-level key, and only null removes a field.
+                let site = site_id.unwrap_or_default().to_string();
+                let settings = definition.key == "settings";
+                let mut stored = if settings {
+                    state.settings.get(&site).cloned()
+                } else {
+                    state.objects.get(object_id).cloned()
+                }
+                .unwrap_or_default();
+                for (key, value) in configuration {
+                    if value.is_null() {
+                        stored.remove(key);
+                    } else {
+                        stored.insert(key.clone(), value.clone());
+                    }
+                }
+                if settings {
                     stored.insert("site_id".into(), json!(site));
                     state.settings.insert(site, stored);
                 } else {
@@ -719,6 +770,69 @@ async fn a_verified_restore_completes_and_records_what_it_wrote() {
 }
 
 #[tokio::test]
+async fn a_written_site_group_is_recorded_without_the_sites_mist_lists_in_it() {
+    // A later write of the same restore may add a site to the group, which changes only its computed `site_ids`; the
+    // digest its reversal will expect leaves that field out.
+    let Some(world) = world().await else { return };
+    let mut create = action(0, "create");
+    create.scope = bson::from_bson(Bson::String("org".into())).unwrap();
+    create.object_type = "sitegroups".into();
+    create.object_name = "Stores".into();
+    create.current_mist_id = "group-1".into();
+    create.site_mist_id = None;
+    create.protected_configuration = doc! { "name": "Stores", "site_ids": [] };
+    let mist = seed_mist(&[]);
+    let operation = world.queued(vec![create]).await;
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+    assert_eq!(done.status, RestoreStatus::Completed);
+    let groups = get_definition("org", "sitegroups").unwrap();
+    let readback = json!({ "id": "new-uuid", "name": "Stores", "site_ids": [] });
+    let stored = world.stored(operation.id).await;
+    let hash = HashKey::derive(KEY);
+    assert_eq!(
+        stored.actions[0].applied_hash,
+        Some(restore_fingerprint(groups, &hash, &map(readback.clone())))
+    );
+    assert_ne!(
+        stored.actions[0].applied_hash,
+        Some(digest(groups, &readback))
+    );
+}
+
+#[tokio::test]
+async fn an_update_clears_fields_added_since_the_restored_version() {
+    let Some(world) = world().await else { return };
+    let mut target = update(0);
+    // Mist leaves a field at its default out of its answer, so the restored version has no `hide_ssid` at all.
+    let live = json!({
+        "id": "mist-0", "name": "wlan-0", "enabled": false, "hide_ssid": true, "vlan_id": 99,
+        "modified_time": 1700000000, "portal_sso_url": "https://sso.example.com", "last_seen": 1700000001,
+    });
+    target.expected_current_hash = Some(digest(wlans(), &live));
+    let actions = vec![target];
+    let mist = Mist::default();
+    mist.state
+        .lock()
+        .unwrap()
+        .objects
+        .insert("mist-0".into(), map(live));
+    let operation = world.queued(actions).await;
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+    assert_eq!(done.status, RestoreStatus::Completed);
+    let stored = mist.state.lock().unwrap().objects["mist-0"].clone();
+    // The added fields are gone; what Mist manages and what a restore never writes are left to Mist.
+    assert_eq!(
+        Value::Object(stored),
+        json!({
+            "id": "mist-0", "name": "wlan-0", "enabled": true, "modified_time": 1700000000,
+            "portal_sso_url": "https://sso.example.com", "last_seen": 1700000001,
+        })
+    );
+}
+
+#[tokio::test]
 async fn a_failed_verification_never_reports_success() {
     let Some(world) = world().await else { return };
     let actions = vec![update(0)];
@@ -929,27 +1043,51 @@ async fn a_delete_is_recorded_as_a_tombstone() {
 #[tokio::test]
 async fn an_object_changed_after_the_plan_aborts_before_any_write() {
     let Some(world) = world().await else { return };
-    let actions = vec![update(0)];
+    let actions = vec![update(0), update(1), update(2)];
     let mist = seed_mist(&actions);
     mist.state.lock().unwrap().objects.insert(
-        "mist-0".into(),
-        map(json!({ "id": "mist-0", "name": "wlan-0", "enabled": true, "vlan": 9 })),
+        "mist-1".into(),
+        map(json!({ "id": "mist-1", "name": "wlan-1", "enabled": true, "vlan": 9 })),
     );
     let operation = world.queued(actions).await;
     let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
     let done = executor.execute(operation.id).await.unwrap();
-    let reason = "wlan-0 changed after this plan was reviewed";
+    let reason = "wlan-1 changed after this plan was reviewed";
     assert_eq!(done.status, RestoreStatus::Failed);
     assert_eq!(done.preflight_errors, [reason]);
     assert_eq!(*executor.notices.failed.lock().unwrap(), [reason]);
     assert!(mist.writes().is_empty());
-    assert_eq!(statuses(&done), ["pending"]);
+    // Nothing ran, and the restore names the action its check stopped at, with why.
+    assert_eq!(statuses(&done), ["skipped", "skipped", "skipped"]);
+    let errors: Vec<Option<&str>> = done.actions.iter().map(|a| a.error.as_deref()).collect();
+    assert_eq!(errors, [None, Some(reason), None]);
+    assert_eq!(done.failure_action_order, Some(1));
     let stored = world.stored(operation.id).await;
+    assert_eq!(statuses(&stored), ["skipped", "skipped", "skipped"]);
     assert_eq!(
         (stored.status, stored.encrypted_delegated_credential),
         (RestoreStatus::Failed, None)
     );
+    assert_eq!(stored.failure_action_order, Some(1));
     assert!(world.lease().await.is_none());
+}
+
+#[tokio::test]
+async fn a_read_mist_fails_at_preflight_stops_the_restore_at_that_action() {
+    let Some(world) = world().await else { return };
+    let actions = vec![update(0), update(1)];
+    let mist = seed_mist(&actions);
+    mist.state.lock().unwrap().read_error = Some(("mist-1".into(), unavailable(false, 503)));
+    let operation = world.queued(actions).await;
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+    let reason = unavailable(false, 503).message;
+    assert_eq!(done.status, RestoreStatus::Failed);
+    assert_eq!(done.preflight_errors, [reason.as_str()]);
+    assert_eq!(statuses(&done), ["skipped", "skipped"]);
+    assert_eq!(done.actions[1].error.as_deref(), Some(reason.as_str()));
+    assert_eq!(done.failure_action_order, Some(1));
+    assert!(mist.writes().is_empty());
 }
 
 #[tokio::test]
@@ -1355,6 +1493,41 @@ async fn a_compensation_that_stops_fails_and_a_skipped_reversal_never_counts_as_
 }
 
 #[tokio::test]
+async fn a_compensation_its_preflight_refuses_names_the_reversal_and_why() {
+    let Some(world) = world().await else { return };
+    // The object the second reversal would replace changed since the restore wrote it.
+    let mut first = update(0);
+    first.compensates_action_order = Some(1);
+    let mut second = update(1);
+    second.compensates_action_order = Some(0);
+    second.expected_current_hash = Some("what-the-restore-wrote".into());
+    let mist = seed_mist(&[first.clone(), second.clone()]);
+    let operation = world.queued(vec![first, second]).await;
+    world
+        .store
+        .collection::<RestoreOperationStateRecord>()
+        .insert_one(
+            bson::from_document::<RestoreOperationStateRecord>(doc! {
+                "_id": ObjectId::new(), "organization_id": world.organization.id, "operation_id": operation.id,
+                "plan_hash": "h", "verification": Bson::Null, "compensates_operation_id": ObjectId::new(),
+                "compensation_operation_id": Bson::Null,
+            })
+            .unwrap(),
+        )
+        .await
+        .unwrap();
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+    let reason = "wlan-1 changed after this plan was reviewed";
+    assert_eq!(done.status, RestoreStatus::Failed);
+    assert_eq!(done.preflight_errors, [reason]);
+    assert_eq!(statuses(&done), ["skipped", "skipped"]);
+    assert_eq!(done.actions[1].error.as_deref(), Some(reason));
+    assert_eq!(done.failure_action_order, Some(1));
+    assert!(mist.writes().is_empty());
+}
+
+#[tokio::test]
 async fn a_deleted_site_is_restored_together_with_its_settings_at_the_new_site() {
     let Some(world) = world().await else { return };
     let mut site = action(0, "create");
@@ -1392,10 +1565,24 @@ async fn a_deleted_site_is_restored_together_with_its_settings_at_the_new_site()
         done.actions[2].resulting_site_mist_id.as_deref(),
         Some("site-new")
     );
+    // Mist created the settings with the site; the restore wrote its own fields over them.
+    let settings = mist
+        .state
+        .lock()
+        .unwrap()
+        .settings
+        .get("site-new")
+        .cloned()
+        .unwrap();
     assert_eq!(
-        mist.state.lock().unwrap().settings.get("site-new").cloned(),
-        Some(map(json!({ "vlan": 5, "site_id": "site-new" })))
+        (
+            settings.get("vlan"),
+            settings.get("site_id"),
+            settings.len()
+        ),
+        (Some(&json!(5)), Some(&json!("site-new")), 3)
     );
+    assert!(settings.contains_key("org_id"));
     // Objects under the recreated site are recorded in the snapshot right before their writes, at the new site.
     let state = world.state(operation.id).await;
     let entries: Vec<SafetySnapshotEntry> = state
@@ -1424,6 +1611,239 @@ async fn a_deleted_site_is_restored_together_with_its_settings_at_the_new_site()
         .unwrap();
     assert_eq!(logical.source_key, "site-new:settings:site-new:settings");
     assert_eq!(logical.site_mist_id.as_deref(), Some("site-new"));
+}
+
+#[test]
+fn a_sites_default_wxlan_rule_is_the_one_at_order_minus_one() {
+    for (rule, default) in [
+        (json!({ "order": -1 }), true),
+        (json!({ "order": -1.0 }), true),
+        (json!({ "order": 0 }), false),
+        (json!({ "order": "-1" }), false),
+        (json!({ "action": "allow" }), false),
+    ] {
+        assert_eq!(is_default_wxlan_rule(&map(rule.clone())), default, "{rule}");
+    }
+}
+
+#[tokio::test]
+async fn a_recreated_sites_default_wxlan_rule_is_written_over_the_one_mist_created() {
+    let Some(world) = world().await else { return };
+    let mut site = action(0, "create");
+    site.scope = bson::from_bson(Bson::String("org".into())).unwrap();
+    site.object_type = "sites".into();
+    site.object_name = "Lab".into();
+    site.current_mist_id = "site-old".into();
+    site.site_mist_id = None;
+    site.protected_configuration = doc! { "name": "Lab" };
+    let rule = |order: i64, name: &str, rule_order: i32, verdict: &str| {
+        let mut rule = action(order, "create");
+        rule.object_type = "wxrules".into();
+        rule.object_name = name.into();
+        rule.current_mist_id = format!("{name}-old");
+        rule.site_mist_id = Some("site-old".into());
+        rule.protected_configuration = doc! { "order": rule_order, "action": verdict };
+        rule
+    };
+    let seeded = Mist::default();
+    seeded.state.lock().unwrap().created_id = Some("site-new".into());
+    // Mist lists another rule and one without an id ahead of its default.
+    let hook_mist = seeded.clone();
+    let mist = Mist {
+        after_write: Some(Arc::new(move |_| {
+            let mist = hook_mist.clone();
+            Box::pin(async move {
+                let mut state = mist.state.lock().unwrap();
+                if state.site_rules.first().map(String::as_str) != Some("site-new-default-rule") {
+                    return;
+                }
+                for (id, rule) in [
+                    (
+                        "listed-first",
+                        json!({ "id": "listed-first", "site_id": "site-new", "order": 2 }),
+                    ),
+                    (
+                        "no-id",
+                        json!({ "id": "", "site_id": "site-new", "order": -1 }),
+                    ),
+                ] {
+                    state.objects.insert(id.into(), map(rule));
+                    state.site_rules.insert(0, id.into());
+                }
+            })
+        })),
+        ..seeded
+    };
+    let operation = world
+        .queued(vec![
+            site,
+            rule(1, "default", -1, "block"),
+            rule(2, "guests", 3, "allow"),
+            {
+                // Not a WxLAN rule, although it has an order of -1.
+                let mut wlan = action(3, "create");
+                wlan.site_mist_id = Some("site-old".into());
+                wlan.protected_configuration = doc! { "name": "wlan-3", "order": -1 };
+                wlan
+            },
+        ])
+        .await;
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+    assert_eq!(
+        done.status,
+        RestoreStatus::Completed,
+        "{:?}",
+        done.preflight_errors
+    );
+    // The default is written over Mist's own; any other rule is created as usual.
+    assert_eq!(
+        mist.writes(),
+        [
+            ("create".to_string(), "Lab".to_string()),
+            ("update".into(), "site-new-default-rule".into()),
+            ("create".into(), String::new()),
+            ("create".into(), "wlan-3".into()),
+        ]
+    );
+    let resulting: Vec<Option<&str>> = done
+        .actions
+        .iter()
+        .map(|a| a.resulting_mist_id.as_deref())
+        .collect();
+    assert_eq!(
+        resulting,
+        [
+            Some("site-new"),
+            Some("site-new-default-rule"),
+            Some("rule-3"),
+            Some("site-new"),
+        ]
+    );
+    // One default rule on the site, holding the backed-up one; what Mist added and the backup lacks is cleared.
+    let default = mist.get("site-new-default-rule").unwrap();
+    assert_eq!(default.get("action"), Some(&json!("block")));
+    assert_eq!(default.get("order"), Some(&json!(-1)));
+    assert!(!default.contains_key("dst_allow_wxtags") && !default.contains_key("enabled"));
+    assert_eq!(default.get("site_id"), Some(&json!("site-new")));
+    let defaults = {
+        let state = mist.state.lock().unwrap();
+        state
+            .site_rules
+            .iter()
+            .map(|id| &state.objects[id])
+            .filter(|rule| rule["id"] != "" && rule.get("order") == Some(&json!(-1)))
+            .count()
+    };
+    assert_eq!(defaults, 1);
+    assert!(
+        done.warnings.contains(
+            &"default was written over the default WxLAN rule Mist created with the site".into()
+        ),
+        "{:?}",
+        done.warnings
+    );
+}
+
+#[tokio::test]
+async fn a_backup_with_two_default_wxlan_rules_writes_one_over_mists_and_creates_the_other() {
+    // A site can hold more than one rule at order -1, and Mist creates only one with a new site.
+    let Some(world) = world().await else { return };
+    let mut site = action(0, "create");
+    site.scope = bson::from_bson(Bson::String("org".into())).unwrap();
+    site.object_type = "sites".into();
+    site.object_name = "Lab".into();
+    site.current_mist_id = "site-old".into();
+    site.site_mist_id = None;
+    site.protected_configuration = doc! { "name": "Lab" };
+    let rule = |order: i64, name: &str, verdict: &str| {
+        let mut rule = action(order, "create");
+        rule.object_type = "wxrules".into();
+        rule.object_name = name.into();
+        rule.current_mist_id = format!("{name}-old");
+        rule.site_mist_id = Some("site-old".into());
+        rule.protected_configuration = doc! { "order": -1, "action": verdict };
+        rule
+    };
+    let mist = Mist::default();
+    mist.state.lock().unwrap().created_id = Some("site-new".into());
+    let operation = world
+        .queued(vec![
+            site,
+            rule(1, "default", "block"),
+            rule(2, "duplicate", "allow"),
+        ])
+        .await;
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+    assert_eq!(
+        done.status,
+        RestoreStatus::Completed,
+        "{:?} {:?}",
+        done.preflight_errors,
+        done.actions
+            .iter()
+            .map(|a| a.error.clone())
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(
+        mist.writes(),
+        [
+            ("create".to_string(), "Lab".to_string()),
+            ("update".into(), "site-new-default-rule".into()),
+            ("create".into(), String::new()),
+        ]
+    );
+    let resulting: Vec<Option<&str>> = done
+        .actions
+        .iter()
+        .map(|a| a.resulting_mist_id.as_deref())
+        .collect();
+    assert_eq!(
+        resulting,
+        [
+            Some("site-new"),
+            Some("site-new-default-rule"),
+            Some("rule-1")
+        ]
+    );
+    assert_eq!(
+        mist.get("site-new-default-rule").unwrap().get("action"),
+        Some(&json!("block"))
+    );
+    assert_eq!(
+        mist.get("rule-1").unwrap().get("action"),
+        Some(&json!("allow"))
+    );
+}
+
+#[tokio::test]
+async fn a_default_wxlan_rule_of_a_site_that_stayed_is_created_as_planned() {
+    // Only a site this restore recreates comes with a rule Mist made for it.
+    let Some(world) = world().await else { return };
+    let mut rule = action(0, "create");
+    rule.object_type = "wxrules".into();
+    rule.object_name = "default".into();
+    rule.protected_configuration = doc! { "order": -1, "action": "block" };
+    let mist = Mist::default();
+    {
+        let mut state = mist.state.lock().unwrap();
+        state.objects.insert(
+            "site-a-default-rule".into(),
+            map(json!({ "id": "site-a-default-rule", "site_id": "site-a", "order": -1 })),
+        );
+        state.site_rules.push("site-a-default-rule".into());
+    }
+    let operation = world.queued(vec![rule]).await;
+    let executor = world.executor(&mist, StubVerifier::default(), Notices::default());
+    let done = executor.execute(operation.id).await.unwrap();
+    assert_eq!(
+        done.status,
+        RestoreStatus::Completed,
+        "{:?}",
+        done.preflight_errors
+    );
+    assert_eq!(mist.writes(), [("create".to_string(), String::new())]);
 }
 
 #[tokio::test]
