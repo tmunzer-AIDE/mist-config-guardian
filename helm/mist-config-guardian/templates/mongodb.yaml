@@ -80,6 +80,11 @@ spec:
                 secretKeyRef:
                   name: {{ include "mist-config-guardian.secretName" . }}
                   key: MONGODB_ROOT_PASSWORD
+            {{- with .Values.mongodb.glibcTunables }}
+            # glibc settings for mongod, such as its restartable sequences, which MongoDB 8's TCMalloc interacts with.
+            - name: GLIBC_TUNABLES
+              value: {{ . | quote }}
+            {{- end }}
           ports:
             - name: mongodb
               containerPort: 27017
