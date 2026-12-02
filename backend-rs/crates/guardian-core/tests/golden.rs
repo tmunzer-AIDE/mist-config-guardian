@@ -290,11 +290,11 @@ fn configuration_diffs_match_python() {
 #[test]
 fn agent_actions_validate_like_python() {
     use guardian_core::agent_schema::{
-        ACTION_SCHEMA, ACTION_SCHEMA_VERSION, capability_fingerprint, probe_request,
+        ACTION_SCHEMA, ACTION_SCHEMA_VERSION, action_error, capability_fingerprint, probe_request,
         validates_as_action,
     };
     let rows = rows("agent_schema.jsonl");
-    let mut checked = 0;
+    let (mut checked, mut located) = (0, 0);
     for row in &rows {
         if let Some(schema) = row.get("schema") {
             assert_eq!(schema, ACTION_SCHEMA);
@@ -315,9 +315,22 @@ fn agent_actions_validate_like_python() {
             row["valid"].as_bool().unwrap(),
             "{content}"
         );
+        if let Some(expected) = row.get("error") {
+            let parsed: Value = serde_json::from_str(content).unwrap();
+            assert_eq!(
+                action_error(&parsed).as_deref(),
+                expected.as_str(),
+                "{content}"
+            );
+            located += usize::from(
+                expected
+                    .as_str()
+                    .is_some_and(|e| !e.ends_with("answer itself.")),
+            );
+        }
         checked += 1;
     }
-    assert!(checked >= 1000);
+    assert!(checked >= 1000 && located >= 300, "{checked} {located}");
 }
 
 /// One attempt to build a prompt, as the golden row records it: the text, or the refusal.
@@ -1195,6 +1208,314 @@ fn guardian_plugins_match_python() {
         ("wlan-removal warning", 10),
         ("wlan-removal satisfied", 40),
         ("dns none", 50),
+    ] {
+        assert!(
+            seen.get(key).copied().unwrap_or(0) >= least,
+            "{key}: {seen:?}"
+        );
+    }
+}
+
+/// An MCP transport that lists a recorded catalogue and hands back recorded answers in call order.
+struct Replayed<'a>(&'a std::sync::Mutex<(Value, std::collections::VecDeque<Value>, Vec<Value>)>);
+
+impl guardian_core::guardian::reader::McpTransport for Replayed<'_> {
+    fn list_tools(
+        &self,
+        timeout: f64,
+        max_bytes: usize,
+    ) -> guardian_core::guardian::reader::BoxFuture<
+        '_,
+        Result<Value, guardian_core::guardian::reader::TransportError>,
+    > {
+        let mut state = self.0.lock().unwrap();
+        state
+            .2
+            .push(serde_json::json!(["list_tools", timeout, max_bytes]));
+        scripted(&state.0.clone())
+    }
+
+    fn call_tool<'a>(
+        &'a self,
+        name: &'a str,
+        arguments: &'a serde_json::Map<String, Value>,
+        timeout: f64,
+        max_bytes: usize,
+    ) -> guardian_core::guardian::reader::BoxFuture<
+        'a,
+        Result<Value, guardian_core::guardian::reader::TransportError>,
+    > {
+        let mut state = self.0.lock().unwrap();
+        state.2.push(serde_json::json!([
+            "call_tool",
+            name,
+            arguments,
+            timeout,
+            max_bytes
+        ]));
+        let answer = state.1.pop_front().expect("a recorded answer");
+        scripted(&answer)
+    }
+}
+
+/// A model that gives the recorded answers in turn order and keeps every user prompt it was shown.
+struct ReplayedModel(std::sync::Mutex<(std::collections::VecDeque<Value>, Vec<String>)>);
+
+impl guardian_core::guardian::agent::ModelClient for ReplayedModel {
+    fn complete<'a>(
+        &'a self,
+        _system: &'a str,
+        user: &'a str,
+    ) -> guardian_core::guardian::reader::BoxFuture<
+        'a,
+        Result<String, guardian_core::guardian::agent::ModelError>,
+    > {
+        let mut state = self.0.lock().unwrap();
+        state.1.push(user.to_string());
+        let answer = state.0.pop_front().expect("a recorded model answer");
+        let outcome = match (answer.get("output"), answer.get("error")) {
+            (Some(Value::String(output)), _) => Ok(output.clone()),
+            (_, Some(Value::String(error))) => {
+                Err(guardian_core::guardian::agent::ModelError(error.clone()))
+            }
+            _ => panic!("{answer}"),
+        };
+        Box::pin(std::future::ready(outcome))
+    }
+}
+
+#[test]
+fn guardian_agent_matches_python() {
+    use guardian_core::guardian::agent::{AgentBounds, AgentInputs, ModelClient, run_agent};
+    use guardian_core::guardian::contracts::Evidence;
+    use guardian_core::guardian::evidence::EvidenceRegistry;
+    use guardian_core::guardian::moment::Moment;
+    use guardian_core::guardian::reader::{
+        Deadlines, McpTransport, Reader, ReaderSetup, SiteAuthority, evidence_windows,
+    };
+    use serde_json::json;
+    use std::collections::{BTreeMap, VecDeque};
+    use std::sync::{Arc, Mutex};
+
+    let mut rows = rows("guardian_agent.jsonl").into_iter();
+    let header = rows.next().unwrap();
+    let catalogue: Vec<Value> =
+        serde_json::from_str(header["catalogue"].as_str().unwrap()).unwrap();
+    let mut seen: BTreeMap<String, usize> = BTreeMap::new();
+    let mut sessions = 0;
+    for row in rows {
+        sessions += 1;
+        let session: Value = serde_json::from_str(row["session"].as_str().unwrap()).unwrap();
+        let mut registry = EvidenceRegistry::new();
+        let seeds = session["seeds"].as_array().unwrap();
+        for seed in seeds {
+            let mut item = seed["evidence"].clone();
+            let source = item["source"].as_str().unwrap().to_string();
+            item["id"] = json!(registry.reserve(&source).unwrap());
+            let pad = seed["pad"].as_u64().unwrap() as usize;
+            if pad > 0 {
+                item["payload"]["pad"] = json!("p".repeat(pad));
+            }
+            let evidence: Evidence = serde_json::from_value(item).unwrap();
+            let recorded = registry.record(evidence);
+            assert_eq!(
+                recorded.is_ok(),
+                seed["recorded"] == true,
+                "{recorded:?} {seed}"
+            );
+        }
+        let tools = match &session["tools"] {
+            Value::Object(found) => {
+                let names = strings(&found["names"]);
+                let listed: Vec<&Value> = names
+                    .iter()
+                    .map(|name| {
+                        catalogue
+                            .iter()
+                            .find(|tool| tool["name"] == *name.as_str())
+                            .unwrap()
+                    })
+                    .collect();
+                json!({"tools": listed})
+            }
+            other => other.clone(),
+        };
+        let answers: VecDeque<Value> = session["answers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .cloned()
+            .collect();
+        let mcp = Mutex::new((tools, answers, Vec::new()));
+        let times: Arc<Mutex<(VecDeque<f64>, f64)>> = Arc::new(Mutex::new((
+            session["clock"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|t| t.as_f64().unwrap())
+                .collect(),
+            0.0,
+        )));
+        let (agent_times, reader_times) = (Arc::clone(&times), Arc::clone(&times));
+        let reader_now = session["reader_now"].as_f64().unwrap();
+        let authority = &session["authority"];
+        let secrets = strings(&session["secrets"]);
+        let mut reader = Reader::new(
+            ReaderSetup {
+                org_id: session["org"].as_str().unwrap().to_string(),
+                authority: SiteAuthority {
+                    site_ids: strings(&authority["site_ids"]).into_iter().collect(),
+                    org_wide: authority["org_wide"].as_bool().unwrap(),
+                },
+                windows: evidence_windows(
+                    Moment::parse(session["changed_at"].as_str().unwrap()).unwrap(),
+                    Moment::parse(session["as_of"].as_str().unwrap()).unwrap(),
+                ),
+                deadlines: Deadlines {
+                    rule: session["deadlines"]["rule"].as_f64().unwrap(),
+                    agent: session["deadlines"]["agent"].as_f64().unwrap(),
+                },
+                rule_allowances: indexmap::IndexMap::new(),
+                mcp: (!session["tools"].is_null())
+                    .then(|| Box::new(Replayed(&mcp)) as Box<dyn McpTransport>),
+                rules: None,
+                clock: Box::new(move || reader_times.lock().unwrap().1 + reader_now),
+                secrets: secrets.clone(),
+            },
+            &mut registry,
+        );
+        let inputs = AgentInputs {
+            change: serde_json::from_value(session["inputs"]["change"].clone()).unwrap(),
+            deterministic: serde_json::from_value(session["inputs"]["deterministic"].clone())
+                .unwrap(),
+            hints: serde_json::from_value(session["inputs"]["hints"].clone()).unwrap(),
+        };
+        let model = session["model"].as_array().map(|answers| {
+            ReplayedModel(Mutex::new((answers.iter().cloned().collect(), Vec::new())))
+        });
+        let clock = move || {
+            let mut state = agent_times.lock().unwrap();
+            let now = state.0.pop_front().expect("a recorded clock reading");
+            state.1 = now;
+            now
+        };
+        let bounds = AgentBounds {
+            deadline: session["deadline"].as_f64().unwrap(),
+            clock: &clock,
+            secrets: &secrets,
+            catalogue_budget: session["catalogue_budget"].as_i64().unwrap(),
+        };
+        let run = ready(run_agent(
+            model.as_ref().map(|model| model as &dyn ModelClient),
+            &mut reader,
+            &inputs,
+            &bounds,
+        ));
+        let steps = serde_json::to_value(&run.steps).unwrap();
+        if let (true, Some(model), Some(prompts)) = (
+            written(&steps) != written(&session["steps"]),
+            &model,
+            session.get("prompts"),
+        ) {
+            // Prompts are recorded only by a debugging run of the generator (GUARDIAN_AGENT_PROMPTS).
+            let shown = &model.0.lock().unwrap().1;
+            for (rust, python) in shown.iter().zip(strings(prompts)) {
+                assert_eq!(rust, &python, "prompt");
+            }
+        }
+        assert_eq!(written(&steps), written(&session["steps"]), "{session}");
+        let conclusion = serde_json::to_value(&run.conclusion).unwrap();
+        assert_eq!(
+            written(&conclusion),
+            written(&session["conclusion"]),
+            "{session}"
+        );
+        assert_eq!(json!(run.turns), session["turns"]);
+        assert_eq!(
+            serde_json::to_value(reader.budget()).unwrap(),
+            session["budget"],
+            "{session}"
+        );
+        let made: Vec<Value> = reader
+            .registry()
+            .evidence()
+            .iter()
+            .filter(|item| item.id[1..].parse::<usize>().unwrap() > seeds.len())
+            .map(|item| serde_json::to_value(item).unwrap())
+            .collect();
+        assert_eq!(
+            written(&json!(made)),
+            written(&session["evidence"]),
+            "{session}"
+        );
+        let state = mcp.lock().unwrap();
+        assert_eq!(
+            written(&json!(state.2)),
+            written(&session["requests"]),
+            "{session}"
+        );
+        assert!(
+            state.1.is_empty() && times.lock().unwrap().0.is_empty(),
+            "{session}"
+        );
+        if let Some(model) = &model {
+            assert!(model.0.lock().unwrap().0.is_empty(), "{session}");
+        }
+        let mut count = |key: String| *seen.entry(key).or_default() += 1;
+        count(format!("concluded {}", run.conclusion.concluded));
+        for step in &run.steps {
+            count(
+                step.rejection
+                    .map_or("accepted".to_string(), |r| r.as_str().to_string()),
+            );
+            if step.evidence_id.is_some() {
+                count("recorded call".into());
+            }
+            if !step.withheld_evidence_ids.is_empty() {
+                count("withheld".into());
+            }
+        }
+        if let Some(reason) = &run.conclusion.reason {
+            count(
+                reason
+                    .split_whitespace()
+                    .take(4)
+                    .collect::<Vec<_>>()
+                    .join(" "),
+            );
+        }
+        if run
+            .conclusion
+            .gaps
+            .iter()
+            .any(|gap| gap.contains("were not stored"))
+        {
+            count("trimmed".into());
+        }
+    }
+    assert!(sessions >= 200, "{sessions}");
+    for (key, least) in [
+        ("concluded true", 100),
+        ("accepted", 150),
+        ("recorded call", 60),
+        ("withheld", 40),
+        ("trimmed", 10),
+        ("json_invalid", 15),
+        ("schema_mismatch", 30),
+        ("tool_not_allowed", 50),
+        ("out_of_scope", 30),
+        ("argument_invalid", 15),
+        ("report_required", 20),
+        ("citation_invalid", 15),
+        ("citation_required", 30),
+        ("coverage_required", 3),
+        ("device_not_in_evidence", 5),
+        ("severity_order", 20),
+        ("The provider failed: rate", 3),
+        ("The agent turn failed:", 2),
+        ("The agent phase deadline", 15),
+        ("No AI runtime is", 3),
+        ("The agent did not", 10),
     ] {
         assert!(
             seen.get(key).copied().unwrap_or(0) >= least,

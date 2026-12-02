@@ -344,6 +344,17 @@ contradictions unresolved and no attempt at all `not_exercised`. `switch_port` r
 known switch, needs a prior up event for a link loss and measured power in the five minutes before the change for a
 PoE loss, and reads the organization's own access points for one whose LLDP names that port only when there is a loss
 to qualify.
+The agent (`guardian/agent.rs`) is one bounded conversation through the Reader: at most ten model turns and seven MCP
+calls, one JSON action per turn, and only a report while three or fewer turns remain. Each turn's prompt is rebuilt
+from the attempt's own state within one 96 KB cap (Python's system prompt byte for byte, the tool catalogue, the change
+view, the deterministic conclusion, the evidence and the previous turn's feedback), withholding MCP payloads and then
+rule payloads, oldest first, when it would not fit. A report is accepted only when its severities are ordered, every
+citation exists, collected something and was shown that turn, `none` rests on complete coverage, the severity claims
+rest on cited service-health evidence and every impacted device is named by the evidence it cites; an accepted report
+is redacted and trimmed to its byte budget, keeping one service-health citation for its bands. A provider failure, the
+deadline or ten turns without a report end as a conclusion that did not conclude, never as a failed attempt. A
+rejected answer is told why on the next turn in Python's words, and an action Python's `jsonschema` refuses is located
+as `best_match` locates it.
 
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of
@@ -600,8 +611,9 @@ between related configurations, two thousand answers to the agent's action schem
 the verdict Python's `jsonschema` gives each, and the AI evidence and prompts for 600 diffs with what Python reads
 from 1,500 provider answers, and Guardian's change sets with their bounded views for 450 audits, 3,600 near-valid
 contracts read in strict mode, 150 evidence registries, the coverage ledger and deployment pairing for 350
-audits with their device events, 260 Reader sessions with every call, rule read, rejection and transport request, and 400 rule plug-in runs over
-random WLAN, switch port and DNS changes with every read, plan, evidence item and conclusion. `tools/seed_python_fixtures.py` writes every collection through
+audits with their device events, 260 Reader sessions with every call, rule read, rejection and transport request, 400 rule plug-in runs over
+random WLAN, switch port and DNS changes with every read, plan, evidence item and conclusion, and 250 agent runs against
+a scripted model with every stored step, prompt hash, MCP request and conclusion. `tools/seed_python_fixtures.py` writes every collection through
 the Python models for the gate. `.github/workflows/backend-rs.yml` runs all of it on every pull request that touches
 either backend.
 

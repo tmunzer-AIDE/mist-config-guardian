@@ -354,6 +354,7 @@ def main(out):
     write(out / "guardian_ledger.jsonl", guardian_ledger_rows(350))
     write(out / "guardian_reader.jsonl", guardian_reader_rows(260))
     write(out / "guardian_plugins.jsonl", guardian_plugin_rows(400))
+    write(out / "guardian_agent.jsonl", guardian_agent_rows(250))
 
 
 def action_rows(count):
@@ -361,6 +362,7 @@ def action_rows(count):
     from mist_config_guardian_backend.guardian.agent_schema import (  # noqa: PLC0415
         ACTION_SCHEMA,
         ACTION_SCHEMA_VERSION,
+        action_error,
         capability_fingerprint,
         probe_request,
         validates_as_action,
@@ -442,7 +444,15 @@ def action_rows(count):
             content = json.dumps([action])
         else:
             content = "  " + json.dumps(action, indent=1) + "\n"
-        rows.append({"content": content, "valid": validates_as_action(content)})
+        row = {"content": content, "valid": validates_as_action(content)}
+        try:
+            parsed = json.loads(content)
+        except ValueError:
+            pass
+        else:
+            # The location the agent's schema_mismatch rejection names, from jsonschema's best_match.
+            row["error"] = action_error(parsed)
+        rows.append(row)
     rows.append({"schema": json.dumps(ACTION_SCHEMA, separators=(",", ":")), "version": ACTION_SCHEMA_VERSION,
                  "probe_request": probe_request(),
                  "fingerprints": [[url, model, capability_fingerprint(base_url=url, model=model)]
@@ -1967,6 +1977,448 @@ def guardian_reader_rows(count):
     rows = []
     while len(rows) < count:
         # The session keeps its key order (arguments, schemas and results are read in order), so it is one string.
+        rows.append({"session": json.dumps(asyncio.run(session()), ensure_ascii=False)})
+    return rows
+
+
+def guardian_agent_rows(count):
+    """Agent runs: a seeded evidence registry, a change view, a deterministic conclusion and plug-in hints, with a
+    scripted model and a scripted MCP transport answering every turn, and every step, request and conclusion
+    recorded."""
+    import asyncio  # noqa: PLC0415
+    import os  # noqa: PLC0415
+    from datetime import UTC, datetime, timedelta  # noqa: PLC0415
+
+    from pydantic_core import to_json  # noqa: PLC0415
+
+    import mist_config_guardian_backend  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian import agent, mcp_allowlist  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.change import AtomView  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.contracts import Evidence  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.evidence import (  # noqa: PLC0415
+        Bounded,
+        EvidenceError,
+        EvidenceRegistry,
+        json_size,
+    )
+    from mist_config_guardian_backend.guardian.ledger import DeterministicView, ObligationView  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.reader import (  # noqa: PLC0415
+        Reader,
+        SiteAuthority,
+        TransportError,
+        evidence_windows,
+    )
+
+    fixture = Path(mist_config_guardian_backend.__file__).resolve().parents[2] / "tests" / "fixtures"
+
+    def plain(value, names=False):
+        if isinstance(value, dict):
+            return {key: plain(item, key == "properties") for key, item in value.items()
+                    if names or key != "description"}
+        if isinstance(value, list):
+            return [plain(item) for item in value]
+        return value
+
+    catalogue = [plain(tool) for tool in json.loads((fixture / "mist_mcp_catalog.json").read_text())]
+    debug = bool(os.environ.get("GUARDIAN_AGENT_PROMPTS"))
+    rng = random.Random(20261208)
+    org = "4ac1dcf4-9d8b-7211-65c4-057819f0862b"
+    sites = ["978c48e6-6ef6-11e6-8bbf-02e208b2d34f", "a1b2c3d4-0000-1111-2222-333344445555"]
+    other_site = "11111111-2222-3333-4444-555555555555"
+    secret = "s3cr3t-T0KEN-value"
+    macs = ["aabbccddeeff", "001122334455", "5c5b35000001", "d420b0123456", "f01c2d3e4f50"]
+    plugins = ["dns", "wlan-auth", "wlan-removal", "switch-port"]
+
+    def written_mac(mac):
+        return rng.choice([
+            mac, mac.upper(), ":".join(mac[i:i + 2] for i in range(0, 12, 2)),
+            "-".join(mac[i:i + 2] for i in range(0, 12, 2)).upper(), ".".join(mac[i:i + 4] for i in range(0, 12, 4)),
+        ])
+
+    def text(limit=60):
+        return rng.choice([
+            "AP lost its uplink", "clients failed to authenticate", "café wlan", "line\nbreak", "tab\there",
+            f"key {secret} inside", "Bearer abc.def-ghi", "  padded  ", "x" * rng.randint(1, limit), "é" * 300,
+            "日本語のテキスト", "'q' \"dq\"",
+        ])
+
+    class Transport:
+        def __init__(self, tools):
+            self.tools = tools
+            self.answers = []
+            self.requests = []
+
+        async def list_tools(self, *, timeout, max_bytes):
+            self.requests.append(["list_tools", timeout, max_bytes])
+            if isinstance(self.tools, str):
+                raise TransportError(self.tools)
+            return self.tools
+
+        async def call_tool(self, name, arguments, *, timeout, max_bytes):
+            self.requests.append(["call_tool", name, dict(arguments), timeout, max_bytes])
+            answer = tool_answer()
+            self.answers.append(answer)
+            if isinstance(answer, str):
+                raise TransportError(answer)
+            return answer
+
+    def rows_naming(count, wide=False):
+        items = []
+        for _ in range(count):
+            item = {"mac": written_mac(rng.choice(macs))} if rng.random() < 0.7 else {}
+            item["name"] = text(30)
+            if rng.random() < 0.3:
+                item["site_id"] = rng.choice(sites)
+            if wide:
+                item["note"] = "n" * rng.randint(100, 300)
+            if rng.random() < 0.1:
+                item["password"] = secret
+            items.append(item)
+        return items
+
+    def tool_answer():
+        roll = rng.random()
+        if roll < 0.1:
+            return rng.choice(["connection reset", f"HTTP 401 Bearer {secret}", "", "x" * 1200])
+        result = {"results": rows_naming(rng.choice([0, 1, 3, 10, 30]), wide=rng.random() < 0.4)}
+        if roll < 0.7:
+            return {"structuredContent": result}
+        if roll < 0.9:
+            return {"content": [{"type": "text", "text": json.dumps(result)}]}
+        return {"structuredContent": result, "isError": True}
+
+    def evidence_seed(registry, windows, source, kind, target, collection="complete"):
+        identity = registry.reserve(source)
+        payload = {}
+        if collection != "error":
+            payload = rng.choice([
+                {"results": rows_naming(rng.randint(0, 4))},
+                {"summary": {"failed": rng.randint(0, 9), "mac": written_mac(rng.choice(macs))}},
+                {"rows": [[written_mac(rng.choice(macs))]]},
+                {},
+            ])
+        seed = {
+            "source": source,
+            "kind": kind,
+            "title": rng.choice(["Monitoring results", "Deployment pairing", "WLAN sessions"] * 3 + ["t" * 500]),
+            "captured_at": windows.as_of,
+            "window": rng.choice([None, windows.before, windows.after, windows.combined]),
+            "scope": {"site_ids": rng.sample(sites, rng.randint(0, 2)),
+                      "device_macs": sorted(rng.sample(macs, rng.choice([0, 0, 1, 2])))},
+            "collection": collection,
+            "representation": rng.choice(["full", "digest"]),
+            "payload": payload,
+            "detail": rng.choice(["The read failed: boom", f"failed {secret}"]) if collection == "error"
+            else rng.choice(["", "", "12 rows"]),
+        }
+        evidence = Evidence(id=identity, **seed)
+        pad = 0
+        if target:
+            pad = max(target - json_size(evidence) - (9 if payload else 8), 0)
+            if pad:
+                evidence = Evidence(id=identity, **{**seed, "payload": {**payload, "pad": "p" * pad}})
+        try:
+            registry.record(evidence)
+            recorded = True
+        except EvidenceError:
+            recorded = False
+        dumped = json.loads(to_json(evidence))
+        dumped.pop("id")
+        dumped["payload"].pop("pad", None)
+        return {"evidence": dumped, "pad": pad, "recorded": recorded}
+
+    def seeds(registry, windows, heavy):
+        made = []
+        for _ in range(rng.choice([0, 1, 2, 3]) if not heavy else 4):
+            made.append(evidence_seed(registry, windows, "monitoring", "service_health",
+                                      4_400 if heavy else rng.choice([0, 0, 2_000])))
+        if rng.random() < (1 if heavy else 0.6):
+            made.append(evidence_seed(registry, windows, "deployment", "deployment",
+                                      3_900 if heavy else rng.choice([0, 4_100])))
+        for _ in range(8 if heavy else rng.choice([0, 1, 2, 4])):
+            made.append(evidence_seed(
+                registry, windows, f"rule:{rng.choice(plugins)}",
+                rng.choice(["service_health", "service_health", "configuration", "reference"]),
+                rng.choice([3_900, 3_990]) if heavy else rng.choice([0, 0, 1_000, 4_100]),
+                collection=rng.choice(["complete", "complete", "partial", "error"]),
+            ))
+        for _ in range(rng.choice([4, 6, 7]) if heavy else rng.choice([0, 0, 1])):
+            made.append(evidence_seed(
+                registry, windows, f"mcp:{rng.choice(['search_mist_data', 'get_mist_stats', 'get_mist_config'])}",
+                rng.choice(["service_health", "configuration"]),
+                rng.choice([3_900, 3_990]) if heavy else rng.choice([0, 1_000]),
+                collection=rng.choice(["complete", "partial", "error"]),
+            ))
+        return made
+
+    def change_view(heavy):
+        atoms = []
+        for index in range(rng.choice([1, 2, 3, 4]) if not heavy else 6):
+            atoms.append(AtomView.model_validate({
+                "id": f"A{index + 1}",
+                "object_type": rng.choice(["wlans", "sites", "devices", "networktemplates"]),
+                "name": rng.choice(["", "corp", "café", "n" * 128]),
+                "site_id": rng.choice([None, *sites]),
+                "device_mac": rng.choice([None, None, *macs]),
+                "attribute": rng.choice(["auth", "enabled", "port_config", "dns_servers"]),
+                "path_count": rng.randint(1, 9),
+                "paths_complete": rng.random() < 0.8,
+                "changes": [
+                    {"path": rng.choice(["auth.type", "port_config.ge-0/0/1.poe_disabled", "p" * 200]),
+                     "kind": rng.choice(["added", "modified", "removed"]),
+                     "before": rng.choice([None, "psk", "v" * (280 if heavy else 20)]),
+                     "after": rng.choice([None, "eap", "w" * (280 if heavy else 20)])}
+                    for _ in range(rng.randint(0, 3) if not heavy else 3)
+                ],
+            }))
+        omitted = {"atom": rng.randint(1, 30)} if rng.random() < 0.2 else {}
+        return Bounded[AtomView](items=tuple(atoms), omitted=omitted)
+
+    def deterministic(heavy):
+        views = []
+        for index in range(rng.choice([0, 1, 2, 5]) if not heavy else 14):
+            views.append(ObligationView.model_validate({
+                "id": f"O{index + 1}",
+                "owner": rng.choice(["core", *plugins]),
+                "kind": rng.choice(["monitoring", "rule", "deployment"]),
+                "role": rng.choice(["precondition", "observation"]),
+                "change_ref": rng.choice([None, "A1", "A2"]),
+                "target": rng.choice([{}, {"site_id": sites[0]}, {"device_mac": macs[0], "site_id": sites[1]},
+                                      {"site_id": sites[0], "port_id": "ge-0/0/1", "device_mac": macs[1]}]),
+                "metric": rng.choice([None, "ap-health", "successful-connect"]),
+                "status": rng.choice(["unsatisfied", "not_exercised"]),
+                "reason": rng.choice([None, "The read failed.", "r" * 300]),
+                "evidence_ids": rng.choice([[], ["E1"], ["E2", "E3"]]),
+            }))
+        omitted = {"obligation": rng.randint(1, 9)} if rng.random() < 0.2 else {}
+        return DeterministicView(
+            coverage=rng.choice(["complete", "complete", "partial", "insufficient", "not_applicable"]),
+            unsatisfied=Bounded[ObligationView](items=tuple(views), omitted=omitted),
+        )
+
+    def hints(heavy):
+        names = ["impact-rules-wlan", "impact-rules-port", "dns", "switch-port", "impact-rules-" + "x" * 130,
+                 "wlan-auth", "a-first"]
+        chosen = rng.sample(names, rng.choice([0, 0, 1, 2, 4]) if not heavy else 6)
+        return {name: rng.choice(["Check the RADIUS reachability.", "h" * 600, "multi\nline hint", "",
+                                  f"secret {secret}"]) for name in chosen}
+
+    def window_args(windows):
+        name = rng.choice(["before", "after", "combined"])
+        window = getattr(windows, name)
+        start, end = int(window.start.timestamp()), int(window.end.timestamp())
+        if rng.random() < 0.15:
+            start += 1
+        return {"start_time": start, "end_time": end}
+
+    def call_action(windows):
+        tool = rng.choice([*mcp_allowlist.ALLOWLIST, *mcp_allowlist.ALLOWLIST, "get_mist_self", "made_up"])
+        entry = mcp_allowlist.ALLOWLIST.get(tool)
+        arguments = {}
+        if entry is not None:
+            arguments[entry.discriminator] = (rng.choice(list(entry.kinds)) if rng.random() < 0.92
+                                              else "nonsense")
+            if entry.site_scopable and rng.random() < 0.8:
+                arguments["site_id"] = rng.choice([*sites, sites[0], other_site])
+            if entry.time_ranged and rng.random() < 0.9:
+                arguments |= window_args(windows)
+        roll = rng.random()
+        if roll < 0.08:
+            arguments["password"] = secret
+        elif roll < 0.14:
+            arguments["filters"] = {"note": f"Bearer {secret}"}
+        elif roll < 0.2:
+            arguments["filters"] = {"blob": "b" * rng.choice([500, 1200, 3000])}
+        elif roll < 0.24:
+            arguments |= {f"k{index}": index for index in range(30)} | {"blob": "z" * 900}
+        action = {"action": "call", "tool": tool, "arguments": arguments}
+        if rng.random() < 0.6:
+            action["purpose"] = rng.choice(["Compare client sessions.", "p" * 500])
+        return action
+
+    def report_action(user, coverage, registry):
+        visible = [line.split('"', 4)[3] for line in user.split("\n") if line.startswith('{"id":"E')]
+        withheld = [line.split(":", 1)[0] for line in user.split("\n") if line.endswith(": withheld (not citable)")]
+        citable = [identity for identity in visible if registry.get(identity).collection != "error"]
+        health = [identity for identity in citable if registry.get(identity).kind == "service_health"]
+        careful = rng.random() < 0.65
+
+        def cite(limit=3):
+            pool = citable if careful else [*visible, *withheld, "E999", "E1", *citable]
+            chosen = rng.sample(pool, min(len(pool), rng.randint(0, limit))) if pool else []
+            if careful and health and rng.random() < 0.8:
+                chosen.append(rng.choice(health))
+            return chosen
+
+        bands = ["none", "info", "warning", "critical"]
+        peak = rng.choice(bands)
+        if careful and peak == "none" and coverage != "complete" and rng.random() < 0.8:
+            peak = rng.choice(bands[1:])
+        current = rng.choice(bands[: bands.index(peak) + 1]) if careful else rng.choice(bands)
+        action = {
+            "action": "report",
+            "peak_impact": peak,
+            "current_impact": current,
+            "confidence": rng.choice(["low", "medium"]),
+            "summary": rng.choice(["Clients lost service after the change."] * 3 + [text(500), "s" * 2000, ""]),
+            "evidence": cite(),
+        }
+        if rng.random() < 0.6:
+            many = rng.random() < 0.15
+            action["findings"] = [
+                {"text": "f" * 500 if many else text(), "impact": rng.choice(bands[: bands.index(peak) + 1]),
+                 "evidence": cite(2) if careful or rng.random() < 0.7 else []}
+                for _ in range(20 if many else rng.randint(0, 4))
+            ]
+            for finding in action["findings"]:
+                if not finding["evidence"] and rng.random() < 0.7:
+                    finding.pop("evidence")
+        if rng.random() < 0.4:
+            devices = []
+            for _ in range(rng.randint(1, 3)):
+                cited = cite(2)
+                named = [mac for identity in cited if registry.get(identity) is not None
+                         for mac in macs if mac in to_json(registry.get(identity)).decode().replace(":", "")
+                         .replace("-", "").replace(".", "").lower()]
+                mac = rng.choice(named) if named and careful else rng.choice([*macs, "not-a-mac", "AABBCCDDEEFF"])
+                devices.append({"mac": written_mac(mac) if len(mac) == 12 else mac,
+                                "impact": rng.choice(bands[: bands.index(peak) + 1]) if careful
+                                else rng.choice(bands), "evidence": cited})
+            action["impacted_devices"] = devices
+        if rng.random() < 0.5:
+            many = rng.random() < 0.15
+            action["gaps"] = [("g" * 500 if many else text()) for _ in range(20 if many else rng.randint(0, 3))]
+        return action
+
+    def malformed():
+        return rng.choice([
+            {"action": "call", "tool": "x"},
+            {"action": "report", "peak_impact": "severe", "current_impact": "none", "confidence": "low",
+             "summary": "", "evidence": []},
+            {"action": "report", "peak_impact": "none", "current_impact": "none", "confidence": "low",
+             "summary": "s", "evidence": ["e1"]},
+            {"action": "call", "tool": "search_mist_data", "arguments": [], "purpose": "x"},
+            {"action": "dance"},
+            {"action": "report", "peak_impact": "info", "current_impact": "info", "confidence": "low",
+             "summary": "s", "evidence": [], "findings": [{"text": "", "impact": "info"}]},
+            [1, 2],
+            "report",
+        ])
+
+    async def session():
+        heavy = rng.random() < 0.15
+        changed_at = datetime(2026, 9, 16, 4, 41, 35, rng.choice([0, 500000]), tzinfo=UTC)
+        as_of = changed_at + timedelta(minutes=rng.choice([5, 30, 60, 90]))
+        windows = evidence_windows(changed_at, as_of)
+        registry = EvidenceRegistry()
+        seeded = seeds(registry, windows, heavy)
+        inputs = agent.AgentInputs(change=change_view(heavy), deterministic=deterministic(heavy), hints=hints(heavy))
+        authority = {"site_ids": sorted(rng.choice([sites, sites, sites, [sites[0]], []])),
+                     "org_wide": rng.random() < 0.3}
+        deadlines = {"rule": 100.0, "agent": rng.choice([200.0, 200.0, 200.0, 12.0])}
+        reader_now = rng.choice([0.0, 0.0, 10.0])
+        secrets = rng.choice([[], [secret]])
+        roll = rng.random()
+        if roll < 0.65:
+            tools = {"tools": list(catalogue)}
+        elif roll < 0.92:
+            tools = {"tools": rng.sample(catalogue, rng.randint(3, len(catalogue)))}
+        else:
+            tools = rng.choice(["connection refused", {"tools": []}])
+        transport = Transport(tools) if rng.random() < 0.96 else None
+        times = []
+        now = [0.0]
+        reader = Reader(
+            org_id=org,
+            authority=SiteAuthority(site_ids=frozenset(authority["site_ids"]), org_wide=authority["org_wide"]),
+            windows=windows,
+            registry=registry,
+            deadlines=deadlines,
+            rule_allowances={},
+            mcp_transport=transport,
+            rule_transport=None,
+            # The Reader reads the agent's clock without advancing it, so a call can outlive the agent deadline.
+            clock=lambda: now[0] + reader_now,
+            secrets=secrets,
+        )
+        deadline = rng.choice([60.0] * 14 + [5.0, 0.0])
+
+        def clock():
+            now[0] = round(now[0] + rng.choice([0.0, 0.25, 1.5, 3.0, 4.125]), 3)
+            times.append(now[0])
+            return now[0]
+
+        answers = []
+        prompts = []
+        style = rng.choice(["caller", "careful"] if heavy else ["caller", "reporter", "chaotic", "careful"])
+
+        class Model:
+            async def complete(self, system, user):
+                prompts.append(user)
+                roll = rng.random()
+                if roll < 0.04:
+                    message = rng.choice(["rate limited", f"HTTP 500 Bearer {secret}", "e" * 1500, " multi\nline "])
+                    answers.append({"error": message})
+                    raise agent.ModelError(message)
+                roll = rng.random()
+                calls = {"caller": 0.75, "reporter": 0.15, "chaotic": 0.35, "careful": 0.45}[style]
+                if roll < 0.06 and style != "careful":
+                    output = rng.choice(["not json", "", "```json\n{}\n```", '{"action":"call"', "  ", "{} {}"])
+                elif roll < 0.14 and style != "careful":
+                    output = json.dumps(malformed())
+                elif roll < 0.14 + calls:
+                    output = json.dumps(call_action(windows), ensure_ascii=rng.random() < 0.5)
+                else:
+                    action = report_action(user, inputs.deterministic.coverage, registry)
+                    output = json.dumps(action, ensure_ascii=rng.random() < 0.5,
+                                        indent=2 if rng.random() < 0.1 else None)
+                answers.append({"output": output})
+                return output
+
+        client = Model() if rng.random() < 0.97 else None
+        catalogue_budget = rng.choice([agent.TOOL_CATALOGUE_BUDGET] * 7 + [3_000, 1_200, 200])
+        run = await agent.run_agent(
+            client=client,
+            reader=reader,
+            registry=registry,
+            inputs=inputs,
+            deadline=deadline,
+            clock=clock,
+            secrets=secrets,
+            catalogue_budget=catalogue_budget,
+        )
+        return {
+            "org": org,
+            "authority": authority,
+            "changed_at": changed_at.isoformat().replace("+00:00", "Z"),
+            "as_of": as_of.isoformat().replace("+00:00", "Z"),
+            "deadlines": deadlines,
+            "reader_now": reader_now,
+            "secrets": secrets,
+            "seeds": seeded,
+            "inputs": {"change": inputs.change.model_dump(mode="json"),
+                       "deterministic": inputs.deterministic.model_dump(mode="json"),
+                       "hints": inputs.hints},
+            # The catalogue is written once, in the file's first row; a session names the tools it discovers.
+            "tools": None if transport is None else (
+                {"names": [tool["name"] for tool in tools["tools"]]} if isinstance(tools, dict) else tools),
+            "answers": [] if transport is None else transport.answers,
+            "model": None if client is None else answers,
+            "clock": times,
+            "deadline": deadline,
+            "catalogue_budget": catalogue_budget,
+            "steps": [step.model_dump(mode="json") for step in run.steps],
+            "conclusion": run.conclusion.model_dump(mode="json"),
+            "turns": run.turns,
+            "requests": [] if transport is None else transport.requests,
+            "budget": reader.budget.model_dump(),
+            # What the run itself recorded; the seeded evidence is in the seeds.
+            "evidence": [json.loads(to_json(item)) for item in registry.evidence if int(item.id[1:]) > len(seeded)],
+            **({"prompts": prompts} if debug else {}),
+        }
+
+    rows = [{"catalogue": json.dumps(catalogue)}]
+    while len(rows) < count + 1:
         rows.append({"session": json.dumps(asyncio.run(session()), ensure_ascii=False)})
     return rows
 

@@ -4,6 +4,7 @@
 //! Nothing here touches the database or the network, so it is tested against Python's own results directly, except
 //! the outage phase, which has no Python equivalent.
 
+pub mod agent;
 pub mod change;
 pub mod contracts;
 pub mod deployment;
