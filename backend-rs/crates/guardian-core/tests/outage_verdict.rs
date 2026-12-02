@@ -207,7 +207,11 @@ fn too_little_traffic_is_not_enough_data() {
 fn a_failed_collection_or_no_time_since_settling_is_not_enough_data() {
     let mut failed = likely_case();
     failed.measurements[0].error = Some("HTTP 500".into());
-    assert_eq!(failed.judge(None).grade, Grade::NotEnoughData);
+    let verdict = failed.judge(None);
+    assert_eq!(verdict.grade, Grade::NotEnoughData);
+    // The reason is kept, so a failed read is not taken for a quiet site.
+    assert_eq!(verdict.signals[0].error.as_deref(), Some("HTTP 500"));
+    assert_eq!(likely_case().judge(None).signals[0].error, None);
     let mut early = likely_case();
     early.now = PUSH + 200;
     assert_eq!(early.judge(None).grade, Grade::NotEnoughData);
@@ -750,4 +754,18 @@ fn degradation_only_while_settling_does_not_date_the_onset() {
     }
     let verdict = case.judge_twice();
     assert_eq!(outcome(&verdict, Test::Onset), Outcome::Failed);
+}
+
+#[test]
+fn a_signal_error_is_stored_only_when_there_is_one() {
+    let quiet = likely_case().judge(None);
+    let stored = serde_json::to_value(&quiet).expect("serialized");
+    assert!(stored["signals"][0].get("error").is_none());
+    // Verdicts stored before the field existed still read.
+    let read: Verdict = serde_json::from_value(stored).expect("read back");
+    assert_eq!(read, quiet);
+    let mut failed = likely_case();
+    failed.measurements[0].error = Some("timeout".into());
+    let stored = serde_json::to_value(failed.judge(None)).expect("serialized");
+    assert_eq!(stored["signals"][0]["error"], "timeout");
 }

@@ -308,6 +308,15 @@ uncovered under the one targeting rule, and evaluates coverage over the whole le
 change view. `deployment` (`guardian/deployment.py`) resolves the change time and the expected devices from device
 events, pairs each device's configuration outcomes with this audit's trigger at the provider's one-second precision,
 and records the one deployment evidence item the conclusion cites.
+`outage` has no Python equivalent: Python answers the plug-ins' monitoring obligations by replaying each device's
+monitoring session, which this backend does not port, so Guardian reads the per-change outage evaluations instead. A
+monitoring obligation is answered at its device's site: a signal of its metric (or the metric's other spelling) with
+enough traffic satisfies it, too little traffic is left to its empty policy, and an unreadable signal, an unwatched
+metric, an evaluation still active, without a verdict, updated after the attempt's `as_of`, or missing leave it
+unsatisfied with the reason. Every evaluation of the audit sets severity, whether or not a plug-in reaches its site:
+`likely` is critical and `possibly` warning, the peak keeps the worst grade any check flagged, and only devices a
+verdict names through their own device events are impacted. Each site is one evidence item within the 18 KB monitoring
+budget, worst first, the rest counted in one digest. A signal's verdict now keeps why it could not be read.
 
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of

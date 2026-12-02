@@ -173,6 +173,7 @@ fn signal(
         tests: tests.to_vec(),
         degraded_since: None,
         classifier: None,
+        error: None,
     }
 }
 
