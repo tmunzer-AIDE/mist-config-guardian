@@ -21,7 +21,7 @@ use axum::response::{IntoResponse, Response};
 use bson::oid::ObjectId;
 use bson::{Bson, DateTime, Document, doc};
 use futures_util::TryStreamExt;
-use guardian_core::outage_verdict::{Grade, Outcome, Test, Verdict};
+use guardian_core::outage_verdict::{Grade, Outcome, Test, Unmonitored, Verdict};
 use guardian_store::documents::organization::Organization;
 use guardian_store::documents::outage::{
     OutageEvaluation, OutageEvaluationStatus, OutageFeedback, OutageFeedbackVerdict,
@@ -252,7 +252,27 @@ pub fn reason(verdict: &Verdict, scope: &[Document]) -> String {
         }
         Grade::NoImpact => "The signals this change can move did not degrade.".to_string(),
         Grade::NotEnoughData => "Too little traffic, or a failed read, to judge.".to_string(),
-        Grade::NotMonitored => "Nothing this change touched reaches a device.".to_string(),
+        Grade::NotMonitored => match verdict.unmonitored {
+            Some(Unmonitored::NoSignal) => {
+                // The hard evidence the scope watched, if any, is what was looked for.
+                let watched = scope.iter().any(|item| {
+                    item.get_str("effect") != Ok("not_pushed")
+                        && ["device_events", "client_evidence"]
+                            .iter()
+                            .any(|key| item.get_array(key).is_ok_and(|watched| !watched.is_empty()))
+                });
+                match watched {
+                    true => "No service level covers what this change touched, and no device or client failure \
+                             followed; nothing was measured."
+                        .to_string(),
+                    false => "No service level covers what this change touched; nothing was measured.".to_string(),
+                }
+            }
+            // Verdicts stored before the reason existed only ever meant this.
+            Some(Unmonitored::NothingReached) | None => {
+                "Nothing this change touched reaches a device.".to_string()
+            }
+        },
     };
     if verdict.overlapping {
         sentence.push_str(" Other changes at the site overlap.");
@@ -539,6 +559,10 @@ fn site_detail(
         "onset": iso_opt(site.onset()),
         "reason": verdict.map(|v| reason(v, scope)),
         "overlapping": verdict.is_some_and(|v| v.overlapping),
+        "unmonitored": verdict.and_then(|v| match v.grade {
+            Grade::NotMonitored => Some(v.unmonitored.unwrap_or(Unmonitored::NothingReached)),
+            _ => None,
+        }),
         "devices": evaluation.devices,
         "scope": scope.iter().map(|item| {
             let mut view = bson_json(item);
@@ -601,7 +625,10 @@ async fn overlapping(
         .find(doc! {
             "organization_id": group.organization_id,
             "_id": { "$ne": group.id },
-            "affected_site_ids": { "$in": sites },
+            "$or": [
+                { "affected_site_ids": { "$in": &sites } },
+                { "changed_objects.site_mist_id": { "$in": &sites } },
+            ],
             "occurred_at": { "$gt": at_seconds(seconds(pushed) - OVERLAP_BEFORE), "$lte": until },
         })
         .sort(doc! { "occurred_at": 1, "_id": 1 })

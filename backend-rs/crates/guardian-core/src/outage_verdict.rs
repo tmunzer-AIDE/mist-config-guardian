@@ -138,8 +138,19 @@ pub enum Grade {
     NoImpact,
     /// Too little traffic, or a failed collection.
     NotEnoughData,
-    /// Nothing the change touched reaches a device.
+    /// Nothing watched the change: it reaches no device, or no signal covers what it changed. The verdict says which.
     NotMonitored,
+}
+
+/// Why a change is not monitored.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Unmonitored {
+    /// Nothing the change touched reaches a device.
+    NothingReached,
+    /// It reaches devices, but no service level covers what it changed, and the device or client failures it could
+    /// cause, if any, did not come. Nothing was measured, so it is not graded as no impact.
+    NoSignal,
 }
 
 /// The tests a signal goes through, in the order they are listed to the reader.
@@ -197,6 +208,9 @@ pub struct Verdict {
     pub expected: Vec<usize>,
     /// Lowered from likely to possibly because other changes overlap.
     pub overlapping: bool,
+    /// Why the change is not monitored, when it is not. Verdicts stored before it existed read as none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unmonitored: Option<Unmonitored>,
 }
 
 /// Summed degraded rate of the buckets starting in `[from, to)`, and their samples.
@@ -432,28 +446,42 @@ pub fn judge(inputs: &Inputs<'_>) -> Verdict {
                 .then(|| judge_signal(inputs, item, m))
         })
         .collect();
+    let hard_evidence = !device_evidence.is_empty() || !client_evidence.is_empty();
+    let exclusive = inputs.overlapping_changes == 0;
+    let mut unmonitored = None;
     let grade = if monitored.is_empty() {
+        unmonitored = Some(Unmonitored::NothingReached);
         Grade::NotMonitored
-    } else if !device_evidence.is_empty() || !client_evidence.is_empty() {
-        Grade::Likely
+    } else if hard_evidence {
+        // Hard evidence ties the failure to the devices, not to this change: another change there could be the cause.
+        if exclusive {
+            Grade::Likely
+        } else {
+            Grade::Possibly
+        }
     } else {
         match signals.iter().map(|s| s.grade).min() {
             Some(grade @ (Grade::Likely | Grade::Possibly)) => grade,
             _ if !expected.is_empty() => Grade::ExpectedEffect,
             Some(grade) => grade,
-            // Only hard evidence was watched, and none came.
-            None => Grade::NoImpact,
+            // No signal was measured: only hard evidence was watched, and none came, or nothing was.
+            None => {
+                unmonitored = Some(Unmonitored::NoSignal);
+                Grade::NotMonitored
+            }
         }
     };
-    // A possible cause that only another change in the same window keeps from being likely: with persistence, onset
-    // and the control group passed, exclusivity is the one test left that lowers a signal to possibly.
+    // A possible cause that only another change in the same window keeps from being likely: hard evidence with
+    // another change there, or a signal with persistence, onset and the control group passed, where exclusivity is
+    // the one test left that lowers it to possibly.
     let overlapping = grade == Grade::Possibly
-        && signals.iter().any(|s| {
-            s.grade == Grade::Possibly
-                && [Test::Persistence, Test::Onset, Test::ControlGroup]
-                    .iter()
-                    .all(|test| outcome_of(s, *test) == Some(Outcome::Passed))
-        });
+        && (hard_evidence
+            || signals.iter().any(|s| {
+                s.grade == Grade::Possibly
+                    && [Test::Persistence, Test::Onset, Test::ControlGroup]
+                        .iter()
+                        .all(|test| outcome_of(s, *test) == Some(Outcome::Passed))
+            }));
     Verdict {
         grade,
         signals,
@@ -461,5 +489,6 @@ pub fn judge(inputs: &Inputs<'_>) -> Verdict {
         client_evidence,
         expected,
         overlapping,
+        unmonitored,
     }
 }

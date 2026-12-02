@@ -6,7 +6,7 @@ use guardian_core::change_scope::{
 };
 use guardian_core::outage_verdict::{
     Bucket, ClassifierShare, ClientCounts, DeviceEvidence, Grade, Inputs, Outcome,
-    SignalMeasurement, Test, Thresholds, Verdict, judge,
+    SignalMeasurement, Test, Thresholds, Unmonitored, Verdict, judge,
 };
 
 const PUSH: i64 = 1_800_000_000;
@@ -452,8 +452,50 @@ fn hard_evidence_after_the_push_settles_the_verdict() {
         at: PUSH + 60,
     });
     let verdict = early.judge(None);
-    assert_eq!(verdict.grade, Grade::NoImpact);
+    assert_eq!(verdict.grade, Grade::NotMonitored);
+    assert_eq!(verdict.unmonitored, Some(Unmonitored::NoSignal));
     assert!(verdict.device_evidence.is_empty());
+}
+
+#[test]
+fn hard_evidence_with_another_change_at_the_site_is_only_possibly() {
+    let mut case = Case::new(wlan_access());
+    case.overlapping = 1;
+    case.device_events.push(DeviceEvidence {
+        event_type: "AP_CONFIG_FAILED".into(),
+        device_mac: "5c5b35000001".into(),
+        at: PUSH + 60,
+    });
+    let verdict = case.judge(None);
+    assert_eq!(verdict.grade, Grade::Possibly);
+    assert!(verdict.overlapping);
+    assert_eq!(verdict.device_evidence.len(), 1);
+    assert_eq!(verdict.unmonitored, None);
+    let mut clients = Case::new(wlan_access());
+    clients.overlapping = 2;
+    clients.client_counts.push(ClientCounts {
+        item: 0,
+        kind: ClientEvidence::AuthFailures,
+        before: 3,
+        after: 9,
+    });
+    let verdict = clients.judge(None);
+    assert_eq!(
+        (verdict.grade, verdict.overlapping),
+        (Grade::Possibly, true)
+    );
+    assert_eq!(verdict.client_evidence.len(), 1);
+    // Without evidence, an overlap alone lowers nothing and flags nothing.
+    let mut quiet = Case::new(rf());
+    quiet.overlapping = 1;
+    quiet
+        .measurements
+        .push(measurement(0, "coverage", buckets(2.0, 2.0, PUSH + 3600)));
+    let verdict = quiet.judge_twice();
+    assert_eq!(
+        (verdict.grade, verdict.overlapping),
+        (Grade::NoImpact, false)
+    );
 }
 
 #[test]
@@ -481,7 +523,7 @@ fn client_failures_that_tripled_settle_the_verdict() {
         });
         assert_eq!(
             weak.judge(None).grade,
-            Grade::NoImpact,
+            Grade::NotMonitored,
             "{before} -> {after}"
         );
     }
@@ -493,7 +535,7 @@ fn client_failures_that_tripled_settle_the_verdict() {
         before: 0,
         after: 50,
     });
-    assert_eq!(other.judge(None).grade, Grade::NoImpact);
+    assert_eq!(other.judge(None).grade, Grade::NotMonitored);
 }
 
 #[test]
@@ -597,7 +639,9 @@ fn measured_and_quiet_is_no_impact_and_unmeasured_is_not_enough_data() {
     quiet
         .measurements
         .push(measurement(0, "capacity", Vec::new()));
-    assert_eq!(quiet.judge_twice().grade, Grade::NoImpact);
+    let verdict = quiet.judge_twice();
+    assert_eq!(verdict.grade, Grade::NoImpact);
+    assert_eq!(verdict.unmonitored, None, "measured, so monitored");
     let mut unread = Case::new(rf());
     unread
         .measurements
@@ -606,7 +650,7 @@ fn measured_and_quiet_is_no_impact_and_unmeasured_is_not_enough_data() {
 }
 
 #[test]
-fn hard_evidence_only_scopes_are_no_impact_without_evidence() {
+fn hard_evidence_only_scopes_without_evidence_are_not_monitored_for_want_of_a_signal() {
     let created = doc! { "port_config": { "ge-0/0/1": { "usage": "ap" } } };
     let scope = scope_change(&[ObjectChange {
         object_type: "networktemplates",
@@ -614,7 +658,10 @@ fn hard_evidence_only_scopes_are_no_impact_without_evidence() {
         before: None,
         after: Some(&created),
     }]);
-    assert_eq!(Case::new(scope).judge(None).grade, Grade::NoImpact);
+    // Nothing was measured, so the quiet devices are not taken as no impact.
+    let verdict = Case::new(scope).judge(None);
+    assert_eq!(verdict.grade, Grade::NotMonitored);
+    assert_eq!(verdict.unmonitored, Some(Unmonitored::NoSignal));
 }
 
 #[test]
@@ -642,6 +689,7 @@ fn changes_that_reach_no_device_are_not_monitored() {
     ));
     let verdict = case.judge(None);
     assert_eq!(verdict.grade, Grade::NotMonitored);
+    assert_eq!(verdict.unmonitored, Some(Unmonitored::NothingReached));
     assert!(verdict.signals.is_empty());
     assert!(verdict.device_evidence.is_empty());
     assert!(verdict.client_evidence.is_empty());
@@ -660,7 +708,8 @@ fn measurements_for_unknown_items_are_ignored() {
     });
     let verdict = case.judge(None);
     assert!(verdict.signals.is_empty());
-    assert_eq!(verdict.grade, Grade::NoImpact);
+    assert_eq!(verdict.grade, Grade::NotMonitored);
+    assert_eq!(verdict.unmonitored, Some(Unmonitored::NoSignal));
 }
 
 #[test]
@@ -671,6 +720,17 @@ fn the_verdict_serializes_in_snake_case() {
         value["signals"][0]["tests"][0],
         serde_json::json!(["enough_traffic", "passed"])
     );
+    assert!(
+        value.get("unmonitored").is_none(),
+        "left out when monitored"
+    );
+    let unread = serde_json::to_value(Case::new(wlan_access()).judge(None)).unwrap();
+    assert_eq!(unread["unmonitored"], "no_signal");
+    // A verdict stored before the reason existed still reads.
+    let mut older = unread.clone();
+    older.as_object_mut().unwrap().remove("unmonitored");
+    let older: Verdict = serde_json::from_value(older).unwrap();
+    assert_eq!(older.unmonitored, None);
 }
 
 #[test]

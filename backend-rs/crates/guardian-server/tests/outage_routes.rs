@@ -7,7 +7,9 @@ use axum::http::Request;
 use bson::oid::ObjectId;
 use bson::{Bson, DateTime, Document, doc};
 use guardian_core::change_scope::ClientEvidence;
-use guardian_core::outage_verdict::{DeviceEvidence, Grade, Outcome, SignalVerdict, Test, Verdict};
+use guardian_core::outage_verdict::{
+    DeviceEvidence, Grade, Outcome, SignalVerdict, Test, Unmonitored, Verdict,
+};
 use guardian_core::vault::Vault;
 use guardian_server::api::outages::reason;
 use guardian_server::api::tokens;
@@ -185,6 +187,7 @@ fn verdict(grade: Grade) -> Verdict {
         client_evidence: Vec::new(),
         expected: Vec::new(),
         overlapping: false,
+        unmonitored: None,
     }
 }
 
@@ -1228,4 +1231,144 @@ fn each_grade_reads_as_one_sentence() {
         reason(&verdict(Grade::NotMonitored), &scope),
         "Nothing this change touched reaches a device."
     );
+    let mut reached_nothing = verdict(Grade::NotMonitored);
+    reached_nothing.unmonitored = Some(Unmonitored::NothingReached);
+    assert_eq!(
+        reason(&reached_nothing, &scope),
+        "Nothing this change touched reaches a device."
+    );
+    let mut unmeasured = verdict(Grade::NotMonitored);
+    unmeasured.unmonitored = Some(Unmonitored::NoSignal);
+    assert_eq!(
+        reason(&unmeasured, &scope),
+        "No service level covers what this change touched; nothing was measured."
+    );
+    // Hard evidence watched by an item that is pushed is what was looked for; by one that is not, it is not.
+    let mut ports = wlan_scope();
+    ports.insert("device_events", vec!["SW_PORT_DOWN"]);
+    let mut auth = wlan_scope();
+    auth.insert("client_evidence", vec!["auth_failures"]);
+    let mut unpushed = ports.clone();
+    unpushed.insert("effect", "not_pushed");
+    for watched in [ports, auth] {
+        assert_eq!(
+            reason(&unmeasured, &[wlan_scope(), watched]),
+            "No service level covers what this change touched, and no device or client failure followed; nothing \
+             was measured."
+        );
+    }
+    assert_eq!(
+        reason(&unmeasured, &[unpushed]),
+        "No service level covers what this change touched; nothing was measured."
+    );
+}
+
+#[tokio::test]
+async fn a_site_says_why_it_is_not_monitored_and_overlaps_include_changes_named_by_their_objects() {
+    let Some(world) = world("unmonitored").await else {
+        return;
+    };
+    let org = world.organization;
+    let viewer = world.token(VIEWER);
+    let change = world
+        .group(org, "audit-quiet", HOUR, &[SITE_A, SITE_B])
+        .await;
+    let mut unmeasured = verdict(Grade::NotMonitored);
+    unmeasured.unmonitored = Some(Unmonitored::NoSignal);
+    world
+        .evaluation(
+            org,
+            change,
+            SITE_A,
+            HOUR,
+            doc! { "verdict": stored(&unmeasured) },
+        )
+        .await;
+    // Stored before the reason existed.
+    world
+        .evaluation(
+            org,
+            change,
+            SITE_B,
+            HOUR,
+            doc! { "verdict": stored(&verdict(Grade::NotMonitored)) },
+        )
+        .await;
+    // A site-level object names the site, though the change lists no site.
+    let by_object = ObjectId::new();
+    world
+        .store
+        .raw("audit_change_groups")
+        .insert_one(doc! {
+            "_id": by_object, "organization_id": org, "audit_id": "audit-by-object",
+            "created_at": at(world.now - 1800), "updated_at": at(world.now - 1800),
+            "occurred_at": at(world.now - 1800), "affected_site_ids": [],
+            "changed_objects": [{
+                "logical_object_id": ObjectId::new(), "object_type": "sites", "object_name": "A",
+                "scope": "site", "site_mist_id": SITE_B, "event": "updated",
+            }],
+        })
+        .await
+        .unwrap();
+    // Named at a site this change was not evaluated at.
+    world
+        .store
+        .raw("audit_change_groups")
+        .insert_one(doc! {
+            "_id": ObjectId::new(), "organization_id": org, "audit_id": "audit-elsewhere",
+            "created_at": at(world.now - 1800), "updated_at": at(world.now - 1800),
+            "occurred_at": at(world.now - 1800), "affected_site_ids": [],
+            "changed_objects": [{
+                "logical_object_id": ObjectId::new(), "object_type": "sites", "object_name": "C",
+                "scope": "site", "site_mist_id": SITE_C, "event": "updated",
+            }],
+        })
+        .await
+        .unwrap();
+    let (status, detail) = world
+        .call(
+            "GET",
+            &format!("/outages/{}", change.to_hex()),
+            Some(&viewer),
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{detail}");
+    assert_eq!(
+        detail["overlapping_change_group_ids"],
+        json!(hex(&[by_object]))
+    );
+    let sites = detail["site_details"].as_array().unwrap();
+    let site = |id: &str| sites.iter().find(|s| s["site_id"] == id).unwrap();
+    assert_eq!(site(SITE_A)["grade"], "not_monitored");
+    assert_eq!(site(SITE_A)["unmonitored"], "no_signal");
+    assert_eq!(
+        site(SITE_A)["reason"],
+        "No service level covers what this change touched; nothing was measured."
+    );
+    assert_eq!(
+        site(SITE_B)["unmonitored"],
+        "nothing_reached",
+        "the only meaning it had"
+    );
+    // Monitored sites carry none.
+    let likely = world.group(org, "audit-likely", HOUR, &[SITE_A]).await;
+    world
+        .evaluation(
+            org,
+            likely,
+            SITE_A,
+            HOUR,
+            doc! { "verdict": stored(&verdict(Grade::Likely)) },
+        )
+        .await;
+    let (_, detail) = world
+        .call(
+            "GET",
+            &format!("/outages/{}", likely.to_hex()),
+            Some(&viewer),
+            None,
+        )
+        .await;
+    assert_eq!(detail["site_details"][0]["unmonitored"], Value::Null);
 }

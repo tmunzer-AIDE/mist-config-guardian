@@ -880,6 +880,37 @@ async fn other_changes_at_the_site_in_the_window_lower_likely_to_possibly() {
 }
 
 #[tokio::test]
+async fn device_outages_with_another_change_at_the_site_are_only_possibly() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.wlan_change("audit-1").await;
+    lab.device_event(Some("audit-1"), "AP_CONFIGURED", AP, SITE, PUSH)
+        .await;
+    lab.device_event(None, "AP_DISCONNECTED", AP, SITE, PUSH + 240)
+        .await;
+    // It lists no site: only the site of the object it changed ties it to this one.
+    lab.change(
+        "audit-2",
+        PUSH + 200,
+        &[],
+        (
+            "sites",
+            Some(SITE),
+            doc! { "name": "a" },
+            doc! { "name": "b" },
+        ),
+    )
+    .await;
+    lab.sweep(PUSH).await;
+    lab.sweep(PUSH + 900).await;
+    let verdict = verdict(&lab.of("audit-1").await);
+    assert_eq!(verdict.device_evidence.len(), 1);
+    assert_eq!(
+        (verdict.grade, verdict.overlapping),
+        (Grade::Possibly, true)
+    );
+}
+
+#[tokio::test]
 async fn the_six_hour_limit_ends_an_evaluation_between_checks() {
     let Some(lab) = Lab::new().await else { return };
     lab.wlan_change("audit-1").await;
@@ -1005,7 +1036,7 @@ fn the_sweep_is_scheduled_only_once_registered() {
 
 mod replay {
     use super::*;
-    use guardian_core::outage_verdict::{Test, Thresholds};
+    use guardian_core::outage_verdict::{Test, Thresholds, Unmonitored};
     use guardian_server::outage_replay::{MeasurementCache, ReplayOptions, replay};
 
     fn options(thresholds: Thresholds) -> ReplayOptions {
@@ -1099,6 +1130,16 @@ mod replay {
             rendered.contains(
                 "audit-1 at 5f1c0b2e-7a3d-4e5f-8a6b-000000000001: likely (Python: warning)"
             ),
+            "{rendered}"
+        );
+        assert_eq!(row.unmonitored, None);
+        assert!(!rendered.contains("not monitored because"), "{rendered}");
+        let mut unmeasured = report.clone();
+        unmeasured.rows[0].grade = Some(Grade::NotMonitored);
+        unmeasured.rows[0].unmonitored = Some(Unmonitored::NoSignal);
+        let rendered = unmeasured.render();
+        assert!(
+            rendered.contains("\n  not monitored because: no_signal 1\n"),
             "{rendered}"
         );
 
