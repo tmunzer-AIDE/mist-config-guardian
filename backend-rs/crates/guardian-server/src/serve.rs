@@ -148,22 +148,15 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
         );
         registered.push(crate::guardian_retention::RETENTION_JOB.to_string());
         if settings.guardian_enabled {
-            match guardian_attempt_runner() {
-                Some(attempts) => {
-                    let service =
-                        crate::guardian_service::GuardianService::new(store.clone(), attempts);
-                    runner.handle(
-                        crate::guardian_service::POLL_JOB,
-                        crate::guardian_service::poll_handler(Arc::new(service)),
-                    );
-                    registered.push(crate::guardian_service::POLL_JOB.to_string());
-                }
-                None => tracing::warn!(
-                    job = crate::guardian_service::POLL_JOB,
-                    "GUARDIAN_ENABLED is set but attempt execution is not ported yet; investigations are created \
-                     and wait, and the tick is not scheduled"
-                ),
-            }
+            let service = crate::guardian_service::GuardianService::new(
+                store.clone(),
+                guardian_attempt_runner(&store, &settings),
+            );
+            runner.handle(
+                crate::guardian_service::POLL_JOB,
+                crate::guardian_service::poll_handler(Arc::new(service)),
+            );
+            registered.push(crate::guardian_service::POLL_JOB.to_string());
         }
         if selftest_jobs {
             runner.handle("selftest.sleep", selftest_sleep(store.clone()));
@@ -220,10 +213,17 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
     Ok(())
 }
 
-/// The attempt runner Guardian's tick executes (`load_attempt_inputs` and `execute_attempt`), ported in step 7.10b.
-/// Until it is, the tick is not scheduled: running it without one would spend every root's attempts on failures.
-fn guardian_attempt_runner() -> Option<Arc<dyn crate::guardian_attempt::AttemptRunner>> {
-    None
+/// The attempt runner Guardian's tick executes (`guardian_runner`: `load_attempt_inputs` and `execute_attempt`).
+fn guardian_attempt_runner(
+    store: &guardian_store::Store,
+    settings: &Arc<Settings>,
+) -> Arc<dyn crate::guardian_attempt::AttemptRunner> {
+    Arc::new(crate::guardian_runner::GuardianAttempts {
+        store: store.clone(),
+        settings: settings.clone(),
+        vault: Vault::new(&settings.credential_encryption_key),
+        mist: MistEndpoint::default(),
+    })
 }
 
 async fn stop_on_signal(shutdown: CancellationToken) {

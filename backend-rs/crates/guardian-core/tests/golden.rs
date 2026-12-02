@@ -1922,3 +1922,57 @@ fn guardian_repository_writes_match_python() {
         "{refused:?}"
     );
 }
+
+#[test]
+fn guardian_impact_hints_match_python() {
+    use guardian_core::guardian::change::{ObjectChange, Scope, build_change_set};
+    use guardian_core::guardian::impact_rules::agent_hints;
+    let rows = rows("guardian_impact.jsonl");
+    assert!(rows.len() >= 600);
+    let text = |v: &Value| v.as_str().map(str::to_string);
+    let mut counts = [0usize; 4];
+    for row in rows {
+        let changes = row["changes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| ObjectChange {
+                logical_object_id: text(&item["logical_object_id"]).unwrap(),
+                scope: if item["scope"] == "site" {
+                    Scope::Site
+                } else {
+                    Scope::Org
+                },
+                object_type: text(&item["object_type"]).unwrap(),
+                name: text(&item["name"]).unwrap(),
+                version: item["version"].as_i64().unwrap(),
+                before: configuration(&item["before"]),
+                after: configuration(&item["after"]),
+                site_id: text(&item["site_id"]),
+                device_mac: text(&item["device_mac"]),
+                mist_id: text(&item["mist_id"]),
+            })
+            .collect();
+        let hints = build_change_set(changes)
+            .ok()
+            .map(|set| serde_json::to_value(agent_hints(&set)).unwrap());
+        assert_eq!(
+            hints.as_ref(),
+            Some(&row["hints"]).filter(|v| !v.is_null()),
+            "{row}"
+        );
+        if let Some(Value::Object(hints)) = &hints {
+            counts[hints.len().min(3)] += 1;
+            assert_eq!(
+                hints.keys().cloned().collect::<Vec<_>>(),
+                row["hints"]
+                    .as_object()
+                    .unwrap()
+                    .keys()
+                    .cloned()
+                    .collect::<Vec<_>>()
+            );
+        }
+    }
+    assert!(counts.iter().all(|&count| count > 50), "{counts:?}");
+}
