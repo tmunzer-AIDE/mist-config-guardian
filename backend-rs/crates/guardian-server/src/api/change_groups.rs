@@ -189,13 +189,14 @@ async fn summary_sessions(
 }
 
 /// `ChangeGroupService.summarize`: each group's summary, with its site names and, outside a past view, its
-/// monitoring sessions read in two batched queries.
+/// monitoring sessions read in two batched queries and, while Guardian is on, each audit's Guardian summary.
 pub(super) async fn summaries(
     store: &Store,
     organization_id: ObjectId,
     groups: &[AuditChangeGroup],
     email: &str,
     historical: bool,
+    guardian_enabled: bool,
 ) -> ApiResult<Vec<Value>> {
     let mut items = Vec::with_capacity(groups.len());
     if groups.is_empty() {
@@ -216,17 +217,39 @@ pub(super) async fn summaries(
             .collect();
         summary_sessions(store, organization_id, ids).await?
     };
+    let mut rows = Vec::with_capacity(groups.len());
     for group in groups {
         let own: Vec<MonitoringSession> = group
             .monitoring_session_ids
             .iter()
             .filter_map(|id| sessions.get(id).cloned())
             .collect();
-        items.push(serde_json::to_value(summarize(
-            group, &own, &names, email, historical,
-        ))?);
+        rows.push(summarize(group, &own, &names, email, historical));
+    }
+    if !historical && guardian_enabled {
+        let audit_ids: Vec<String> = groups.iter().map(|group| group.audit_id.clone()).collect();
+        let guardian = guardian_summaries(store, organization_id, &audit_ids).await?;
+        for row in &mut rows {
+            if row.impact_validation != "excluded" {
+                row.guardian = guardian.get(&row.audit_id).cloned();
+            }
+        }
+    }
+    for row in rows {
+        items.push(serde_json::to_value(row)?);
     }
     Ok(items)
+}
+
+/// `PublishedGuardianReader.summaries` without device rows. A batch over the page limit is a bug, as in Python.
+async fn guardian_summaries(
+    store: &Store,
+    organization_id: ObjectId,
+    audit_ids: &[String],
+) -> ApiResult<std::collections::BTreeMap<String, guardian_core::guardian::reads::Summary>> {
+    crate::guardian_reads::summaries(store, organization_id, audit_ids, false)
+        .await
+        .map_err(|error| ApiError::Internal(anyhow::Error::new(error)))
 }
 
 /// `GET /organizations/{organization_id}/change-groups`: change groups in the window, newest first.
@@ -278,6 +301,7 @@ pub async fn list(
         &groups,
         viewer.user.email.as_str(),
         historical,
+        state.settings.guardian_enabled,
     )
     .await?;
     Ok(Json(json!({ "items": items, "total": total })))
@@ -546,13 +570,19 @@ pub async fn detail(
         &group.audit_id,
     )
     .await?;
-    let summary = summarize(
+    let mut summary = summarize(
         &group,
         &sessions,
         &names,
         viewer.user.email.as_str(),
         historical,
     );
+    if !historical && excluded.is_none() && state.settings.guardian_enabled {
+        let audit_ids = [group.audit_id.clone()];
+        summary.guardian = guardian_summaries(store, organization_id, &audit_ids)
+            .await?
+            .remove(&group.audit_id);
+    }
     let withheld = historical || excluded.is_some();
     let mut detail = serde_json::to_value(summary)?;
     let fields = json!({
