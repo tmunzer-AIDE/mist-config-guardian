@@ -984,3 +984,39 @@ fn a_field_written_as_null_must_come_back_absent() {
         ("failed", "Mist stored different values for hide_ssid, name")
     );
 }
+
+#[test]
+fn a_site_group_is_verified_without_the_sites_mist_lists_in_it() {
+    use guardian_core::registry::get_definition;
+    use guardian_server::restore_verification::compare;
+    use guardian_store::documents::restore::RestoreActionType;
+    let sitegroups = get_definition("org", "sitegroups").unwrap();
+    let written = map(json!({ "name": "sbx-group", "site_ids": ["site-a"] }));
+    let check = |current: Value| {
+        compare(
+            sitegroups,
+            "sbx-group",
+            RestoreActionType::Update,
+            Some(&map(current)),
+            Some(&written),
+        )
+    };
+    // A site assigned to the group after the restored version: Mist lists it, whatever the write sent.
+    let relisted =
+        check(json!({ "id": "g", "name": "sbx-group", "site_ids": ["site-a", "site-b"] }));
+    assert_eq!(
+        (
+            relisted.status.as_str(),
+            relisted.detail.as_deref().unwrap_or_default()
+        ),
+        ("ok", "1 written fields match")
+    );
+    let renamed = check(json!({ "id": "g", "name": "other", "site_ids": [] }));
+    assert_eq!(
+        (
+            renamed.status.as_str(),
+            renamed.detail.as_deref().unwrap_or_default()
+        ),
+        ("failed", "Mist stored different values for name")
+    );
+}
