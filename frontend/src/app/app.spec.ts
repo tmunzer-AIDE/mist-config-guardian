@@ -29,7 +29,12 @@ const USER: CurrentUser = {
 import { App } from './app';
 
 describe('App shell', () => {
+  afterEach(() => localStorage.clear());
+
   beforeEach(async () => {
+    // The selected organization and the time range persist in local storage;
+    // a test that changes either must not decide what the next one starts on.
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
@@ -197,7 +202,7 @@ describe('App shell', () => {
       // the failure has to be visible and recoverable without a reload.
       const ui = TestBed.inject(UiStateService);
       expect(ui.error()?.title).toBe('Loading organizations failed');
-      const retry = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.error-banner button')]
+      const retry = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.shell-error button')]
         .find((button) => (button.textContent ?? '').trim() === 'Retry');
       expect(retry).toBeDefined();
 

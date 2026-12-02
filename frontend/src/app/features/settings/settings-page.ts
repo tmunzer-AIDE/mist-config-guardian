@@ -25,10 +25,19 @@ import { OrganizationsTab } from './organizations-tab';
 import { SmtpService } from './smtp.service';
 import { UsersService } from './users.service';
 import { UsersTab } from './users-tab';
+import { ConfirmRequest, CronReveal, SecretReveal, copyToClipboard } from './settings-dialogs';
+
+export type { ConfirmRequest, CronReveal, SecretReveal } from './settings-dialogs';
 
 export type SettingsTab = 'organizations' | 'users' | 'ai' | 'email' | 'health';
 
-export const SETTINGS_TABS: readonly SettingsTab[] = ['organizations', 'users', 'ai', 'email', 'health'];
+export const SETTINGS_TABS: readonly SettingsTab[] = [
+  'organizations',
+  'users',
+  'ai',
+  'email',
+  'health',
+];
 
 const LABELS: Record<SettingsTab, string> = {
   organizations: 'Organizations',
@@ -81,32 +90,6 @@ export function resolveSettingsTab(param: string | undefined, url: string): Sett
   return matchSettingsTab(param) ?? settingsTabFromUrl(url) ?? 'organizations';
 }
 
-/** A destructive action awaiting confirmation in the shared dialog. */
-export interface ConfirmRequest {
-  title: string;
-  body: string;
-  detail?: string;
-  confirmLabel: string;
-  danger: boolean;
-  run: () => Promise<void>;
-}
-
-/** A value the API returns exactly once and will never show again. */
-export interface SecretReveal {
-  title: string;
-  body: string;
-  value: string;
-  endpoint?: string;
-}
-
-/** The cron expression behind a schedule preset. */
-export interface CronReveal {
-  name: string;
-  preset: string;
-  expression: string;
-  nextRun: string;
-}
-
 /**
  * The settings page: one tab strip over four independent panels, plus the
  * three dialogs the panels share.
@@ -118,6 +101,7 @@ export interface CronReveal {
  */
 @Component({
   selector: 'app-settings-page',
+  host: { class: 'page-flow' },
   imports: [OrganizationsTab, UsersTab, AiTab, EmailTab, HealthTab],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-page.html',
@@ -138,7 +122,7 @@ export class SettingsPage {
   readonly tab = input<string | undefined>(undefined);
 
   private readonly tabButtons = viewChildren<ElementRef<HTMLButtonElement>>('tabButton');
-  private readonly dialogBody = viewChild<ElementRef<HTMLElement>>('dialogBody');
+  private readonly modal = viewChild<ElementRef<HTMLDialogElement>>('modal');
   private readonly selected = signal<SettingsTab>('organizations');
 
   protected readonly active = this.selected.asReadonly();
@@ -187,10 +171,12 @@ export class SettingsPage {
       ]);
     });
 
+    // Each dialog is added with @if, so a new element means a dialog to show
+    // and none means focus goes back where it was before it opened.
     effect(() => {
-      const host = this.dialogBody()?.nativeElement;
-      if (host) {
-        untracked(() => focusFirst(host));
+      const dialog = this.modal()?.nativeElement;
+      if (dialog) {
+        if (!dialog.open) dialog.showModal();
       } else {
         untracked(() => this.restoreFocus());
       }
@@ -261,41 +247,10 @@ export class SettingsPage {
     }
   }
 
-  /**
-   * Keep Tab inside the open dialog and let Escape dismiss it.
-   *
-   * A dialog that leaks focus behind the scrim leaves a keyboard user typing
-   * into a page they cannot see, so the cycle wraps explicitly rather than
-   * relying on DOM order.
-   */
-  protected onDialogKey(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      this.closeDialogs();
-      return;
-    }
-    if (event.key !== 'Tab') {
-      return;
-    }
-    const host = this.dialogBody()?.nativeElement;
-    if (!host) {
-      return;
-    }
-    const focusable = focusableIn(host);
-    if (focusable.length === 0) {
-      return;
-    }
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    const current = document.activeElement;
-    if (event.shiftKey && (current === first || current === host)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && current === last) {
-      event.preventDefault();
-      first.focus();
-    }
+  /** Escape: close through the page, so the dialog's state is cleared too. */
+  protected onCancel(event: Event): void {
+    event.preventDefault();
+    if (!this.confirmBusy()) this.closeDialogs();
   }
 
   protected async copy(value: string, label: string): Promise<void> {
@@ -304,7 +259,8 @@ export class SettingsPage {
 
   private beforeOpen(): void {
     this.closeDialogs();
-    this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.returnFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
   }
 
   private restoreFocus(): void {
@@ -327,11 +283,11 @@ export class SettingsPage {
       }
       case 'ai': {
         const settings = this.ai.settings();
-        return settings === null ? '' : settings.enabled ? 'Enabled' : 'Disabled';
+        return settings === null ? '' : settings.enabled ? 'On' : 'Off';
       }
       case 'email': {
         const settings = this.smtp.settings();
-        return settings === null ? '' : settings.enabled ? 'Enabled' : 'Disabled';
+        return settings === null ? '' : settings.enabled ? 'On' : 'Off';
       }
       case 'health': {
         const health = this.systemHealth.health();
@@ -361,37 +317,5 @@ export function nextIndex(key: string, index: number, length: number): number | 
       return last;
     default:
       return null;
-  }
-}
-
-const FOCUSABLE =
-  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
-
-// Every control in these dialogs is added and removed with @if rather than
-// hidden, so anything the selector matches is genuinely reachable.
-function focusableIn(host: HTMLElement): HTMLElement[] {
-  return Array.from(host.querySelectorAll<HTMLElement>(FOCUSABLE));
-}
-
-function focusFirst(host: HTMLElement): void {
-  const focusable = focusableIn(host);
-  (focusable[0] ?? host).focus();
-}
-
-/**
- * Copy through the async Clipboard API.
- *
- * There is no `document.execCommand` fallback on purpose: it needs the value
- * in a DOM node, and these values are webhook secrets.
- */
-export async function copyToClipboard(value: string, label: string): Promise<string> {
-  if (!navigator.clipboard?.writeText) {
-    return `${label} could not be copied — this browser blocks clipboard access. Select the value and copy it manually.`;
-  }
-  try {
-    await navigator.clipboard.writeText(value);
-    return `${label} copied.`;
-  } catch {
-    return `${label} could not be copied — the browser denied clipboard permission. Select the value and copy it manually.`;
   }
 }

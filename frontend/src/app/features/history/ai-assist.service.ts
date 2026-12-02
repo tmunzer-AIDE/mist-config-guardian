@@ -3,7 +3,6 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { API_ROOT } from '../../core/api';
-import { Tone } from '../../core/tone';
 
 export type AiCardKind = 'intent' | 'flag';
 export type AiCardLevel = 'info' | 'warn' | 'crit';
@@ -72,12 +71,6 @@ export type AiOutcome<T> =
 
 /** Availability as far as this browser can tell. */
 export type AiAvailability = 'unknown' | 'enabled' | 'disabled';
-
-/** The API's own wording, shown before a first response supplies its copy. */
-export const AI_DISCLAIMER = 'Field names and values only — secrets are never sent.';
-
-/** The API caps a follow-up question at this length. */
-export const AI_QUESTION_MAX_LENGTH = 500;
 
 /**
  * AI assist for diff explanation.
@@ -211,20 +204,4 @@ export class AiAssistService {
     }
     return { status: 'failed', message: 'The AI endpoint did not answer.' };
   }
-}
-
-/** Tone for a flag card's level. */
-export function cardTone(level: AiCardLevel): Tone {
-  if (level === 'crit') {
-    return 'crit';
-  }
-  return level === 'warn' ? 'warn' : 'info';
-}
-
-/** `1.4s` — the design's rendering of an AI call's duration. */
-export function formatDurationMs(value: number): string {
-  if (value < 1000) {
-    return `${Math.max(0, Math.round(value))}ms`;
-  }
-  return `${(value / 1000).toFixed(1)}s`;
 }
