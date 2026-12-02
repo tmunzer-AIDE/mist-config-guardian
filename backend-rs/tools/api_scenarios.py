@@ -6,7 +6,9 @@ of the service for that scenario. Steps:
 - ``request``: ``client`` (a browser with its own cookies), ``method``, ``path``, and optionally ``json``, ``form``,
   ``body`` (raw text), ``query``, ``headers``, ``csrf`` (echo the CSRF cookie in its header), ``bearer`` and ``save``
   (``{name: "path.in.json"}`` for later steps) and ``secrets`` (``{"path": kind}``: random secrets in the response,
-  each element of a list, to label). ``{"$var": name}`` and ``"{name}"`` in a value use what was saved.
+  each element of a list, to label) and ``unshared_report_sections`` (keys removed from every Guardian ``report``
+  object in the body before it is recorded: the sections one backend renders and the other does not).
+  ``{"$var": name}`` and ``"{name}"`` in a value use what was saved.
 - ``insert``: documents into a collection, in extended JSON, with ``{"$now": minutes}`` for a time relative to the
   run.
 - ``shift``: move the named date fields of the matching documents by a number of minutes.
@@ -3096,9 +3098,212 @@ def SCENARIOS(hash_password, seal) -> list[dict]:  # noqa: N802 - read as a cons
         ],
     }
 
+    # Guardian's investigation reads: the root, its published runs and every attempt, one run, and tenancy. Rust's
+    # report lists the outage phase's sites where Python's lists its per-device monitoring rows, so both are left out.
+    apart = {"unshared_report_sections": ["devices", "sites"]}
+    g_done, g_waiting, g_broken_root, g_no_root, g_foreign, g_unreadable = (
+        "65a1f0000000000000000701", "65a1f0000000000000000702", "65a1f0000000000000000703",
+        "65a1f0000000000000000704", "65a1f0000000000000000705", "65a1f0000000000000000706")
+    r_done, r_waiting, r_broken = ("65a1f0000000000000000711", "65a1f0000000000000000712",
+                                   "65a1f0000000000000000713")
+    run_early, run_failed, run_final, run_unreadable, run_running, run_foreign = (
+        "65a1f0000000000000000721", "65a1f0000000000000000722", "65a1f0000000000000000723",
+        "65a1f0000000000000000724", "65a1f0000000000000000725", "65a1f0000000000000000726")
+
+    def oid(text: str) -> dict:
+        return {"$oid": text}
+
+    def guardian_run(oid_: str, root: str, kind: str, attempt: int, state: str, organization_id: str = org,
+                     **fields: object) -> dict:
+        document = {"_id": oid(oid_), "created_at": {"$now": -100}, "updated_at": {"$now": -90},
+                    "organization_id": oid(organization_id), "investigation_id": oid(root),
+                    "audit_id": "audit-0701", "kind": kind, "attempt": attempt, "state": state,
+                    "started_at": {"$now": -100}, "finished_at": {"$now": -96}, "deadline_at": {"$now": -96},
+                    "failure_reason": None, "retained_until": None}
+        document.update(fields)
+        return document
+
+    def guardian_result(run: str, kind: str, peak: str, current: str, recovery: str, coverage: str,
+                        **fields: object) -> dict:
+        document = {"run_id": oid(run), "run_kind": kind, "evaluated_at": {"$now": -40}, "peak": peak,
+                    "current": current, "recovery": recovery, "confidence": "low", "coverage": coverage,
+                    "sources": ["monitoring"], "impacted_devices": [], "impacted_device_count": 0,
+                    "summary": f"Peak {peak}, now {current}"}
+        document.update(fields)
+        return document
+
+    target = {"device_mac": None, "site_id": "site-paris", "port_id": None, "wlan_id": "wlan-guest"}
+    paris_site = {"site_id": "site-paris", "state": "final", "evaluation_id": "65a1f00000000000000007e1",
+                  "checks_run": 3, "pushed_at": None, "grade": "possibly", "flagged": "possibly",
+                  "flagged_at": None, "recovered_at": None, "overlapping": False,
+                  "last_error": None, "peak": "warning", "current": "none", "status": "satisfied",
+                  "checks": [], "signals": [], "received": 2, "impacted": [], "more_impacted": 0}
+    device = {"mac": "aabbccddee01", "site_id": "site-paris", "name": "ap-1", "peak": "warning", "current": "none"}
+    rich = {
+        "anchor": {"changed_at": {"$now": -120}, "source": "audit"},
+        "as_of": {"$now": -97},
+        "change": [{"id": "A1", "logical_object_id": "65a1f00000000000000007d1", "version": 2,
+                    "attribute": "auth", "paths": [["auth", "psk"]], "paths_complete": True}],
+        "change_omitted": 1,
+        "evidence": [
+            {"id": "E1", "source": "monitoring", "kind": "service_health", "title": "Outage checks at Paris",
+             "captured_at": {"$now": -97}, "window": {"start": {"$now": -120}, "end": {"$now": -97}},
+             "scope": {"site_ids": ["site-paris"], "device_macs": ["aabbccddee01"]}, "collection": "complete",
+             "representation": "full", "payload": paris_site, "detail": ""},
+            {"id": "E2", "source": "deployment", "kind": "deployment", "title": "Configuration pushes",
+             "captured_at": {"$now": -97}, "window": None, "scope": {"site_ids": [], "device_macs": []},
+             "collection": "partial", "representation": "digest", "payload": {"devices": {"configured": 2}},
+             "detail": "One device did not report"},
+            {"id": "E3", "source": "rule:wlan-psk", "kind": "configuration", "title": "WLAN settings",
+             "captured_at": {"$now": -98}, "collection": "error", "representation": "full",
+             "detail": "Mist answered 503"},
+            {"id": "E5", "source": "mcp:search_events", "kind": "reference", "title": "Events at Paris",
+             "captured_at": {"$now": -98}, "collection": "complete", "representation": "full",
+             "payload": {"results": [1, 2.5, None, True, "x", {"nested": []}]}},
+        ],
+        "ledger": [{"atom_id": "A1", "target": target, "resolution": "claimed", "obligation_ids": ["O1"],
+                    "uncovered_paths": []}],
+        "ledger_omitted": 0,
+        "obligations": [{"obligation": {"id": "O1", "owner": "wlan-psk", "change_ref": "A1",
+                                        "paths": [["auth", "psk"]], "role": "observation", "kind": "rule",
+                                        "target": target, "metric": None, "empty_policy": None},
+                         "status": {"status": "satisfied", "reason": None, "evidence_ids": ["E1"]}}],
+        "obligations_omitted": 2,
+        "monitoring": {"statuses": {"O2": {"status": "satisfied", "reason": None, "evidence_ids": ["E1"]}},
+                       "peak": "warning", "current": "none",
+                       "findings": [{"text": "Clients dropped at Paris", "severity": "warning",
+                                     "evidence_ids": ["E1"]}],
+                       "impacted_devices": [{"mac": "aabbccddee01", "severity": "warning", "evidence_ids": ["E1"]}],
+                       "gaps": []},
+        "deployment": {"statuses": {}, "peak": "none", "current": "none", "findings": [], "impacted_devices": [],
+                       "gaps": ["One device did not report"]},
+        "rules": {"wlan-psk": {"statuses": {"O1": {"status": "unsatisfied", "reason": "Mist answered 503",
+                                                   "evidence_ids": []}},
+                               "peak": "info", "current": "none", "findings": [], "impacted_devices": [],
+                               "gaps": []}},
+        "agent": {"concluded": True, "reason": None, "peak": "warning", "current": "none", "confidence": "low",
+                  "summary": "Clients dropped briefly after the PSK change", "evidence_ids": ["E1"],
+                  "findings": [{"text": "Roaming failures at Paris", "severity": "warning", "evidence_ids": ["E1"]}],
+                  "impacted_devices": [], "gaps": []},
+        "verdict": {"peak": "warning", "current": "none", "recovery": "recovered", "confidence": "low",
+                    "coverage": "complete", "sources": ["monitoring", "agent"], "summary": "Peak warning, recovered",
+                    "gaps": [{"source": "deployment", "text": "One device did not report"}],
+                    "impacted_devices": [device], "impacted_devices_omitted": 1},
+        "steps": [{"turn": 1, "action": "call", "tool": "search_events", "ok": True, "ms": 12.5},
+                  {"turn": 2, "action": "report", "cited": ["E1"]}],
+        "steps_omitted": 0,
+        "budget": {"model_turns": 2, "mcp_calls": 1, "rule_reads": 1},
+    }
+    final_verdict = {"peak": "info", "current": "info", "recovery": "none", "confidence": "medium",
+                     "coverage": "partial", "sources": ["monitoring"], "summary": "Peak info, still info",
+                     "gaps": [], "impacted_devices": [], "impacted_devices_omitted": 0}
+    guarded = f"/organizations/{org}/change-groups"
+    guardian_reads = {
+        "name": "guardian investigation reads: the root, its runs and attempts, one run, and tenancy",
+        "steps": [
+            staff(hash_password),
+            {"op": "insert", "collection": "organizations",
+             "documents": [organization(org, "mist-one"), organization(other_org, "mist-two")]},
+            {"op": "insert", "collection": "audit_change_groups", "documents": [
+                change_group(g_done, "audit-0701", -120, changed_objects=[psk]),
+                change_group(g_waiting, "audit-0702", -10, changed_objects=[psk]),
+                change_group(g_broken_root, "audit-0703", -30, changed_objects=[psk]),
+                change_group(g_no_root, "audit-0704", -20, changed_objects=[psk]),
+                change_group(g_foreign, "audit-0705", -20, organization_id=other_org, changed_objects=[psk]),
+                # A group no model of it loads: its root is never looked for.
+                change_group(g_unreadable, "audit-0706", -20, changed_objects=[psk], impact_severity="bogus"),
+            ]},
+            {"op": "insert", "collection": "guardian_investigations", "documents": [
+                # Done: the early run published, a failed final attempt, then the final run published.
+                {"_id": oid(r_done), "created_at": {"$now": -119}, "updated_at": {"$now": -40},
+                 "organization_id": oid(org), "audit_id": "audit-0701", "changed_at": {"$now": -120},
+                 "anchor_known": True, "status": "done", "status_reason": "Final run published",
+                 "next_check_at": None, "claim": None, "attempts": {"early": 1, "final": 2},
+                 "early_run_id": oid(run_early), "final_run_id": oid(run_final),
+                 "result": guardian_result(run_final, "final", "info", "info", "none", "partial",
+                                           impacted_devices=[device], impacted_device_count=3),
+                 "retained_until": None},
+                # Waiting, with its early attempt running under a committed claim.
+                {"_id": oid(r_waiting), "created_at": {"$now": -9}, "updated_at": {"$now": -2},
+                 "organization_id": oid(org), "audit_id": "audit-0702", "changed_at": {"$now": -10},
+                 "anchor_known": False, "status": "waiting", "status_reason": None, "next_check_at": {"$now": 1},
+                 "claim": {"token": oid(run_running), "kind": "early", "lease_until": {"$now": 3}, "attempt": 1,
+                           "started_at": {"$now": -2}, "final_forced": False},
+                 "attempts": {"early": 1, "final": 0}, "early_run_id": None, "final_run_id": None,
+                 "result": None, "retained_until": None},
+                # Done without a reason: no model of it loads.
+                {"_id": oid(r_broken), "organization_id": oid(org), "audit_id": "audit-0703",
+                 "changed_at": {"$now": -30}, "anchor_known": True, "status": "done", "status_reason": None,
+                 "next_check_at": None, "claim": None, "attempts": {"early": 0, "final": 0}},
+                # The root of the group no model loads.
+                {"_id": oid("65a1f0000000000000000715"), "organization_id": oid(org), "audit_id": "audit-0706",
+                 "changed_at": {"$now": -20}, "anchor_known": True, "status": "waiting",
+                 "next_check_at": {"$now": 5}},
+                # Another organization's root.
+                {"_id": oid("65a1f0000000000000000714"), "organization_id": oid(other_org),
+                 "audit_id": "audit-0705", "changed_at": {"$now": -20}, "anchor_known": True,
+                 "status": "waiting", "next_check_at": {"$now": 5}},
+            ]},
+            {"op": "insert", "collection": "guardian_runs", "documents": [
+                guardian_run(run_early, r_done, "early", 1, "succeeded", **rich),
+                # A date where a payload holds JSON: counted, never shown.
+                guardian_run(run_unreadable, r_done, "early", 2, "succeeded", verdict=final_verdict, evidence=[
+                    {"id": "E1", "source": "mcp:search_events", "kind": "reference", "title": "Events",
+                     "captured_at": {"$now": -98}, "collection": "complete", "representation": "full",
+                     "payload": {"at": {"$now": -98}}}]),
+                # Succeeded without a verdict.
+                guardian_run("65a1f0000000000000000727", r_waiting, "final", 1, "succeeded",
+                             audit_id="audit-0702"),
+                guardian_run(run_failed, r_done, "final", 1, "failed", started_at={"$now": -70},
+                             finished_at={"$now": -66}, deadline_at={"$now": -66},
+                             failure_reason="The model did not answer",
+                             budget={"model_turns": 10, "mcp_calls": 0, "rule_reads": 3}),
+                guardian_run(run_final, r_done, "final", 2, "succeeded", started_at={"$now": -44},
+                             finished_at={"$now": -40}, deadline_at={"$now": -40}, verdict=final_verdict),
+                guardian_run(run_running, r_waiting, "early", 1, "running", audit_id="audit-0702",
+                             started_at={"$now": -2}, finished_at=None, deadline_at={"$now": 2}),
+                # Another organization's run naming the first investigation.
+                guardian_run(run_foreign, r_done, "final", 1, "failed", organization_id=other_org,
+                             failure_reason="Not this tenant's"),
+            ]},
+            get("n", f"{guarded}/{g_done}/guardian"),
+            login("v", "viewer@example.net"),
+            get("v", f"{guarded}/{g_done}/guardian", **apart),
+            get("v", f"{guarded}/{g_waiting}/guardian", **apart),
+            get("v", f"{guarded}/{g_broken_root}/guardian"),
+            get("v", f"{guarded}/{g_no_root}/guardian"),
+            get("v", f"{guarded}/{g_foreign}/guardian"),
+            get("v", f"/organizations/{other_org}/change-groups/{g_foreign}/guardian", **apart),
+            get("v", f"{guarded}/{g_unreadable}/guardian"),
+            get("v", f"{guarded}/65a1f00000000000000007ff/guardian"),
+            get("v", f"{guarded}/x/guardian"),
+            get("v", "/organizations/nope/change-groups/x/guardian"),
+            get("v", f"/organizations/{missing_org}/change-groups/x/guardian"),
+            get("v", f"/organizations/{missing_org}/change-groups/{g_done}/guardian"),
+            # One run: published or not, only through the investigation that owns it.
+            get("v", f"{guarded}/{g_done}/guardian/runs/{run_early}", **apart),
+            get("v", f"{guarded}/{g_done}/guardian/runs/{run_failed}", **apart),
+            get("v", f"{guarded}/{g_done}/guardian/runs/{run_final}", **apart),
+            get("v", f"{guarded}/{g_waiting}/guardian/runs/{run_running}", **apart),
+            get("v", f"{guarded}/{g_done}/guardian/runs/{run_unreadable}"),
+            get("v", f"{guarded}/{g_waiting}/guardian/runs/65a1f0000000000000000727"),
+            get("v", f"{guarded}/{g_done}/guardian/runs/{run_running}"),
+            get("v", f"{guarded}/{g_done}/guardian/runs/{run_foreign}"),
+            get("v", f"{guarded}/{g_waiting}/guardian/runs/{run_early}"),
+            get("v", f"{guarded}/{g_no_root}/guardian/runs/{run_early}"),
+            get("v", f"{guarded}/{g_broken_root}/guardian/runs/{run_early}"),
+            get("v", f"{guarded}/{g_foreign}/guardian/runs/{run_early}"),
+            get("v", f"{guarded}/{g_done}/guardian/runs/y"),
+            get("v", f"{guarded}/x/guardian/runs/y"),
+            get("v", "/organizations/nope/change-groups/x/guardian/runs/y"),
+            get("v", f"/organizations/{missing_org}/change-groups/x/guardian/runs/y"),
+            get("n", f"{guarded}/{g_done}/guardian/runs/{run_early}"),
+        ],
+    }
+
     return [bootstrap, sign_in, lifetimes, throttle, bearer, totp_user, enrollment, second_factor, passkeys,
             passkey_sign_in, profile, email_change, password, sessions, administration, invitations, delivery,
             single_origin, ai_settings, ai_provider, smtp_settings, production_mail, refused_mail, notifications, onboarding, managing, mist_sign_in,
             history, diffs, ai_diff, change_list, change_detail, search, point_in_time, overview, snapshots, approvals, janitors,
-            restore_reads,
+            restore_reads, guardian_reads,
             behind_proxy, trusted_network, trusting_all, guard, cors]

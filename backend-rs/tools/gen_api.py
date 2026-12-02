@@ -717,6 +717,8 @@ async def run_scenario(app: object, database: object, scenario: dict, smtp: Fake
                         for item in found if isinstance(found, list) else [found]:
                             if item is not None:
                                 norm.secret(item, kind)
+                    if "unshared_report_sections" in step:
+                        data = without_report_sections(data, step["unshared_report_sections"])
                     mail = [norm.mail(m) for m in smtp.received[delivered:]]
                     body = norm.value(validation_shape(data) if response.status_code == 422 else data)
                 else:
@@ -743,6 +745,20 @@ async def run_scenario(app: object, database: object, scenario: dict, smtp: Fake
             dump[name] = documents
     return {"name": scenario["name"], "settings": scenario.get("settings", {}), "steps": scenario["steps"],
             "results": results, "dump": dump}
+
+
+def without_report_sections(value: object, sections: list[str]) -> object:
+    """The body without the named sections of each Guardian ``report`` in it, wherever it is nested."""
+    if isinstance(value, list):
+        return [without_report_sections(item, sections) for item in value]
+    if not isinstance(value, dict):
+        return value
+    kept = {}
+    for key, item in value.items():
+        if key == "report" and isinstance(item, dict):
+            item = {name: section for name, section in item.items() if name not in sections}
+        kept[key] = without_report_sections(item, sections)
+    return kept
 
 
 def validation_shape(data: dict) -> dict:

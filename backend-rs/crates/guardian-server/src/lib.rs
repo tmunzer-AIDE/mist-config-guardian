@@ -14,6 +14,7 @@ pub mod forwarded;
 pub mod gate;
 pub mod guardian_attempt;
 pub mod guardian_inputs;
+pub mod guardian_reads;
 pub mod guardian_retention;
 pub mod guardian_runner;
 pub mod guardian_service;

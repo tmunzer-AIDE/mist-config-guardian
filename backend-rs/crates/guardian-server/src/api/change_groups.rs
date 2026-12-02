@@ -3,7 +3,8 @@
 //! projection and its monitoring sessions, and one group with its objects, devices, evidence and competing changes.
 //!
 //! Guardian summaries are read only when Guardian is enabled, which phase 7 ports; until then `guardian` is null,
-//! as it is in Python with Guardian off (the default).
+//! as it is in Python with Guardian off (the default). One change's Guardian investigation and its runs are read
+//! whatever the setting, as in Python (`crate::guardian_reads`).
 
 use super::user_admin::{query, regex_escape};
 use super::validate::{Choice, Model, object_id};
@@ -29,6 +30,8 @@ const RANGES: &[&str] = &["24h", "7d", "30d"];
 const SEVERITIES: &[&str] = &["any", "critical", "warning", "none"];
 const HISTORICAL_SEVERITY: &str = "Impact severity cannot be filtered at a past point in time";
 const GROUP_NOT_FOUND: &str = "Change group not found";
+const INVESTIGATION_NOT_FOUND: &str = "Guardian investigation not found";
+const RUN_NOT_FOUND: &str = "Guardian run not found";
 
 /// The fields of a monitoring session the list never reads, and the largest: device state snapshots, per-bucket SLE
 /// trends and the AI assessment. Leaving them on the server keeps the read small on large organizations.
@@ -582,4 +585,70 @@ pub async fn detail(
         detail.extend(fields);
     }
     Ok(Json(detail))
+}
+
+/// The organization and the path's object ids, in FastAPI's order: `require_organization` is solved first, so its
+/// path error leads and its 404 comes before the route's own path parameters are read.
+async fn guardian_path(
+    store: &Store,
+    organization_id: &str,
+    ids: &[(&str, &str)],
+) -> ApiResult<(ObjectId, Vec<ObjectId>)> {
+    let organization = object_id("organization_id", organization_id);
+    if let Ok(id) = organization {
+        super::history::organization_exists(store, id).await?;
+    }
+    let parsed: Vec<Result<ObjectId, Value>> = ids
+        .iter()
+        .map(|(name, text)| object_id(name, text))
+        .collect();
+    let mut errors: Vec<Value> = organization.clone().err().into_iter().collect();
+    errors.extend(parsed.iter().filter_map(|id| id.clone().err()));
+    if !errors.is_empty() {
+        return Err(ApiError::Validation(errors));
+    }
+    let Ok(organization_id) = organization else {
+        unreachable!("a valid path yields its organization");
+    };
+    Ok((organization_id, parsed.into_iter().flatten().collect()))
+}
+
+/// `GET /organizations/{organization_id}/change-groups/{change_group_id}/guardian`: one audit's Guardian root, its
+/// published runs with their rendered reports, and every attempt.
+pub async fn guardian_investigation(
+    State(state): State<AppState>,
+    Path((organization_id, change_group_id)): Path<(String, String)>,
+    super::Authorized(_viewer): Viewer,
+) -> ApiResult<Json<Value>> {
+    let store = &services(&state)?.store;
+    let (organization_id, ids) = guardian_path(
+        store,
+        &organization_id,
+        &[("change_group_id", &change_group_id)],
+    )
+    .await?;
+    match crate::guardian_reads::investigation(store, organization_id, ids[0]).await? {
+        Some(investigation) => Ok(Json(serde_json::to_value(investigation)?)),
+        None => Err(ApiError::not_found(INVESTIGATION_NOT_FOUND)),
+    }
+}
+
+/// `GET /organizations/{organization_id}/change-groups/{change_group_id}/guardian/runs/{run_id}`: one full run,
+/// published or not, through the change group whose investigation owns it.
+pub async fn guardian_run(
+    State(state): State<AppState>,
+    Path((organization_id, change_group_id, run_id)): Path<(String, String, String)>,
+    super::Authorized(_viewer): Viewer,
+) -> ApiResult<Json<Value>> {
+    let store = &services(&state)?.store;
+    let (organization_id, ids) = guardian_path(
+        store,
+        &organization_id,
+        &[("change_group_id", &change_group_id), ("run_id", &run_id)],
+    )
+    .await?;
+    match crate::guardian_reads::run(store, organization_id, ids[0], ids[1]).await? {
+        Some(run) => Ok(Json(serde_json::to_value(run)?)),
+        None => Err(ApiError::not_found(RUN_NOT_FOUND)),
+    }
 }

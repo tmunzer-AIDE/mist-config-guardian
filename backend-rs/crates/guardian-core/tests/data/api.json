@@ -88299,6 +88299,3393 @@
    }
   },
   {
+   "name": "guardian investigation reads: the root, its runs and attempts, one run, and tenancy",
+   "settings": {},
+   "steps": [
+    {
+     "op": "insert",
+     "collection": "users",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000001"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "admin@example.net",
+       "display_name": "Admin",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$8Yxe9mau35Vu2/+ys39WDA$KnbZvu5ep6AGBp+yXZXUQiTQN0OrX60KKpv/Hev0+sc",
+       "role": "administrator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000002"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "operator@example.net",
+       "display_name": "Operator",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$Rx0nbppx33mKaZ9YCg/0YQ$oSd0eH7Eum3RaSxB8W0EtfEx72mcSXcY5vXM1FlAk+g",
+       "role": "operator",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000003"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$R9FRlcoRpXMYv3k4xAIRUw$2Vlp/E++JIxoepS0SaBy5EtywpvKjJty/kwtJ44deAw",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000004"
+       },
+       "created_at": {
+        "$now": -600
+       },
+       "updated_at": {
+        "$now": -600
+       },
+       "email": "gone@example.net",
+       "display_name": "Gone",
+       "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$SOSiYLLWT9ND/TYmPbQCCw$jujhck57eV/bY8l81VMbVqDgVfFg1pdTLlAzOBYoDec",
+       "role": "operator",
+       "is_active": false,
+       "status": "deactivated",
+       "preferences": {
+        "timezone": "UTC",
+        "clock": "24h",
+        "landing_page": "overview"
+       },
+       "totp": null,
+       "totp_last_used_step": null,
+       "pending_email_change": null,
+       "invited_by": null,
+       "invitation_token_hash": null,
+       "invitation_expires_at": null,
+       "invitation_revoked_at": null,
+       "password_changed_at": null,
+       "last_login_at": null
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "organizations",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "created_at": {
+        "$now": -900
+       },
+       "updated_at": {
+        "$now": -900
+       },
+       "mist_org_id": "mist-one",
+       "name": "Org mist-one",
+       "cloud_region": "global_01",
+       "status": "verified",
+       "encrypted_service_token": "v1:IhiDX9wx2RhEBpmG-rCYlfSwOmfIlMR6cACWRWfC4N9OautC7MljGlRNLgsv7g==",
+       "service_token_last_four": "1234"
+      },
+      {
+       "_id": {
+        "$oid": "65a1f00000000000000000a2"
+       },
+       "created_at": {
+        "$now": -900
+       },
+       "updated_at": {
+        "$now": -900
+       },
+       "mist_org_id": "mist-two",
+       "name": "Org mist-two",
+       "cloud_region": "global_01",
+       "status": "verified",
+       "encrypted_service_token": "v1:Lmqbw3S4xOXIxpQ-0eJPl6WAXKZ2tODRIC_r4xRCD2ZSd5guF1WzAN3rSc69Ow==",
+       "service_token_last_four": "1234"
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "audit_change_groups",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000701"
+       },
+       "created_at": {
+        "$now": -121
+       },
+       "updated_at": {
+        "$now": -120
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0701",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -120
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000702"
+       },
+       "created_at": {
+        "$now": -11
+       },
+       "updated_at": {
+        "$now": -10
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0702",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -10
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000703"
+       },
+       "created_at": {
+        "$now": -31
+       },
+       "updated_at": {
+        "$now": -30
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0703",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -30
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000704"
+       },
+       "created_at": {
+        "$now": -21
+       },
+       "updated_at": {
+        "$now": -20
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0704",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -20
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000705"
+       },
+       "created_at": {
+        "$now": -21
+       },
+       "updated_at": {
+        "$now": -20
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a2"
+       },
+       "audit_id": "audit-0705",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -20
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "none",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000706"
+       },
+       "created_at": {
+        "$now": -21
+       },
+       "updated_at": {
+        "$now": -20
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0706",
+       "actor": null,
+       "method": null,
+       "message": null,
+       "source": "webhook",
+       "occurred_at": {
+        "$now": -20
+       },
+       "receipt_ids": [],
+       "affected_site_ids": [],
+       "affected_object_ids": [],
+       "changed_objects": [
+        {
+         "logical_object_id": {
+          "$oid": "65a1f00000000000000000d1"
+         },
+         "object_type": "wlans",
+         "object_name": "Guest",
+         "scope": "org",
+         "site_mist_id": null,
+         "event": "updated",
+         "before_version_id": null,
+         "after_version_id": null,
+         "before_version": null,
+         "after_version": null,
+         "changed_fields": [
+          "auth.psk"
+         ]
+        }
+       ],
+       "affected_devices": [],
+       "monitoring_session_ids": [],
+       "impact_severity": "bogus",
+       "recovery_state": "not_applicable",
+       "baseline_confidence": "none",
+       "deterministic_assessment": null,
+       "evidence": [],
+       "degraded_metrics": [],
+       "summary": null,
+       "projection_updated_at": null,
+       "projection_revision": 1,
+       "impact_policy_version": 2
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "guardian_investigations",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000711"
+       },
+       "created_at": {
+        "$now": -119
+       },
+       "updated_at": {
+        "$now": -40
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0701",
+       "changed_at": {
+        "$now": -120
+       },
+       "anchor_known": true,
+       "status": "done",
+       "status_reason": "Final run published",
+       "next_check_at": null,
+       "claim": null,
+       "attempts": {
+        "early": 1,
+        "final": 2
+       },
+       "early_run_id": {
+        "$oid": "65a1f0000000000000000721"
+       },
+       "final_run_id": {
+        "$oid": "65a1f0000000000000000723"
+       },
+       "result": {
+        "run_id": {
+         "$oid": "65a1f0000000000000000723"
+        },
+        "run_kind": "final",
+        "evaluated_at": {
+         "$now": -40
+        },
+        "peak": "info",
+        "current": "info",
+        "recovery": "none",
+        "confidence": "low",
+        "coverage": "partial",
+        "sources": [
+         "monitoring"
+        ],
+        "impacted_devices": [
+         {
+          "mac": "aabbccddee01",
+          "site_id": "site-paris",
+          "name": "ap-1",
+          "peak": "warning",
+          "current": "none"
+         }
+        ],
+        "impacted_device_count": 3,
+        "summary": "Peak info, now info"
+       },
+       "retained_until": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000712"
+       },
+       "created_at": {
+        "$now": -9
+       },
+       "updated_at": {
+        "$now": -2
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0702",
+       "changed_at": {
+        "$now": -10
+       },
+       "anchor_known": false,
+       "status": "waiting",
+       "status_reason": null,
+       "next_check_at": {
+        "$now": 1
+       },
+       "claim": {
+        "token": {
+         "$oid": "65a1f0000000000000000725"
+        },
+        "kind": "early",
+        "lease_until": {
+         "$now": 3
+        },
+        "attempt": 1,
+        "started_at": {
+         "$now": -2
+        },
+        "final_forced": false
+       },
+       "attempts": {
+        "early": 1,
+        "final": 0
+       },
+       "early_run_id": null,
+       "final_run_id": null,
+       "result": null,
+       "retained_until": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000713"
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0703",
+       "changed_at": {
+        "$now": -30
+       },
+       "anchor_known": true,
+       "status": "done",
+       "status_reason": null,
+       "next_check_at": null,
+       "claim": null,
+       "attempts": {
+        "early": 0,
+        "final": 0
+       }
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000715"
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "audit_id": "audit-0706",
+       "changed_at": {
+        "$now": -20
+       },
+       "anchor_known": true,
+       "status": "waiting",
+       "next_check_at": {
+        "$now": 5
+       }
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000714"
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a2"
+       },
+       "audit_id": "audit-0705",
+       "changed_at": {
+        "$now": -20
+       },
+       "anchor_known": true,
+       "status": "waiting",
+       "next_check_at": {
+        "$now": 5
+       }
+      }
+     ]
+    },
+    {
+     "op": "insert",
+     "collection": "guardian_runs",
+     "documents": [
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000721"
+       },
+       "created_at": {
+        "$now": -100
+       },
+       "updated_at": {
+        "$now": -90
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "investigation_id": {
+        "$oid": "65a1f0000000000000000711"
+       },
+       "audit_id": "audit-0701",
+       "kind": "early",
+       "attempt": 1,
+       "state": "succeeded",
+       "started_at": {
+        "$now": -100
+       },
+       "finished_at": {
+        "$now": -96
+       },
+       "deadline_at": {
+        "$now": -96
+       },
+       "failure_reason": null,
+       "retained_until": null,
+       "anchor": {
+        "changed_at": {
+         "$now": -120
+        },
+        "source": "audit"
+       },
+       "as_of": {
+        "$now": -97
+       },
+       "change": [
+        {
+         "id": "A1",
+         "logical_object_id": "65a1f00000000000000007d1",
+         "version": 2,
+         "attribute": "auth",
+         "paths": [
+          [
+           "auth",
+           "psk"
+          ]
+         ],
+         "paths_complete": true
+        }
+       ],
+       "change_omitted": 1,
+       "evidence": [
+        {
+         "id": "E1",
+         "source": "monitoring",
+         "kind": "service_health",
+         "title": "Outage checks at Paris",
+         "captured_at": {
+          "$now": -97
+         },
+         "window": {
+          "start": {
+           "$now": -120
+          },
+          "end": {
+           "$now": -97
+          }
+         },
+         "scope": {
+          "site_ids": [
+           "site-paris"
+          ],
+          "device_macs": [
+           "aabbccddee01"
+          ]
+         },
+         "collection": "complete",
+         "representation": "full",
+         "payload": {
+          "site_id": "site-paris",
+          "state": "final",
+          "evaluation_id": "65a1f00000000000000007e1",
+          "checks_run": 3,
+          "pushed_at": null,
+          "grade": "possibly",
+          "flagged": "possibly",
+          "flagged_at": null,
+          "recovered_at": null,
+          "overlapping": false,
+          "last_error": null,
+          "peak": "warning",
+          "current": "none",
+          "status": "satisfied",
+          "checks": [],
+          "signals": [],
+          "received": 2,
+          "impacted": [],
+          "more_impacted": 0
+         },
+         "detail": ""
+        },
+        {
+         "id": "E2",
+         "source": "deployment",
+         "kind": "deployment",
+         "title": "Configuration pushes",
+         "captured_at": {
+          "$now": -97
+         },
+         "window": null,
+         "scope": {
+          "site_ids": [],
+          "device_macs": []
+         },
+         "collection": "partial",
+         "representation": "digest",
+         "payload": {
+          "devices": {
+           "configured": 2
+          }
+         },
+         "detail": "One device did not report"
+        },
+        {
+         "id": "E3",
+         "source": "rule:wlan-psk",
+         "kind": "configuration",
+         "title": "WLAN settings",
+         "captured_at": {
+          "$now": -98
+         },
+         "collection": "error",
+         "representation": "full",
+         "detail": "Mist answered 503"
+        },
+        {
+         "id": "E5",
+         "source": "mcp:search_events",
+         "kind": "reference",
+         "title": "Events at Paris",
+         "captured_at": {
+          "$now": -98
+         },
+         "collection": "complete",
+         "representation": "full",
+         "payload": {
+          "results": [
+           1,
+           2.5,
+           null,
+           true,
+           "x",
+           {
+            "nested": []
+           }
+          ]
+         }
+        }
+       ],
+       "ledger": [
+        {
+         "atom_id": "A1",
+         "target": {
+          "device_mac": null,
+          "site_id": "site-paris",
+          "port_id": null,
+          "wlan_id": "wlan-guest"
+         },
+         "resolution": "claimed",
+         "obligation_ids": [
+          "O1"
+         ],
+         "uncovered_paths": []
+        }
+       ],
+       "ledger_omitted": 0,
+       "obligations": [
+        {
+         "obligation": {
+          "id": "O1",
+          "owner": "wlan-psk",
+          "change_ref": "A1",
+          "paths": [
+           [
+            "auth",
+            "psk"
+           ]
+          ],
+          "role": "observation",
+          "kind": "rule",
+          "target": {
+           "device_mac": null,
+           "site_id": "site-paris",
+           "port_id": null,
+           "wlan_id": "wlan-guest"
+          },
+          "metric": null,
+          "empty_policy": null
+         },
+         "status": {
+          "status": "satisfied",
+          "reason": null,
+          "evidence_ids": [
+           "E1"
+          ]
+         }
+        }
+       ],
+       "obligations_omitted": 2,
+       "monitoring": {
+        "statuses": {
+         "O2": {
+          "status": "satisfied",
+          "reason": null,
+          "evidence_ids": [
+           "E1"
+          ]
+         }
+        },
+        "peak": "warning",
+        "current": "none",
+        "findings": [
+         {
+          "text": "Clients dropped at Paris",
+          "severity": "warning",
+          "evidence_ids": [
+           "E1"
+          ]
+         }
+        ],
+        "impacted_devices": [
+         {
+          "mac": "aabbccddee01",
+          "severity": "warning",
+          "evidence_ids": [
+           "E1"
+          ]
+         }
+        ],
+        "gaps": []
+       },
+       "deployment": {
+        "statuses": {},
+        "peak": "none",
+        "current": "none",
+        "findings": [],
+        "impacted_devices": [],
+        "gaps": [
+         "One device did not report"
+        ]
+       },
+       "rules": {
+        "wlan-psk": {
+         "statuses": {
+          "O1": {
+           "status": "unsatisfied",
+           "reason": "Mist answered 503",
+           "evidence_ids": []
+          }
+         },
+         "peak": "info",
+         "current": "none",
+         "findings": [],
+         "impacted_devices": [],
+         "gaps": []
+        }
+       },
+       "agent": {
+        "concluded": true,
+        "reason": null,
+        "peak": "warning",
+        "current": "none",
+        "confidence": "low",
+        "summary": "Clients dropped briefly after the PSK change",
+        "evidence_ids": [
+         "E1"
+        ],
+        "findings": [
+         {
+          "text": "Roaming failures at Paris",
+          "severity": "warning",
+          "evidence_ids": [
+           "E1"
+          ]
+         }
+        ],
+        "impacted_devices": [],
+        "gaps": []
+       },
+       "verdict": {
+        "peak": "warning",
+        "current": "none",
+        "recovery": "recovered",
+        "confidence": "low",
+        "coverage": "complete",
+        "sources": [
+         "monitoring",
+         "agent"
+        ],
+        "summary": "Peak warning, recovered",
+        "gaps": [
+         {
+          "source": "deployment",
+          "text": "One device did not report"
+         }
+        ],
+        "impacted_devices": [
+         {
+          "mac": "aabbccddee01",
+          "site_id": "site-paris",
+          "name": "ap-1",
+          "peak": "warning",
+          "current": "none"
+         }
+        ],
+        "impacted_devices_omitted": 1
+       },
+       "steps": [
+        {
+         "turn": 1,
+         "action": "call",
+         "tool": "search_events",
+         "ok": true,
+         "ms": 12.5
+        },
+        {
+         "turn": 2,
+         "action": "report",
+         "cited": [
+          "E1"
+         ]
+        }
+       ],
+       "steps_omitted": 0,
+       "budget": {
+        "model_turns": 2,
+        "mcp_calls": 1,
+        "rule_reads": 1
+       }
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000724"
+       },
+       "created_at": {
+        "$now": -100
+       },
+       "updated_at": {
+        "$now": -90
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "investigation_id": {
+        "$oid": "65a1f0000000000000000711"
+       },
+       "audit_id": "audit-0701",
+       "kind": "early",
+       "attempt": 2,
+       "state": "succeeded",
+       "started_at": {
+        "$now": -100
+       },
+       "finished_at": {
+        "$now": -96
+       },
+       "deadline_at": {
+        "$now": -96
+       },
+       "failure_reason": null,
+       "retained_until": null,
+       "verdict": {
+        "peak": "info",
+        "current": "info",
+        "recovery": "none",
+        "confidence": "medium",
+        "coverage": "partial",
+        "sources": [
+         "monitoring"
+        ],
+        "summary": "Peak info, still info",
+        "gaps": [],
+        "impacted_devices": [],
+        "impacted_devices_omitted": 0
+       },
+       "evidence": [
+        {
+         "id": "E1",
+         "source": "mcp:search_events",
+         "kind": "reference",
+         "title": "Events",
+         "captured_at": {
+          "$now": -98
+         },
+         "collection": "complete",
+         "representation": "full",
+         "payload": {
+          "at": {
+           "$now": -98
+          }
+         }
+        }
+       ]
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000727"
+       },
+       "created_at": {
+        "$now": -100
+       },
+       "updated_at": {
+        "$now": -90
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "investigation_id": {
+        "$oid": "65a1f0000000000000000712"
+       },
+       "audit_id": "audit-0702",
+       "kind": "final",
+       "attempt": 1,
+       "state": "succeeded",
+       "started_at": {
+        "$now": -100
+       },
+       "finished_at": {
+        "$now": -96
+       },
+       "deadline_at": {
+        "$now": -96
+       },
+       "failure_reason": null,
+       "retained_until": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000722"
+       },
+       "created_at": {
+        "$now": -100
+       },
+       "updated_at": {
+        "$now": -90
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "investigation_id": {
+        "$oid": "65a1f0000000000000000711"
+       },
+       "audit_id": "audit-0701",
+       "kind": "final",
+       "attempt": 1,
+       "state": "failed",
+       "started_at": {
+        "$now": -70
+       },
+       "finished_at": {
+        "$now": -66
+       },
+       "deadline_at": {
+        "$now": -66
+       },
+       "failure_reason": "The model did not answer",
+       "retained_until": null,
+       "budget": {
+        "model_turns": 10,
+        "mcp_calls": 0,
+        "rule_reads": 3
+       }
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000723"
+       },
+       "created_at": {
+        "$now": -100
+       },
+       "updated_at": {
+        "$now": -90
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "investigation_id": {
+        "$oid": "65a1f0000000000000000711"
+       },
+       "audit_id": "audit-0701",
+       "kind": "final",
+       "attempt": 2,
+       "state": "succeeded",
+       "started_at": {
+        "$now": -44
+       },
+       "finished_at": {
+        "$now": -40
+       },
+       "deadline_at": {
+        "$now": -40
+       },
+       "failure_reason": null,
+       "retained_until": null,
+       "verdict": {
+        "peak": "info",
+        "current": "info",
+        "recovery": "none",
+        "confidence": "medium",
+        "coverage": "partial",
+        "sources": [
+         "monitoring"
+        ],
+        "summary": "Peak info, still info",
+        "gaps": [],
+        "impacted_devices": [],
+        "impacted_devices_omitted": 0
+       }
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000725"
+       },
+       "created_at": {
+        "$now": -100
+       },
+       "updated_at": {
+        "$now": -90
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a1"
+       },
+       "investigation_id": {
+        "$oid": "65a1f0000000000000000712"
+       },
+       "audit_id": "audit-0702",
+       "kind": "early",
+       "attempt": 1,
+       "state": "running",
+       "started_at": {
+        "$now": -2
+       },
+       "finished_at": null,
+       "deadline_at": {
+        "$now": 2
+       },
+       "failure_reason": null,
+       "retained_until": null
+      },
+      {
+       "_id": {
+        "$oid": "65a1f0000000000000000726"
+       },
+       "created_at": {
+        "$now": -100
+       },
+       "updated_at": {
+        "$now": -90
+       },
+       "organization_id": {
+        "$oid": "65a1f00000000000000000a2"
+       },
+       "investigation_id": {
+        "$oid": "65a1f0000000000000000711"
+       },
+       "audit_id": "audit-0701",
+       "kind": "final",
+       "attempt": 1,
+       "state": "failed",
+       "started_at": {
+        "$now": -100
+       },
+       "finished_at": {
+        "$now": -96
+       },
+       "deadline_at": {
+        "$now": -96
+       },
+       "failure_reason": "Not this tenant's",
+       "retained_until": null
+      }
+     ]
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000701/guardian"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "POST",
+     "path": "/api/v1/auth/login",
+     "form": {
+      "username": "viewer@example.net",
+      "password": "correct horse battery staple"
+     }
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000701/guardian",
+     "unshared_report_sections": [
+      "devices",
+      "sites"
+     ]
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000702/guardian",
+     "unshared_report_sections": [
+      "devices",
+      "sites"
+     ]
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000703/guardian"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000704/guardian"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000705/guardian"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a2/change-groups/65a1f0000000000000000705/guardian",
+     "unshared_report_sections": [
+      "devices",
+      "sites"
+     ]
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000706/guardian"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f00000000000000007ff/guardian"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/x/guardian"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/nope/change-groups/x/guardian"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a9/change-groups/x/guardian"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a9/change-groups/65a1f0000000000000000701/guardian"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000701/guardian/runs/65a1f0000000000000000721",
+     "unshared_report_sections": [
+      "devices",
+      "sites"
+     ]
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000701/guardian/runs/65a1f0000000000000000722",
+     "unshared_report_sections": [
+      "devices",
+      "sites"
+     ]
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000701/guardian/runs/65a1f0000000000000000723",
+     "unshared_report_sections": [
+      "devices",
+      "sites"
+     ]
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000702/guardian/runs/65a1f0000000000000000725",
+     "unshared_report_sections": [
+      "devices",
+      "sites"
+     ]
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000701/guardian/runs/65a1f0000000000000000724"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000702/guardian/runs/65a1f0000000000000000727"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000701/guardian/runs/65a1f0000000000000000725"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000701/guardian/runs/65a1f0000000000000000726"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000702/guardian/runs/65a1f0000000000000000721"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000704/guardian/runs/65a1f0000000000000000721"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000703/guardian/runs/65a1f0000000000000000721"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000705/guardian/runs/65a1f0000000000000000721"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000701/guardian/runs/y"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/x/guardian/runs/y"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/nope/change-groups/x/guardian/runs/y"
+    },
+    {
+     "op": "request",
+     "client": "v",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a9/change-groups/x/guardian/runs/y"
+    },
+    {
+     "op": "request",
+     "client": "n",
+     "method": "GET",
+     "path": "/api/v1/organizations/65a1f00000000000000000a1/change-groups/65a1f0000000000000000701/guardian/runs/65a1f0000000000000000721"
+    }
+   ],
+   "results": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Invalid or expired credentials"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [
+      {
+       "name": "cg_session",
+       "value": "cg_session#1",
+       "attributes": {
+        "httponly": true,
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      },
+      {
+       "name": "cg_csrf",
+       "value": "cg_csrf#1",
+       "attributes": {
+        "max-age": "2592000",
+        "path": "/",
+        "samesite": "lax"
+       }
+      }
+     ],
+     "body": {
+      "mfa_required": false,
+      "user": {
+       "id": "id1",
+       "email": "viewer@example.net",
+       "display_name": "Viewer",
+       "role": "viewer",
+       "is_active": true,
+       "status": "active",
+       "preferences": {
+        "timezone": "Europe/Paris",
+        "clock": "12h",
+        "landing_page": "changes"
+       },
+       "mfa_enabled": false,
+       "passkey_count": 0,
+       "last_login_at": "<iso 0m Z>"
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "root": {
+       "id": "id2",
+       "audit_id": "audit-0701",
+       "changed_at": "<iso -120m Z>",
+       "anchor_known": true,
+       "status": "done",
+       "status_reason": "Final run published",
+       "next_check_at": null,
+       "attempts": {
+        "early": 1,
+        "final": 2
+       },
+       "early_run_id": "id3",
+       "final_run_id": "id4",
+       "result": {
+        "run_id": "id4",
+        "run_kind": "final",
+        "evaluated_at": "<iso -40m Z>",
+        "peak": "info",
+        "current": "info",
+        "recovery": "none",
+        "confidence": "low",
+        "coverage": "partial",
+        "sources": [
+         "monitoring"
+        ],
+        "impacted_devices": [
+         {
+          "mac": "aabbccddee01",
+          "site_id": "site-paris",
+          "name": "ap-1",
+          "peak": "warning",
+          "current": "none"
+         }
+        ],
+        "impacted_device_count": 3,
+        "summary": "Peak info, now info"
+       }
+      },
+      "runs": [
+       {
+        "id": "id3",
+        "kind": "early",
+        "attempt": 1,
+        "state": "succeeded",
+        "published": true,
+        "report": {
+         "run": {
+          "kind": "early",
+          "attempt": 1,
+          "state": "succeeded",
+          "failure_reason": null,
+          "started_at": "<iso -100m Z>",
+          "finished_at": "<iso -96m Z>",
+          "anchor": {
+           "changed_at": "<iso -120m Z>",
+           "source": "audit"
+          },
+          "as_of": "<iso -97m Z>",
+          "budget": {
+           "model_turns": 2,
+           "mcp_calls": 1,
+           "rule_reads": 1
+          }
+         },
+         "header": {
+          "peak": "warning",
+          "current": "none",
+          "recovery": "recovered",
+          "confidence": "low",
+          "coverage": "complete",
+          "sources": [
+           "monitoring",
+           "agent"
+          ]
+         },
+         "header_note": null,
+         "summary": {
+          "deterministic": "Peak warning, recovered",
+          "ai": "Clients dropped briefly after the PSK change",
+          "ai_note": null
+         },
+         "change": {
+          "items": [
+           {
+            "id": "A1",
+            "logical_object_id": "id5",
+            "version": 2,
+            "attribute": "auth",
+            "paths": [
+             [
+              "auth",
+              "psk"
+             ]
+            ],
+            "paths_complete": true
+           }
+          ],
+          "omitted": 1,
+          "explanation": null
+         },
+         "coverage": {
+          "coverage": "complete",
+          "rows": {
+           "items": [
+            {
+             "atom_id": "A1",
+             "target": {
+              "device_mac": null,
+              "site_id": "site-paris",
+              "port_id": null,
+              "wlan_id": "wlan-guest"
+             },
+             "resolution": "claimed",
+             "obligation_ids": [
+              "O1"
+             ],
+             "uncovered_paths": []
+            }
+           ],
+           "omitted": 0,
+           "explanation": null
+          },
+          "obligations": {
+           "items": [
+            {
+             "obligation": {
+              "id": "O1",
+              "owner": "wlan-psk",
+              "change_ref": "A1",
+              "paths": [
+               [
+                "auth",
+                "psk"
+               ]
+              ],
+              "role": "observation",
+              "kind": "rule",
+              "target": {
+               "device_mac": null,
+               "site_id": "site-paris",
+               "port_id": null,
+               "wlan_id": "wlan-guest"
+              },
+              "metric": null,
+              "empty_policy": null
+             },
+             "status": {
+              "status": "satisfied",
+              "reason": null,
+              "evidence_ids": [
+               "E1"
+              ]
+             }
+            }
+           ],
+           "omitted": 2,
+           "explanation": null
+          }
+         },
+         "impacted": {
+          "items": [
+           {
+            "mac": "aabbccddee01",
+            "site_id": "site-paris",
+            "name": "ap-1",
+            "peak": "warning",
+            "current": "none"
+           }
+          ],
+          "omitted": 1,
+          "explanation": null
+         },
+         "findings": {
+          "items": [
+           {
+            "source": "monitoring",
+            "text": "Clients dropped at Paris",
+            "severity": "warning",
+            "evidence_ids": [
+             "E1"
+            ]
+           },
+           {
+            "source": "agent",
+            "text": "Roaming failures at Paris",
+            "severity": "warning",
+            "evidence_ids": [
+             "E1"
+            ]
+           }
+          ],
+          "omitted": 0,
+          "explanation": null
+         },
+         "evidence": {
+          "items": [
+           {
+            "id": "E1",
+            "source": "monitoring",
+            "kind": "service_health",
+            "title": "Outage checks at Paris",
+            "captured_at": "<iso -97m Z>",
+            "window": {
+             "start": "<iso -120m Z>",
+             "end": "<iso -97m Z>"
+            },
+            "scope": {
+             "site_ids": [
+              "site-paris"
+             ],
+             "device_macs": [
+              "aabbccddee01"
+             ]
+            },
+            "collection": "complete",
+            "representation": "full",
+            "citable": true,
+            "detail": ""
+           },
+           {
+            "id": "E2",
+            "source": "deployment",
+            "kind": "deployment",
+            "title": "Configuration pushes",
+            "captured_at": "<iso -97m Z>",
+            "window": null,
+            "scope": {
+             "site_ids": [],
+             "device_macs": []
+            },
+            "collection": "partial",
+            "representation": "digest",
+            "citable": true,
+            "detail": "One device did not report"
+           },
+           {
+            "id": "E3",
+            "source": "rule:wlan-psk",
+            "kind": "configuration",
+            "title": "WLAN settings",
+            "captured_at": "<iso -98m Z>",
+            "window": null,
+            "scope": {
+             "site_ids": [],
+             "device_macs": []
+            },
+            "collection": "error",
+            "representation": "full",
+            "citable": false,
+            "detail": "Mist answered 503"
+           },
+           {
+            "id": "E5",
+            "source": "mcp:search_events",
+            "kind": "reference",
+            "title": "Events at Paris",
+            "captured_at": "<iso -98m Z>",
+            "window": null,
+            "scope": {
+             "site_ids": [],
+             "device_macs": []
+            },
+            "collection": "complete",
+            "representation": "full",
+            "citable": true,
+            "detail": ""
+           }
+          ],
+          "omitted": 0,
+          "explanation": null
+         },
+         "gaps": {
+          "items": [
+           {
+            "source": "deployment",
+            "text": "One device did not report"
+           }
+          ],
+          "omitted": 0,
+          "explanation": null
+         }
+        }
+       },
+       {
+        "id": "id4",
+        "kind": "final",
+        "attempt": 2,
+        "state": "succeeded",
+        "published": true,
+        "report": {
+         "run": {
+          "kind": "final",
+          "attempt": 2,
+          "state": "succeeded",
+          "failure_reason": null,
+          "started_at": "<iso -44m Z>",
+          "finished_at": "<iso -40m Z>",
+          "anchor": null,
+          "as_of": null,
+          "budget": {
+           "model_turns": 0,
+           "mcp_calls": 0,
+           "rule_reads": 0
+          }
+         },
+         "header": {
+          "peak": "info",
+          "current": "info",
+          "recovery": "none",
+          "confidence": "medium",
+          "coverage": "partial",
+          "sources": [
+           "monitoring"
+          ]
+         },
+         "header_note": null,
+         "summary": {
+          "deterministic": "Peak info, still info",
+          "ai": null,
+          "ai_note": "No agent conclusion is recorded on this run."
+         },
+         "change": {
+          "items": [],
+          "omitted": 0,
+          "explanation": "No changed attribute is recorded on this run for audit audit-0701."
+         },
+         "coverage": {
+          "coverage": "partial",
+          "rows": {
+           "items": [],
+           "omitted": 0,
+           "explanation": "No applicable target was found for 0 change atom(s)."
+          },
+          "obligations": {
+           "items": [],
+           "omitted": 0,
+           "explanation": "No obligation was raised over 0 ledger row(s)."
+          }
+         },
+         "impacted": {
+          "items": [],
+          "omitted": 0,
+          "explanation": "No device reached warning: the verdict is info with partial deterministic coverage."
+         },
+         "findings": {
+          "items": [],
+          "omitted": 0,
+          "explanation": "No rule plug-in applied; no agent conclusion is recorded."
+         },
+         "evidence": {
+          "items": [],
+          "omitted": 0,
+          "explanation": "No read is recorded on this run, which used 0 rule read(s) and 0 MCP call(s)."
+         },
+         "gaps": {
+          "items": [],
+          "omitted": 0,
+          "explanation": "No gap is recorded over 0 obligation(s)."
+         }
+        }
+       }
+      ],
+      "attempts": [
+       {
+        "id": "id3",
+        "kind": "early",
+        "attempt": 1,
+        "state": "succeeded",
+        "failure_reason": null,
+        "budget": {
+         "model_turns": 2,
+         "mcp_calls": 1,
+         "rule_reads": 1
+        },
+        "published": true
+       },
+       {
+        "id": "id6",
+        "kind": "final",
+        "attempt": 1,
+        "state": "failed",
+        "failure_reason": "The model did not answer",
+        "budget": {
+         "model_turns": 10,
+         "mcp_calls": 0,
+         "rule_reads": 3
+        },
+        "published": false
+       },
+       {
+        "id": "id4",
+        "kind": "final",
+        "attempt": 2,
+        "state": "succeeded",
+        "failure_reason": null,
+        "budget": {
+         "model_turns": 0,
+         "mcp_calls": 0,
+         "rule_reads": 0
+        },
+        "published": true
+       }
+      ],
+      "unreadable_attempts": 1
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "root": {
+       "id": "id7",
+       "audit_id": "audit-0702",
+       "changed_at": "<iso -10m Z>",
+       "anchor_known": false,
+       "status": "waiting",
+       "status_reason": null,
+       "next_check_at": "<iso 1m Z>",
+       "attempts": {
+        "early": 1,
+        "final": 0
+       },
+       "early_run_id": null,
+       "final_run_id": null,
+       "result": null
+      },
+      "runs": [],
+      "attempts": [
+       {
+        "id": "id8",
+        "kind": "early",
+        "attempt": 1,
+        "state": "running",
+        "failure_reason": null,
+        "budget": {
+         "model_turns": 0,
+         "mcp_calls": 0,
+         "rule_reads": 0
+        },
+        "published": false
+       }
+      ],
+      "unreadable_attempts": 1
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Guardian investigation not found"
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Guardian investigation not found"
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Guardian investigation not found"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "root": {
+       "id": "id9",
+       "audit_id": "audit-0705",
+       "changed_at": "<iso -20m Z>",
+       "anchor_known": true,
+       "status": "waiting",
+       "status_reason": null,
+       "next_check_at": "<iso 5m Z>",
+       "attempts": {
+        "early": 0,
+        "final": 0
+       },
+       "early_run_id": null,
+       "final_run_id": null,
+       "result": null
+      },
+      "runs": [],
+      "attempts": [],
+      "unreadable_attempts": 0
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Guardian investigation not found"
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Guardian investigation not found"
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "change_group_id"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "organization_id"
+        ]
+       },
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "change_group_id"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Organization not found"
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Organization not found"
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id3",
+      "kind": "early",
+      "attempt": 1,
+      "state": "succeeded",
+      "published": true,
+      "report": {
+       "run": {
+        "kind": "early",
+        "attempt": 1,
+        "state": "succeeded",
+        "failure_reason": null,
+        "started_at": "<iso -100m Z>",
+        "finished_at": "<iso -96m Z>",
+        "anchor": {
+         "changed_at": "<iso -120m Z>",
+         "source": "audit"
+        },
+        "as_of": "<iso -97m Z>",
+        "budget": {
+         "model_turns": 2,
+         "mcp_calls": 1,
+         "rule_reads": 1
+        }
+       },
+       "header": {
+        "peak": "warning",
+        "current": "none",
+        "recovery": "recovered",
+        "confidence": "low",
+        "coverage": "complete",
+        "sources": [
+         "monitoring",
+         "agent"
+        ]
+       },
+       "header_note": null,
+       "summary": {
+        "deterministic": "Peak warning, recovered",
+        "ai": "Clients dropped briefly after the PSK change",
+        "ai_note": null
+       },
+       "change": {
+        "items": [
+         {
+          "id": "A1",
+          "logical_object_id": "id5",
+          "version": 2,
+          "attribute": "auth",
+          "paths": [
+           [
+            "auth",
+            "psk"
+           ]
+          ],
+          "paths_complete": true
+         }
+        ],
+        "omitted": 1,
+        "explanation": null
+       },
+       "coverage": {
+        "coverage": "complete",
+        "rows": {
+         "items": [
+          {
+           "atom_id": "A1",
+           "target": {
+            "device_mac": null,
+            "site_id": "site-paris",
+            "port_id": null,
+            "wlan_id": "wlan-guest"
+           },
+           "resolution": "claimed",
+           "obligation_ids": [
+            "O1"
+           ],
+           "uncovered_paths": []
+          }
+         ],
+         "omitted": 0,
+         "explanation": null
+        },
+        "obligations": {
+         "items": [
+          {
+           "obligation": {
+            "id": "O1",
+            "owner": "wlan-psk",
+            "change_ref": "A1",
+            "paths": [
+             [
+              "auth",
+              "psk"
+             ]
+            ],
+            "role": "observation",
+            "kind": "rule",
+            "target": {
+             "device_mac": null,
+             "site_id": "site-paris",
+             "port_id": null,
+             "wlan_id": "wlan-guest"
+            },
+            "metric": null,
+            "empty_policy": null
+           },
+           "status": {
+            "status": "satisfied",
+            "reason": null,
+            "evidence_ids": [
+             "E1"
+            ]
+           }
+          }
+         ],
+         "omitted": 2,
+         "explanation": null
+        }
+       },
+       "impacted": {
+        "items": [
+         {
+          "mac": "aabbccddee01",
+          "site_id": "site-paris",
+          "name": "ap-1",
+          "peak": "warning",
+          "current": "none"
+         }
+        ],
+        "omitted": 1,
+        "explanation": null
+       },
+       "findings": {
+        "items": [
+         {
+          "source": "monitoring",
+          "text": "Clients dropped at Paris",
+          "severity": "warning",
+          "evidence_ids": [
+           "E1"
+          ]
+         },
+         {
+          "source": "agent",
+          "text": "Roaming failures at Paris",
+          "severity": "warning",
+          "evidence_ids": [
+           "E1"
+          ]
+         }
+        ],
+        "omitted": 0,
+        "explanation": null
+       },
+       "evidence": {
+        "items": [
+         {
+          "id": "E1",
+          "source": "monitoring",
+          "kind": "service_health",
+          "title": "Outage checks at Paris",
+          "captured_at": "<iso -97m Z>",
+          "window": {
+           "start": "<iso -120m Z>",
+           "end": "<iso -97m Z>"
+          },
+          "scope": {
+           "site_ids": [
+            "site-paris"
+           ],
+           "device_macs": [
+            "aabbccddee01"
+           ]
+          },
+          "collection": "complete",
+          "representation": "full",
+          "citable": true,
+          "detail": ""
+         },
+         {
+          "id": "E2",
+          "source": "deployment",
+          "kind": "deployment",
+          "title": "Configuration pushes",
+          "captured_at": "<iso -97m Z>",
+          "window": null,
+          "scope": {
+           "site_ids": [],
+           "device_macs": []
+          },
+          "collection": "partial",
+          "representation": "digest",
+          "citable": true,
+          "detail": "One device did not report"
+         },
+         {
+          "id": "E3",
+          "source": "rule:wlan-psk",
+          "kind": "configuration",
+          "title": "WLAN settings",
+          "captured_at": "<iso -98m Z>",
+          "window": null,
+          "scope": {
+           "site_ids": [],
+           "device_macs": []
+          },
+          "collection": "error",
+          "representation": "full",
+          "citable": false,
+          "detail": "Mist answered 503"
+         },
+         {
+          "id": "E5",
+          "source": "mcp:search_events",
+          "kind": "reference",
+          "title": "Events at Paris",
+          "captured_at": "<iso -98m Z>",
+          "window": null,
+          "scope": {
+           "site_ids": [],
+           "device_macs": []
+          },
+          "collection": "complete",
+          "representation": "full",
+          "citable": true,
+          "detail": ""
+         }
+        ],
+        "omitted": 0,
+        "explanation": null
+       },
+       "gaps": {
+        "items": [
+         {
+          "source": "deployment",
+          "text": "One device did not report"
+         }
+        ],
+        "omitted": 0,
+        "explanation": null
+       }
+      },
+      "investigation_id": "id2",
+      "audit_id": "audit-0701",
+      "started_at": "<iso -100m Z>",
+      "finished_at": "<iso -96m Z>",
+      "deadline_at": "<iso -96m Z>",
+      "failure_reason": null,
+      "anchor": {
+       "changed_at": "<iso -120m Z>",
+       "source": "audit"
+      },
+      "as_of": "<iso -97m Z>",
+      "change": [
+       {
+        "id": "A1",
+        "logical_object_id": "id5",
+        "version": 2,
+        "attribute": "auth",
+        "paths": [
+         [
+          "auth",
+          "psk"
+         ]
+        ],
+        "paths_complete": true
+       }
+      ],
+      "change_omitted": 1,
+      "evidence": [
+       {
+        "id": "E1",
+        "source": "monitoring",
+        "kind": "service_health",
+        "title": "Outage checks at Paris",
+        "captured_at": "<iso -97m Z>",
+        "window": {
+         "start": "<iso -120m Z>",
+         "end": "<iso -97m Z>"
+        },
+        "scope": {
+         "site_ids": [
+          "site-paris"
+         ],
+         "device_macs": [
+          "aabbccddee01"
+         ]
+        },
+        "collection": "complete",
+        "representation": "full",
+        "payload": {
+         "site_id": "site-paris",
+         "state": "final",
+         "evaluation_id": "id10",
+         "checks_run": 3,
+         "pushed_at": null,
+         "grade": "possibly",
+         "flagged": "possibly",
+         "flagged_at": null,
+         "recovered_at": null,
+         "overlapping": false,
+         "last_error": null,
+         "peak": "warning",
+         "current": "none",
+         "status": "satisfied",
+         "checks": [],
+         "signals": [],
+         "received": 2,
+         "impacted": [],
+         "more_impacted": 0
+        },
+        "detail": ""
+       },
+       {
+        "id": "E2",
+        "source": "deployment",
+        "kind": "deployment",
+        "title": "Configuration pushes",
+        "captured_at": "<iso -97m Z>",
+        "window": null,
+        "scope": {
+         "site_ids": [],
+         "device_macs": []
+        },
+        "collection": "partial",
+        "representation": "digest",
+        "payload": {
+         "devices": {
+          "configured": 2
+         }
+        },
+        "detail": "One device did not report"
+       },
+       {
+        "id": "E3",
+        "source": "rule:wlan-psk",
+        "kind": "configuration",
+        "title": "WLAN settings",
+        "captured_at": "<iso -98m Z>",
+        "window": null,
+        "scope": {
+         "site_ids": [],
+         "device_macs": []
+        },
+        "collection": "error",
+        "representation": "full",
+        "payload": {},
+        "detail": "Mist answered 503"
+       },
+       {
+        "id": "E5",
+        "source": "mcp:search_events",
+        "kind": "reference",
+        "title": "Events at Paris",
+        "captured_at": "<iso -98m Z>",
+        "window": null,
+        "scope": {
+         "site_ids": [],
+         "device_macs": []
+        },
+        "collection": "complete",
+        "representation": "full",
+        "payload": {
+         "results": [
+          1,
+          2.5,
+          null,
+          true,
+          "x",
+          {
+           "nested": []
+          }
+         ]
+        },
+        "detail": ""
+       }
+      ],
+      "ledger": [
+       {
+        "atom_id": "A1",
+        "target": {
+         "device_mac": null,
+         "site_id": "site-paris",
+         "port_id": null,
+         "wlan_id": "wlan-guest"
+        },
+        "resolution": "claimed",
+        "obligation_ids": [
+         "O1"
+        ],
+        "uncovered_paths": []
+       }
+      ],
+      "ledger_omitted": 0,
+      "obligations": [
+       {
+        "obligation": {
+         "id": "O1",
+         "owner": "wlan-psk",
+         "change_ref": "A1",
+         "paths": [
+          [
+           "auth",
+           "psk"
+          ]
+         ],
+         "role": "observation",
+         "kind": "rule",
+         "target": {
+          "device_mac": null,
+          "site_id": "site-paris",
+          "port_id": null,
+          "wlan_id": "wlan-guest"
+         },
+         "metric": null,
+         "empty_policy": null
+        },
+        "status": {
+         "status": "satisfied",
+         "reason": null,
+         "evidence_ids": [
+          "E1"
+         ]
+        }
+       }
+      ],
+      "obligations_omitted": 2,
+      "monitoring": {
+       "statuses": {
+        "O2": {
+         "status": "satisfied",
+         "reason": null,
+         "evidence_ids": [
+          "E1"
+         ]
+        }
+       },
+       "peak": "warning",
+       "current": "none",
+       "findings": [
+        {
+         "text": "Clients dropped at Paris",
+         "severity": "warning",
+         "evidence_ids": [
+          "E1"
+         ]
+        }
+       ],
+       "impacted_devices": [
+        {
+         "mac": "aabbccddee01",
+         "severity": "warning",
+         "evidence_ids": [
+          "E1"
+         ]
+        }
+       ],
+       "gaps": []
+      },
+      "deployment": {
+       "statuses": {},
+       "peak": "none",
+       "current": "none",
+       "findings": [],
+       "impacted_devices": [],
+       "gaps": [
+        "One device did not report"
+       ]
+      },
+      "rules": {
+       "wlan-psk": {
+        "statuses": {
+         "O1": {
+          "status": "unsatisfied",
+          "reason": "Mist answered 503",
+          "evidence_ids": []
+         }
+        },
+        "peak": "info",
+        "current": "none",
+        "findings": [],
+        "impacted_devices": [],
+        "gaps": []
+       }
+      },
+      "agent": {
+       "concluded": true,
+       "reason": null,
+       "peak": "warning",
+       "current": "none",
+       "confidence": "low",
+       "summary": "Clients dropped briefly after the PSK change",
+       "evidence_ids": [
+        "E1"
+       ],
+       "findings": [
+        {
+         "text": "Roaming failures at Paris",
+         "severity": "warning",
+         "evidence_ids": [
+          "E1"
+         ]
+        }
+       ],
+       "impacted_devices": [],
+       "gaps": []
+      },
+      "verdict": {
+       "peak": "warning",
+       "current": "none",
+       "recovery": "recovered",
+       "confidence": "low",
+       "coverage": "complete",
+       "sources": [
+        "monitoring",
+        "agent"
+       ],
+       "summary": "Peak warning, recovered",
+       "gaps": [
+        {
+         "source": "deployment",
+         "text": "One device did not report"
+        }
+       ],
+       "impacted_devices": [
+        {
+         "mac": "aabbccddee01",
+         "site_id": "site-paris",
+         "name": "ap-1",
+         "peak": "warning",
+         "current": "none"
+        }
+       ],
+       "impacted_devices_omitted": 1
+      },
+      "steps": [
+       {
+        "turn": 1,
+        "action": "call",
+        "tool": "search_events",
+        "ok": true,
+        "ms": 12.5
+       },
+       {
+        "turn": 2,
+        "action": "report",
+        "cited": [
+         "E1"
+        ]
+       }
+      ],
+      "steps_omitted": 0,
+      "budget": {
+       "model_turns": 2,
+       "mcp_calls": 1,
+       "rule_reads": 1
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id6",
+      "kind": "final",
+      "attempt": 1,
+      "state": "failed",
+      "published": false,
+      "report": {
+       "run": {
+        "kind": "final",
+        "attempt": 1,
+        "state": "failed",
+        "failure_reason": "The model did not answer",
+        "started_at": "<iso -70m Z>",
+        "finished_at": "<iso -66m Z>",
+        "anchor": null,
+        "as_of": null,
+        "budget": {
+         "model_turns": 10,
+         "mcp_calls": 0,
+         "rule_reads": 3
+        }
+       },
+       "header": null,
+       "header_note": "This attempt composed no verdict: The model did not answer",
+       "summary": {
+        "deterministic": "",
+        "ai": null,
+        "ai_note": "No agent conclusion is recorded on this run."
+       },
+       "change": {
+        "items": [],
+        "omitted": 0,
+        "explanation": "No changed attribute is recorded on this run for audit audit-0701."
+       },
+       "coverage": {
+        "coverage": null,
+        "rows": {
+         "items": [],
+         "omitted": 0,
+         "explanation": "No applicable target was found for 0 change atom(s)."
+        },
+        "obligations": {
+         "items": [],
+         "omitted": 0,
+         "explanation": "No obligation was raised over 0 ledger row(s)."
+        }
+       },
+       "impacted": {
+        "items": [],
+        "omitted": 0,
+        "explanation": "This attempt composed no verdict, so it named no impacted device."
+       },
+       "findings": {
+        "items": [],
+        "omitted": 0,
+        "explanation": "No rule plug-in applied; no agent conclusion is recorded."
+       },
+       "evidence": {
+        "items": [],
+        "omitted": 0,
+        "explanation": "No read is recorded on this run, which used 3 rule read(s) and 0 MCP call(s)."
+       },
+       "gaps": {
+        "items": [],
+        "omitted": 0,
+        "explanation": "No gap is recorded over 0 obligation(s)."
+       }
+      },
+      "investigation_id": "id2",
+      "audit_id": "audit-0701",
+      "started_at": "<iso -70m Z>",
+      "finished_at": "<iso -66m Z>",
+      "deadline_at": "<iso -66m Z>",
+      "failure_reason": "The model did not answer",
+      "anchor": null,
+      "as_of": null,
+      "change": [],
+      "change_omitted": 0,
+      "evidence": [],
+      "ledger": [],
+      "ledger_omitted": 0,
+      "obligations": [],
+      "obligations_omitted": 0,
+      "monitoring": null,
+      "deployment": null,
+      "rules": {},
+      "agent": null,
+      "verdict": null,
+      "steps": [],
+      "steps_omitted": 0,
+      "budget": {
+       "model_turns": 10,
+       "mcp_calls": 0,
+       "rule_reads": 3
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id4",
+      "kind": "final",
+      "attempt": 2,
+      "state": "succeeded",
+      "published": true,
+      "report": {
+       "run": {
+        "kind": "final",
+        "attempt": 2,
+        "state": "succeeded",
+        "failure_reason": null,
+        "started_at": "<iso -44m Z>",
+        "finished_at": "<iso -40m Z>",
+        "anchor": null,
+        "as_of": null,
+        "budget": {
+         "model_turns": 0,
+         "mcp_calls": 0,
+         "rule_reads": 0
+        }
+       },
+       "header": {
+        "peak": "info",
+        "current": "info",
+        "recovery": "none",
+        "confidence": "medium",
+        "coverage": "partial",
+        "sources": [
+         "monitoring"
+        ]
+       },
+       "header_note": null,
+       "summary": {
+        "deterministic": "Peak info, still info",
+        "ai": null,
+        "ai_note": "No agent conclusion is recorded on this run."
+       },
+       "change": {
+        "items": [],
+        "omitted": 0,
+        "explanation": "No changed attribute is recorded on this run for audit audit-0701."
+       },
+       "coverage": {
+        "coverage": "partial",
+        "rows": {
+         "items": [],
+         "omitted": 0,
+         "explanation": "No applicable target was found for 0 change atom(s)."
+        },
+        "obligations": {
+         "items": [],
+         "omitted": 0,
+         "explanation": "No obligation was raised over 0 ledger row(s)."
+        }
+       },
+       "impacted": {
+        "items": [],
+        "omitted": 0,
+        "explanation": "No device reached warning: the verdict is info with partial deterministic coverage."
+       },
+       "findings": {
+        "items": [],
+        "omitted": 0,
+        "explanation": "No rule plug-in applied; no agent conclusion is recorded."
+       },
+       "evidence": {
+        "items": [],
+        "omitted": 0,
+        "explanation": "No read is recorded on this run, which used 0 rule read(s) and 0 MCP call(s)."
+       },
+       "gaps": {
+        "items": [],
+        "omitted": 0,
+        "explanation": "No gap is recorded over 0 obligation(s)."
+       }
+      },
+      "investigation_id": "id2",
+      "audit_id": "audit-0701",
+      "started_at": "<iso -44m Z>",
+      "finished_at": "<iso -40m Z>",
+      "deadline_at": "<iso -40m Z>",
+      "failure_reason": null,
+      "anchor": null,
+      "as_of": null,
+      "change": [],
+      "change_omitted": 0,
+      "evidence": [],
+      "ledger": [],
+      "ledger_omitted": 0,
+      "obligations": [],
+      "obligations_omitted": 0,
+      "monitoring": null,
+      "deployment": null,
+      "rules": {},
+      "agent": null,
+      "verdict": {
+       "peak": "info",
+       "current": "info",
+       "recovery": "none",
+       "confidence": "medium",
+       "coverage": "partial",
+       "sources": [
+        "monitoring"
+       ],
+       "summary": "Peak info, still info",
+       "gaps": [],
+       "impacted_devices": [],
+       "impacted_devices_omitted": 0
+      },
+      "steps": [],
+      "steps_omitted": 0,
+      "budget": {
+       "model_turns": 0,
+       "mcp_calls": 0,
+       "rule_reads": 0
+      }
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "id": "id8",
+      "kind": "early",
+      "attempt": 1,
+      "state": "running",
+      "published": false,
+      "report": {
+       "run": {
+        "kind": "early",
+        "attempt": 1,
+        "state": "running",
+        "failure_reason": null,
+        "started_at": "<iso -2m Z>",
+        "finished_at": null,
+        "anchor": null,
+        "as_of": null,
+        "budget": {
+         "model_turns": 0,
+         "mcp_calls": 0,
+         "rule_reads": 0
+        }
+       },
+       "header": null,
+       "header_note": "This attempt composed no verdict: it is still running",
+       "summary": {
+        "deterministic": "",
+        "ai": null,
+        "ai_note": "No agent conclusion is recorded on this run."
+       },
+       "change": {
+        "items": [],
+        "omitted": 0,
+        "explanation": "No changed attribute is recorded on this run for audit audit-0702."
+       },
+       "coverage": {
+        "coverage": null,
+        "rows": {
+         "items": [],
+         "omitted": 0,
+         "explanation": "No applicable target was found for 0 change atom(s)."
+        },
+        "obligations": {
+         "items": [],
+         "omitted": 0,
+         "explanation": "No obligation was raised over 0 ledger row(s)."
+        }
+       },
+       "impacted": {
+        "items": [],
+        "omitted": 0,
+        "explanation": "This attempt composed no verdict, so it named no impacted device."
+       },
+       "findings": {
+        "items": [],
+        "omitted": 0,
+        "explanation": "No rule plug-in applied; no agent conclusion is recorded."
+       },
+       "evidence": {
+        "items": [],
+        "omitted": 0,
+        "explanation": "No read is recorded on this run, which used 0 rule read(s) and 0 MCP call(s)."
+       },
+       "gaps": {
+        "items": [],
+        "omitted": 0,
+        "explanation": "No gap is recorded over 0 obligation(s)."
+       }
+      },
+      "investigation_id": "id7",
+      "audit_id": "audit-0702",
+      "started_at": "<iso -2m Z>",
+      "finished_at": null,
+      "deadline_at": "<iso 2m Z>",
+      "failure_reason": null,
+      "anchor": null,
+      "as_of": null,
+      "change": [],
+      "change_omitted": 0,
+      "evidence": [],
+      "ledger": [],
+      "ledger_omitted": 0,
+      "obligations": [],
+      "obligations_omitted": 0,
+      "monitoring": null,
+      "deployment": null,
+      "rules": {},
+      "agent": null,
+      "verdict": null,
+      "steps": [],
+      "steps_omitted": 0,
+      "budget": {
+       "model_turns": 0,
+       "mcp_calls": 0,
+       "rule_reads": 0
+      }
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Guardian run not found"
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Guardian run not found"
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Guardian run not found"
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Guardian run not found"
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Guardian run not found"
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Guardian run not found"
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Guardian run not found"
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Guardian run not found"
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "run_id"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "change_group_id"
+        ]
+       },
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "run_id"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": [
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "organization_id"
+        ]
+       },
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "change_group_id"
+        ]
+       },
+       {
+        "type": "value_error",
+        "loc": [
+         "path",
+         "run_id"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Organization not found"
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+     },
+     "cookies": [],
+     "body": {
+      "detail": "Invalid or expired credentials"
+     }
+    }
+   ],
+   "dump": {
+    "users": [
+     {
+      "_id": "id11",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "admin@example.net",
+      "display_name": "Admin",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "administrator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id12",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "operator@example.net",
+      "display_name": "Operator",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     },
+     {
+      "_id": "id1",
+      "created_at": "<date -600m>",
+      "updated_at": "<date 0m>",
+      "email": "viewer@example.net",
+      "display_name": "Viewer",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "viewer",
+      "is_active": true,
+      "status": "active",
+      "preferences": {
+       "timezone": "Europe/Paris",
+       "clock": "12h",
+       "landing_page": "changes"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": "<date 0m>"
+     },
+     {
+      "_id": "id13",
+      "created_at": "<date -600m>",
+      "updated_at": "<date -600m>",
+      "email": "gone@example.net",
+      "display_name": "Gone",
+      "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>",
+      "role": "operator",
+      "is_active": false,
+      "status": "deactivated",
+      "preferences": {
+       "timezone": "UTC",
+       "clock": "24h",
+       "landing_page": "overview"
+      },
+      "totp": null,
+      "totp_last_used_step": null,
+      "pending_email_change": null,
+      "invited_by": null,
+      "invitation_token_hash": null,
+      "invitation_expires_at": null,
+      "invitation_revoked_at": null,
+      "password_changed_at": null,
+      "last_login_at": null
+     }
+    ],
+    "user_sessions": [
+     {
+      "_id": "id14",
+      "created_at": "<date 0m>",
+      "updated_at": "<date 0m>",
+      "user_id": "id1",
+      "token_hash": "sha256(cg_session#1)",
+      "csrf_hash": "sha256(cg_csrf#1)",
+      "label": "guardian-api-test/1",
+      "user_agent": "guardian-api-test/1",
+      "ip_address": "127.0.0.1",
+      "location": null,
+      "last_seen_at": "<date 0m>",
+      "expires_at": "<date 43200m>",
+      "revoked_at": null,
+      "mfa_verified_at": null
+     }
+    ],
+    "throttle_buckets": [
+     {
+      "_id": "id15",
+      "key": "address:127.0.0.1",
+      "created_at": "<date 0m>",
+      "expires_at": "<date 15m>",
+      "failures": 0,
+      "updated_at": "<date 0m>"
+     }
+    ],
+    "organizations": [
+     {
+      "_id": "id16",
+      "created_at": "<date -900m>",
+      "updated_at": "<date -900m>",
+      "mist_org_id": "mist-one",
+      "name": "Org mist-one",
+      "cloud_region": "global_01",
+      "status": "verified",
+      "encrypted_service_token": "<sealed mist-api-credential: service-token-1234>",
+      "service_token_last_four": "1234"
+     },
+     {
+      "_id": "id17",
+      "created_at": "<date -900m>",
+      "updated_at": "<date -900m>",
+      "mist_org_id": "mist-two",
+      "name": "Org mist-two",
+      "cloud_region": "global_01",
+      "status": "verified",
+      "encrypted_service_token": "<sealed mist-api-credential: service-token-1234>",
+      "service_token_last_four": "1234"
+     }
+    ]
+   }
+  },
+  {
    "name": "the client address a trusted proxy forwards",
    "settings": {},
    "steps": [

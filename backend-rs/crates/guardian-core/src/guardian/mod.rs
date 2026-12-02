@@ -19,6 +19,7 @@ pub mod outage;
 pub mod payloads;
 pub mod plugins;
 pub mod reader;
+pub mod reads;
 pub mod report;
 pub mod repository;
 pub mod trigger;
