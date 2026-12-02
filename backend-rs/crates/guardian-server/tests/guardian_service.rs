@@ -520,6 +520,26 @@ async fn failed_final_runs_are_retried_once_then_exhaust_the_root_with_the_last_
 }
 
 #[tokio::test]
+async fn a_failed_run_that_carries_a_verdict_is_still_published_as_failed() {
+    let Some(store) = store().await else { return };
+    let org = organization(&store, 30).await;
+    let id = due_root(&store, &org, "failed-with-verdict", 65).await;
+    let mut outcome = failed("The agent gave up");
+    outcome.fields = succeeded().fields;
+    let runner = Scripted::new(&store, vec![Step::Return(outcome)]);
+    assert_eq!(poll(&store, &runner).await, 1);
+    let runs = all_runs(&store).await;
+    assert_eq!(runs.len(), 1);
+    assert_eq!(runs[0].state, RunState::Failed);
+    let waiting = root(&store, id).await;
+    assert_eq!(waiting.status, RootStatus::Waiting);
+    assert_eq!(waiting.attempts.r#final, 1);
+    assert_eq!(waiting.final_run_id, None);
+    assert_eq!(waiting.result, None);
+    assert_eq!(waiting.status_reason, None);
+}
+
+#[tokio::test]
 async fn exhaustion_without_a_recorded_reason_says_so() {
     let Some(store) = store().await else { return };
     let org = organization(&store, 30).await;
