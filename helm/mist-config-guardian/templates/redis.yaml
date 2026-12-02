@@ -1,21 +1,5 @@
 {{- if .Values.redis.enabled }}
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ include "mist-config-guardian.fullname" . }}-redis
-  labels:
-    {{- include "mist-config-guardian.labels" . | nindent 4 }}
-    app.kubernetes.io/component: redis
-spec:
-  selector:
-    app.kubernetes.io/name: {{ include "mist-config-guardian.name" . }}
-    app.kubernetes.io/instance: {{ .Release.Name }}
-    app.kubernetes.io/component: redis
-  ports:
-    - name: redis
-      port: 6379
-      targetPort: redis
----
+{{- /* The volume outlives a switch to the Rust service, which does not use it, so switching back finds the data. */}}
 {{- if .Values.redis.persistence.enabled }}
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -35,6 +19,24 @@ spec:
       storage: {{ .Values.redis.persistence.size }}
 ---
 {{- end }}
+{{- if not (include "mist-config-guardian.rust" .) }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "mist-config-guardian.fullname" . }}-redis
+  labels:
+    {{- include "mist-config-guardian.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  selector:
+    app.kubernetes.io/name: {{ include "mist-config-guardian.name" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -118,4 +120,5 @@ spec:
           {{- else }}
           emptyDir: {}
           {{- end }}
+{{- end }}
 {{- end }}

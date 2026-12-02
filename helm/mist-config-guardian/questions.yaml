@@ -3,6 +3,20 @@ categories:
   - Security
 
 questions:
+  - variable: backend
+    default: python
+    type: enum
+    options:
+      - python
+      - rust
+    label: Backend
+    description: python runs the API, Celery worker and scheduler, Redis, InfluxDB and nginx; rust runs one service that does all of it and serves the web application, with MongoDB only.
+    group: Workloads
+  - variable: rustImage.tag
+    type: string
+    label: Rust service image tag
+    show_if: backend=rust
+    group: Workloads
   - variable: config.mistMcpUrl
     default: https://mcp.ai.juniper.net/mcp/mist
     type: string

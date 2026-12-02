@@ -1,3 +1,4 @@
+{{- if not (include "mist-config-guardian.rust" .) }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -65,3 +66,4 @@ spec:
           emptyDir: {}
         - name: nginx-run
           emptyDir: {}
+{{- end }}

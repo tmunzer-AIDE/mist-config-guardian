@@ -9,15 +9,18 @@ export NG_CLI_ANALYTICS := false
 
 BACKEND_IMAGE ?= $(DOCKER_REGISTRY)/$(DOCKERHUB_NAMESPACE)/mist-config-guardian
 FRONTEND_IMAGE ?= $(DOCKER_REGISTRY)/$(DOCKERHUB_NAMESPACE)/mist-config-guardian-frontend
+RUST_IMAGE ?= $(DOCKER_REGISTRY)/$(DOCKERHUB_NAMESPACE)/mist-config-guardian-rs
 
 BACKEND_TAGS = --tag $(BACKEND_IMAGE):$(VERSION)
 FRONTEND_TAGS = --tag $(FRONTEND_IMAGE):$(VERSION)
+RUST_TAGS = --tag $(RUST_IMAGE):$(VERSION)
 ifeq ($(PUBLISH_LATEST),true)
 BACKEND_TAGS += --tag $(BACKEND_IMAGE):latest
 FRONTEND_TAGS += --tag $(FRONTEND_IMAGE):latest
+RUST_TAGS += --tag $(RUST_IMAGE):latest
 endif
 
-.PHONY: install check openapi backend frontend compose publish publish-images publish-preflight set-version version-check
+.PHONY: install check openapi backend frontend compose publish publish-images publish-preflight set-version version-check rust-image
 
 install:
 	cd backend && uv sync
@@ -52,6 +55,8 @@ version-check:
 		(echo "VERSION does not match the Helm backend image tag" >&2; exit 1)
 	@test "$(VERSION)" = "$$(awk '/^  tag:/ {count++; if (count == 2) {gsub(/"/, "", $$2); print $$2; exit}}' helm/mist-config-guardian/values.yaml)" || \
 		(echo "VERSION does not match the Helm frontend image tag" >&2; exit 1)
+	@test "$(VERSION)" = "$$(awk '/^  tag:/ {count++; if (count == 3) {gsub(/"/, "", $$2); print $$2; exit}}' helm/mist-config-guardian/values.yaml)" || \
+		(echo "VERSION does not match the Helm Rust image tag" >&2; exit 1)
 	@python3 scripts/set-version.py --check "$(VERSION)"
 
 publish-images: version-check
@@ -59,7 +64,17 @@ publish-images: version-check
 	@docker buildx version >/dev/null
 	docker buildx build --platform "$(PLATFORMS)" $(BACKEND_TAGS) --push backend
 	docker buildx build --platform "$(PLATFORMS)" $(FRONTEND_TAGS) --push frontend
-	@echo "Published $(BACKEND_IMAGE):$(VERSION) and $(FRONTEND_IMAGE):$(VERSION)"
+	docker buildx build --platform "$(PLATFORMS)" $(RUST_TAGS) --push -f backend-rs/Dockerfile --target with-ui .
+	@echo "Published $(BACKEND_IMAGE):$(VERSION), $(FRONTEND_IMAGE):$(VERSION) and $(RUST_IMAGE):$(VERSION)"
+
+# The Rust service image alone, outside a release, tagged with the commit: make rust-image
+# Then run it with: helm upgrade ... --set backend=rust --set rustImage.tag=<the printed tag>
+RUST_COMMIT_TAG = sha-$(shell git rev-parse --short=12 HEAD)
+rust-image:
+	@docker buildx version >/dev/null
+	@test -z "$$(git status --porcelain)" || (echo "The Git working tree must be clean" >&2; exit 1)
+	docker buildx build --platform "$(PLATFORMS)" --tag $(RUST_IMAGE):$(RUST_COMMIT_TAG) --push -f backend-rs/Dockerfile --target with-ui .
+	@echo "Published $(RUST_IMAGE):$(RUST_COMMIT_TAG)"
 
 publish-preflight:
 	@test "$(origin VERSION)" = "command line" || \

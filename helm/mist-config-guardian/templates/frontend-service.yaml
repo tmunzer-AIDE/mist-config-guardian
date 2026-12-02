@@ -9,7 +9,8 @@ spec:
   selector:
     app.kubernetes.io/name: {{ include "mist-config-guardian.name" . }}
     app.kubernetes.io/instance: {{ .Release.Name }}
-    app.kubernetes.io/component: frontend
+    # The Rust service serves the web application itself.
+    app.kubernetes.io/component: {{ ternary "api" "frontend" (eq (include "mist-config-guardian.rust" .) "true") }}
   ports:
     - name: http
       port: {{ .Values.service.port }}

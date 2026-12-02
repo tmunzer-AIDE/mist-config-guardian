@@ -129,3 +129,15 @@ used across sibling hostnames.
 {{- splitList "/" $host | first | splitList ":" | first -}}
 {{- end -}}
 {{- end }}
+
+{{/*
+Whether the Rust service runs this release. It replaces the API, the Celery worker and scheduler, Redis, InfluxDB and
+the nginx frontend with one process that also serves the web application; MongoDB stays.
+*/}}
+{{- define "mist-config-guardian.rust" -}}
+{{- $backend := default "python" .Values.backend -}}
+{{- if not (has $backend (list "python" "rust")) -}}
+{{- fail "backend must be python or rust" -}}
+{{- end -}}
+{{- if eq $backend "rust" }}true{{ end -}}
+{{- end }}
