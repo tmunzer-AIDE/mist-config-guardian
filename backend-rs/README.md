@@ -371,6 +371,17 @@ on server time (`$$NOW`), commits that consume one attempt, fenced publication, 
 after two failed final attempts, and run finalization that never touches a terminal run. Every assigned value is a
 `$literal`, and integers are written at the width Python's driver uses.
 
+The investigation is read through `src/guardian_reads.rs` (`services/guardian_reads.py`) and served, whatever
+`GUARDIAN_ENABLED` says, as in Python, at `GET .../change-groups/{change_group_id}/guardian` (the root, the runs it
+publishes with their reports rendered on read, every attempt, and how many stored runs could not be read) and
+`.../guardian/runs/{run_id}` (one full run, published or not, only through the change group whose investigation owns
+it). `guardian/reads.rs` reads a stored root or run as Python's models load it, every constraint and cross-field rule
+included, so a document Python cannot load is counted or answers 404 here too; it also holds the response shapes of
+`schemas/guardian.py`. The batched summaries of the same file (status, published result, and on request the published
+run's device rows, `unavailable` when a read fails) are ported but not yet shown: Python shows them on the change list,
+the overview and site impact only with `GUARDIAN_ENABLED`, which comes with Guardian's worker. The API test compares
+both routes with Python's answers except the report's device section, which this backend replaces with `sites`.
+
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of
 the family's metrics the scope supports and has enabled, under either spelling Mist advertises, then reads each one's

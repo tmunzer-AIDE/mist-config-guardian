@@ -177,6 +177,14 @@ pub fn router(state: AppState) -> Router {
             get(change_groups::detail),
         )
         .route(
+            "/organizations/{organization_id}/change-groups/{change_group_id}/guardian",
+            get(change_groups::guardian_investigation),
+        )
+        .route(
+            "/organizations/{organization_id}/change-groups/{change_group_id}/guardian/runs/{run_id}",
+            get(change_groups::guardian_run),
+        )
+        .route(
             "/organizations/{organization_id}/outages",
             get(outages::list),
         )

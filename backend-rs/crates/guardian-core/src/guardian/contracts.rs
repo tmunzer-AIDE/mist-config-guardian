@@ -232,7 +232,7 @@ pub fn check_length(name: &str, text: &str, min: usize, max: usize) -> Checked {
 }
 
 /// `SafeReason` and `StatusReason`: one bounded line without control characters.
-fn check_reason(name: &str, text: &str, max: usize) -> Checked {
+pub fn check_reason(name: &str, text: &str, max: usize) -> Checked {
     check_length(name, text, 1, max)?;
     if text.chars().any(is_control) {
         return fail(format!("{name} must not contain control characters"));

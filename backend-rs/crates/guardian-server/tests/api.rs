@@ -925,6 +925,37 @@ fn document(value: &Value, now_ms: i64) -> Document {
     }
 }
 
+/// The body without the named sections of each Guardian `report` in it, as `without_report_sections` in `gen_api.py`.
+fn without_report_sections(value: &Value, sections: &[Value]) -> Value {
+    match value {
+        Value::Array(items) => Value::Array(
+            items
+                .iter()
+                .map(|item| without_report_sections(item, sections))
+                .collect(),
+        ),
+        Value::Object(fields) => Value::Object(
+            fields
+                .iter()
+                .map(|(key, item)| {
+                    let item = match item {
+                        Value::Object(report) if key == "report" => Value::Object(
+                            report
+                                .iter()
+                                .filter(|(name, _)| !sections.iter().any(|s| s == name.as_str()))
+                                .map(|(name, section)| (name.clone(), section.clone()))
+                                .collect(),
+                        ),
+                        other => other.clone(),
+                    };
+                    (key.clone(), without_report_sections(&item, sections))
+                })
+                .collect(),
+        ),
+        other => other.clone(),
+    }
+}
+
 fn path_get<'a>(mut value: &'a Value, path: &str) -> &'a Value {
     for part in path.split('.') {
         value = match part.parse::<usize>() {
@@ -1449,6 +1480,10 @@ async fn run(
                             }
                         }
                     }
+                    let data = match step["unshared_report_sections"].as_array() {
+                        Some(sections) => without_report_sections(&data, sections),
+                        None => data,
+                    };
                     mail = smtp.since(delivered).iter().map(|m| norm.mail(m)).collect();
                     // A route's own 422 carries its message instead of a list, kept whole.
                     let data = if status == 422 && data["detail"].is_array() {
