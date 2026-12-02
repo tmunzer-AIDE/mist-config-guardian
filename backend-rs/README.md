@@ -325,6 +325,13 @@ scope filters and any time range other than the attempt's fixed before, after or
 redacts and shrinks each result (`payloads`) before it is recorded as evidence. Rule reads are the plug-ins' bounded
 REST reads, each counted against the plug-in's allowance and filtered to the authorized sites. Phase deadlines bound
 every external call.
+The Reader's two transports live in the server. `src/mist_mcp.rs` (`integrations/mist_mcp.py`) speaks MCP over
+Streamable HTTP to the Mist MCP endpoint: it opens a session with `initialize`, keeps the session id and protocol
+version the server returns, reads a JSON or event-stream answer up to its wire bound and matches the event by its
+JSON-RPC id, and bounds each exchange in wall-clock time too, so a stream of heartbeats cannot outlive a phase
+deadline. `src/mist_rules.rs` (`MistRuleTransport`) makes the plug-ins' reads with the organization's token, bounded
+while the body streams; a refused status reads as httpx's error, because that text becomes the evidence's detail,
+while other failures are named in words of this backend's own.
 
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of
