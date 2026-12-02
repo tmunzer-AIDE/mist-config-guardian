@@ -65,6 +65,7 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             side_content: settings.side_content.then(|| {
                 crate::side_content::SideContentSettings::new(settings.side_content_hosts.clone())
             }),
+            guardian_enabled: settings.guardian_enabled,
         });
         runner.handle(PROCESS_JOB, processing::process_handler(processor.clone()));
         runner.handle(
@@ -141,6 +142,29 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             );
             registered.push(crate::outage_evaluation::EVALUATE_JOB.to_string());
         }
+        runner.handle(
+            crate::guardian_retention::RETENTION_JOB,
+            crate::guardian_retention::retention_handler(store.clone()),
+        );
+        registered.push(crate::guardian_retention::RETENTION_JOB.to_string());
+        if settings.guardian_enabled {
+            match guardian_attempt_runner() {
+                Some(attempts) => {
+                    let service =
+                        crate::guardian_service::GuardianService::new(store.clone(), attempts);
+                    runner.handle(
+                        crate::guardian_service::POLL_JOB,
+                        crate::guardian_service::poll_handler(Arc::new(service)),
+                    );
+                    registered.push(crate::guardian_service::POLL_JOB.to_string());
+                }
+                None => tracing::warn!(
+                    job = crate::guardian_service::POLL_JOB,
+                    "GUARDIAN_ENABLED is set but attempt execution is not ported yet; investigations are created \
+                     and wait, and the tick is not scheduled"
+                ),
+            }
+        }
         if selftest_jobs {
             runner.handle("selftest.sleep", selftest_sleep(store.clone()));
             registered.push("selftest.sleep".to_string());
@@ -194,6 +218,12 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
     ready.store(false, Ordering::Release);
     tracing::info!("stopped");
     Ok(())
+}
+
+/// The attempt runner Guardian's tick executes (`load_attempt_inputs` and `execute_attempt`), ported in step 7.10b.
+/// Until it is, the tick is not scheduled: running it without one would spend every root's attempts on failures.
+fn guardian_attempt_runner() -> Option<Arc<dyn crate::guardian_attempt::AttemptRunner>> {
+    None
 }
 
 async fn stop_on_signal(shutdown: CancellationToken) {
