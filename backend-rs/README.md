@@ -693,8 +693,9 @@ created or deleted templates, and fields every diff ignores.
 `guardian-core/tests/outage_verdict.rs` passes a clean, attributable drop through every test and then breaks one test
 at a time: thin traffic on either side, a weighted rate against a mean of percentages, window boundaries and the
 settling minutes, the normal band and its minimum history, a single check against two, a late or pre-existing drop, a
-shared or unmeasured control group, an unexplained classifier, an overlapping change, hard device and client evidence,
-removed SSIDs and disabled ports, and scopes that reach no device.
+shared or unmeasured control group, an unexplained classifier, an overlapping change, hard device and client evidence
+(possibly, not likely, when another change overlaps), removed SSIDs and disabled ports, and scopes that reach no device
+or that nothing measured: both are not monitored, each with its reason, and never no impact.
 
 `tests/outage_collection.rs` parses summaries and impact summaries with gaps, missing names and counts beyond their
 totals, checks each read's path, window and token against a scripted Mist and that failures name the status and path
@@ -709,19 +710,21 @@ after its last check, a healthy one has no impact, a failed push and the reached
 while other devices, other sites, other changes' pushes and late-delivered earlier events are not, an organization
 template is evaluated at each site its devices report, objects of other sites stay out of the scope, a push received
 later moves the next check and the six-hour limit ends an evaluation, overlapping changes inside the window lower the
-grade and those outside it do not, an unreadable token or a vanished change group is recorded, old changes are not picked up,
+grade and those outside it do not, device outages with another change at the site are only possibly, a change that
+names the site only through an object it changed overlaps, an unreadable token or a vanished change group is recorded, old changes are not picked up,
 and an evaluation another sweep claimed is skipped. Its replay tests grade a past change as the job does without
 writing anything, compare it with the worst of Python's sessions, grade kept measurements again with other thresholds
 while Mist is down, fail every signal when the token cannot be read or is not a header value, keep to the window and
 organization asked, start where the job starts, let each check see only what had been received, flag overlapping
-changes, and leave unchecked a push dated past the six-hour limit. A flagged evaluation keeps its worst grade and
+changes, count the not monitored rows by reason, and leave unchecked a push dated past the six-hour limit. A flagged evaluation keeps its worst grade and
 records when it recovered, and each scope item names its object's place in the change group.
 
 `tests/outage_routes.rs` stores change groups and evaluations and calls the outage routes, each test in its own
 database: the default list keeps flagged changes, ongoing or recovered, newest first, and filters by grade, window
 and organization and pages; a change at several sites takes the worst grade, the earliest onset and the latest
 recovery; the detail shows each site's signals, tests, evidence, intended effects and scope, and the overlapping
-changes at its window's edges; operators give, replace and withdraw feedback while viewers may not; and each grade
+changes at its window's edges, including those that name a site only through an object; a not monitored site says why,
+and one stored before the reason existed reads as reaching no device; operators give, replace and withdraw feedback while viewers may not; and each grade
 reads as one sentence.
 
 `tests/ai_provider.rs` drives the AI provider client against a provider on loopback: the request it sends, with and

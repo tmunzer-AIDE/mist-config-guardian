@@ -127,6 +127,7 @@ fn verdict(grade: Grade, signals: Vec<SignalVerdict>) -> Verdict {
         client_evidence: Vec::new(),
         expected: Vec::new(),
         overlapping: false,
+        unmonitored: None,
     }
 }
 

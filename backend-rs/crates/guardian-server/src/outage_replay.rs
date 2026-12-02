@@ -17,7 +17,7 @@ use futures_util::TryStreamExt;
 use guardian_core::capture::PyError;
 use guardian_core::change_scope::Effect;
 use guardian_core::outage_verdict::{
-    DeviceEvidence, Grade, Outcome, SignalMeasurement, Test, Thresholds, Verdict,
+    DeviceEvidence, Grade, Outcome, SignalMeasurement, Test, Thresholds, Unmonitored, Verdict,
 };
 use guardian_store::documents::organization::Organization;
 use guardian_store::documents::webhook::AuditChangeGroup;
@@ -100,6 +100,8 @@ pub struct ReplayRow {
     pub signals: Vec<ReplaySignal>,
     pub evidence: Vec<DeviceEvidence>,
     pub overlapping: bool,
+    /// Why the change is not monitored, when it is not.
+    pub unmonitored: Option<Unmonitored>,
     /// Why measurements are missing, deduplicated.
     pub errors: Vec<String>,
     /// The worst severity of Python's monitoring sessions for the change at the site, when it monitored any.
@@ -271,6 +273,7 @@ async fn replay_site(
             .map(|v| v.device_evidence.clone())
             .unwrap_or_default(),
         overlapping: previous.as_ref().is_some_and(|v| v.overlapping),
+        unmonitored: previous.as_ref().and_then(|v| v.unmonitored),
         errors,
         python,
     })
@@ -361,6 +364,15 @@ impl ReplayReport {
         );
         for (grade, count) in &self.grades {
             out.push_str(&format!("  {grade:<16} {count}\n"));
+        }
+        // Not monitored covers two different things: say how many of each.
+        let mut reasons: BTreeMap<String, usize> = BTreeMap::new();
+        for reason in self.rows.iter().filter_map(|r| r.unmonitored) {
+            *reasons.entry(name(&reason)).or_default() += 1;
+        }
+        if !reasons.is_empty() {
+            let cells: Vec<String> = reasons.iter().map(|(r, n)| format!("{r} {n}")).collect();
+            out.push_str(&format!("  not monitored because: {}\n", cells.join(", ")));
         }
         out.push_str("\nPython's verdict -> new grade:\n");
         for (python, grades) in &self.versus_python {

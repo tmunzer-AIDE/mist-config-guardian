@@ -537,7 +537,8 @@ impl Evaluator {
             .collection::<AuditChangeGroup>()
             .count_documents(doc! {
                 "organization_id": group.organization_id,
-                "affected_site_ids": site,
+                // A change can name the site only through an object it changed, as site-level objects do.
+                "$or": [{ "affected_site_ids": site }, { "changed_objects.site_mist_id": site }],
                 "_id": { "$ne": group.id },
                 "occurred_at": { "$gt": at_seconds(pushed_at - self.plan.max_window), "$lte": at_seconds(at) },
             })
