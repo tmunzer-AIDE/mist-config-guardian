@@ -1,11 +1,12 @@
 //! Processing stored webhook receipts (`services/webhook_processing.py`, `tasks/webhooks.py`).
 //!
-//! Ported so far: the receipt's status transitions, the change-group membership merge, the audit's version capture
-//! and the change-group projection rebuild. Not yet ported, and done by the Python worker until their phases:
-//! deployment monitoring (phase 5) and Guardian (phase 7).
+//! Ported so far: the receipt's status transitions, the change-group membership merge, the audit's version capture,
+//! the change-group projection rebuild and, with `GUARDIAN_ENABLED`, the creation of the audit's Guardian
+//! investigation. Deployment monitoring (phase 5) is not ported; Guardian reads the outage evaluations instead.
 
 use crate::capture::{Recorder, db_error, is_duplicate_key};
 use crate::mist::MistEndpoint;
+use crate::projection::exclusion_reason;
 use crate::side_content::SideContentSettings;
 use crate::webhooks::{PROCESS_JOB, queue_receipt};
 use bson::oid::ObjectId;
@@ -50,6 +51,8 @@ pub struct Processor {
     pub extended_coverage: bool,
     /// `SIDE_CONTENT`: snapshots also back up what objects keep behind a URL; how it is read. None while off.
     pub side_content: Option<SideContentSettings>,
+    /// `GUARDIAN_ENABLED`: an audit that can affect the network opens its Guardian investigation.
+    pub guardian_enabled: bool,
 }
 
 fn receipt_not_found(message: &str) -> PyError {
@@ -157,9 +160,49 @@ impl Processor {
         self.recorder()
             .apply_audit(receipt, &payload, organization, &self.mist)
             .await?;
-        // Deployment monitoring runs here once it is ported (phase 5). The projection is rebuilt from scratch, so the
-        // order and number of deliveries do not matter.
-        self.project(receipt, &payload).await
+        // Python's deployment monitoring runs here; this backend does not port it (Guardian reads the outage
+        // evaluations instead). The projection is rebuilt from scratch, so the order and number of deliveries do
+        // not matter.
+        let projected = self.project(receipt, &payload).await?;
+        self.ensure_investigation(receipt, &payload, organization, projected.as_ref())
+            .await
+    }
+
+    /// Open the audit's Guardian investigation when Guardian is on and the audit can affect the network: an audit
+    /// receipt whose group changed something, unless every change is demonstrably excluded from impact validation.
+    async fn ensure_investigation(
+        &self,
+        receipt: &WebhookReceipt,
+        payload: &Map<String, Value>,
+        organization: &Organization,
+        projected: Option<&AuditChangeGroup>,
+    ) -> Result<(), PyError> {
+        let Some(audit_id) = receipt.audit_id.as_deref().filter(|a| !a.is_empty()) else {
+            return Ok(());
+        };
+        if receipt.topic != "audits" {
+            return Ok(());
+        }
+        let occurred_ms = event_time(payload)?;
+        if !self.guardian_enabled || projected.is_some_and(|g| g.changed_objects.is_empty()) {
+            return Ok(());
+        }
+        let excluded = match projected {
+            Some(group) => exclusion_reason(&group.changed_objects, group.message.as_deref()),
+            None => exclusion_reason(&[], first_string(payload, &["message"])),
+        };
+        if excluded.is_some() {
+            return Ok(());
+        }
+        crate::guardian_service::ensure_investigation(
+            &self.store,
+            organization,
+            audit_id,
+            occurred_ms.map_or(receipt.created_at, DateTime::from_millis),
+            occurred_ms.is_some(),
+        )
+        .await
+        .map_err(db_error)
     }
 
     /// Open the audit's change group if needed and merge this receipt into it, in place: a whole-document save would

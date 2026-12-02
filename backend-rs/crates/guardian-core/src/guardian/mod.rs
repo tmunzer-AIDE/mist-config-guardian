@@ -21,3 +21,4 @@ pub mod plugins;
 pub mod reader;
 pub mod report;
 pub mod repository;
+pub mod trigger;

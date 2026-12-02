@@ -54,8 +54,8 @@ affected sites, the network-impact exclusions, and the summary, assessment and e
 other rebuild saved one meanwhile. The `change_groups.backfill_projections` job, every 15 minutes, rebuilds missing and
 older-policy projections in batches of 200. The `hashes.backfill_configuration_hashes` job, also every 15 minutes,
 rewrites digests stored before the hash was keyed (`src/hashes.rs`), 200 at a time, and only those whose unkeyed digest
-it reproduces from the stored configuration under the current or the older field policy. Deployment monitoring and Guardian, which Python also runs here, come in
-phases 5 and 7: until then a group that has monitoring sessions is refused rather than projected without them, so the
+it reproduces from the stored configuration under the current or the older field policy. Deployment monitoring, which Python also runs here, comes in
+phase 5: until then a group that has monitoring sessions is refused rather than projected without them, so the
 Rust service is not yet a replacement for the Python worker. The `snapshots.collect` job takes a snapshot as
 `SnapshotService.run` does: every organization definition, then every site definition for each site Mist lists, with
 read failures kept on the manifest and a lost snapshot's manifest released after 6 hours. `guardian snapshot
@@ -370,6 +370,24 @@ lifecycle and the tenant-scoped reads: root creation, the due query, leases that
 on server time (`$$NOW`), commits that consume one attempt, fenced publication, recovery of expired claims, exhaustion
 after two failed final attempts, and run finalization that never touches a terminal run. Every assigned value is a
 `$literal`, and integers are written at the width Python's driver uses.
+The tick (`src/guardian_service.rs`, `GuardianService` in `services/guardian.py`) is the `guardian.poll_due` job,
+every minute while `GUARDIAN_ENABLED` is on (Python runs it at the end of `monitoring.poll_active`). It takes the 20
+longest-waiting due roots and, for each on its own, recovers an expired claim (an uncommitted one is cleared; a
+committed one gets its run inserted or marked abandoned, or its finished run published), completes a root whose two
+final attempts failed with the last one's reason, or decides what is due. That decision
+(`guardian_core::guardian::trigger`) reads the change's outage evaluations in place of Python's monitoring sessions:
+an early run is due within 45 minutes of the change once an evaluation flagged it likely or possibly at or after it,
+and a final run from 60 minutes once no evaluation is still active, or from 120 minutes regardless, final first. A
+due root is leased, its evaluations read again under the lease, one attempt committed and a running run inserted;
+the attempt itself runs behind `guardian_attempt::AttemptRunner` (step 7.10b), and its outcome is validated against
+the contracts, stored with Python's reasons (a run above 256,000 BSON bytes or failing validation is stored failed)
+and published behind a fence built from the run. Until an attempt runner is wired in, `serve` creates roots but does
+not schedule the tick. Webhook processing creates the audit's root, once, when Guardian is on and the audit changed
+something not excluded from impact validation, at the audit's time (else the receipt's, with the anchor marked
+unknown), with the organization's monitoring retention pinned. `guardian.maintain_retention`
+(`src/guardian_retention.rs`), hourly as in Celery beat, deletes up to 100 roots and 100 runs of deleted
+organizations at a time, a day after they were written. Python sends no notification when Guardian publishes, and
+neither does this.
 
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of

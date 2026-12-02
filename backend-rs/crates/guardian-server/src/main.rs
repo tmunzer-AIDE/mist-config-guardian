@@ -420,6 +420,7 @@ async fn run() -> Result<ExitCode> {
                         settings.side_content_hosts.clone(),
                     )
                 }),
+                guardian_enabled: settings.guardian_enabled,
             };
             let manifest = processor
                 .run_snapshot(organization, kind, None)

@@ -72,6 +72,12 @@ pub const RUST_ONLY: &[PeriodicTask] = &[
         every: crate::outage_evaluation::EVALUATE_EVERY,
         phase: 5,
     },
+    PeriodicTask {
+        // Guardian's tick (`GUARDIAN_ENABLED`), which Python runs at the end of `monitoring.poll_active`.
+        kind: crate::guardian_service::POLL_JOB,
+        every: crate::guardian_service::POLL_EVERY,
+        phase: 7,
+    },
 ];
 
 /// The schedules whose handlers are registered.

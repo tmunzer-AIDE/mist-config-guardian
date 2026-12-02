@@ -189,6 +189,7 @@ impl World {
             track_deletions: false,
             extended_coverage: false,
             side_content,
+            guardian_enabled: false,
         }
         .run_snapshot(self.organization.id, SnapshotKind::Manual, None)
         .await
