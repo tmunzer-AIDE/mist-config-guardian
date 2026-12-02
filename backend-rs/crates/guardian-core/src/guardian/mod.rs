@@ -13,4 +13,5 @@ pub mod mcp_allowlist;
 pub mod moment;
 pub mod outage;
 pub mod payloads;
+pub mod plugins;
 pub mod reader;
