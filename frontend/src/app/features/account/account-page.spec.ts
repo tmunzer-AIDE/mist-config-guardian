@@ -33,11 +33,7 @@ describe('AccountPage', () => {
 
     TestBed.inject(AuthService).applyUser(USER);
     account = TestBed.inject(AccountService);
-    account.sessions.set([
-      session('s1', true),
-      session('s2', false),
-      session('s3', false),
-    ]);
+    account.sessions.set([session('s1', true), session('s2', false), session('s3', false)]);
     account.passkeys.set([]);
 
     router = TestBed.inject(Router);
@@ -109,7 +105,7 @@ describe('AccountPage', () => {
     expect(strip).toEqual([
       ['Profile', ''],
       ['Password', ''],
-      ['Two-factor', 'OFF'],
+      ['Two-factor', 'Off'],
       // The lists have not answered yet, so the counts come from the session
       // user rather than showing a zero the page would have to correct.
       ['Passkeys', '2'],
@@ -138,7 +134,9 @@ describe('AccountPage', () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('[role="tablist"]')).not.toBeNull();
 
-    const selected = tabButtons().filter((button) => button.getAttribute('aria-selected') === 'true');
+    const selected = tabButtons().filter(
+      (button) => button.getAttribute('aria-selected') === 'true',
+    );
     expect(selected.length).toBe(1);
     expect(selected[0].tabIndex).toBe(0);
 

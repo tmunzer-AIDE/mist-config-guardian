@@ -30,6 +30,7 @@ import { TwoFactorTab } from './two-factor-tab';
  */
 @Component({
   selector: 'app-account-page',
+  host: { class: 'page-flow' },
   imports: [ProfileTab, PasswordTab, TwoFactorTab, PasskeysTab, SessionsTab],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account-page.html',
@@ -117,7 +118,7 @@ export class AccountPage {
   private hintFor(tab: AccountTab): string {
     switch (tab) {
       case 'two-factor':
-        return this.account.mfaEnabled() ? 'ON' : 'OFF';
+        return this.account.mfaEnabled() ? 'On' : 'Off';
       case 'passkeys':
         return String(this.account.passkeyCount());
       case 'sessions':

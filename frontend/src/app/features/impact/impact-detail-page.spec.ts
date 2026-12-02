@@ -1,0 +1,299 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+
+import { AuthService } from '../../core/auth.service';
+import { OrganizationContextService } from '../../core/organization-context.service';
+import { OutageDetail, OutageSite } from '../../core/outage.model';
+import { detail, outage, summary } from '../changes/change-fixtures.testing';
+import { RestoreDialogService } from '../restore/restore-dialog.service';
+import { ImpactDetailPage } from './impact-detail-page';
+
+const BASE = '/api/v1/organizations/org-1';
+
+function site(overrides: Partial<OutageSite> = {}): OutageSite {
+  return {
+    site_id: 'site-paris',
+    site_name: 'Paris HQ',
+    status: 'active',
+    checks: 4,
+    pushed_at: '2026-09-07T09:12:40Z',
+    next_check_at: '2026-09-07T10:00:00Z',
+    last_error: null,
+    grade: 'likely',
+    flagged: 'likely',
+    flagged_at: '2026-09-07T09:15:00Z',
+    recovered_at: null,
+    onset: '2026-09-07T09:13:00Z',
+    reason: 'AP disconnected on 3 devices after the push.',
+    overlapping: false,
+    devices: [{ device_type: 'switch', device_mac: 'aa01' }],
+    scope: [],
+    signals: [
+      {
+        metric: 'switch-health',
+        effect: 'switch_ports',
+        grade: 'likely',
+        before: 0.012,
+        after: 0.214,
+        classifier: 'PoE power',
+        degraded_since: '2026-09-07T09:13:00Z',
+        tests: [
+          { test: 'magnitude', outcome: 'passed' },
+          { test: 'control_group', outcome: 'failed' },
+          { test: 'exclusivity', outcome: 'not_measured' },
+        ],
+      },
+    ],
+    device_evidence: [
+      {
+        event_type: 'AP disconnected',
+        device_mac: 'd4:20:b0:aa:00:01',
+        at: '2026-09-07T09:13:20Z',
+      },
+    ],
+    client_evidence: [{ effect: 'wlan_access', kind: 'auth_failures', before: 4, after: 38 }],
+    expected: [],
+    ...overrides,
+  };
+}
+
+function impact(overrides: Partial<OutageDetail> = {}): OutageDetail {
+  return {
+    ...outage('cg1'),
+    message: null,
+    overlapping_change_group_ids: ['cg7'],
+    site_details: [
+      site(),
+      site({
+        site_id: 'site-lille',
+        site_name: 'Lille',
+        status: 'final',
+        grade: 'no_impact',
+        flagged: null,
+        flagged_at: null,
+        onset: null,
+        reason: 'The signals this change can move did not degrade.',
+        signals: [],
+        device_evidence: [],
+        client_evidence: [],
+      }),
+    ],
+    feedback_entries: [],
+    ...overrides,
+  };
+}
+
+describe('ImpactDetailPage', () => {
+  let fixture: ComponentFixture<ImpactDetailPage>;
+  let http: HttpTestingController;
+  let element: HTMLElement;
+  let operator: boolean;
+  let opened: unknown[];
+
+  beforeEach(async () => {
+    localStorage.clear();
+    operator = true;
+    opened = [];
+    await TestBed.configureTestingModule({
+      imports: [ImpactDetailPage],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: OrganizationContextService, useValue: { selected: signal({ id: 'org-1' }) } },
+        { provide: AuthService, useValue: { can: () => operator, user: signal(null) } },
+        {
+          provide: RestoreDialogService,
+          useValue: { open: (request: unknown) => opened.push(request) },
+        },
+      ],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(ImpactDetailPage);
+    fixture.componentRef.setInput('id', 'cg1');
+    element = fixture.nativeElement as HTMLElement;
+  });
+
+  afterEach(() => http.verify());
+
+  async function settle(): Promise<void> {
+    for (let i = 0; i < 4; i++) {
+      await new Promise((resolve) => setTimeout(resolve));
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+  }
+
+  function text(selector: string): string[] {
+    return Array.from(element.querySelectorAll(selector)).map((node) =>
+      (node.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    );
+  }
+
+  function button(label: string): HTMLButtonElement {
+    const found = Array.from(element.querySelectorAll('button')).find(
+      (node) => (node.textContent ?? '').trim() === label,
+    );
+    if (!found) throw new Error(`No button ${label}`);
+    return found as HTMLButtonElement;
+  }
+
+  async function open(value: OutageDetail = impact()): Promise<void> {
+    fixture.detectChanges();
+    expect(element.querySelectorAll('[data-slot=skeleton]').length).toBeGreaterThan(0);
+    http.expectOne(`${BASE}/outages/cg1`).flush(value);
+    http
+      .expectOne((r) => r.url === `${BASE}/change-groups/cg1`)
+      .flush(
+        detail(
+          summary('cg1', '2026-09-07T09:12:00Z', 'none', { title: 'Network template updated' }),
+          {
+            affected_devices: [
+              {
+                device_mac: 'd420b0aa0001',
+                device_name: 'AP-Lobby',
+                device_type: 'ap',
+                site_mist_id: 'site-paris',
+              },
+            ],
+          },
+        ),
+      );
+    await settle();
+    for (const id of value.overlapping_change_group_ids) {
+      http
+        .expectOne((r) => r.url === `${BASE}/change-groups/${id}`)
+        .flush(detail(summary(id, '2026-09-07T09:00:00Z', 'none', { title: 'WLAN updated' })));
+    }
+    await settle();
+  }
+
+  it('shows what happened at each flagged site, with the tests behind the verdict', async () => {
+    await open();
+    expect(text('h1')).toEqual(['Network template updated']);
+    expect(text('.page-head .pill')[0]).toMatch(/^Ongoing/);
+    expect(text('.page-head .small.muted')[0]).toContain('Paris HQ · changed');
+    expect(text('.split-main .card-head h2')).toEqual(['What happened at Paris HQ']);
+    // The device evidence names the AP the change reached.
+    expect(text('.split-main tbody th')).toContain('AP-Lobby');
+    const signal = text('.split-main tbody tr').find((row) => row.includes('Switch health')) ?? '';
+    for (const part of [
+      'Switch ports',
+      '1.2%',
+      '21.4%',
+      'mostly PoE power',
+      'Likely caused an outage',
+    ]) {
+      expect(signal).toContain(part);
+    }
+    expect(text('.plain-list li')).toContain(
+      'Authentication failures rose from 4 to 38 (wlan access).',
+    );
+    expect(text('.reason-list li')).toEqual([
+      'A rise of at least 5 points · passed',
+      'Devices or WLANs the change did not reach stayed healthy · failed',
+      'No other change at the site meanwhile · could not be measured',
+    ]);
+    expect(text('.facts dt')).toEqual(['Paris HQ', 'Lille']);
+    expect(text('.facts dd')[1]).toContain('No impact detected');
+    expect(text('#others-heading + p + .timeline a')).toEqual(['WLAN updated']);
+    // Sites where the same thing happened share one line of the timeline.
+    expect(
+      text('.split-side .timeline li').some((line) =>
+        line.startsWith('Applied at Paris HQ and Lille'),
+      ),
+    ).toBe(true);
+  });
+
+  it('saves and withdraws the operator answer, then reads the verdict again', async () => {
+    await open();
+    button('Yes, it did').click();
+    const put = http.expectOne(`${BASE}/outages/cg1/feedback`);
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual({ verdict: 'related' });
+    put.flush({});
+    await settle();
+    http.expectOne(`${BASE}/outages/cg1`).flush(
+      impact({
+        feedback: { related: 1, not_related: 0, mine: 'related' },
+        feedback_entries: [
+          {
+            user_id: 'u1',
+            display_name: 'Alex Martin',
+            email: null,
+            verdict: 'related',
+            grade: 'likely',
+            note: null,
+            updated_at: '2026-09-07T09:30:00Z',
+          },
+        ],
+      }),
+    );
+    http
+      .expectOne((r) => r.url === `${BASE}/change-groups/cg1`)
+      .flush(detail(summary('cg1', '2026-09-07T09:12:00Z')));
+    await settle();
+    http
+      .expectOne((r) => r.url === `${BASE}/change-groups/cg7`)
+      .flush(detail(summary('cg7', '2026-09-07T09:00:00Z')));
+    await settle();
+    expect(button('Yes, it did').getAttribute('aria-pressed')).toBe('true');
+    expect(text('.feedback-list li')[0]).toContain('Alex Martin confirmed it');
+
+    button('Withdraw my answer').click();
+    const remove = http.expectOne(`${BASE}/outages/cg1/feedback`);
+    expect(remove.request.method).toBe('DELETE');
+    remove.flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    http.expectOne(`${BASE}/outages/cg1`).flush(impact());
+    http
+      .expectOne((r) => r.url === `${BASE}/change-groups/cg1`)
+      .flush(detail(summary('cg1', '2026-09-07T09:12:00Z')));
+    await settle();
+    http
+      .expectOne((r) => r.url === `${BASE}/change-groups/cg7`)
+      .flush(detail(summary('cg7', '2026-09-07T09:00:00Z')));
+    await settle();
+  });
+
+  it('reverts the change through the restore dialog', async () => {
+    await open();
+    button('Revert this change').click();
+    expect(opened).toEqual([
+      {
+        kind: 'restore',
+        choices: [
+          expect.objectContaining({ logical_object_id: 'obj-1', at: '2026-09-07T09:11:59.999Z' }),
+        ],
+      },
+    ]);
+  });
+
+  it('lets viewers read the evidence without answering or reverting', async () => {
+    operator = false;
+    await open();
+    expect(element.querySelector('.btn-primary')).toBeNull();
+    expect(
+      Array.from(element.querySelectorAll('button')).some((b) =>
+        b.textContent?.includes('Yes, it did'),
+      ),
+    ).toBe(false);
+    expect(text('#feedback-heading')).toEqual(['Did this change cause it?']);
+  });
+
+  it('says when the detection never evaluated the change', async () => {
+    fixture.detectChanges();
+    http
+      .expectOne(`${BASE}/outages/cg1`)
+      .flush({ detail: 'Outage evaluation not found' }, { status: 404, statusText: 'Not Found' });
+    http
+      .expectOne((r) => r.url === `${BASE}/change-groups/cg1`)
+      .flush(detail(summary('cg1', '2026-09-07T09:12:00Z')));
+    await settle();
+    expect(text('h1')).toEqual(['The outage detection did not evaluate this change']);
+    expect(element.querySelector('a.btn')?.getAttribute('href')).toBe('/changes/cg1');
+  });
+});

@@ -18,18 +18,18 @@ const ROUTES: Record<string, string> = {
   overview: '/',
   changes: '/changes',
   history: '/history',
-  restore: '/history/restore',
+  restore: '/restore',
   impact: '/impact',
   settings: '/settings',
 };
 
 const KIND_LABEL: Record<SearchResultKind, string> = {
-  object: 'OBJECT',
-  change_group: 'CHANGE',
-  actor: 'ACTOR',
-  audit_id: 'AUDIT',
-  restore: 'RESTORE',
-  site: 'SITE',
+  object: 'Object',
+  change_group: 'Change',
+  actor: 'Admin',
+  audit_id: 'Audit ID',
+  restore: 'Restore',
+  site: 'Site',
 };
 
 /**
@@ -41,6 +41,7 @@ const KIND_LABEL: Record<SearchResultKind, string> = {
  */
 @Component({
   selector: 'app-search-page',
+  host: { class: 'page-flow' },
   imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search-page.html',
@@ -128,6 +129,8 @@ export class SearchPage {
   }
 
   protected async open(result: SearchResult): Promise<void> {
-    await this.router.navigate([ROUTES[result.target] ?? '/'], { queryParams: result.target_params });
+    await this.router.navigate([ROUTES[result.target] ?? '/'], {
+      queryParams: result.target_params,
+    });
   }
 }

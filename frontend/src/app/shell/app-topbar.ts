@@ -1,0 +1,125 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { TitleCasePipe } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
+
+import { AuthService } from '../core/auth.service';
+import { OrganizationContextService } from '../core/organization-context.service';
+import { SearchService } from '../core/search.service';
+import { SignOutService } from '../core/sign-out.service';
+import { UiIcon } from '../shared/ui-icon';
+import { regionLabel } from '../core/organization.model';
+
+type Menu = 'organization' | 'account' | null;
+
+/**
+ * The desktop top bar: the organization switcher, the jump box, notifications
+ * and the account menu. The theme is not here: it sits in Your account.
+ */
+@Component({
+  selector: 'header[app-topbar]',
+  imports: [RouterLink, TitleCasePipe, UiIcon],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: 'topbar topbar-desktop',
+    '(document:keydown)': 'onDocumentKey($event)',
+  },
+  templateUrl: './app-topbar.html',
+})
+export class AppTopbar {
+  readonly unread = input(0);
+  readonly serviceHealthy = input<boolean | null>(null);
+  readonly buildLabel = input('');
+  readonly openNotifications = output<void>();
+
+  private readonly router = inject(Router);
+  protected readonly auth = inject(AuthService);
+  protected readonly organizations = inject(OrganizationContextService);
+  protected readonly search = inject(SearchService);
+  private readonly signOutService = inject(SignOutService);
+
+  private readonly jumpInput = viewChild<ElementRef<HTMLInputElement>>('jump');
+  private readonly orgButton = viewChild<ElementRef<HTMLButtonElement>>('orgButton');
+  private readonly accountButton = viewChild<ElementRef<HTMLButtonElement>>('accountButton');
+
+  protected readonly menu = signal<Menu>(null);
+
+  protected readonly organization = this.organizations.selected;
+  protected readonly options = computed(() =>
+    this.organizations.all().map((item) => ({
+      id: item.id,
+      name: item.name,
+      verified: item.status === 'verified',
+      meta: [
+        regionLabel(item.cloud_region),
+        item.status === 'verified' ? null : 'Token needs attention',
+        item.initial_snapshot_completed_at ? null : 'First backup pending',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      current: item.id === this.organization()?.id,
+    })),
+  );
+
+  protected toggle(menu: Exclude<Menu, null>): void {
+    this.menu.update((open) => (open === menu ? null : menu));
+  }
+
+  /** Close the open menu and give focus back to the button that opened it. */
+  protected close(): void {
+    const open = this.menu();
+    this.menu.set(null);
+    const button = open === 'organization' ? this.orgButton() : open === 'account' ? this.accountButton() : undefined;
+    button?.nativeElement.focus();
+  }
+
+  protected pick(id: string): void {
+    this.organizations.select(id);
+    this.close();
+  }
+
+  protected onSearch(value: string): void {
+    this.search.setQuery(value);
+  }
+
+  protected onSearchKey(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      void this.router.navigate(['/search'], { queryParams: { q: this.search.query() } });
+    }
+    if (event.key === 'Escape') {
+      this.search.setQuery('');
+      (event.target as HTMLInputElement).blur();
+    }
+  }
+
+  protected onDocumentKey(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.menu()) {
+      event.preventDefault();
+      this.close();
+      return;
+    }
+    if (event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      this.jumpInput()?.nativeElement.focus();
+    }
+  }
+
+  protected async go(path: string): Promise<void> {
+    this.menu.set(null);
+    await this.router.navigateByUrl(path);
+  }
+
+  protected async signOut(): Promise<void> {
+    this.menu.set(null);
+    await this.signOutService.signOut();
+  }
+}

@@ -1,18 +1,21 @@
 <div class="page">
-  <header class="head">
-    <h1 class="cg-page-title">Your account</h1>
-    <p class="head-sub">This is a local application account. Your Mist credentials are separate.</p>
-  </header>
+  <div class="page-head">
+    <div class="page-title">
+      <h1 class="h1">Your account</h1>
+      <p class="ink2 head-sub">
+        This is a local application account. Your Mist credentials are separate.
+      </p>
+    </div>
+  </div>
 
-  <div class="cg-tabs tabs" role="tablist" aria-label="Account sections">
+  <div class="tabs" role="tablist" aria-label="Account sections">
     @for (item of tabs(); track item.key; let index = $index) {
       <button
         #tabButton
-        class="cg-tab tab"
+        class="tab"
         type="button"
         role="tab"
         [id]="'account-tab-' + item.key"
-        [class.cg-tab--on]="item.current"
         [attr.aria-selected]="item.current"
         [attr.aria-controls]="'account-panel-' + item.key"
         [attr.tabindex]="item.current ? 0 : -1"
@@ -28,7 +31,7 @@
   </div>
 
   <div
-    class="panel cg-scroll"
+    class="panel"
     role="tabpanel"
     tabindex="0"
     [id]="'account-panel-' + active()"

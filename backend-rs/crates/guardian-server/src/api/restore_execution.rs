@@ -1,5 +1,6 @@
 //! Preparing and executing a restore (`api/routes/restores.py`): `POST .../restores/{operation_id}/prepare` backs up
-//! live state with the administrator's own Mist identity and returns a new plan for review, never queueing writes;
+//! live state with the administrator's own Mist identity, or the organization's stored token when it can write and
+//! no credential is given, and returns a new plan for review, never queueing writes;
 //! `POST .../restores/{operation_id}/execute` queues that prepared plan with the session its backup retained.
 //!
 //! The dependencies are solved in FastAPI's order: sign-in, the organization (404 before any role check), the
@@ -32,10 +33,11 @@ use serde_json::{Value, json};
 
 const RESTORE_NOT_FOUND: &str = "Restore not found";
 
-/// What an administrator supplies to prepare a plan (`RestoreExecuteRequest`): exactly one of an API token or a
-/// Mist sign-in.
+/// What an administrator supplies to prepare a plan (`RestoreExecuteRequest`): an API token or a Mist sign-in, or,
+/// on purpose unlike Python, neither, to write with the organization's stored service token.
 enum Credential {
     Token(String),
+    Stored,
     Login {
         email: String,
         password: String,
@@ -65,7 +67,7 @@ fn credential(model: &mut Model<'_>) -> Option<Credential> {
     };
     // Pydantic runs the model validator only once every field is valid, which is when both are read.
     let (token, login) = (token?, login?);
-    if token.is_some() == login.is_some() {
+    if token.is_some() && login.is_some() {
         model.model_error("Supply exactly one of administrator_token or mist_login");
         return None;
     }
@@ -76,7 +78,12 @@ fn credential(model: &mut Model<'_>) -> Option<Credential> {
         model.model_error("Supply an API token, not an encoded session");
         return None;
     }
-    token.map(Credential::Token).or(login)
+    Some(
+        token
+            .map(Credential::Token)
+            .or(login)
+            .unwrap_or(Credential::Stored),
+    )
 }
 
 /// The caller after sign-in, the organization lookup, the administrator check and the fresh second factor.
@@ -298,7 +305,7 @@ pub async fn execute(
 }
 
 /// A Mist sign-in turned into the session credential it keeps, throttled per account as a password sign-in is; an
-/// API token as given.
+/// API token as given; the stored service token when none was given, refused unless it can write.
 async fn signed_in(
     state: &AppState,
     services: &crate::http::Services,
@@ -307,6 +314,7 @@ async fn signed_in(
 ) -> ApiResult<String> {
     let (email, password, two_factor) = match credential {
         Credential::Token(token) => return Ok(token),
+        Credential::Stored => return stored_write_token(services, organization).await,
         Credential::Login {
             email,
             password,
@@ -327,6 +335,41 @@ async fn signed_in(
     throttle.succeeded(&[account]).await?;
     Ok(session)
 }
+
+/// The organization's stored service token, for a restore given no credential. It must still reach this
+/// organization with a role that can write; a read-only token asks for the administrator's own credential.
+async fn stored_write_token(
+    services: &crate::http::Services,
+    organization: &Organization,
+) -> ApiResult<String> {
+    let mut organization = organization.clone();
+    let token = super::organizations::stored_token(services, &mut organization)
+        .await?
+        .map_err(|error| refused(AuthError::Mist(error)))?;
+    let writable = super::mist_identity::verify_write_token(
+        &token,
+        &organization.mist_org_id,
+        organization.cloud_region,
+        &services.mist,
+    )
+    .await;
+    match writable {
+        Ok(_) => Ok(token),
+        Err(MistError::Verification(message))
+            if message == super::mist_identity::WRITE_ACCESS_REQUIRED =>
+        {
+            Err(ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                STORED_TOKEN_READ_ONLY,
+            ))
+        }
+        Err(error) => Err(refused(AuthError::Mist(error))),
+    }
+}
+
+/// The refusal of a restore given no credential while the stored service token is read-only.
+pub const STORED_TOKEN_READ_ONLY: &str =
+    "The stored service token is read-only: supply administrator_token or mist_login";
 
 /// `_assert_plan_current` then `_assert_approved`: both refusals are 409s.
 async fn reviewed_and_approved(
@@ -424,8 +467,8 @@ pub async fn create_compensation(
 }
 
 /// `POST /organizations/{organization_id}/restores/{operation_id}/compensation/execute`: verify a fresh Mist
-/// administrator and queue the compensating plan. It writes with a delegated identity as a restore does, never the
-/// read-only service token, and clears the same approval policy.
+/// administrator and queue the compensating plan. It writes with a delegated identity as a restore does, or the
+/// stored service token when it can write and no credential is given, and clears the same approval policy.
 pub async fn execute_compensation(
     State(state): State<AppState>,
     Path((organization_id, operation_id)): Path<(String, String)>,

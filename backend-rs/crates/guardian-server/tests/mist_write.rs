@@ -255,6 +255,55 @@ async fn a_missing_object_reads_as_none() {
 }
 
 #[tokio::test]
+async fn a_site_is_read_written_and_deleted_at_its_own_path() {
+    // Sites are listed under the organization, but Mist answers 404 for /orgs/{org}/sites/{id}.
+    let sites = get_definition("org", "sites").unwrap();
+    let client = client(vec![
+        json_answer(200, json!({ "id": "site-1", "name": "HQ" })),
+        json_answer(200, json!({ "id": "site-1", "name": "Corp" })),
+        status(200),
+        json_answer(201, json!({ "id": "site-2", "name": "Corp" })),
+    ])
+    .await;
+    let current = client
+        .writer
+        .get_current(sites, "site-1", "org-1", None)
+        .await
+        .unwrap();
+    assert_eq!(current.unwrap()["name"], "HQ");
+    client
+        .writer
+        .update(sites, "site-1", &corp(), "org-1", None)
+        .await
+        .unwrap();
+    client
+        .writer
+        .delete(sites, "site-1", "org-1", None)
+        .await
+        .unwrap();
+    client
+        .writer
+        .create(sites, &corp(), "org-1", None)
+        .await
+        .unwrap();
+    let requests: Vec<(String, String)> = client
+        .requests()
+        .into_iter()
+        .map(|request| (request.method, request.target))
+        .collect();
+    let expected = [
+        ("GET", "/api/v1/sites/site-1"),
+        ("PUT", "/api/v1/sites/site-1"),
+        ("DELETE", "/api/v1/sites/site-1"),
+        ("POST", "/api/v1/orgs/org-1/sites"),
+    ];
+    assert_eq!(
+        requests,
+        expected.map(|(method, target)| (method.to_string(), target.to_string()))
+    );
+}
+
+#[tokio::test]
 async fn a_throttled_update_is_retried_after_the_advertised_delay() {
     let client = client(vec![
         Step::Answer(429, vec![("Retry-After", "7".into())], String::new()),

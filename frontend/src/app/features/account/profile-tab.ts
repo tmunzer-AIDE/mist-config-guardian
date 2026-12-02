@@ -1,8 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AuthService, ClockFormat, LandingPage } from '../../core/auth.service';
 import { formatInstant } from '../../core/format';
+import { ThemePreference, ThemeService } from '../../core/theme.service';
 import { AccountService, detailOf } from './account.service';
 
 interface Option {
@@ -11,11 +20,11 @@ interface Option {
 }
 
 const LANDING_OPTIONS: { value: LandingPage; label: string }[] = [
-  { value: 'overview', label: 'Overview — change timeline' },
+  { value: 'overview', label: 'Overview' },
   { value: 'changes', label: 'Changes' },
-  { value: 'history', label: 'History' },
-  { value: 'restore', label: 'Restore' },
-  { value: 'impact', label: 'Impact monitoring' },
+  { value: 'history', label: 'Configuration' },
+  { value: 'restore', label: 'Restores' },
+  { value: 'impact', label: 'Impact' },
 ];
 
 @Component({
@@ -29,6 +38,12 @@ export class ProfileTab {
   private readonly auth = inject(AuthService);
   private readonly account = inject(AccountService);
 
+  protected readonly theme = inject(ThemeService);
+  protected readonly themeChoices: { value: ThemePreference; label: string }[] = [
+    { value: 'system', label: 'System' },
+    { value: 'light', label: 'Light' },
+    { value: 'dark', label: 'Dark' },
+  ];
   protected readonly landingOptions = LANDING_OPTIONS;
   protected readonly timezones = timezoneOptions();
 

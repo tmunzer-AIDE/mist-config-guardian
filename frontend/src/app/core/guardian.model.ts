@@ -331,7 +331,13 @@ export type GuardianState =
   | { kind: 'unavailable' }
   | { kind: 'pending'; reason: string | null }
   | { kind: 'unresolved'; reason: string | null }
-  | { kind: 'result'; result: GuardianResult; early: boolean; continuing: boolean; reason: string | null };
+  | {
+      kind: 'result';
+      result: GuardianResult;
+      early: boolean;
+      continuing: boolean;
+      reason: string | null;
+    };
 
 export function guardianState(summary: GuardianSummary | null | undefined): GuardianState {
   if (!summary) {
@@ -425,24 +431,6 @@ export function earlyNote(state: Extract<GuardianState, { kind: 'result' }>): st
   return state.continuing
     ? 'Early result · the investigation is still running and may publish a final result'
     : 'Early result · the investigation ended without publishing a final result';
-}
-
-/**
- * How many impacted devices an investigation never recorded individually, for a
- * list the server has filtered to one site.
- *
- * The site overlay's count is the published run's own omissions and nothing
- * else: those devices have no recorded identity, so their site is unknown and
- * this site never claims them. (A report section's count is a different number,
- * because it also folds in the rows past the display limit; the panel words
- * that one for itself.)
- */
-export function omittedSiteDeviceNote(omitted: number): string | null {
-  if (omitted <= 0) {
-    return null;
-  }
-  const devices = `${omitted} further impacted ${omitted === 1 ? 'device was' : 'devices were'} not recorded individually`;
-  return `${devices}. Their identity, and so their site, is unknown: they are not claimed for this site.`;
 }
 
 /** A source's name in words, with the agent always named as AI. */

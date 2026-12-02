@@ -49,6 +49,7 @@ export class LoginPage {
   protected readonly passkeySupported = signal(webauthnSupported('get'));
 
   protected readonly mistMode = signal(false);
+  protected readonly showPassword = signal(false);
   protected readonly regions = MIST_REGIONS;
   protected readonly regionLabel = regionLabel;
   protected readonly mistRegion = new FormControl<MistCloudRegion>('global_01', { nonNullable: true });

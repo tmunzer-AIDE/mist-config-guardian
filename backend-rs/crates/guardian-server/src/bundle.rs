@@ -1637,12 +1637,14 @@ impl Bundle {
                 resulting_site_mist_id: None,
             });
         }
+        let merged = write_each_site_once(&mut actions, &mut warnings, &mut preflight_errors);
         let actions = order(actions)?;
         let position: HashMap<ObjectId, i64> = actions
             .iter()
             .map(|action| (action.logical_object_id, action.order))
             .collect();
         for (holder, target) in assigned_to_recreated {
+            let holder = merged.get(&holder).copied().unwrap_or(holder);
             if position[&holder] < position[&target] {
                 let name = |id: ObjectId| {
                     self.object(id)
@@ -1708,6 +1710,79 @@ impl Bundle {
             .filter(|logical| !logical.is_deleted)
             .map(|logical| logical.current_mist_id.clone())
     }
+}
+
+/// A site and its information (`sites` and `info`) are one Mist object. Two updates of it would each be checked
+/// against the state the other replaced, so the second is refused as drift; one is written instead. A restore of a
+/// version wins over a reference rewrite; between two of the same kind, the site's is kept, unless two restores
+/// would write different configurations, which is refused. Returns the object left out, mapped to the one written.
+pub fn write_each_site_once(
+    actions: &mut Vec<RestoreAction>,
+    warnings: &mut Vec<String>,
+    preflight_errors: &mut Vec<String>,
+) -> HashMap<ObjectId, ObjectId> {
+    let mut merged = HashMap::new();
+    let pairs: Vec<(usize, usize)> = actions
+        .iter()
+        .enumerate()
+        .filter(|(_, site)| {
+            site.scope == ObjectScope::Org
+                && site.object_type == "sites"
+                && site.action == RestoreActionType::Update
+        })
+        .filter_map(|(site_index, site)| {
+            let info_index = actions.iter().position(|info| {
+                info.scope == ObjectScope::Site
+                    && info.object_type == "info"
+                    && info.action == RestoreActionType::Update
+                    && info.site_mist_id.as_deref() == Some(site.current_mist_id.as_str())
+            })?;
+            Some((site_index, info_index))
+        })
+        .collect();
+    let mut left_out = Vec::new();
+    for (site_index, info_index) in pairs {
+        let (site, info) = (&actions[site_index], &actions[info_index]);
+        let both_restore = site.reason == RestoreActionReason::Restore
+            && info.reason == RestoreActionReason::Restore;
+        if both_restore && site.protected_configuration != info.protected_configuration {
+            preflight_errors.push(format!(
+                "{}: the site and its information are one Mist object; restore only one of them",
+                site.object_name
+            ));
+            continue;
+        }
+        let (kept, dropped) = if info.reason == RestoreActionReason::Restore
+            && site.reason != RestoreActionReason::Restore
+        {
+            (info_index, site_index)
+        } else {
+            (site_index, info_index)
+        };
+        warnings.push(format!(
+            "{}: the site and its information are one Mist object, so it is written once",
+            site.object_name
+        ));
+        let (kept_id, dropped_id) = (
+            actions[kept].logical_object_id,
+            actions[dropped].logical_object_id,
+        );
+        let inherited = actions[dropped].depends_on.clone();
+        let depends_on = &mut actions[kept].depends_on;
+        for id in inherited {
+            if id != kept_id && !depends_on.contains(&id) {
+                depends_on.push(id);
+            }
+        }
+        depends_on.sort();
+        merged.insert(dropped_id, kept_id);
+        left_out.push(dropped);
+    }
+    left_out.sort_unstable();
+    for index in left_out.into_iter().rev() {
+        actions.remove(index);
+    }
+    merged
 }
 
 /// Dependencies first; among the objects ready, by tier, then type and name. A cycle is refused.
@@ -1954,5 +2029,110 @@ mod tests {
             order(vec![first, second]),
             Err(BundleError::Invalid(message)) if message == "Restore dependency graph contains a cycle"
         ));
+    }
+
+    /// An update of a site (`sites`) or of its information (`info`), for the merge below.
+    fn site_write(
+        object_type: &str,
+        reason: RestoreActionReason,
+        name: &str,
+        depends_on: &[ObjectId],
+    ) -> RestoreAction {
+        let (scope, site) = if object_type == "sites" {
+            (ObjectScope::Org, None)
+        } else {
+            (ObjectScope::Site, Some("site-1"))
+        };
+        let (_, mut written) = action(name, scope, object_type, depends_on);
+        written.action = RestoreActionType::Update;
+        written.reason = reason;
+        written.current_mist_id = "site-1".into();
+        written.site_mist_id = site.map(String::from);
+        written.protected_configuration = doc! { "name": name };
+        written
+    }
+
+    fn merge(
+        actions: &mut Vec<RestoreAction>,
+    ) -> (HashMap<ObjectId, ObjectId>, Vec<String>, Vec<String>) {
+        let (mut warnings, mut errors) = (Vec::new(), Vec::new());
+        let merged = write_each_site_once(actions, &mut warnings, &mut errors);
+        (merged, warnings, errors)
+    }
+
+    #[test]
+    fn a_site_and_its_information_are_written_once() {
+        use RestoreActionReason::{ReferenceRewrite, Restore};
+        let once = "Paris: the site and its information are one Mist object, so it is written once";
+        let (group, map) = (ObjectId::new(), ObjectId::new());
+        // Two rewrites: the site's is kept and takes over what the other waited for.
+        let (site, info) = (
+            site_write("sites", ReferenceRewrite, "Paris", &[group]),
+            site_write("info", ReferenceRewrite, "Paris", &[map, group]),
+        );
+        let (site_id, info_id) = (site.logical_object_id, info.logical_object_id);
+        let mut actions = vec![info, site];
+        let (merged, warnings, errors) = merge(&mut actions);
+        assert_eq!(actions.len(), 1);
+        assert_eq!(actions[0].logical_object_id, site_id);
+        let mut expected = vec![group, map];
+        expected.sort();
+        assert_eq!(actions[0].depends_on, expected);
+        assert_eq!(merged, HashMap::from([(info_id, site_id)]));
+        assert_eq!((warnings, errors), (vec![once.to_string()], vec![]));
+
+        // A restore of the information wins over a rewrite of the site.
+        let (site, info) = (
+            site_write("sites", ReferenceRewrite, "Paris", &[]),
+            site_write("info", Restore, "Paris", &[]),
+        );
+        let info_id = info.logical_object_id;
+        let mut actions = vec![site, info];
+        merge(&mut actions);
+        assert_eq!(actions.len(), 1);
+        assert_eq!(actions[0].logical_object_id, info_id);
+
+        // Two restores of the same configuration: the site's is kept.
+        let (site, info) = (
+            site_write("sites", Restore, "Paris", &[]),
+            site_write("info", Restore, "Paris", &[]),
+        );
+        let site_id = site.logical_object_id;
+        let mut actions = vec![info, site];
+        merge(&mut actions);
+        assert_eq!(actions.len(), 1);
+        assert_eq!(actions[0].logical_object_id, site_id);
+
+        // Two restores that would write different configurations are refused, and both stay in the plan.
+        let (site, mut info) = (
+            site_write("sites", Restore, "Paris", &[]),
+            site_write("info", Restore, "Paris", &[]),
+        );
+        info.protected_configuration = doc! { "name": "Lyon" };
+        let mut actions = vec![site, info];
+        let (merged, warnings, errors) = merge(&mut actions);
+        assert_eq!((actions.len(), merged.len(), warnings.len()), (2, 0, 0));
+        assert_eq!(
+            errors,
+            ["Paris: the site and its information are one Mist object; restore only one of them"]
+        );
+
+        // Another site's information, a recreated site, or no information at all: nothing to merge.
+        let site = site_write("sites", ReferenceRewrite, "Paris", &[]);
+        let mut elsewhere = site_write("info", ReferenceRewrite, "Paris", &[]);
+        elsewhere.site_mist_id = Some("site-2".into());
+        let mut created = site_write("sites", Restore, "Paris", &[]);
+        created.action = RestoreActionType::Create;
+        let info = site_write("info", ReferenceRewrite, "Paris", &[]);
+        for mut actions in [
+            vec![site.clone(), elsewhere],
+            vec![created, info],
+            vec![site],
+        ] {
+            let count = actions.len();
+            let (merged, warnings, errors) = merge(&mut actions);
+            assert_eq!(actions.len(), count);
+            assert!(merged.is_empty() && warnings.is_empty() && errors.is_empty());
+        }
     }
 }
