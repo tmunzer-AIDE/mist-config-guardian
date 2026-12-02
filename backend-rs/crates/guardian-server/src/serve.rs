@@ -65,6 +65,7 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             side_content: settings.side_content.then(|| {
                 crate::side_content::SideContentSettings::new(settings.side_content_hosts.clone())
             }),
+            guardian_enabled: settings.guardian_enabled,
         });
         runner.handle(PROCESS_JOB, processing::process_handler(processor.clone()));
         runner.handle(
@@ -141,6 +142,22 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             );
             registered.push(crate::outage_evaluation::EVALUATE_JOB.to_string());
         }
+        runner.handle(
+            crate::guardian_retention::RETENTION_JOB,
+            crate::guardian_retention::retention_handler(store.clone()),
+        );
+        registered.push(crate::guardian_retention::RETENTION_JOB.to_string());
+        if settings.guardian_enabled {
+            let service = crate::guardian_service::GuardianService::new(
+                store.clone(),
+                guardian_attempt_runner(&store, &settings),
+            );
+            runner.handle(
+                crate::guardian_service::POLL_JOB,
+                crate::guardian_service::poll_handler(Arc::new(service)),
+            );
+            registered.push(crate::guardian_service::POLL_JOB.to_string());
+        }
         if selftest_jobs {
             runner.handle("selftest.sleep", selftest_sleep(store.clone()));
             registered.push("selftest.sleep".to_string());
@@ -194,6 +211,19 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
     ready.store(false, Ordering::Release);
     tracing::info!("stopped");
     Ok(())
+}
+
+/// The attempt runner Guardian's tick executes (`guardian_runner`: `load_attempt_inputs` and `execute_attempt`).
+fn guardian_attempt_runner(
+    store: &guardian_store::Store,
+    settings: &Arc<Settings>,
+) -> Arc<dyn crate::guardian_attempt::AttemptRunner> {
+    Arc::new(crate::guardian_runner::GuardianAttempts {
+        store: store.clone(),
+        settings: settings.clone(),
+        vault: Vault::new(&settings.credential_encryption_key),
+        mist: MistEndpoint::default(),
+    })
 }
 
 async fn stop_on_signal(shutdown: CancellationToken) {

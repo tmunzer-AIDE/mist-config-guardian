@@ -76,3 +76,27 @@ pub fn stored_fields(fields: &RunFields) -> Map<String, Value> {
         _ => Map::new(),
     }
 }
+
+/// The tick's seam: a succeeded attempt hands over its stored fields, a failed one its reason.
+#[async_trait::async_trait]
+impl crate::guardian_attempt::AttemptRunner for GuardianAttempts {
+    async fn run(
+        &self,
+        root: &GuardianInvestigation,
+        _run: &guardian_store::documents::guardian::GuardianRun,
+        started: Instant,
+    ) -> crate::guardian_attempt::AttemptOutcome {
+        match self.attempt(root, started).await {
+            AttemptOutcome::Succeeded(fields) => crate::guardian_attempt::AttemptOutcome {
+                state: "succeeded".into(),
+                fields: stored_fields(&fields),
+                failure_reason: None,
+            },
+            AttemptOutcome::Failed(reason) => crate::guardian_attempt::AttemptOutcome {
+                state: "failed".into(),
+                fields: Map::new(),
+                failure_reason: Some(reason),
+            },
+        }
+    }
+}

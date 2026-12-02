@@ -515,6 +515,7 @@ async fn processing_records_what_python_records() {
         track_deletions: false,
         extended_coverage: false,
         side_content: None,
+        guardian_enabled: false,
     };
     let rows = rows();
     assert!(rows.len() >= 60, "{} scenarios", rows.len());
@@ -670,6 +671,7 @@ async fn retry_sweep_claims_what_python_claims() {
         track_deletions: false,
         extended_coverage: false,
         side_content: None,
+        guardian_enabled: false,
     };
     let collection = store.raw(WebhookReceipt::COLLECTION);
     let (mut claimed_total, mut differ) = (0, Vec::new());

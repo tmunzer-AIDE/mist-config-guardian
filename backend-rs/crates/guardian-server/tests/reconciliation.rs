@@ -48,6 +48,7 @@ async fn each_owed_occurrence_is_queued_once() {
         track_deletions: false,
         extended_coverage: false,
         side_content: None,
+        guardian_enabled: false,
     };
 
     let now = DateTime::now();

@@ -511,12 +511,13 @@ impl Processor {
             .collect())
     }
 
-    /// `WebhookProcessingService.project`: rebuild every projection a receipt can affect.
+    /// `WebhookProcessingService.project`: rebuild every projection a receipt can affect, and return the receipt's
+    /// own audit's group as rebuilt, if any.
     pub async fn project(
         &self,
         receipt: &WebhookReceipt,
         payload: &Map<String, Value>,
-    ) -> Result<(), PyError> {
+    ) -> Result<Option<AuditChangeGroup>, PyError> {
         let mut audit_ids = BTreeSet::new();
         match receipt.audit_id.as_deref().filter(|a| !a.is_empty()) {
             Some(audit_id) => {
@@ -547,11 +548,16 @@ impl Processor {
                 }
             }
         }
+        let mut projected = None;
         for audit_id in audit_ids {
-            self.rebuild_projection(receipt.organization_id, &audit_id)
+            let group = self
+                .rebuild_projection(receipt.organization_id, &audit_id)
                 .await?;
+            if receipt.audit_id.as_deref() == Some(audit_id.as_str()) {
+                projected = group;
+            }
         }
-        Ok(())
+        Ok(projected)
     }
 
     /// `change_groups.backfill_projections`: rebuild a bounded batch of missing or outdated projections, newest first.
