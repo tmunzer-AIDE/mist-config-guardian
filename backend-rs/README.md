@@ -355,6 +355,16 @@ is redacted and trimmed to its byte budget, keeping one service-health citation 
 deadline or ten turns without a report end as a conclusion that did not conclude, never as a failed attempt. A
 rejected answer is told why on the next turn in Python's words, and an action Python's `jsonschema` refuses is located
 as `best_match` locates it.
+Composition (`guardian/composition.rs`) turns one attempt's stored conclusions into its verdict in the spec's order:
+coverage sets the base, the deterministic sources and the per-device rows set a floor from warning and critical alone,
+an accepted agent report adds its bands only when it cites service-health evidence, and confidence rises to medium
+only when that report concurs with the published peak. The devices at warning or above are listed worst first within
+their budget, a device no row identifies is counted as a gap, and the gaps of every source are kept under its name,
+deduplicated and bounded. The per-device rows come from the outage phase rather than Python's monitoring replay: every
+expected device starts at `none` and takes the severity of each outage verdict that names it, its current capped by
+its site's. The report (`guardian/report.rs`) is the read-only view of one attempt, with Python's sections, rows and
+explanations, except that its `sites` section, the outage sites the run recorded as evidence and how many sites a
+digest counted, replaces Python's per-device monitoring section.
 
 Post-change monitoring (phase 5) reads what Mist measures through two read-only clients. `src/mist_sle.rs`
 (`integrations/mist_sle.py`) reads a site's or a device's SLE success rates over a window: it first discovers which of
@@ -613,7 +623,8 @@ from 1,500 provider answers, and Guardian's change sets with their bounded views
 contracts read in strict mode, 150 evidence registries, the coverage ledger and deployment pairing for 350
 audits with their device events, 260 Reader sessions with every call, rule read, rejection and transport request, 400 rule plug-in runs over
 random WLAN, switch port and DNS changes with every read, plan, evidence item and conclusion, and 250 agent runs against
-a scripted model with every stored step, prompt hash, MCP request and conclusion. `tools/seed_python_fixtures.py` writes every collection through
+a scripted model with every stored step, prompt hash, MCP request and conclusion, 700 compositions with their
+verdicts and 250 reports. `tools/seed_python_fixtures.py` writes every collection through
 the Python models for the gate. `.github/workflows/backend-rs.yml` runs all of it on every pull request that touches
 either backend.
 

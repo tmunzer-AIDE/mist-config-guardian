@@ -355,6 +355,8 @@ def main(out):
     write(out / "guardian_reader.jsonl", guardian_reader_rows(260))
     write(out / "guardian_plugins.jsonl", guardian_plugin_rows(400))
     write(out / "guardian_agent.jsonl", guardian_agent_rows(250))
+    write(out / "guardian_composition.jsonl", guardian_composition_rows(700))
+    write(out / "guardian_report.jsonl", guardian_report_rows(250))
 
 
 def action_rows(count):
@@ -2420,6 +2422,274 @@ def guardian_agent_rows(count):
     rows = [{"catalogue": json.dumps(catalogue)}]
     while len(rows) < count + 1:
         rows.append({"session": json.dumps(asyncio.run(session()), ensure_ascii=False)})
+    return rows
+
+
+def guardian_composition_rows(count):
+    """Verdict compositions: random conclusions from every source, agent reports, evidence and per-device rows,
+    with the verdict Python composes from them."""
+    from pydantic import ValidationError  # noqa: PLC0415
+
+    from mist_config_guardian_backend.guardian.composition import DeviceSeverity, compose  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.contracts import (  # noqa: PLC0415
+        AgentConclusion,
+        Conclusion,
+        Evidence,
+    )
+
+    rng = random.Random(20261209)
+    bands = ["none", "info", "warning", "critical"]
+    sites = ["978c48e6-6ef6-11e6-8bbf-02e208b2d34f", "a1b2c3d4-0000-1111-2222-333344445555"]
+
+    def macs(count):
+        return [f"{index:012x}" for index in rng.sample(range(1, 400), count)]
+
+    def ordered():
+        peak = rng.choices(bands, weights=[5, 3, 2, 1])[0]
+        return peak, rng.choice(bands[: bands.index(peak) + 1])
+
+    def gap_texts():
+        pool = ["No outage evaluation covers the site", "read failed", "café gap", "shared gap"] * 3 + ["g" * 500]
+        return [rng.choice(pool) if rng.random() < 0.7 else f"gap {rng.randint(1, 60)}"
+                for _ in range(rng.choice([0, 0, 1, 2, 5, 12]))]
+
+    def impacts(pool, peak, ids):
+        return [{"mac": rng.choice(pool), "severity": rng.choice(bands[: bands.index(peak) + 1]),
+                 "evidence_ids": rng.sample(ids, rng.randint(0, min(2, len(ids))))}
+                for _ in range(rng.choice([0, 0, 1, 3, 8]))]
+
+    def conclusion(pool, ids):
+        peak, current = ordered()
+        return Conclusion.model_validate({
+            "peak": peak, "current": current,
+            "findings": [{"text": "finding", "severity": rng.choice(bands), "evidence_ids": []}
+                         for _ in range(rng.randint(0, 2))],
+            "impacted_devices": impacts(pool, peak, ids),
+            "gaps": gap_texts(),
+        })
+
+    def agent(pool, ids):
+        if rng.random() < 0.3:
+            return AgentConclusion(concluded=False, reason=rng.choice(["The provider failed: boom", "r" * 300]),
+                                   gaps=gap_texts())
+        peak, current = ordered()
+        return AgentConclusion.model_validate({
+            "concluded": True, "peak": peak, "current": current, "confidence": rng.choice(["low", "medium"]),
+            "summary": "s", "evidence_ids": rng.sample(ids, rng.randint(0, min(2, len(ids)))),
+            "findings": [{"text": "f", "severity": rng.choice(bands),
+                          "evidence_ids": rng.sample(ids, rng.randint(0, min(1, len(ids))))}
+                         for _ in range(rng.randint(0, 2))],
+            "impacted_devices": impacts(pool, peak, ids),
+            "gaps": gap_texts(),
+        })
+
+    def evidence(count):
+        items = []
+        for index in range(1, count + 1):
+            collection = rng.choice(["complete", "partial", "error"])
+            source = rng.choice(["monitoring", "deployment", "rule:dns", "mcp:search_mist_data"])
+            kind = ("service_health" if source == "monitoring" else "deployment" if source == "deployment"
+                    else rng.choice(["service_health", "configuration", "reference"]))
+            items.append(Evidence.model_validate({
+                "id": f"E{index}", "source": source, "kind": kind, "title": "t",
+                "captured_at": "2026-09-16T05:41:35Z", "collection": collection, "representation": "full",
+                "detail": "failed" if collection == "error" else "",
+            }))
+        return items
+
+    rows = []
+    while len(rows) < count:
+        many = rng.random() < 0.05
+        pool = macs(150 if many else 12)
+        known = pool[: rng.randint(len(pool) - 10 if many else 0, len(pool))]
+        devices = []
+        for mac in known:
+            peak, current = ordered()
+            if many:
+                # Enough devices at warning or above to pass the impacted-devices budget.
+                peak, current = rng.choice([("warning", "info"), ("critical", "warning"), ("critical", "none")])
+            devices.append(DeviceSeverity(mac=mac, site_id=rng.choice(sites), name=rng.choice(["", "", "ap-1", "ap-2", "n" * 128]),
+                                          peak=peak, current=current))
+        if devices and rng.random() < 0.1:
+            devices.append(devices[0].model_copy(update={"site_id": sites[1], "peak": "critical"}))
+        items = evidence(rng.randint(0, 8))
+        ids = [item.id for item in items] + ["E99"]
+        rules = {rng.choice(["wlan-auth", "dns", "switch-port", "wlan-removal", "a-first"]): conclusion(pool, ids)
+                 for _ in range(rng.choice([0, 1, 2, 4]))}
+        inputs = {
+            "coverage": rng.choice(["complete", "partial", "insufficient", "not_applicable"]),
+            "monitoring": conclusion(pool, ids) if rng.random() < (0.95 if many else 0.7) else None,
+            "deployment": conclusion(pool, ids) if rng.random() < 0.6 else None,
+            "rules": rules,
+            "agent": agent(pool, ids) if rng.random() < 0.7 else None,
+            "evidence": items,
+            "devices": devices,
+            "core_gaps": gap_texts(),
+        }
+        try:
+            verdict = compose(**inputs).model_dump(mode="json")
+        except ValidationError as error:
+            verdict = {"error": error.errors()[0]["msg"]}
+        # Composition reads an evidence item's id, kind and collection alone; the rest is rebuilt the same way.
+        brief = [{key: item.model_dump(mode="json")[key] for key in ("id", "source", "kind", "collection")}
+                 for item in items]
+        dumped = {
+            key: (None if value is None else
+                  {name: item.model_dump(mode="json") for name, item in value.items()} if key == "rules" else
+                  [item.model_dump(mode="json") if hasattr(item, "model_dump") else item for item in value]
+                  if isinstance(value, list) else
+                  value.model_dump(mode="json") if hasattr(value, "model_dump") else value)
+            for key, value in inputs.items()
+        } | {"evidence": brief}
+        rows.append({"composition": json.dumps({"inputs": dumped, "verdict": verdict}, ensure_ascii=False)})
+    return rows
+
+
+def guardian_report_rows(count):
+    """Run reports: random run documents in every state, with verdicts composed from their own conclusions, and the
+    report Python renders from each (without its per-device monitoring section, which this backend replaces)."""
+    from datetime import UTC, datetime, timedelta  # noqa: PLC0415
+
+    from beanie import PydanticObjectId  # noqa: PLC0415
+
+    from mist_config_guardian_backend.guardian.composition import compose  # noqa: PLC0415
+    from mist_config_guardian_backend.guardian.contracts import (  # noqa: PLC0415
+        AgentConclusion,
+        ChangeAtom,
+        Conclusion,
+        Evidence,
+        LedgerRow,
+        ObligationOutcome,
+    )
+    from mist_config_guardian_backend.guardian.report import render_report  # noqa: PLC0415
+    from mist_config_guardian_backend.models.guardian import GuardianRun  # noqa: PLC0415
+
+    rng = random.Random(20261210)
+    bands = ["none", "info", "warning", "critical"]
+    site = "978c48e6-6ef6-11e6-8bbf-02e208b2d34f"
+    started = datetime(2026, 9, 16, 4, 41, 35, 250000, tzinfo=UTC)
+
+    def ordered():
+        peak = rng.choices(bands, weights=[4, 3, 2, 1])[0]
+        return peak, rng.choice(bands[: bands.index(peak) + 1])
+
+    def sized():
+        # Mostly short lists; now and then one at the display limit or one past it.
+        return rng.choices([0, 1, 2, 3, 50, 51], weights=[8, 6, 4, 4, 1, 1])[0]
+
+    def texts():
+        return [rng.choice(["read failed", "café gap", "shared gap", "g" * 500]) for _ in range(rng.choice([0, 1, 3]))]
+
+    def conclusion():
+        peak, current = ordered()
+        return Conclusion.model_validate({
+            "statuses": {f"O{index}": {"status": "unsatisfied", "reason": "No outage evaluation covers the site"}
+                         for index in range(1, rng.randint(1, 4))},
+            "peak": peak, "current": current,
+            "findings": [{"text": rng.choice(["AP down", "f" * 500, "line  two"]),
+                          "severity": rng.choice(bands), "evidence_ids": rng.choice([[], ["E1"]])}
+                         for _ in range(rng.choice([0, 0, 1, 2]))],
+            "impacted_devices": [{"mac": f"{rng.randint(1, 30):012x}", "severity": peak}
+                                 for _ in range(rng.choice([0, 1]))],
+            "gaps": texts(),
+        })
+
+    def agent():
+        if rng.random() < 0.35:
+            return AgentConclusion(concluded=False, reason=rng.choice(["The provider failed: boom", "r" * 300]),
+                                   gaps=texts())
+        peak, current = ordered()
+        return AgentConclusion.model_validate({
+            "concluded": True, "peak": peak, "current": current, "confidence": "low",
+            "summary": rng.choice(["", "Clients lost service.", "s" * 2000]), "evidence_ids": ["E1"],
+            "findings": [{"text": "agent finding", "severity": rng.choice(bands), "evidence_ids": ["E1"]}
+                         for _ in range(rng.choice([0, 1]))],
+            "gaps": texts(),
+        })
+
+    def evidence(total):
+        items = []
+        for index in range(1, total + 1):
+            collection = rng.choice(["complete", "partial", "error"])
+            source = rng.choice(["monitoring", "deployment", "rule:dns", "mcp:search_mist_data"])
+            kind = ("service_health" if source == "monitoring" else "deployment" if source == "deployment"
+                    else rng.choice(["service_health", "configuration"]))
+            items.append(Evidence.model_validate({
+                "id": f"E{index}", "source": source, "kind": kind, "title": rng.choice(["t", "Evidence title"]),
+                "captured_at": started + timedelta(minutes=30),
+                "window": rng.choice([None, {"start": started, "end": started + timedelta(minutes=30)}]),
+                "scope": {"site_ids": rng.choice([[], [site]]), "device_macs": rng.choice([[], ["0000000000aa"]])},
+                "collection": collection, "representation": rng.choice(["full", "digest"]),
+                "payload": {"n": index}, "detail": "failed" if collection == "error" else rng.choice(["", "12 rows"]),
+            }))
+        return items
+
+    def obligation(index):
+        return ObligationOutcome.model_validate({
+            "obligation": {"id": f"O{index}", "owner": "dns", "change_ref": "A1", "paths": [["dns_servers"]],
+                           "role": "observation", "kind": "monitoring", "target": {"site_id": site},
+                           "metric": "ap-health", "empty_policy": "not_exercised"},
+            "status": rng.choice([{"status": "satisfied", "evidence_ids": ["E1"]},
+                                  {"status": "unsatisfied", "reason": "No outage evaluation covers the site"}]),
+        })
+
+    original = GuardianRun.get_pymongo_collection
+    GuardianRun.get_pymongo_collection = lambda *_: None
+    try:
+        rows = []
+        while len(rows) < count:
+            state = rng.choice(["running", "succeeded", "succeeded", "failed", "abandoned"])
+            items = evidence(sized())
+            monitoring = conclusion() if rng.random() < 0.7 else None
+            deployment = conclusion() if rng.random() < 0.6 else None
+            rules = {rng.choice(["wlan-auth", "dns", "switch-port"]): conclusion() for _ in range(rng.choice([0, 1, 2]))}
+            reported = agent() if rng.random() < 0.7 else None
+            coverage = rng.choice(["complete", "partial", "insufficient", "not_applicable"])
+            verdict = None
+            if state == "succeeded" or rng.random() < 0.1:
+                verdict = compose(coverage=coverage, monitoring=monitoring, deployment=deployment, rules=rules,
+                                  agent=reported, evidence=items, core_gaps=texts())
+            terminal = state != "running"
+            run = GuardianRun(
+                id=PydanticObjectId(),
+                organization_id=PydanticObjectId(),
+                investigation_id=PydanticObjectId(),
+                audit_id=rng.choice(["audit-1", "6a1b2c3d4e5f"]),
+                kind=rng.choice(["early", "final"]),
+                attempt=rng.randint(1, 2),
+                state=state,
+                started_at=started,
+                finished_at=started + timedelta(minutes=31) if terminal else None,
+                failure_reason=rng.choice(["The Mist read failed", "x  y", "r" * 300])
+                if state in ("failed", "abandoned") else None,
+                anchor=rng.choice([None, {"changed_at": started - timedelta(minutes=5), "source": "audit"}]),
+                as_of=rng.choice([None, started + timedelta(minutes=30)]),
+                change=[ChangeAtom(id=f"A{index}", logical_object_id="networktemplate:1", version=3,
+                                   attribute="dns_servers", paths=(("dns_servers", "0"),), paths_complete=True)
+                        for index in range(1, sized() + 1)],
+                change_omitted=rng.choice([0, 0, 4]),
+                evidence=items,
+                ledger=[LedgerRow.model_validate({"atom_id": "A1", "target": {"site_id": site},
+                                                  "resolution": "claimed", "obligation_ids": ["O1"]})
+                        for _ in range(sized())],
+                ledger_omitted=rng.choice([0, 0, 7]),
+                obligations=[obligation(index) for index in range(1, sized() + 1)],
+                obligations_omitted=rng.choice([0, 0, 2]),
+                monitoring=monitoring,
+                deployment=deployment,
+                rules=rules,
+                agent=reported,
+                verdict=verdict,
+                budget={"model_turns": rng.randint(0, 10), "mcp_calls": rng.randint(0, 7),
+                        "rule_reads": rng.randint(0, 8)},
+            )
+            report = render_report(run).model_dump(mode="json")
+            report.pop("devices")
+            dumped = run.model_dump(mode="json", exclude={"id", "revision_id", "created_at", "updated_at",
+                                                          "organization_id", "investigation_id"})
+            rows.append({"report": json.dumps({"run": dumped, "report": report}, ensure_ascii=False)})
+    finally:
+        GuardianRun.get_pymongo_collection = original
     return rows
 
 
