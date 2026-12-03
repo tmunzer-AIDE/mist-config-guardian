@@ -203,3 +203,58 @@
   .text-button.red-text { color: var(--red); }
   .text-button:disabled { opacity: .45; cursor: not-allowed; }
 }
+
+// ---- Loading skeletons ----
+//
+// A page loads inside its own layout: its headings and cards are drawn at once
+// and only the values are fake lines, so nothing moves when the data arrives.
+// The lines glow with a light that sweeps across them.
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--skeleton) 0%,
+    var(--skeleton) 35%,
+    color-mix(in srgb, var(--skeleton) 55%, var(--surface)) 50%,
+    var(--skeleton) 65%,
+    var(--skeleton) 100%
+  );
+  background-size: 300% 100%;
+  animation: skeleton-glow 1.6s ease-in-out infinite;
+}
+
+@keyframes skeleton-glow {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+// One fake line of text, as tall as the text it stands for.
+.skeleton-line {
+  display: block;
+  height: 0.8em;
+  margin: 0.35em 0;
+  border-radius: 6px;
+}
+
+.skeleton-line + .skeleton-line {
+  margin-top: 0.6em;
+}
+
+.skeleton-line.skeleton-title {
+  height: 1em;
+}
+
+.skeleton-line.skeleton-value {
+  height: 1.6em;
+  width: 3ch;
+}

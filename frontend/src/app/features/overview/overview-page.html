@@ -239,5 +239,84 @@
         }
       </aside>
     </div>
+  } @else {
+    <!-- Loading: the same cards, with fake lines where the values go. -->
+    @if (!historical()) {
+      <section class="card attention-card" aria-busy="true" aria-labelledby="attention-heading">
+        <div class="card-head">
+          <h2 class="h2" id="attention-heading">Needs attention</h2>
+        </div>
+        <div class="card-body">
+          <ul class="inbox-list attention-list">
+            <li>
+              <app-skeleton-lines class="grow" [lines]="3" [max]="60" />
+            </li>
+          </ul>
+        </div>
+      </section>
+    }
+    <div class="split">
+      <div class="split-main">
+        <figure class="card card-pad chart-feature overview-chart" aria-busy="true">
+          <figcaption class="overview-total">
+            <h2 class="h2">Changes in {{ rangeWords() }}</h2>
+            <span class="skeleton skeleton-line skeleton-value" aria-hidden="true"></span>
+            <app-skeleton-lines [lines]="1" [max]="30" />
+          </figcaption>
+          <div class="skeleton chart-skeleton" data-slot="skeleton" aria-hidden="true"></div>
+        </figure>
+      </div>
+      <aside class="split-side">
+        <div class="metrics">
+          @for (label of metricLabels; track label) {
+            <div class="metric">
+              <span class="metric-label">{{ label }}</span>
+              <span class="skeleton skeleton-line skeleton-value" aria-hidden="true"></span>
+              <app-skeleton-lines [lines]="2" [max]="80" />
+            </div>
+          }
+        </div>
+      </aside>
+    </div>
+    <div class="split">
+      <div class="split-main">
+        <section class="card" aria-busy="true" aria-labelledby="latest-heading">
+          <div class="card-head">
+            <h2 class="h2" id="latest-heading">Latest changes</h2>
+            <a class="link-more" routerLink="/changes">All changes</a>
+          </div>
+          <div class="table-wrap table-wrap-compact">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th scope="col">Time</th>
+                  <th scope="col">Change</th>
+                  <th scope="col" class="table-secondary">By</th>
+                  <th scope="col">Impact</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of [0, 1, 2, 3, 4, 5]; track row) {
+                  <tr aria-hidden="true">
+                    <td><app-skeleton-lines [lines]="1" [max]="70" /></td>
+                    <td><app-skeleton-lines [lines]="2" [offset]="row" /></td>
+                    <td class="table-secondary">
+                      <app-skeleton-lines [lines]="1" [offset]="row + 3" />
+                    </td>
+                    <td><app-skeleton-lines [lines]="1" [max]="60" /></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <aside class="split-side">
+        <section class="card card-pad stack" aria-busy="true" aria-labelledby="health-heading">
+          <h2 class="h2" id="health-heading">Backup health</h2>
+          <app-skeleton-lines [lines]="4" [offset]="3" />
+        </section>
+      </aside>
+    </div>
   }
 </div>

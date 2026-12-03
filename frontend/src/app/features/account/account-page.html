@@ -37,21 +37,29 @@
     [id]="'account-panel-' + active()"
     [attr.aria-labelledby]="'account-tab-' + active()"
   >
-    @switch (active()) {
-      @case ('profile') {
-        <app-profile-tab />
-      }
-      @case ('password') {
-        <app-password-tab />
-      }
-      @case ('two-factor') {
-        <app-two-factor-tab />
-      }
-      @case ('passkeys') {
-        <app-passkeys-tab />
-      }
-      @case ('sessions') {
-        <app-sessions-tab />
+    @if (loading()) {
+      <!-- Loading: a card where the tab's content goes, with fake lines. -->
+      <section class="card card-pad stack" aria-busy="true">
+        <app-skeleton-lines class="skeleton-heading" [lines]="1" [max]="30" />
+        <app-skeleton-lines [lines]="5" [offset]="1" />
+      </section>
+    } @else {
+      @switch (active()) {
+        @case ('profile') {
+          <app-profile-tab />
+        }
+        @case ('password') {
+          <app-password-tab />
+        }
+        @case ('two-factor') {
+          <app-two-factor-tab />
+        }
+        @case ('passkeys') {
+          <app-passkeys-tab />
+        }
+        @case ('sessions') {
+          <app-sessions-tab />
+        }
       }
     }
   </div>

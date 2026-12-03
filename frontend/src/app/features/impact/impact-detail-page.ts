@@ -36,6 +36,7 @@ import {
   statusPill,
   testLabel,
 } from './impact-labels';
+import { SkeletonLines } from '../../shared/skeleton-lines';
 
 interface SignalRow {
   metric: string;
@@ -84,7 +85,7 @@ function flaggedSite(site: OutageSite): boolean {
  */
 @Component({
   selector: 'app-impact-detail-page',
-  imports: [RouterLink],
+  imports: [RouterLink, SkeletonLines],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page-flow' },
   templateUrl: './impact-detail-page.html',

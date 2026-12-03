@@ -26,6 +26,7 @@ import { SmtpService } from './smtp.service';
 import { UsersService } from './users.service';
 import { UsersTab } from './users-tab';
 import { ConfirmRequest, CronReveal, SecretReveal, copyToClipboard } from './settings-dialogs';
+import { SkeletonLines } from '../../shared/skeleton-lines';
 
 export type { ConfirmRequest, CronReveal, SecretReveal } from './settings-dialogs';
 
@@ -102,7 +103,7 @@ export function resolveSettingsTab(param: string | undefined, url: string): Sett
 @Component({
   selector: 'app-settings-page',
   host: { class: 'page-flow' },
-  imports: [OrganizationsTab, UsersTab, AiTab, EmailTab, HealthTab],
+  imports: [OrganizationsTab, UsersTab, AiTab, EmailTab, HealthTab, SkeletonLines],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.scss',
@@ -111,6 +112,8 @@ export class SettingsPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly ui = inject(UiStateService);
+  /** The page's first reads are in flight: the panel shows a skeleton card. */
+  protected readonly loading = this.ui.loading;
   private readonly auth = inject(AuthService);
   private readonly organizations = inject(OrganizationContextService);
   private readonly users = inject(UsersService);

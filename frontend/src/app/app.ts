@@ -108,8 +108,6 @@ export class App {
     return asOf ? formatDuration(asOf) : '';
   });
 
-  protected readonly skeletons = [96, 132, 72, 72];
-
   constructor() {
     this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))

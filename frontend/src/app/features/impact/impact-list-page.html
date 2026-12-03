@@ -52,8 +52,8 @@
           aria-busy="true"
           aria-label="Loading the flagged changes"
         >
-          @for (row of [1, 2, 3, 4]; track row) {
-            <div class="skeleton" data-slot="skeleton" style="height: 44px"></div>
+          @for (row of [0, 1, 2, 3]; track row) {
+            <app-skeleton-lines [lines]="2" [offset]="row" [max]="80" />
           }
         </div>
       } @else if (rows().length) {

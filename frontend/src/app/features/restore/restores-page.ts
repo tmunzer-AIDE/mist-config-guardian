@@ -16,6 +16,7 @@ import { typeLabel } from '../../shared/change-impact';
 import { RestoreDialogService } from './restore-dialog.service';
 import { BundleOperation, restorePill, restoreSubject } from './restore.model';
 import { RestoreService } from './restore.service';
+import { SkeletonLines } from '../../shared/skeleton-lines';
 
 /** The API's largest page. */
 export const RESTORE_PAGE_SIZE = 100;
@@ -37,7 +38,7 @@ interface RestoreRow {
  */
 @Component({
   selector: 'app-restores-page',
-  imports: [RouterLink],
+  imports: [RouterLink, SkeletonLines],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page-flow' },
   templateUrl: './restores-page.html',

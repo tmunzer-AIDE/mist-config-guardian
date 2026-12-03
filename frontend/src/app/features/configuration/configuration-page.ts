@@ -21,6 +21,7 @@ import { DiffService } from '../history/diff.service';
 import { ConfigurationObject, ConfigurationVersion, ObjectFacets } from '../history/history.model';
 import { HistoryService } from '../history/history.service';
 import { RestoreDialogService } from '../restore/restore-dialog.service';
+import { SkeletonLines } from '../../shared/skeleton-lines';
 
 /** The API's largest page of objects. */
 const PAGE = 500;
@@ -87,7 +88,7 @@ function groupByType(objects: ConfigurationObject[]): TypeGroup[] {
  */
 @Component({
   selector: 'app-configuration-page',
-  imports: [FieldDiffList],
+  imports: [FieldDiffList, SkeletonLines],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page-flow' },
   templateUrl: './configuration-page.html',

@@ -20,6 +20,7 @@ import { PasswordTab } from './password-tab';
 import { ProfileTab } from './profile-tab';
 import { SessionsTab } from './sessions-tab';
 import { TwoFactorTab } from './two-factor-tab';
+import { SkeletonLines } from '../../shared/skeleton-lines';
 
 /**
  * The account page: one tab strip over five independent panels.
@@ -31,7 +32,7 @@ import { TwoFactorTab } from './two-factor-tab';
 @Component({
   selector: 'app-account-page',
   host: { class: 'page-flow' },
-  imports: [ProfileTab, PasswordTab, TwoFactorTab, PasskeysTab, SessionsTab],
+  imports: [ProfileTab, PasswordTab, TwoFactorTab, PasskeysTab, SessionsTab, SkeletonLines],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account-page.html',
   styleUrl: './account-page.scss',
@@ -40,6 +41,8 @@ export class AccountPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly ui = inject(UiStateService);
+  /** The page's first reads are in flight: the panel shows a skeleton card. */
+  protected readonly loading = this.ui.loading;
   private readonly account = inject(AccountService);
 
   /** Bound from `?tab=` by the router's component input binding. */

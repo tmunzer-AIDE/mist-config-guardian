@@ -71,8 +71,11 @@ describe('ChangesPage', () => {
   }
 
   async function settle(): Promise<void> {
-    await fixture.whenStable();
-    fixture.detectChanges();
+    // Twice: the shell's loading flag drops a turn after the list answers.
+    for (let round = 0; round < 2; round += 1) {
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
   }
 
   function answer(items = [MONDAY, MONDAY_EARLY, SUNDAY], outages = [outage('cg1')]): void {

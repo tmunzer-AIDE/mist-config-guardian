@@ -21,6 +21,7 @@ import { TimeContextService, TimeRange } from '../../core/time-context.service';
 import { TimelineService } from '../../core/timeline.service';
 import { UiStateService } from '../../core/ui-state.service';
 import { appliesTo, impactBadge, typeLabel } from '../../shared/change-impact';
+import { SkeletonLines } from '../../shared/skeleton-lines';
 
 /** One row of "Needs attention": what happened, and the one action it asks for. */
 export interface AttentionItem {
@@ -68,7 +69,7 @@ const CHART_TOP = 36;
 
 @Component({
   selector: 'app-overview-page',
-  imports: [RouterLink],
+  imports: [RouterLink, SkeletonLines],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page-flow' },
   templateUrl: './overview-page.html',
@@ -452,6 +453,13 @@ export class OverviewPage {
   }
 
   protected readonly base = CHART_BASE;
+  /** The four counts' labels, drawn while their values load. */
+  protected readonly metricLabels = [
+    'Impact',
+    'Approvals waiting',
+    'Failed restores',
+    'Your changes',
+  ];
 }
 
 const SAFETY_TOPICS: Record<string, string> = {

@@ -57,21 +57,11 @@
         <!-- The overlay is a sibling of the page host, inside a positioned box
              that does not scroll: see app.scss. -->
         <div class="main-frame">
-          <!-- The outlet stays mounted while loading; the skeleton overlays it so
-               a page's own initial fetch cannot destroy and re-create the page. -->
-          <div class="page-host" [class.page-host--hidden]="ui.loading()">
+          <!-- Each page draws its own loading state inside its own layout, so
+               the page never jumps when its data arrives. -->
+          <div class="page-host">
             <router-outlet />
           </div>
-
-          @if (ui.loading()) {
-            <div class="loading" role="status" aria-live="polite">
-              <div class="skeleton loading-title" data-slot="skeleton"></div>
-              @for (height of skeletons; track $index) {
-                <div class="skeleton" data-slot="skeleton" [style.height.px]="height"></div>
-              }
-              <p class="small muted">{{ ui.label() }}</p>
-            </div>
-          }
         </div>
       </main>
     </div>

@@ -330,15 +330,15 @@
     </div>
   } @else {
     <div class="stack gap-20" aria-busy="true" aria-label="Loading the impact">
-      <div class="skeleton" data-slot="skeleton" style="height: 72px; width: 60%"></div>
+      <app-skeleton-lines [lines]="2" [max]="60" />
       <div class="split">
         <div class="split-main stack gap-20">
-          <div class="skeleton" data-slot="skeleton" style="height: 260px"></div>
-          <div class="skeleton" data-slot="skeleton" style="height: 120px"></div>
+          <section class="card card-pad"><app-skeleton-lines [lines]="7" /></section>
+          <section class="card card-pad"><app-skeleton-lines [lines]="3" [offset]="3" /></section>
         </div>
         <div class="split-side stack gap-20">
-          <div class="skeleton" data-slot="skeleton" style="height: 200px"></div>
-          <div class="skeleton" data-slot="skeleton" style="height: 160px"></div>
+          <section class="card card-pad"><app-skeleton-lines [lines]="5" [offset]="1" /></section>
+          <section class="card card-pad"><app-skeleton-lines [lines]="4" [offset]="4" /></section>
         </div>
       </div>
     </div>
