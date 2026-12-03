@@ -13,7 +13,11 @@ import {
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { GuardianPanel } from './guardian-panel';
 
-function section<T>(items: T[] = [], omitted = 0, explanation: string | null = null): ReportSection<T> {
+function section<T>(
+  items: T[] = [],
+  omitted = 0,
+  explanation: string | null = null,
+): ReportSection<T> {
   return { items, omitted, explanation: items.length ? null : explanation };
 }
 
@@ -108,12 +112,30 @@ function report(overrides: Partial<GuardianReport> = {}): GuardianReport {
       2,
     ),
     impacted: section(
-      [{ mac: 'aabbccddeeff', site_id: 'site-1', name: 'Floor 2 AP', peak: 'warning', current: 'none' }],
+      [
+        {
+          mac: 'aabbccddeeff',
+          site_id: 'site-1',
+          name: 'Floor 2 AP',
+          peak: 'warning',
+          current: 'none',
+        },
+      ],
       3,
     ),
     findings: section([
-      { source: 'monitoring', text: 'Capacity fell on one access point.', severity: 'warning', evidence_ids: ['E1'] },
-      { source: 'agent', text: 'The reload is the likeliest cause.', severity: 'info', evidence_ids: ['E2'] },
+      {
+        source: 'monitoring',
+        text: 'Capacity fell on one access point.',
+        severity: 'warning',
+        evidence_ids: ['E1'],
+      },
+      {
+        source: 'agent',
+        text: 'The reload is the likeliest cause.',
+        severity: 'info',
+        evidence_ids: ['E2'],
+      },
     ]),
     evidence: section([
       {
@@ -149,7 +171,15 @@ function report(overrides: Partial<GuardianReport> = {}): GuardianReport {
 }
 
 function run(overrides: Partial<GuardianRunReport> = {}): GuardianRunReport {
-  return { id: 'run-early', kind: 'early', attempt: 1, state: 'succeeded', published: true, report: report(), ...overrides };
+  return {
+    id: 'run-early',
+    kind: 'early',
+    attempt: 1,
+    state: 'succeeded',
+    published: true,
+    report: report(),
+    ...overrides,
+  };
 }
 
 function investigation(overrides: Partial<GuardianInvestigation> = {}): GuardianInvestigation {
@@ -169,8 +199,24 @@ function investigation(overrides: Partial<GuardianInvestigation> = {}): Guardian
     },
     runs: [run()],
     attempts: [
-      { id: 'run-early', kind: 'early', attempt: 1, state: 'succeeded', failure_reason: null, budget: { model_turns: 4, mcp_calls: 2, rule_reads: 1 }, published: true },
-      { id: 'run-final-1', kind: 'final', attempt: 1, state: 'failed', failure_reason: 'The provider did not answer', budget: { model_turns: 0, mcp_calls: 0, rule_reads: 0 }, published: false },
+      {
+        id: 'run-early',
+        kind: 'early',
+        attempt: 1,
+        state: 'succeeded',
+        failure_reason: null,
+        budget: { model_turns: 4, mcp_calls: 2, rule_reads: 1 },
+        published: true,
+      },
+      {
+        id: 'run-final-1',
+        kind: 'final',
+        attempt: 1,
+        state: 'failed',
+        failure_reason: 'The provider did not answer',
+        budget: { model_turns: 0, mcp_calls: 0, rule_reads: 0 },
+        published: false,
+      },
     ],
     unreadable_attempts: 1,
     ...overrides,
@@ -271,6 +317,61 @@ describe('GuardianPanel', () => {
     expect(text()).toContain('The switch reload looks like the cause');
   });
 
+  it('marks a run for review when the decision model disagrees, without changing the verdict', async () => {
+    await open(
+      investigation({
+        runs: [
+          run({
+            second_opinion: {
+              state: 'disagreed',
+              model: 'gemma4-26b-a4b',
+              fields: [
+                {
+                  field: 'peak_impact',
+                  mac: null,
+                  agent: 'warning',
+                  decision: 'warning',
+                  score: 0.9,
+                },
+                {
+                  field: 'device_1',
+                  mac: 'aabbccddeeff',
+                  agent: 'info',
+                  decision: 'critical',
+                  score: 0.974,
+                },
+              ],
+            },
+          }),
+        ],
+      }),
+    );
+
+    expect(text()).toContain(
+      'Review suggested · the decision model (gemma4-26b-a4b) disagrees with the AI agent',
+    );
+    expect(text()).toContain('The verdict above is unchanged.');
+    expect(text()).toContain(
+      'Device aabbccddeeff: AI agent Impact not established, decision model Service loss (score 97%)',
+    );
+    expect(text()).not.toContain('Peak: AI agent');
+    expect(text()).toContain('Peak: Possible disruption');
+  });
+
+  it('says when the decision model agreed or gave no answer, and nothing when it was not asked', async () => {
+    await open(
+      investigation({
+        runs: [
+          run({
+            second_opinion: { state: 'failed', model: '', fields: [], reason: 'It timed out' },
+          }),
+        ],
+      }),
+    );
+    expect(text()).toContain('No second opinion: It timed out');
+    expect(text()).not.toContain('Review suggested');
+  });
+
   it('says an early result is the last one when the investigation ended without a final', async () => {
     await open();
 
@@ -280,7 +381,12 @@ describe('GuardianPanel', () => {
   });
 
   it('opens on the final result and keeps the early one reachable when both are published', async () => {
-    const final = run({ id: 'run-final', kind: 'final', attempt: 1, report: report({ run: { ...report().run, kind: 'final' } }) });
+    const final = run({
+      id: 'run-final',
+      kind: 'final',
+      attempt: 1,
+      report: report({ run: { ...report().run, kind: 'final' } }),
+    });
     await open(
       investigation({
         root: { ...investigation().root, final_run_id: 'run-final' },
@@ -288,9 +394,9 @@ describe('GuardianPanel', () => {
       }),
     );
 
-    const tabs = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[role="tab"]')).map(
-      (tab) => (tab.textContent ?? '').trim(),
-    );
+    const tabs = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('[role="tab"]'),
+    ).map((tab) => (tab.textContent ?? '').trim());
     expect(tabs).toEqual(['Early result · attempt 1', 'Final result · attempt 1']);
     expect(text()).toContain('This is the final result of the investigation.');
     expect(text()).not.toContain('ended without publishing a final result');
@@ -299,7 +405,9 @@ describe('GuardianPanel', () => {
   it('shows the core input obligation, which claims no change atom, for what it is', async () => {
     await open();
 
-    expect(text()).toContain('O2 · input · Core · no change atom · an input this attempt never saw in full');
+    expect(text()).toContain(
+      'O2 · input · Core · no change atom · an input this attempt never saw in full',
+    );
     expect(text()).toContain('unsatisfied');
     expect(text()).toContain('The stored version was truncated');
   });
@@ -355,9 +463,24 @@ describe('GuardianPanel', () => {
         runs: [
           run({
             report: report({
-              header: { peak: 'info', current: 'none', recovery: 'none', confidence: 'low', coverage: 'complete', sources: [] },
-              devices: { items: [], omitted: 0, explanation: 'No monitoring replay is recorded on this run.' },
-              impacted: { items: [], omitted: 0, explanation: 'This attempt named no impacted device.' },
+              header: {
+                peak: 'info',
+                current: 'none',
+                recovery: 'none',
+                confidence: 'low',
+                coverage: 'complete',
+                sources: [],
+              },
+              devices: {
+                items: [],
+                omitted: 0,
+                explanation: 'No monitoring replay is recorded on this run.',
+              },
+              impacted: {
+                items: [],
+                omitted: 0,
+                explanation: 'This attempt named no impacted device.',
+              },
               findings: { items: [], omitted: 0, explanation: 'No rule plug-in applied.' },
             }),
           }),
@@ -391,14 +514,20 @@ describe('GuardianPanel', () => {
         runs: [
           run({
             report: report({
-              findings: section([], 0, 'No rule plug-in applied; the AI agent did not conclude: no capability.'),
+              findings: section(
+                [],
+                0,
+                'No rule plug-in applied; the AI agent did not conclude: no capability.',
+              ),
             }),
           }),
         ],
       }),
     );
 
-    expect(text()).toContain('No rule plug-in applied; the AI agent did not conclude: no capability.');
+    expect(text()).toContain(
+      'No rule plug-in applied; the AI agent did not conclude: no capability.',
+    );
   });
 
   it('says how many attempts it could not read rather than showing a short list as complete', async () => {
@@ -461,7 +590,11 @@ describe('GuardianPanel', () => {
         runs: [
           run({
             report: report({
-              summary: { deterministic: 'One device reached warning.', ai: '<img src=x onerror=alert(1)>', ai_note: null },
+              summary: {
+                deterministic: 'One device reached warning.',
+                ai: '<img src=x onerror=alert(1)>',
+                ai_note: null,
+              },
             }),
           }),
         ],

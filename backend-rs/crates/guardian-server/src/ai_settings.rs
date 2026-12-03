@@ -42,6 +42,8 @@ pub struct Runtime {
     /// The mode the setup-time probe proved for exactly this provider, model and action schema; `None` means the
     /// Guardian agent is skipped rather than guessing.
     pub structured_output: Option<StructuredOutputMode>,
+    /// The decision server's base URL when the second opinion is enabled; `None` when it is off.
+    pub decision_base_url: Option<String>,
 }
 
 impl std::fmt::Debug for Runtime {
@@ -64,6 +66,35 @@ impl Runtime {
             self.max_response_tokens,
         )
     }
+
+    /// The decision server, on the provider's model and key, when the second opinion is enabled.
+    pub fn decision_provider(&self, settings: &Settings) -> Option<Provider> {
+        let base_url = self.decision_base_url.as_deref()?;
+        Some(Provider::new(
+            base_url,
+            &self.model,
+            &self.api_key,
+            settings.ai_request_timeout,
+            self.max_response_tokens,
+        ))
+    }
+}
+
+/// The decision server's base URL: the configured one, else the provider's, without a trailing `/decision`.
+pub fn decision_base_url(configuration: &ApplicationConfiguration) -> String {
+    let configured = configuration
+        .impact_ai_decision_url
+        .trim()
+        .trim_end_matches('/');
+    let base = if configured.is_empty() {
+        configuration
+            .impact_ai_base_url
+            .trim()
+            .trim_end_matches('/')
+    } else {
+        configured
+    };
+    base.strip_suffix("/decision").unwrap_or(base).to_string()
 }
 
 /// `AiProviderDraft`, validated: unsaved settings to probe without changing the saved provider.
@@ -137,6 +168,9 @@ pub fn runtime(
         },
         automatic_summaries: configuration.impact_ai_automatic_summaries,
         structured_output: structured_output_mode(configuration),
+        decision_base_url: configuration
+            .impact_ai_decision_enabled
+            .then(|| decision_base_url(configuration)),
     })
 }
 
@@ -161,6 +195,7 @@ pub fn draft_runtime(
         max_response_tokens: configuration.impact_ai_max_response_tokens,
         automatic_summaries: false,
         structured_output: None,
+        decision_base_url: None,
     })
 }
 
@@ -385,6 +420,36 @@ mod tests {
             "schema_version": version,
             "tested_at": DateTime::now(),
         }
+    }
+
+    #[test]
+    fn the_decision_server_is_the_provider_unless_one_is_configured() {
+        let mut configuration = configured(record(ACTION_SCHEMA_VERSION, "http://ai.test/v1"));
+        assert_eq!(decision_base_url(&configuration), "http://ai.test/v1");
+        for configured in [
+            "http://oracle.test:8000/v1",
+            "http://oracle.test:8000/v1/",
+            "http://oracle.test:8000/v1/decision",
+            " http://oracle.test:8000/v1/decision/ ",
+        ] {
+            configuration.impact_ai_decision_url = configured.into();
+            assert_eq!(
+                decision_base_url(&configuration),
+                "http://oracle.test:8000/v1"
+            );
+        }
+        let settings = Settings::from_lookup(|_| None).unwrap();
+        let vault = Vault::new(&settings.credential_encryption_key);
+        let off = runtime(&configuration, &settings, &vault, true).unwrap();
+        assert_eq!(off.decision_base_url, None);
+        assert!(off.decision_provider(&settings).is_none());
+        configuration.impact_ai_decision_enabled = true;
+        let on = runtime(&configuration, &settings, &vault, true).unwrap();
+        assert_eq!(
+            on.decision_base_url.as_deref(),
+            Some("http://oracle.test:8000/v1")
+        );
+        assert!(on.decision_provider(&settings).is_some());
     }
 
     #[test]

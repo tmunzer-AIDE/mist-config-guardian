@@ -236,6 +236,50 @@
       </div>
     </section>
 
+    <section class="card card-pad stack gap-16" aria-label="Guardian second opinion">
+      <div class="settings-row">
+        <div class="settings-copy">
+          <h3 id="ai-decision-title">Second opinion on Guardian reports</h3>
+          <p id="ai-decision-note">
+            After each Guardian investigation, a decision model (a JEV-style
+            <span class="mono">/decision</span> endpoint, such as llama.cpp's) rates the same
+            impacts from the same evidence. It never changes the verdict: when it disagrees with the
+            agent, the report is marked for review. Its scores are shown but not trusted on their
+            own.
+          </p>
+        </div>
+        <button
+          class="switch"
+          type="button"
+          role="switch"
+          aria-labelledby="ai-decision-title"
+          aria-describedby="ai-decision-note"
+          [attr.aria-checked]="decisionEnabled()"
+          (click)="toggleDecision()"
+        ></button>
+      </div>
+      @if (decisionEnabled()) {
+        <label class="lbl"
+          >Decision server base URL
+          <input
+            class="mono"
+            id="ai-decision-url"
+            type="url"
+            autocomplete="off"
+            spellcheck="false"
+            [placeholder]="baseUrl().trim() || 'http://oracle.example:8000/v1'"
+            aria-describedby="ai-decision-url-help"
+            [value]="decisionUrl()"
+            (input)="setDecisionUrl($event)"
+          />
+          <span class="field-help" id="ai-decision-url-help"
+            >Empty uses the provider's base URL; <span class="mono">/decision</span> is added. The
+            provider's model and key are sent with each request.</span
+          >
+        </label>
+      }
+    </section>
+
     <div class="stack gap-8">
       @if (incomplete()) {
         <div class="notice attention">

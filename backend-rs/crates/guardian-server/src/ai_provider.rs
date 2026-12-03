@@ -289,6 +289,36 @@ impl Provider {
         })
     }
 
+    /// `POST {base}/decision`: one JEV-style decision request (finite-choice fields scored over one or more
+    /// contexts), with this client's model added. The answer is returned as JSON for the caller to check; `timeout`
+    /// bounds the whole exchange. Request and response text are kept out of the server's previews.
+    pub async fn decide(&self, body: &Value, timeout: Duration) -> Result<Value, ProviderError> {
+        let mut payload = body.clone();
+        if let Value::Object(map) = &mut payload {
+            map.insert("model".into(), Value::String(self.model.clone()));
+        }
+        let request = self
+            .request(reqwest::Method::POST, "/decision")?
+            .header(CONTENT_TYPE, "application/json")
+            .header("X-Oracle-App", "mist-config-guardian")
+            .header("X-Oracle-Omit-Preview", "1")
+            .timeout(timeout)
+            .body(serde_json::to_vec(&payload).expect("a JSON value serializes"));
+        let mut response = self.send(request).await?;
+        let mut data = Vec::new();
+        while let Some(chunk) = response.chunk().await.map_err(|e| self.transport(&e))? {
+            data.extend_from_slice(&chunk);
+            if data.len() > self.max_response_bytes {
+                return Err(ProviderError(
+                    "The provider response exceeded the byte limit.".into(),
+                ));
+            }
+        }
+        parse_json(&data)
+            .filter(Value::is_object)
+            .ok_or_else(Self::unusable)
+    }
+
     /// `list_models`: the advertised models, sorted by identifier.
     pub async fn list_models(&self) -> Result<Vec<AiModel>, ProviderError> {
         let response = self

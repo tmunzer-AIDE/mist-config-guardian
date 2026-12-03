@@ -27,6 +27,7 @@ use guardian_core::guardian::moment::Moment;
 use guardian_core::guardian::repository::{
     self as repo, ClaimFence, CommittedAttempt, Outcome, RUN_OUTCOME_FIELDS, Update, Write,
 };
+use guardian_core::guardian::second_opinion::SecondOpinion;
 use guardian_core::guardian::trigger::{self, EvaluationSignal, RootTiming};
 use guardian_jobs::{Handler, HandlerError};
 use guardian_store::documents::guardian::{
@@ -368,6 +369,13 @@ fn stored_field(name: &str, value: &Value) -> std::result::Result<Bson, String> 
             stored(name, &verdict)
         }
         "steps" => stored(name, &parse::<Vec<Map<String, Value>>>(name, value)?),
+        "second_opinion" => {
+            let opinion: Option<SecondOpinion> = parse(name, value)?;
+            if let Some(opinion) = &opinion {
+                checked(name, opinion)?;
+            }
+            stored(name, &opinion)
+        }
         "budget" => {
             let budget: RunBudget = parse(name, value)?;
             checked(name, &budget)?;
@@ -1119,6 +1127,30 @@ mod tests {
         assert!(validated_run(&committed(), &negative, DateTime::now()).is_err());
         let bad_plugin = outcome("failed", json!({ "rules": { "Bad": {} } }), Some("x"));
         assert!(validated_run(&committed(), &bad_plugin, DateTime::now()).is_err());
+    }
+
+    #[test]
+    fn a_second_opinion_is_checked_and_stored_with_the_run() {
+        let opinion = json!({
+            "state": "disagreed", "model": "gemma",
+            "fields": [{ "field": "peak_impact", "agent": "info", "decision": "warning", "score": 0.97 }],
+        });
+        let stored = outcome(
+            "succeeded",
+            json!({ "verdict": contract_verdict(), "second_opinion": opinion }),
+            None,
+        );
+        let final_run = validated_run(&committed(), &stored, DateTime::now()).unwrap();
+        let document = final_run.run.second_opinion.expect("the opinion is stored");
+        assert_eq!(document.get_str("state").unwrap(), "disagreed");
+        let mut lying = opinion.clone();
+        lying["state"] = json!("agreed");
+        let refused = outcome(
+            "succeeded",
+            json!({ "verdict": contract_verdict(), "second_opinion": lying }),
+            None,
+        );
+        assert!(validated_run(&committed(), &refused, DateTime::now()).is_err());
     }
 
     #[test]

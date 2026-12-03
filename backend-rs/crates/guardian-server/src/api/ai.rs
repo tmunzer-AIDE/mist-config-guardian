@@ -54,6 +54,8 @@ fn settings_response(configuration: &ApplicationConfiguration) -> Value {
         "api_key_last_four": configuration.impact_ai_api_key_last_four,
         "max_response_tokens": configuration.impact_ai_max_response_tokens,
         "automatic_summaries": configuration.impact_ai_automatic_summaries,
+        "decision_enabled": configuration.impact_ai_decision_enabled,
+        "decision_url": configuration.impact_ai_decision_url,
         "last_test_at": iso_opt(configuration.impact_ai_last_test_at),
         "last_test_ok": configuration.impact_ai_last_test_ok,
         "last_test_detail": configuration.impact_ai_last_test_detail,
@@ -90,6 +92,8 @@ struct SettingsUpdate {
     clear_api_key: bool,
     max_response_tokens: i64,
     automatic_summaries: bool,
+    decision_enabled: bool,
+    decision_url: String,
 }
 
 fn settings_update(model: &mut Model) -> Option<SettingsUpdate> {
@@ -100,6 +104,8 @@ fn settings_update(model: &mut Model) -> Option<SettingsUpdate> {
     let clear_api_key = model.boolean("clear_api_key", false);
     let max_response_tokens = model.integer("max_response_tokens", 1500, 256, 32_000);
     let automatic_summaries = model.boolean("automatic_summaries", false);
+    let decision_enabled = model.boolean("decision_enabled", false);
+    let decision_url = model.defaulted_string("decision_url", "", 0, 2048);
     if !model.fields_valid() {
         return None;
     }
@@ -111,6 +117,8 @@ fn settings_update(model: &mut Model) -> Option<SettingsUpdate> {
         clear_api_key: clear_api_key?,
         max_response_tokens: max_response_tokens?,
         automatic_summaries: automatic_summaries?,
+        decision_enabled: decision_enabled?,
+        decision_url: py_strip(&decision_url?).trim_end_matches('/').to_string(),
     };
     if update.enabled && (update.base_url.is_empty() || update.model.is_empty()) {
         model.model_error("AI base URL and model are required when AI assistance is enabled");
@@ -118,6 +126,14 @@ fn settings_update(model: &mut Model) -> Option<SettingsUpdate> {
     }
     if !update.base_url.is_empty() && !web_url(&update.base_url) {
         model.model_error("AI base URL must use HTTP or HTTPS");
+        return None;
+    }
+    if !update.decision_url.is_empty() && !web_url(&update.decision_url) {
+        model.model_error("Decision model URL must use HTTP or HTTPS");
+        return None;
+    }
+    if update.decision_enabled && update.decision_url.is_empty() && update.base_url.is_empty() {
+        model.model_error("The decision model needs a URL or the AI base URL");
         return None;
     }
     if update.api_key.is_some() && update.clear_api_key {
@@ -216,6 +232,8 @@ pub async fn update_settings(
     fields.insert("impact_ai_model", update.model);
     fields.insert("impact_ai_max_response_tokens", update.max_response_tokens);
     fields.insert("impact_ai_automatic_summaries", update.automatic_summaries);
+    fields.insert("impact_ai_decision_enabled", update.decision_enabled);
+    fields.insert("impact_ai_decision_url", update.decision_url);
     write_fields(store, &mut configuration, fields).await?;
     Ok(Json(settings_response(&configuration)))
 }

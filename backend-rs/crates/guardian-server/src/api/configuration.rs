@@ -60,6 +60,8 @@ pub(crate) async fn get_or_create(store: &Store) -> ApiResult<ApplicationConfigu
         impact_ai_last_test_ok: None,
         impact_ai_last_test_detail: None,
         impact_ai_structured_output: None,
+        impact_ai_decision_enabled: false,
+        impact_ai_decision_url: String::new(),
         smtp_enabled: false,
         smtp_host: String::new(),
         smtp_port: 587,

@@ -63,6 +63,12 @@ pub struct ApplicationConfiguration {
     pub impact_ai_last_test_ok: Option<bool>,
     pub impact_ai_last_test_detail: Option<String>,
     pub impact_ai_structured_output: Option<StructuredOutputCapability>,
+    /// Ask the decision model (a JEV-style `/decision` endpoint) for a second opinion on each Guardian report.
+    #[serde(default)]
+    pub impact_ai_decision_enabled: bool,
+    /// The decision server's base URL; empty means the AI provider's own base URL.
+    #[serde(default)]
+    pub impact_ai_decision_url: String,
     #[serde(default)]
     pub smtp_enabled: bool,
     #[serde(default)]
