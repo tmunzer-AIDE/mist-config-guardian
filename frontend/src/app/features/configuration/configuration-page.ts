@@ -15,8 +15,8 @@ import { ClockService } from '../../core/clock.service';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { TimeContextService } from '../../core/time-context.service';
 import { typeLabel } from '../../shared/change-impact';
-import { FieldDiffList } from '../../shared/field-diff-list';
-import { ConfigurationDiff } from '../history/diff.model';
+import { JsonDiffView } from '../../shared/json-diff-view';
+import { RawConfigurationDiff } from '../history/diff.model';
 import { DiffService } from '../history/diff.service';
 import { ConfigurationObject, ConfigurationVersion, ObjectFacets } from '../history/history.model';
 import { HistoryService } from '../history/history.service';
@@ -88,7 +88,7 @@ function groupByType(objects: ConfigurationObject[]): TypeGroup[] {
  */
 @Component({
   selector: 'app-configuration-page',
-  imports: [FieldDiffList, SkeletonLines],
+  imports: [JsonDiffView, SkeletonLines],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page-flow' },
   templateUrl: './configuration-page.html',
@@ -130,7 +130,7 @@ export class ConfigurationPage {
   protected readonly versions = signal<ConfigurationVersion[] | null>(null);
   protected readonly objectFailed = signal(false);
   protected readonly allVersions = signal(false);
-  protected readonly diff = signal<ConfigurationDiff | null>(null);
+  protected readonly diff = signal<RawConfigurationDiff | null>(null);
   protected readonly diffBusy = signal(false);
   protected readonly diffFailed = signal(false);
   protected readonly retry = signal(0);
@@ -296,19 +296,12 @@ export class ConfigurationPage {
   };
 
   protected readonly diffNote = computed(() => {
-    const diff = this.diff();
     const left = this.left();
     const current = this.current();
-    if (!diff || !left) return '';
-    const count =
-      diff.mode === 'chips'
-        ? diff.entries.length
-        : diff.sections.reduce((sum, section) => sum + section.entries.length, 0);
-    if (!count) return '';
-    const fields = `${count} ${count === 1 ? 'field differs' : 'fields differ'}.`;
+    if (!this.diff() || !left) return '';
     return left.id !== current?.id && this.right()?.id === current?.id
-      ? `${fields} Restoring version ${left.version} would change them back to the left column.`
-      : fields;
+      ? `Restoring version ${left.version} would bring back the red lines and drop the green ones.`
+      : '';
   });
 
   constructor() {
@@ -347,7 +340,7 @@ export class ConfigurationPage {
         this.diffBusy.set(false);
         if (!org || !left || !right) return;
         this.diffBusy.set(true);
-        this.diffs.compare(org, left.id, right.id).then(
+        this.diffs.raw(org, left.id, right.id).then(
           (diff) => {
             if (!active) return;
             this.diff.set(diff);

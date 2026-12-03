@@ -293,11 +293,11 @@
                           </button>
                         </div>
                       } @else if (diff(); as comparison) {
-                        <app-field-diff-list
-                          [diff]="comparison"
+                        <app-json-diff-view
+                          [before]="comparison.before"
+                          [after]="comparison.after"
                           [beforeLabel]="label(left())"
                           [afterLabel]="label(right())"
-                          [limit]="12"
                         />
                       }
                     } @else if (deleted()) {

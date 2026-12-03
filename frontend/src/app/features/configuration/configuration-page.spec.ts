@@ -5,7 +5,6 @@ import { provideRouter, Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { TimeContextService } from '../../core/time-context.service';
-import { ConfigurationDiff, DiffEntry } from '../history/diff.model';
 import { DiffService } from '../history/diff.service';
 import { ConfigurationObject, ConfigurationVersion, ObjectQuery } from '../history/history.model';
 import { HistoryService } from '../history/history.service';
@@ -39,37 +38,6 @@ function version(n: number, overrides: Partial<ConfigurationVersion> = {}): Conf
     actor: n === 1 ? null : 'sam@example.com',
     audit_id: null,
     ...overrides,
-  };
-}
-
-function entry(field: string): DiffEntry {
-  return {
-    field,
-    kind: 'MODIFIED',
-    before: '10',
-    after: '20',
-    note: '',
-    section: 'general',
-    notable: false,
-    secret: false,
-    secret_unknown: false,
-    reordered: false,
-  };
-}
-
-function diff(entries: DiffEntry[]): ConfigurationDiff {
-  return {
-    mode: 'chips',
-    summary: `${entries.length} fields changed`,
-    counts: { changed: entries.length, added: 0, modified: entries.length, removed: 0 },
-    entries,
-    notable: [],
-    sections: [],
-    entries_included: true,
-    truncated: false,
-    secret_fields: 0,
-    from_version: null,
-    to_version: null,
   };
 }
 
@@ -145,9 +113,15 @@ describe('ConfigurationPage', () => {
         {
           provide: DiffService,
           useValue: {
-            compare: async (_org: string, from: string, to: string) => {
+            raw: async (_org: string, from: string, to: string) => {
               compareCalls.push([from, to]);
-              return diff([entry('vlan_id'), entry('auth.type')]);
+              return {
+                before: { ssid: 'Corp', vlan_id: 10, auth: { type: 'psk' } },
+                after: { ssid: 'Corp', vlan_id: 20, auth: { type: 'eap' } },
+                line_count: 6,
+                from_version: null,
+                to_version: null,
+              };
             },
           },
         },
@@ -257,9 +231,18 @@ describe('ConfigurationPage', () => {
     );
     expect(compareCalls).toEqual([['v2', 'v3']]);
     expect(text('.diff-note')).toEqual([
-      '2 fields differ. Restoring version 2 would change them back to the left column.',
+      'Restoring version 2 would bring back the red lines and drop the green ones.',
     ]);
-    expect(element.querySelectorAll('app-field-diff-list .field-diff').length).toBe(2);
+    // One colored JSON document: each changed value inside its own object.
+    expect(text('app-json-diff-view .json-removed .json-text')).toEqual([
+      'Removed: "vlan_id": 10,',
+      'Removed: "type": "psk"',
+    ]);
+    expect(text('app-json-diff-view .json-added .json-text')).toEqual([
+      'Added: "vlan_id": 20,',
+      'Added: "type": "eap"',
+    ]);
+    expect(text('.legend > span')).toEqual(['− Version 2', '+ Version 3 (current)']);
     expect(element.querySelector('.version-node[aria-pressed=true]')?.textContent).toContain(
       'Version 2',
     );
@@ -287,8 +270,8 @@ describe('ConfigurationPage', () => {
     fixture.detectChanges();
     await settle();
     expect(compareCalls).toEqual([['v1', 'v2']]);
-    // Neither side is current, so the note does not promise what a restore would do.
-    expect(text('.diff-note')).toEqual(['2 fields differ.']);
+    // Neither side is current, so there is no note promising what a restore would do.
+    expect(text('.diff-note')).toEqual([]);
     expect(button('Restore version 1')).toBeTruthy();
   });
 

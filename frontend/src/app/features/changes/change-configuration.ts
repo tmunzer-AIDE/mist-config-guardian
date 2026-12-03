@@ -10,15 +10,16 @@ import {
 } from '@angular/core';
 import { ChangedObject } from '../../core/change-group.model';
 import { OrganizationContextService } from '../../core/organization-context.service';
-import { ConfigurationDiff, DiffEntry } from '../history/diff.model';
+import { RawConfigurationDiff } from '../history/diff.model';
 import { DiffService } from '../history/diff.service';
 import { typeLabel } from '../../shared/change-impact';
-import { FieldDiffList } from '../../shared/field-diff-list';
+import { JsonDiffView } from '../../shared/json-diff-view';
+import { SkeletonLines } from '../../shared/skeleton-lines';
 
 @Component({
   selector: 'app-change-configuration',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FieldDiffList],
+  imports: [JsonDiffView, SkeletonLines],
   template: `
     @if (objects().length) {
       @if (objects().length > 1) {
@@ -44,10 +45,6 @@ import { FieldDiffList } from '../../shared/field-diff-list';
               · {{ typeLabel(object.object_type) }} · {{ object.event }} ·
               {{ version(object.before_version) }} →
               {{ version(object.after_version) }}
-              @if (entries().length) {
-                · {{ entries().length }}
-                {{ entries().length === 1 ? 'setting' : 'settings' }} changed
-              }
             </span>
           </span>
           <button class="text-button link-more" type="button" (click)="compare.emit(object)">
@@ -55,9 +52,8 @@ import { FieldDiffList } from '../../shared/field-diff-list';
           </button>
         </div>
         @if (busy()) {
-          <div class="stack gap-8" role="status" aria-label="Loading the values before and after">
-            <div class="skeleton diff-skeleton" data-slot="skeleton"></div>
-            <div class="skeleton diff-skeleton" data-slot="skeleton"></div>
+          <div role="status" aria-label="Loading the values before and after">
+            <app-skeleton-lines [lines]="8" />
           </div>
         } @else if (error()) {
           <div class="alert error-alert" role="alert">
@@ -67,7 +63,12 @@ import { FieldDiffList } from '../../shared/field-diff-list';
             </button>
           </div>
         } @else if (diff(); as comparison) {
-          <app-field-diff-list [diff]="comparison" />
+          <app-json-diff-view
+            [before]="comparison.before"
+            [after]="comparison.after"
+            [beforeLabel]="version(object.before_version)"
+            [afterLabel]="version(object.after_version)"
+          />
         } @else {
           <p class="ink2">
             {{
@@ -97,7 +98,7 @@ export class ChangeConfiguration {
   private readonly orgs = inject(OrganizationContextService);
   private readonly api = inject(DiffService);
   protected readonly chosen = signal('');
-  protected readonly diff = signal<ConfigurationDiff | null>(null);
+  protected readonly diff = signal<RawConfigurationDiff | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly retry = signal(0);
@@ -105,16 +106,8 @@ export class ChangeConfiguration {
   protected readonly selected = computed<ChangedObject | undefined>(
     () => this.objects().find((o) => o.logical_object_id === this.chosen()) ?? this.objects()[0],
   );
-  protected readonly entries = computed<DiffEntry[]>(() => {
-    const diff = this.diff();
-    return diff
-      ? diff.mode === 'chips'
-        ? diff.entries
-        : diff.sections.flatMap((s) => s.entries)
-      : [];
-  });
   protected readonly version = (value: number | null) =>
-    value === null ? 'not captured' : `version ${value}`;
+    value === null ? 'not captured' : `Version ${value}`;
   protected readonly typeLabel = typeLabel;
   constructor() {
     effect((cleanup) => {
@@ -130,7 +123,7 @@ export class ChangeConfiguration {
       this.busy.set(false);
       if (!org || !object?.before_version_id || !object.after_version_id) return;
       this.busy.set(true);
-      void this.api.compare(org, object.before_version_id, object.after_version_id).then(
+      void this.api.raw(org, object.before_version_id, object.after_version_id).then(
         (diff) => {
           if (active) {
             this.diff.set(diff);

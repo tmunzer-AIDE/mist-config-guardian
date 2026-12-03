@@ -109,26 +109,12 @@ describe('ChangeDetailPage', () => {
         {
           provide: DiffService,
           useValue: {
-            compare: vi.fn().mockResolvedValue({
-              mode: 'chips',
-              sections: [],
-              summary: '1 setting changed',
-              truncated: false,
-              counts: { changed: 1 },
-              entries: [
-                {
-                  field: 'vlan_id',
-                  kind: 'MODIFIED',
-                  before: '20',
-                  after: '30',
-                  note: '',
-                  section: 'general',
-                  notable: false,
-                  secret: false,
-                  secret_unknown: false,
-                  reordered: false,
-                },
-              ],
+            raw: vi.fn().mockResolvedValue({
+              before: { name: 'Campus access', vlan_id: 20 },
+              after: { name: 'Campus access', vlan_id: 30 },
+              line_count: 4,
+              from_version: null,
+              to_version: null,
             }),
           },
         },
@@ -172,8 +158,8 @@ describe('ChangeDetailPage', () => {
     await settle();
 
     expect(text('h1')).toEqual(['Network template updated · Campus access']);
-    expect(text('.field-diff code')).toEqual(['vlan_id']);
-    expect(text('.diff-after pre')).toEqual(['30']);
+    expect(text('.json-removed .json-text')).toEqual(['Removed: "vlan_id": 20']);
+    expect(text('.json-added .json-text')).toEqual(['Added: "vlan_id": 30']);
     expect(
       text('#impact-heading + .pill, .card .pill').some((label) => label === 'Impact · ongoing'),
     ).toBe(true);
