@@ -587,10 +587,20 @@ mod tests {
         assert!(!is_loopback_host("10.0.0.1"));
     }
 
+    /// ECONNREFUSED, which each platform numbers its own way; Python prints the platform's number too.
+    #[cfg(target_os = "linux")]
+    const CONNECTION_REFUSED: i32 = 111;
+    // macOS and the BSDs.
+    #[cfg(not(target_os = "linux"))]
+    const CONNECTION_REFUSED: i32 = 61;
+
     #[test]
     fn os_errors_read_as_python_reads_them() {
-        let refused = std::io::Error::from_raw_os_error(111);
-        assert_eq!(python_os_error(&refused), "[Errno 111] Connection refused");
+        let refused = std::io::Error::from_raw_os_error(CONNECTION_REFUSED);
+        assert_eq!(
+            python_os_error(&refused),
+            format!("[Errno {CONNECTION_REFUSED}] Connection refused")
+        );
         let timeout = std::io::Error::from(std::io::ErrorKind::TimedOut);
         assert_eq!(python_os_error(&timeout), "timed out");
     }
