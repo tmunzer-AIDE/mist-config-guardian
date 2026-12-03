@@ -35,7 +35,7 @@ def replace(
 
 
 def main() -> None:
-    """Update version declarations not managed by uv or npm."""
+    """Update version declarations not managed by npm."""
     check = len(sys.argv) == 3 and sys.argv[1] == "--check"
     if (len(sys.argv) not in {2, 3}) or (len(sys.argv) == 3 and not check):
         raise SystemExit("usage: scripts/set-version.py [--check] <major.minor.patch>")
@@ -43,17 +43,18 @@ def main() -> None:
     if SEMVER.fullmatch(version) is None:
         raise SystemExit("version must use major.minor.patch format")
 
-    replace(".env.example", r"^APP_VERSION=.*$", f"APP_VERSION={version}", check=check)
     replace(
-        "backend/src/mist_config_guardian_backend/__init__.py",
-        r'^__version__ = ".*"$',
-        f'__version__ = "{version}"',
+        "backend-rs/Cargo.toml",
+        r'^version = ".*"$',
+        f'version = "{version}"',
         check=check,
     )
+    # The workspace's own packages in the lock file, which Cargo would otherwise rewrite at the next build.
     replace(
-        "backend/src/mist_config_guardian_backend/config.py",
-        r'^    app_version: str = ".*"$',
-        f'    app_version: str = "{version}"',
+        "backend-rs/Cargo.lock",
+        r'^(name = "guardian-(?:core|jobs|server|store)"\n)version = ".*"$',
+        rf'\g<1>version = "{version}"',
+        expected=4,
         check=check,
     )
     replace(
@@ -72,7 +73,6 @@ def main() -> None:
         "helm/mist-config-guardian/values.yaml",
         r'^  tag: ".*"$',
         f'  tag: "{version}"',
-        expected=3,
         check=check,
     )
 

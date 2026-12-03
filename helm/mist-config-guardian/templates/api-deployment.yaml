@@ -1,3 +1,4 @@
+{{- include "mist-config-guardian.checkRemovedValues" . }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -24,13 +25,8 @@ spec:
     spec:
       containers:
         - name: api
-          {{- if include "mist-config-guardian.rust" . }}
-          image: "{{ .Values.rustImage.repository }}:{{ .Values.rustImage.tag }}"
-          imagePullPolicy: {{ .Values.rustImage.pullPolicy }}
-          {{- else }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-          {{- end }}
           envFrom:
             - configMapRef:
                 name: {{ include "mist-config-guardian.fullname" . }}
@@ -38,13 +34,9 @@ spec:
                 name: {{ include "mist-config-guardian.secretName" . }}
           env:
             {{- include "mist-config-guardian.datastoreEnv" . | trim | nindent 12 }}
-            {{- if include "mist-config-guardian.rust" . }}
             # One process: the API, the job runner and the scheduler, and the web application.
             - name: GUARDIAN_ROLE
               value: all
-            - name: OUTAGE_DETECTION
-              value: {{ .Values.rust.outageDetection | quote }}
-            {{- end }}
           ports:
             - name: http
               containerPort: 8000

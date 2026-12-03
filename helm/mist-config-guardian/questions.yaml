@@ -3,43 +3,34 @@ categories:
   - Security
 
 questions:
-  - variable: backend
-    default: python
-    type: enum
-    options:
-      - python
-      - rust
-    label: Backend
-    description: python runs the API, Celery worker and scheduler, Redis, InfluxDB and nginx; rust runs one service that does all of it and serves the web application, with MongoDB only.
-    group: Workloads
-  - variable: rustImage.tag
+  - variable: image.tag
     type: string
-    label: Rust service image tag
-    show_if: backend=rust
+    label: Image tag
+    description: The guardian service image, docker.io/tmunzer/mist-config-guardian-rs by default.
+    group: Workloads
+  - variable: config.outageDetection
+    default: true
+    type: boolean
+    label: Grade change impact per site
+    description: Grades each change's impact per site from Mist service levels and device events (the Impact pages).
     group: Workloads
   - variable: config.mistMcpUrl
     default: https://mcp.ai.juniper.net/mcp/mist
     type: string
     label: Mist MCP endpoint
-    description: Worker read endpoint. Uses the organization service token and Mist cloud region.
+    description: Read by Guardian investigations. Uses the organization service token and Mist cloud region.
     group: Workloads
   - variable: config.guardianEnabled
     default: false
     type: boolean
     label: Enable Guardian
-    description: Audit impact investigation. Requires AI provider configuration, and leaves per-device monitoring verdicts and notifications unchanged.
+    description: Audit impact investigation. Requires AI provider configuration, and leaves the Impact pages unchanged.
     group: Workloads
   - variable: replicaCount
     default: 1
     type: int
     min: 1
-    label: API and frontend replicas
-    group: Workloads
-  - variable: workerReplicaCount
-    default: 1
-    type: int
-    min: 1
-    label: Celery worker replicas
+    label: Replicas
     group: Workloads
 
   - variable: service.type
@@ -49,14 +40,14 @@ questions:
       - ClusterIP
       - NodePort
       - LoadBalancer
-    label: Frontend service type
+    label: Service type
     group: Networking
   - variable: service.port
     default: 80
     type: int
     min: 1
     max: 65535
-    label: Frontend service port
+    label: Service port
     group: Networking
   - variable: ingress.enabled
     default: false
@@ -140,12 +131,6 @@ questions:
         required: true
         label: Credential encryption key
         description: "Back up this value; losing it makes encrypted credentials unrecoverable. Generate with: openssl rand -hex 32"
-      - variable: secrets.influxdbToken
-        default: ""
-        type: password
-        required: true
-        label: InfluxDB API token
-        description: "Must match the configured InfluxDB token. Generate with: openssl rand -hex 32"
       - variable: secrets.mongodbRootUsername
         default: guardian
         type: string
@@ -166,12 +151,6 @@ questions:
           MongoDB keeps this in its data directory, so changing it here on an
           existing volume makes the database unreachable. See the README to
           rotate it.
-      - variable: secrets.redisPassword
-        default: ""
-        type: password
-        required: true
-        label: Redis password
-        description: "Goes into a connection URI, so use only letters, digits and -._~ . Generate with: openssl rand -hex 32"
   - variable: networkPolicy.enabled
     default: true
     type: boolean
@@ -188,18 +167,15 @@ questions:
     required: true
     label: Existing Secret name
     description: >-
-      Must contain SECRET_KEY, BOOTSTRAP_ADMIN_TOKEN,
-      CREDENTIAL_ENCRYPTION_KEY, and INFLUXDB_TOKEN, plus
-      MONGODB_ROOT_USERNAME and MONGODB_ROOT_PASSWORD when MongoDB is bundled
-      and REDIS_PASSWORD when Redis is bundled. Generate each value with
+      Must contain SECRET_KEY, BOOTSTRAP_ADMIN_TOKEN and
+      CREDENTIAL_ENCRYPTION_KEY, plus MONGODB_ROOT_USERNAME and
+      MONGODB_ROOT_PASSWORD when MongoDB is bundled. Generate each value with
       `openssl rand -hex 32`, then create the Secret with
       `kubectl create secret generic mist-config-guardian-secrets
       --from-literal=SECRET_KEY=<value>
       --from-literal=BOOTSTRAP_ADMIN_TOKEN=<value>
       --from-literal=CREDENTIAL_ENCRYPTION_KEY=<value>
-      --from-literal=INFLUXDB_TOKEN=<value>
       --from-literal=MONGODB_ROOT_USERNAME=guardian
-      --from-literal=MONGODB_ROOT_PASSWORD=<value>
-      --from-literal=REDIS_PASSWORD=<value>`.
+      --from-literal=MONGODB_ROOT_PASSWORD=<value>`.
     group: Secrets
     show_if: "secrets.create=false"

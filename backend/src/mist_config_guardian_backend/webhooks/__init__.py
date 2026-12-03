@@ -1,1 +1,0 @@
-"""Mist webhook ingestion."""

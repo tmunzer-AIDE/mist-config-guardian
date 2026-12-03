@@ -46,19 +46,6 @@ are named here as well as arriving with the rest of the Secret.
 - name: MONGODB_URL
   value: "mongodb://$(MONGODB_ROOT_USERNAME):$(MONGODB_ROOT_PASSWORD)@{{ include "mist-config-guardian.fullname" . }}-mongodb:27017/?authSource=admin"
 {{- end }}
-{{- if .Values.redis.enabled }}
-- name: REDIS_PASSWORD
-  valueFrom:
-    secretKeyRef:
-      name: {{ include "mist-config-guardian.secretName" . }}
-      key: REDIS_PASSWORD
-- name: REDIS_URL
-  value: "redis://:$(REDIS_PASSWORD)@{{ include "mist-config-guardian.fullname" . }}-redis:6379/0"
-- name: CELERY_BROKER_URL
-  value: "redis://:$(REDIS_PASSWORD)@{{ include "mist-config-guardian.fullname" . }}-redis:6379/1"
-- name: CELERY_RESULT_BACKEND
-  value: "redis://:$(REDIS_PASSWORD)@{{ include "mist-config-guardian.fullname" . }}-redis:6379/2"
-{{- end }}
 {{- end }}
 
 {{/* The pods that are allowed to open a connection to a datastore. */}}
@@ -67,10 +54,7 @@ are named here as well as arriving with the rest of the Secret.
     matchLabels:
       app.kubernetes.io/name: {{ include "mist-config-guardian.name" . }}
       app.kubernetes.io/instance: {{ .Release.Name }}
-    matchExpressions:
-      - key: app.kubernetes.io/component
-        operator: In
-        values: [api, worker, scheduler]
+      app.kubernetes.io/component: api
 {{- end }}
 
 {{/*
@@ -131,13 +115,12 @@ used across sibling hostnames.
 {{- end }}
 
 {{/*
-Whether the Rust service runs this release. It replaces the API, the Celery worker and scheduler, Redis, InfluxDB and
-the nginx frontend with one process that also serves the web application; MongoDB stays.
+Values of the Python backend this chart ran before. Asking for it fails rather than starting something else; the other
+removed values (frontendImage, rustImage, rust, redis, influxdb, workerReplicaCount) are ignored, so a release's
+stored values still upgrade.
 */}}
-{{- define "mist-config-guardian.rust" -}}
-{{- $backend := default "python" .Values.backend -}}
-{{- if not (has $backend (list "python" "rust")) -}}
-{{- fail "backend must be python or rust" -}}
+{{- define "mist-config-guardian.checkRemovedValues" -}}
+{{- if and .Values.backend (ne (toString .Values.backend) "rust") -}}
+{{- fail "The Python backend was removed from this chart (backend must be unset or rust). Run it with the chart at git tag v0.9.4, or roll the release back to a revision made with that chart." -}}
 {{- end -}}
-{{- if eq $backend "rust" }}true{{ end -}}
 {{- end }}

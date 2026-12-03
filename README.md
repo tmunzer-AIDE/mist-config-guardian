@@ -27,46 +27,41 @@ not HTTP Basic authentication. No Mist API token is created by signing in.
 ## Repository layout
 
 ```text
-backend/                       FastAPI API and Celery workers
-frontend/                      Angular application
+backend-rs/                    Rust backend: the API, jobs and scheduler in one service
+frontend/                      Angular application, served by that service
 helm/mist-config-guardian/     Kubernetes Helm chart
 docs/product-specification.md  Approved product and technical baseline
-docs/openapi.json              Published API contract
 docker-compose.yml             Local and single-node deployment
 ```
 
+The Python backend (FastAPI, Celery, Redis and InfluxDB) that this service
+replaced on the same MongoDB data was removed after the switch; git history up
+to `v0.9.4` still has it.
+
 ## Local development
 
-Requirements: Python 3.13, uv, Node.js, and npm.
+Requirements: Rust (see `backend-rs/Cargo.toml` for the minimum version),
+Node.js and npm, and a MongoDB 8 server.
 
 ```bash
-cp .env.example .env
+cp .env.example .env    # set MONGODB_URL=mongodb://localhost:27017 to run outside Docker
 make install
-make check
+make check              # add GUARDIAN_TEST_MONGODB_URL=mongodb://localhost:27017 for the MongoDB tests
 make backend
 make frontend
 ```
 
 The API runs at `http://localhost:8000` and the Angular development server at
 `http://localhost:4200`. The development server proxies `/api` to the API, so
-sign-in cookies are same-origin.
+sign-in cookies are same-origin. `backend-rs/README.md` describes the service,
+its settings and its tests.
 
 ## API contract
 
-`docs/openapi.json` is the contract the browser application and any integration
-are written against. It is generated from the code, so `make check` fails when
-the two disagree. Regenerate it after changing any endpoint:
-
-```bash
-make openapi
-```
-
-The document records what the schemas alone cannot: the two ways a client
-authenticates, how the three roles nest, the difference between the stored
-read-only service token and the delegated administrator credential every Mist
-write requires, and the header that makes writes refuse while a client is
-browsing a past point in time. Outside production the same document is browsable
-at `http://localhost:8000/docs`.
+The browser application and any integration are written against the API under
+`/api/v1`. Its shapes are the ones the Python backend published, held in place
+by the request-by-request recordings `backend-rs` is tested against. Routes
+and fields added since are optional, so a client of that API keeps working.
 
 ### Compatibility changes
 
@@ -85,8 +80,8 @@ The stored digest is now a keyed HMAC and carries a `v2:` prefix. It is derived
 from `CREDENTIAL_ENCRYPTION_KEY`, so it shares that key's lifecycle: rotating
 the key means re-encrypting stored secrets and re-hashing alongside them.
 Digests written before this change are still recognised wherever one is
-compared, and the `hashes.backfill_configuration_hashes` worker task rewrites
-them in the background, so no deployment step is required.
+compared, and a background job rewrites them, so no deployment step is
+required.
 
 `last_seen` is no longer shown or exported as a configuration change. It joins
 `created_time` and `modified_time` in the one metadata set every comparison
@@ -134,9 +129,9 @@ Replace every development secret in `.env`, then run:
 docker compose up --build
 ```
 
-The application is served at `http://localhost:8080`. Guardian stays off unless
-`GUARDIAN_ENABLED` is set to `true` in the shell or in the project's `.env`; the
-API and both workers read the same value.
+The application is served at `http://localhost:8080` by one container, with
+MongoDB beside it. Guardian stays off unless `GUARDIAN_ENABLED` is set to `true`
+in the shell or in the project's `.env`.
 
 ## Helm
 
@@ -144,45 +139,60 @@ The chart includes `questions.yaml` for guided installation in Rancher-compatibl
 catalog UIs. Configure the container images, workload sizing, the datastores,
 networking, and application secrets through the form.
 
-### Python or Rust backend
+The release runs one service, the `-api` Deployment, from the image
+`docker.io/tmunzer/mist-config-guardian-rs` (built from `backend-rs/Dockerfile`
+with the `with-ui` target). It serves the API and the web application and runs
+the jobs and the scheduler; MongoDB is its only datastore. Replicas share the
+job queue and the scheduler through MongoDB. `config.outageDetection` (on by
+default) grades each change's impact per site, which the Impact pages show.
 
-`backend` picks which backend runs the release, on the same MongoDB data. With
-`python` (the default) the chart runs the API, the Celery worker and scheduler,
-Redis, InfluxDB and the nginx frontend. With `rust` it runs one Rust service,
-built from `backend-rs/Dockerfile` with the `with-ui` target, that does all of
-that and serves the web application; only MongoDB stays. The Redis and InfluxDB
-volumes are kept while the Rust service runs, so switching back finds them.
-
-Back up MongoDB first, then switch an existing release:
+To run an image built from a commit rather than a release:
 
 ```bash
-make rust-image    # builds and pushes the image, prints its tag
+make image    # builds and pushes the image, prints its tag
 helm upgrade config-guardian ./helm/mist-config-guardian \
   --namespace mist --reset-then-reuse-values \
-  --set backend=rust --set rustImage.tag=<the printed tag> --wait --timeout 10m
+  --set image.tag=<the printed tag> --wait --timeout 10m
 ```
 
 Use `--reset-then-reuse-values` (Helm 3.14 or later), or pass the release's own
-values with `-f`: plain `--reuse-values` keeps the previous chart's defaults and
-leaves out keys this chart added, such as `rustImage.repository`.
+values with `-f`: plain `--reuse-values` keeps the previous chart's defaults.
 
-Switching back is the same upgrade with `--set backend=python`. Signed-in
-sessions do not carry over in either direction, so everyone signs in again.
-The Rust service grades each change's impact per site (the Impact pages) while
-`rust.outageDetection` is `true`; Python's per-device monitoring sessions are
-not used by it. Never run both backends' jobs on one database at once: the
-upgrade removes the Python worker and scheduler as it starts the Rust service.
+### Upgrading a release that ran the Python backend
+
+Back up MongoDB first. Charts up to git tag `v0.9.4` ran the Python backend, or
+the Rust service with `backend: rust`. Their `backend`, `rustImage`, `rust`,
+`frontendImage`, `redis`, `influxdb` and `workerReplicaCount` values are gone:
+set `image.tag` (the `rustImage.tag` you ran) and `config.outageDetection`
+instead. The chart refuses `backend: python`. The upgrade removes the Python
+worker, scheduler, frontend, Redis and InfluxDB workloads if they still run.
+Signed-in sessions do not carry over from the Python backend, so everyone signs
+in again.
+
+The Redis and InfluxDB volumes are kept, annotated so that no later upgrade or
+uninstall deletes them, so rolling back to a revision made with the `v0.9.4`
+chart (`helm rollback`) still finds that backend's data. Delete them by hand
+once that is out of the question:
+
+```bash
+kubectl -n mist delete pvc config-guardian-mist-config-guardian-redis config-guardian-mist-config-guardian-influxdb
+```
+
+The Secret's `INFLUXDB_TOKEN` and `REDIS_PASSWORD` keys are no longer read.
+With `secrets.create`, the chart keeps writing them while the release values
+still carry `secrets.influxdbToken` and `secrets.redisPassword`, so the upgrade
+leaves the Secret, and with it MongoDB, untouched. Remove those two values to
+drop the keys; that changes the Secret's digest and restarts MongoDB once.
 
 Set `config.guardianEnabled` to `true` to run Guardian, the audit impact
 investigation. It is `false` by default: no investigation is started, the pages
-show nothing for it, and the per-device monitoring verdicts, badges and
-notifications are unaffected either way. The setting is also available in the
-Rancher Workloads form. ConfigMap checksums roll the API, worker and scheduler
-when it changes. For an existing release, preserve its values:
+show nothing for it, and the Impact pages are unaffected either way. The
+setting is also available in the Rancher Workloads form. A ConfigMap checksum
+rolls the service when it changes. For an existing release, preserve its values:
 
 ```bash
 helm upgrade config-guardian ./helm/mist-config-guardian \
-  --namespace mist --reuse-values \
+  --namespace mist --reset-then-reuse-values \
   --set config.guardianEnabled=true --wait --timeout 5m
 ```
 
@@ -196,38 +206,28 @@ production.
 The engine Guardian replaced left five collections behind:
 `impact_investigations`, `investigation_revisions`,
 `impact_model_request_artifacts`, `impact_adjudications` and `neighbor_bindings`.
-Nothing reads or writes them any more. After the release is rolled out, an
-operator can remove them:
+Nothing reads or writes them any more. After checking with
+`db.getCollectionNames()` that they are the ones present, an operator can drop
+them from the MongoDB shell, connected to the application database:
 
-```bash
-cd backend && uv run python ../scripts/drop-legacy-impact-collections.py          # report only
-cd backend && uv run python ../scripts/drop-legacy-impact-collections.py --apply  # drop them
+```js
+["impact_investigations", "investigation_revisions", "impact_model_request_artifacts",
+ "impact_adjudications", "neighbor_bindings"].forEach((name) => db.getCollection(name).drop())
 ```
 
-It reports each collection with its document count, drops nothing without
-`--apply`, touches no other collection, and can be re-run safely.
-
-MongoDB, Redis, and InfluxDB are deployed with the release by default, each with
-a persistent volume. Set `mongodb.enabled`, `redis.enabled`, or
-`influxdb.enabled` to `false` to point the application at an existing service
-through `config` instead.
+MongoDB is deployed with the release by default, with a persistent volume. Set
+`mongodb.enabled` to `false` to point the application at an existing server
+through `config.mongodbUrl` instead.
 
 By default, the chart reads sensitive settings from the Secret named by
-`existingSecret`. It must contain `SECRET_KEY`, `BOOTSTRAP_ADMIN_TOKEN`,
-`CREDENTIAL_ENCRYPTION_KEY`, and `INFLUXDB_TOKEN`, plus the datastore
-credentials for whichever datastores are bundled:
+`existingSecret`. It must contain `SECRET_KEY`, `BOOTSTRAP_ADMIN_TOKEN` and
+`CREDENTIAL_ENCRYPTION_KEY`, plus `MONGODB_ROOT_USERNAME` and
+`MONGODB_ROOT_PASSWORD` when `mongodb.enabled`.
 
-| Key | Required when |
-|---|---|
-| `MONGODB_ROOT_USERNAME` | `mongodb.enabled` |
-| `MONGODB_ROOT_PASSWORD` | `mongodb.enabled` |
-| `REDIS_PASSWORD` | `redis.enabled` |
-
-Each bundled datastore refuses unauthenticated connections. Both passwords are
-placed in a connection URI, so keep them to characters that need no
-percent-encoding: letters, digits, and any of `-._~`. The URIs are assembled
-inside the pod from the Secret, so no password is written to a ConfigMap or
-into the rendered manifest.
+The bundled MongoDB refuses unauthenticated connections. Its password is placed
+in a connection URI, so keep it to characters that need no percent-encoding:
+letters, digits, and any of `-._~`. The URI is assembled inside the pod from the
+Secret, so no password is written to a ConfigMap or into the rendered manifest.
 
 ### Rotating the MongoDB credentials
 
@@ -251,28 +251,22 @@ Then update `MONGODB_ROOT_PASSWORD` in the Secret and restart the application:
 kubectl rollout restart deploy -l app.kubernetes.io/instance=<release>
 ```
 
-### Rotating the Redis password
+### Secret changes and restarts
 
-`REDIS_PASSWORD` has no such constraint — Redis reads it when the container
-starts — but a changed Secret does not restart anything on its own.
-
-When the chart manages the Secret (`secrets.create`), it does: every pod that
-reads the Secret carries a digest of it, so `helm upgrade` rolls Redis and the
-application together. Expect connection errors for the few seconds the two
-sides are on different passwords.
-
-When the Secret is managed elsewhere the chart cannot see its contents and that
-digest never changes, so the restart is yours to do:
+A changed Secret does not restart anything on its own. When the chart manages
+the Secret (`secrets.create`), it does: every pod that reads the Secret carries
+a digest of it, so `helm upgrade` rolls them. When the Secret is managed
+elsewhere the chart cannot see its contents and that digest never changes, so
+the restart is yours to do:
 
 ```bash
 kubectl rollout restart deploy -l app.kubernetes.io/instance=<release>
 ```
 
-The same digest is on the MongoDB and InfluxDB pods. For MongoDB that is
-deliberate: a password changed in the Secret without the rotation above is a
-mistake, and rolling the pod turns it into an authentication failure you can
-see in the logs straight away rather than one that surfaces at some unrelated
-restart weeks later.
+The same digest is on the MongoDB pod. That is deliberate: a password changed
+in the Secret without the rotation above is a mistake, and rolling the pod turns
+it into an authentication failure you can see in the logs straight away rather
+than one that surfaces at some unrelated restart weeks later.
 
 For evaluation environments, the form can create this Secret by enabling
 `secrets.create`. External secret management is recommended for production
@@ -312,10 +306,9 @@ everyone out for the throttle window.
 ### Network policy
 
 `networkPolicy.enabled` (on by default) denies every connection to every pod in
-the release, then allows only the ones the application needs: the API, workers,
-and scheduler reach the three datastores, and the browser reaches the frontend
-and the API. Nothing else in the cluster can open a connection to MongoDB,
-Redis, or InfluxDB.
+the release, then allows only the ones the application needs: the service
+reaches MongoDB, and the browser reaches the service. Nothing else in the
+cluster can open a connection to MongoDB.
 
 Narrow the browser-facing rule to your ingress controller with
 `networkPolicy.webIngressFrom`, which takes a list of `NetworkPolicyPeer`. It is
@@ -323,14 +316,14 @@ empty by default, meaning any source, because a controller's namespace and
 labels differ between clusters.
 
 Outbound traffic is unrestricted unless `networkPolicy.egress.enabled` is set.
-It is off by default because the API and workers call the Mist cloud and, when
+It is off by default because the service calls the Mist cloud and, when
 configured, an AI provider, and this chart cannot know what those resolve to.
-When it is on, the pods may resolve DNS, reach their own datastores, and open
+When it is on, the service may resolve DNS, reach MongoDB, and open
 connections to `networkPolicy.egress.allowedDestinations` — by default the
 public internet with the private ranges excluded.
 
 **These objects require a CNI that enforces NetworkPolicy.** On a cluster
-without one they are accepted and ignored, and the datastore passwords are then
+without one they are accepted and ignored, and the MongoDB password is then
 the only thing standing between an unrelated pod and the data.
 
 AI-assisted impact analysis is configured after deployment from the
@@ -349,12 +342,11 @@ make publish VERSION=0.2.0
 The command:
 
 1. Requires a clean Git working tree and a new semantic version.
-2. Synchronizes the backend, frontend, environment example, Docker image tags,
-   and Helm chart versions.
+2. Synchronizes the backend, frontend, Docker image tag, and Helm chart
+   versions.
 3. Runs the application checks and Helm validation.
 4. Creates a release commit.
-5. Publishes versioned and `latest` multi-architecture backend and frontend
-   images to Docker Hub.
+5. Publishes the versioned and `latest` multi-architecture image to Docker Hub.
 6. Creates an annotated `v<version>` tag and pushes the commit and tag to
    GitHub.
 
@@ -366,5 +358,5 @@ The default destination is `docker.io/tmunzer`. Override
 make publish VERSION=0.2.0 DOCKERHUB_NAMESPACE=example PUBLISH_LATEST=false
 ```
 
-To publish images without changing versions or Git history, use
-`make publish-images`.
+To publish the image without changing versions or Git history, use
+`make publish-images`; `make image` publishes one tagged with the commit.

@@ -3,8 +3,8 @@
  *
  * The account API is the only place the application writes to the local user
  * record; Mist credentials live entirely on the organization side and are never
- * part of these shapes. Every interface below mirrors a schema in
- * `backend/src/mist_config_guardian_backend/schemas/account.py`.
+ * part of these shapes. Every interface below mirrors a shape the account routes
+ * read or return, in `backend-rs/crates/guardian-server/src/api/account.rs`.
  */
 
 import { ClockFormat, LandingPage, UserPreferences } from '../../core/auth.service';
