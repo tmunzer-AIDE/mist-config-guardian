@@ -3,14 +3,17 @@
 #   docker build -f backend-rs/Dockerfile --target service .   # API, jobs and scheduler
 #   docker build -f backend-rs/Dockerfile --target with-ui .   # the same, also serving the Angular application
 #
-# Both run as uid 10001, like the Python image, and listen on 8000.
+# Both run as uid 10001 and listen on 8000.
 
 FROM rust:1.97-slim-bookworm AS build
+# A multi-platform build runs this stage once per platform at the same time. The crate cache is shared and locked, so
+# two builds never unpack into it at once; each platform keeps its own target directory.
+ARG TARGETARCH
 WORKDIR /src
 COPY backend-rs/Cargo.toml backend-rs/Cargo.lock ./
 COPY backend-rs/crates ./crates
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/src/target \
+RUN --mount=type=cache,id=guardian-cargo-registry,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=guardian-target-${TARGETARCH},target=/src/target,sharing=locked \
     cargo build --release --locked -p guardian-server && cp target/release/guardian /guardian
 
 FROM node:26-alpine AS ui
