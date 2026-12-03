@@ -10,7 +10,11 @@ import type { DeviceImpact } from '../features/impact/site-impact.model';
 
 export type ImpactSeverity = 'none' | 'info' | 'warning' | 'critical';
 export type RecoveryState =
-  'not_applicable' | 'monitoring' | 'recovered' | 'unrecovered' | 'completed';
+  | 'not_applicable'
+  | 'monitoring'
+  | 'recovered'
+  | 'unrecovered'
+  | 'completed';
 export type BaselineConfidence = 'high' | 'medium' | 'low' | 'none';
 export type ChangeSource = 'webhook' | 'reconcile' | 'restore' | 'snapshot';
 
@@ -57,6 +61,10 @@ export interface ChangeGroupSummary {
   title: string;
   summary: string;
   object_count: number;
+  /** The changed objects' types, sorted and without repeats. */
+  object_types?: string[];
+  /** The first ten changed objects. */
+  objects?: { logical_object_id: string; object_type: string; object_name: string }[];
   device_count: number;
   affected_site_ids: string[];
   devices_label: string;

@@ -4,6 +4,30 @@
       <h1 class="h1">Overview</h1>
       <p class="ink2">{{ subtitle() }}</p>
     </div>
+    @if (organization() && !setupOffered()) {
+      @if (health(); as backup) {
+        <a
+          class="health-line"
+          routerLink="/settings"
+          [queryParams]="{ tab: 'health' }"
+          [attr.data-tone]="backup.tone"
+        >
+          <span class="health-dot" aria-hidden="true"></span>
+          <span
+            ><strong>{{ backup.label }}</strong>
+            @if (backup.facts) {
+              · {{ backup.facts }}
+            }
+          </span>
+        </a>
+      } @else if (model()?.historical) {
+        <span class="health-line muted">Backup health is not shown for a past instant</span>
+      } @else {
+        <span class="health-line" aria-hidden="true">
+          <span class="skeleton skeleton-line health-skeleton"></span>
+        </span>
+      }
+    }
   </div>
 
   @if (!organization() || setupOffered()) {
@@ -52,13 +76,23 @@
                     }
                     <span class="sub">{{ item.detail }}</span>
                   </div>
-                  <div class="row">
+                  <div class="row attention-actions">
                     @if (item.link) {
                       <a class="btn btn-sm" [routerLink]="item.link" [queryParams]="item.query">{{
                         item.action
                       }}</a>
                     } @else {
                       <span class="small muted">{{ item.note }}</span>
+                    }
+                    @if (item.dismiss) {
+                      <button
+                        class="btn btn-sm btn-ghost"
+                        type="button"
+                        [disabled]="busy(item)"
+                        (click)="dismiss(item)"
+                      >
+                        {{ busy(item) ? 'Dismissing…' : item.dismiss.label }}
+                      </button>
                     }
                   </div>
                 </li>
@@ -73,172 +107,240 @@
       </section>
     }
 
-    <div class="split">
-      <div class="split-main">
-        <figure class="card card-pad chart-feature overview-chart" aria-labelledby="chart-heading">
-          <figcaption class="overview-total">
-            <h2 class="h2" id="chart-heading">Changes in {{ rangeWords() }}</h2>
-            <strong>{{ total() }}</strong>
-            <p>{{ totalNote() }}</p>
-          </figcaption>
-          @if (chart(); as plot) {
-            <div class="plot plot-annotated">
-              <svg viewBox="0 0 720 206" role="img" [attr.aria-label]="plot.summary">
-                <g class="chart-grid">
-                  <line x1="24" [attr.y1]="base" x2="696" [attr.y2]="base" />
-                </g>
-                <g class="chart-bars">
-                  @for (bar of plot.bars; track bar.key) {
-                    @if (bar.height) {
-                      <rect
-                        [attr.x]="bar.x"
-                        [attr.y]="bar.y"
-                        [attr.width]="bar.width"
-                        [attr.height]="bar.height"
-                        rx="3"
-                      />
-                    }
-                  }
-                </g>
-                @if (plot.labelled) {
-                  <g class="chart-text chart-text-strong" text-anchor="middle">
-                    @for (bar of plot.bars; track bar.key) {
-                      <text [attr.x]="bar.center" [attr.y]="bar.y - 8">{{ bar.count }}</text>
-                    }
-                  </g>
-                }
-                <g class="chart-text" text-anchor="middle">
-                  @for (bar of plot.bars; track bar.key) {
-                    @if (bar.label) {
-                      <text [attr.x]="bar.center" y="180">{{ bar.label }}</text>
-                    }
-                    @if (bar.incidents) {
-                      <text class="chart-incident" [attr.x]="bar.center" y="198">
-                        {{ bar.incidents }}
-                      </text>
-                    }
-                  }
-                </g>
-              </svg>
-            </div>
-          } @else {
-            <div class="skeleton chart-skeleton" data-slot="skeleton" aria-hidden="true"></div>
-          }
-          @if (chartNote()) {
-            <p class="small muted">{{ chartNote() }}</p>
-          }
-        </figure>
-      </div>
-      <aside class="split-side">
-        <div class="metrics">
-          @for (metric of metrics(); track metric.key) {
-            @if (metric.link) {
-              <a class="metric" [routerLink]="metric.link" [queryParams]="metric.query">
-                <span class="metric-label">{{ metric.label }}</span>
-                <span class="metric-value">{{ metric.value }}</span>
-                <p>{{ metric.note }}</p>
-              </a>
-            } @else {
-              <div class="metric">
-                <span class="metric-label">{{ metric.label }}</span>
-                <span class="metric-value">{{ metric.value }}</span>
-                <p>{{ metric.note }}</p>
-              </div>
-            }
-          }
-        </div>
-      </aside>
+    <div class="outcomes">
+      @for (item of outcomes(); track item.key) {
+        @if (item.link) {
+          <a class="metric outcome" [routerLink]="item.link">
+            <span class="metric-label">{{ item.label }}</span>
+            <span class="metric-value"
+              >{{ item.value }}
+              @if (item.small) {
+                <small>{{ item.small }}</small>
+              }
+            </span>
+            <p>
+              @if (item.trend) {
+                <span class="trend">{{ item.trend }}</span>
+              }
+              {{ item.note }}
+            </p>
+          </a>
+        } @else {
+          <div class="metric outcome">
+            <span class="metric-label">{{ item.label }}</span>
+            <span class="metric-value"
+              >{{ item.value }}
+              @if (item.small) {
+                <small>{{ item.small }}</small>
+              }
+            </span>
+            <p>{{ item.note }}</p>
+          </div>
+        }
+      }
     </div>
 
     <div class="split">
       <div class="split-main">
-        <section class="card" aria-labelledby="latest-heading">
-          <div class="card-head">
-            <h2 class="h2" id="latest-heading">Latest changes</h2>
-            <a class="link-more" routerLink="/changes">All changes</a>
-          </div>
-          @if (latest().length) {
-            <div
-              class="table-wrap table-wrap-compact"
-              role="region"
-              aria-labelledby="latest-heading"
-              tabindex="0"
-            >
-              <table class="tbl">
-                <thead>
-                  <tr>
-                    <th scope="col">Time</th>
-                    <th scope="col">Change</th>
-                    <th scope="col" class="table-secondary">By</th>
-                    <th scope="col">Impact</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (row of latest(); track row.id) {
-                    <tr>
-                      <td class="nowrap tabular">{{ row.time }}</td>
-                      <td>
-                        <a class="row-title" [routerLink]="['/changes', row.id]">{{ row.title }}</a>
-                        <div class="change-summary">
-                          <span>{{ row.summary }}</span
-                          ><span class="table-compact-only">{{ row.actor }}</span>
-                        </div>
-                      </td>
-                      <td class="table-secondary">{{ row.actor }}</td>
-                      <td>
-                        @if (row.impact.pill) {
-                          <span class="pill" [class]="row.impact.pill">{{ row.impact.label }}</span>
-                        } @else {
-                          <span class="muted">{{ row.impact.label }}</span>
-                        }
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          } @else {
-            <div class="card-body">
-              <p class="ink2">{{ emptyBody() }}</p>
-            </div>
-          }
-          <p class="card-body small muted zone-note">{{ clock.zoneNote() }}</p>
-        </section>
-      </div>
-      <aside class="split-side">
-        @if (health(); as backup) {
-          <section class="card card-pad stack" aria-labelledby="health-heading">
-            <div class="row spread">
-              <h2 class="h2" id="health-heading">Backup health</h2>
-              <span class="pill" [class]="backup.tone">{{ backup.pill }}</span>
-            </div>
-            <dl class="facts">
-              @for (fact of backup.facts; track fact.key) {
-                <dt>{{ fact.label }}</dt>
-                <dd
-                  [class.fact-warn]="fact.status === 'warn'"
-                  [class.fact-crit]="fact.status === 'crit'"
+        <figure
+          class="card card-pad chart-feature timeline-card"
+          aria-labelledby="timeline-heading"
+        >
+          <figcaption class="row spread">
+            <h2 class="h2" id="timeline-heading">Change timeline</h2>
+            @if (detection()) {
+              <span class="legend small">
+                <span><i class="mk none"></i>No impact</span>
+                <span><i class="mk possible"></i>Possible impact</span>
+                <span><i class="mk likely"></i>Likely impact</span>
+                <span><i class="mk unmon"></i>Not monitored</span>
+              </span>
+            }
+          </figcaption>
+          @if (timeline(); as plot) {
+            @if (plot.dots.length) {
+              <div class="timeline-scroll">
+                <svg
+                  class="timeline"
+                  [attr.viewBox]="plot.viewBox"
+                  role="img"
+                  [attr.aria-label]="plot.summary"
                 >
-                  {{ fact.detail }}
-                </dd>
+                  <g class="lanes">
+                    @for (lane of plot.lanes; track lane.label) {
+                      <text class="lane-label" x="0" [attr.y]="lane.y + 4">{{ lane.label }}</text>
+                      <line
+                        [attr.x1]="plot.left"
+                        [attr.y1]="lane.y"
+                        [attr.x2]="plot.right"
+                        [attr.y2]="lane.y"
+                      />
+                      <text class="lane-count" x="756" [attr.y]="lane.y + 4">{{ lane.count }}</text>
+                    }
+                  </g>
+                  <g class="ticks">
+                    @for (tick of plot.ticks; track tick.at) {
+                      <text
+                        [attr.x]="tick.x"
+                        [attr.y]="plot.axisY"
+                        [attr.text-anchor]="tick.anchor"
+                      >
+                        {{ tick.label }}
+                      </text>
+                    }
+                  </g>
+                  @if (plot.callout; as callout) {
+                    <g class="callout" [attr.data-tone]="callout.tone">
+                      <line
+                        [attr.x1]="callout.x"
+                        [attr.y1]="callout.y - plot.radius - 2"
+                        [attr.x2]="callout.x"
+                        [attr.y2]="callout.y - plot.radius - 12"
+                      />
+                      <text
+                        [attr.x]="callout.right ? callout.x + 6 : callout.x - 6"
+                        [attr.y]="callout.y - plot.radius - 10"
+                        [attr.text-anchor]="callout.right ? 'start' : 'end'"
+                      >
+                        {{ callout.text }}
+                      </text>
+                    </g>
+                  }
+                  <g class="dots">
+                    @for (dot of plot.dots; track dot.id) {
+                      <a [routerLink]="['/changes', dot.id]" [attr.aria-label]="dot.tip">
+                        <circle
+                          [attr.class]="dot.tone"
+                          [attr.cx]="dot.x"
+                          [attr.cy]="dot.y"
+                          [attr.r]="plot.radius"
+                        >
+                          <title>{{ dot.tip }}</title>
+                        </circle>
+                      </a>
+                    }
+                  </g>
+                </svg>
+              </div>
+              <p class="small timeline-note">
+                Hover a dot for the change; click to open it.
+                @if (plot.lanes.length > 1) {
+                  Each change sits in the lane of its most changed kind of object.
+                }
+                @if (plot.capped) {
+                  Showing the newest {{ plot.shown }} of {{ plot.total }} changes.
+                }
+                @if (overview.historical) {
+                  Outcomes are not shown for a past instant.
+                }
+              </p>
+            } @else {
+              <p class="timeline-empty">{{ emptyBody() }}</p>
+            }
+          } @else {
+            <div class="skeleton timeline-skeleton" data-slot="skeleton" aria-hidden="true"></div>
+          }
+        </figure>
+      </div>
+      <aside class="split-side stack gap-20">
+        <section class="card card-pad stack" aria-labelledby="who-heading">
+          <h2 class="h2" id="who-heading">Who changed</h2>
+          @if (changes() === null) {
+            <app-skeleton-lines [lines]="3" />
+          } @else if (who().length) {
+            <ul class="ranked">
+              @for (row of who(); track row.key) {
+                <li>
+                  <span class="ranked-name">{{ row.label }}</span>
+                  <span class="bar" aria-hidden="true"><i [style.width.%]="row.share"></i></span>
+                  <b>{{ row.count }}</b>
+                </li>
               }
-            </dl>
-            <div class="row">
-              <a class="link-more" routerLink="/settings" [queryParams]="{ tab: 'health' }"
-                >Service health</a
-              >
-            </div>
-          </section>
-        } @else {
-          <section class="card card-pad stack" aria-labelledby="health-heading">
-            <h2 class="h2" id="health-heading">Backup health</h2>
-            <p class="ink2">
-              Backup health is live information, so it is not shown for a past instant.
-            </p>
-          </section>
-        }
+            </ul>
+          } @else {
+            <p class="small muted">Nobody changed anything in {{ rangeWords() }}.</p>
+          }
+        </section>
+        <section class="card card-pad stack" aria-labelledby="most-heading">
+          <h2 class="h2" id="most-heading">Changed most</h2>
+          @if (changes() === null) {
+            <app-skeleton-lines [lines]="3" [offset]="2" />
+          } @else if (most().length) {
+            <ul class="ranked">
+              @for (row of most(); track row.key) {
+                <li>
+                  <span class="ranked-name"
+                    >{{ row.label }} <em>{{ row.note }}</em></span
+                  >
+                  <span class="bar" aria-hidden="true"><i [style.width.%]="row.share"></i></span>
+                  <b>{{ row.count }}</b>
+                </li>
+              }
+            </ul>
+            @if (mostApproximate()) {
+              <p class="small muted">Counts the first ten objects of larger changes.</p>
+            }
+          } @else {
+            <p class="small muted">No object changed in {{ rangeWords() }}.</p>
+          }
+        </section>
       </aside>
     </div>
+
+    <section class="card" aria-labelledby="latest-heading">
+      <div class="card-head">
+        <h2 class="h2" id="latest-heading">Latest changes</h2>
+        <a class="link-more" routerLink="/changes">All changes</a>
+      </div>
+      @if (latest().length) {
+        <div
+          class="table-wrap table-wrap-compact"
+          role="region"
+          aria-labelledby="latest-heading"
+          tabindex="0"
+        >
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th scope="col">Time</th>
+                <th scope="col">Change</th>
+                <th scope="col" class="table-secondary">By</th>
+                <th scope="col">Outcome</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of latest(); track row.id) {
+                <tr>
+                  <td class="nowrap tabular">{{ row.time }}</td>
+                  <td>
+                    <a class="row-title" [routerLink]="['/changes', row.id]">{{ row.title }}</a>
+                    <div class="change-summary">
+                      <span>{{ row.summary }}</span
+                      ><span class="table-compact-only">{{ row.actor }}</span>
+                    </div>
+                  </td>
+                  <td class="table-secondary">{{ row.actor }}</td>
+                  <td>
+                    @if (row.outcome.pill) {
+                      <span class="pill" [class]="row.outcome.pill" [attr.title]="row.reason">{{
+                        row.outcome.label
+                      }}</span>
+                    } @else {
+                      <span class="muted">{{ row.outcome.label }}</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="card-body">
+          <p class="ink2">{{ emptyBody() }}</p>
+        </div>
+      }
+      <p class="card-body small muted zone-note">{{ clock.zoneNote() }}</p>
+    </section>
   } @else {
     <!-- Loading: the same cards, with fake lines where the values go. -->
     @if (!historical()) {
@@ -255,68 +357,64 @@
         </div>
       </section>
     }
+    <div class="outcomes" aria-busy="true">
+      @for (label of outcomeLabels; track label; let i = $index) {
+        <div class="metric outcome">
+          <span class="metric-label">{{ label }}</span>
+          <span class="skeleton skeleton-line skeleton-value" aria-hidden="true"></span>
+          <app-skeleton-lines [lines]="1" [offset]="i" [max]="80" />
+        </div>
+      }
+    </div>
     <div class="split">
       <div class="split-main">
-        <figure class="card card-pad chart-feature overview-chart" aria-busy="true">
-          <figcaption class="overview-total">
-            <h2 class="h2">Changes in {{ rangeWords() }}</h2>
-            <span class="skeleton skeleton-line skeleton-value" aria-hidden="true"></span>
-            <app-skeleton-lines [lines]="1" [max]="30" />
+        <figure class="card card-pad chart-feature timeline-card" aria-busy="true">
+          <figcaption class="row spread">
+            <h2 class="h2">Change timeline</h2>
           </figcaption>
-          <div class="skeleton chart-skeleton" data-slot="skeleton" aria-hidden="true"></div>
+          <div class="skeleton timeline-skeleton" data-slot="skeleton" aria-hidden="true"></div>
         </figure>
       </div>
-      <aside class="split-side">
-        <div class="metrics">
-          @for (label of metricLabels; track label) {
-            <div class="metric">
-              <span class="metric-label">{{ label }}</span>
-              <span class="skeleton skeleton-line skeleton-value" aria-hidden="true"></span>
-              <app-skeleton-lines [lines]="2" [max]="80" />
-            </div>
-          }
-        </div>
+      <aside class="split-side stack gap-20">
+        <section class="card card-pad stack" aria-busy="true">
+          <h2 class="h2">Who changed</h2>
+          <app-skeleton-lines [lines]="3" />
+        </section>
+        <section class="card card-pad stack" aria-busy="true">
+          <h2 class="h2">Changed most</h2>
+          <app-skeleton-lines [lines]="3" [offset]="2" />
+        </section>
       </aside>
     </div>
-    <div class="split">
-      <div class="split-main">
-        <section class="card" aria-busy="true" aria-labelledby="latest-heading">
-          <div class="card-head">
-            <h2 class="h2" id="latest-heading">Latest changes</h2>
-            <a class="link-more" routerLink="/changes">All changes</a>
-          </div>
-          <div class="table-wrap table-wrap-compact">
-            <table class="tbl">
-              <thead>
-                <tr>
-                  <th scope="col">Time</th>
-                  <th scope="col">Change</th>
-                  <th scope="col" class="table-secondary">By</th>
-                  <th scope="col">Impact</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of [0, 1, 2, 3, 4, 5]; track row) {
-                  <tr aria-hidden="true">
-                    <td><app-skeleton-lines [lines]="1" [max]="70" /></td>
-                    <td><app-skeleton-lines [lines]="2" [offset]="row" /></td>
-                    <td class="table-secondary">
-                      <app-skeleton-lines [lines]="1" [offset]="row + 3" />
-                    </td>
-                    <td><app-skeleton-lines [lines]="1" [max]="60" /></td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </section>
+    <section class="card" aria-busy="true" aria-labelledby="latest-heading">
+      <div class="card-head">
+        <h2 class="h2" id="latest-heading">Latest changes</h2>
+        <a class="link-more" routerLink="/changes">All changes</a>
       </div>
-      <aside class="split-side">
-        <section class="card card-pad stack" aria-busy="true" aria-labelledby="health-heading">
-          <h2 class="h2" id="health-heading">Backup health</h2>
-          <app-skeleton-lines [lines]="4" [offset]="3" />
-        </section>
-      </aside>
-    </div>
+      <div class="table-wrap table-wrap-compact">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              <th scope="col">Change</th>
+              <th scope="col" class="table-secondary">By</th>
+              <th scope="col">Outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of [0, 1, 2, 3, 4, 5]; track row) {
+              <tr aria-hidden="true">
+                <td><app-skeleton-lines [lines]="1" [max]="70" /></td>
+                <td><app-skeleton-lines [lines]="2" [offset]="row" /></td>
+                <td class="table-secondary">
+                  <app-skeleton-lines [lines]="1" [offset]="row + 3" />
+                </td>
+                <td><app-skeleton-lines [lines]="1" [max]="60" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
   }
 </div>

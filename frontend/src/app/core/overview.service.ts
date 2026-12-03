@@ -6,7 +6,7 @@ import { orgPath } from './api';
 import { dismissed } from './outage.model';
 import { OutageService } from './outage.service';
 import { ScopedState } from './scoped-state';
-import { ChangeGroupSummary } from './change-group.model';
+import { ChangeGroupPage, ChangeGroupSummary } from './change-group.model';
 import { TimeRange } from './time-context.service';
 import { GuardianFeedCounts } from './guardian.model';
 
@@ -40,6 +40,8 @@ export interface FailedRestore {
 export interface OverviewCounts {
   impact_source?: 'legacy' | null;
   change_groups: number;
+  /** Changes in the window of the same length just before this one. */
+  previous_change_groups?: number;
   impacting: number;
   mine: number;
   unrecovered: number;
@@ -63,6 +65,9 @@ export interface OrganizationOverview {
   /** One Guardian bucket per returned feed row, or null when no row carries a projection. */
   guardian_feed_counts?: GuardianFeedCounts | null;
 }
+
+/** The most changes the change list serves in one page. */
+export const CHANGE_CAP = 500;
 
 /** What an Overview read describes: one organization, over one window, ending at one instant. */
 function scopeKey(organizationId: string, range: TimeRange, asOf: Date | null): string {
@@ -94,7 +99,11 @@ export class OverviewService {
   private readonly model = new ScopedState();
   private readonly badge = new ScopedState();
 
-  async load(organizationId: string, range: TimeRange, asOf: Date | null = null): Promise<OrganizationOverview> {
+  async load(
+    organizationId: string,
+    range: TimeRange,
+    asOf: Date | null = null,
+  ): Promise<OrganizationOverview> {
     const scope = scopeKey(organizationId, range, asOf);
     // A replacement, not a refresh. What is on screen describes another
     // organization, window or instant, and the shell only hides it while the
@@ -139,7 +148,11 @@ export class OverviewService {
    * same number. An outage is today's knowledge, so a past instant has no
    * badge rather than one claiming that nothing went wrong then.
    */
-  async loadBadges(organizationId: string, range: TimeRange, asOf: Date | null = null): Promise<void> {
+  async loadBadges(
+    organizationId: string,
+    range: TimeRange,
+    asOf: Date | null = null,
+  ): Promise<void> {
     const claim = this.badge.claim(scopeKey(organizationId, range, asOf));
     if (asOf) {
       if (this.badge.accepts(claim)) this.ongoing.set(0);
@@ -157,6 +170,31 @@ export class OverviewService {
       // does not count as a newer reading. The badge is zeroed when the scope
       // it described goes, not when a read for the current scope fails.
     }
+  }
+
+  /**
+   * Every change in the window, newest first, up to the 500 the list serves at
+   * once: what the timeline and the rankings are drawn from. The as-of instant
+   * travels in the query, as the Overview's own read sends it.
+   */
+  changes(organizationId: string, range: TimeRange, asOf: Date | null): Promise<ChangeGroupPage> {
+    let params = new HttpParams()
+      .set('range', range)
+      .set('severity', 'any')
+      .set('limit', CHANGE_CAP);
+    if (asOf) params = params.set('as_of', asOf.toISOString());
+    return firstValueFrom(
+      this.http.get<ChangeGroupPage>(orgPath(organizationId, '/change-groups'), { params }),
+    );
+  }
+
+  /** Take failed restores off the Overview for everyone. The restores themselves are kept. */
+  async dismissRestores(organizationId: string, operationIds: string[]): Promise<void> {
+    await Promise.all(
+      operationIds.map((id) =>
+        firstValueFrom(this.http.post(orgPath(organizationId, `/restores/${id}/dismissal`), {})),
+      ),
+    );
   }
 
   reset(): void {
