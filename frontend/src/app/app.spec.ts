@@ -79,7 +79,7 @@ describe('App shell', () => {
     }
 
     /** Answer whatever the shell asks for, and report the marker read. */
-    function answer(organizationId: string, unrecovered: number): void {
+    function answer(organizationId: string, ongoing: number): void {
       for (const request of httpMock.match(() => true)) {
         const { url } = request.request;
         if (url.endsWith('/point-in-time/markers')) {
@@ -96,8 +96,14 @@ describe('App shell', () => {
             range_start: '2026-09-07T09:00:00Z',
             range_end: '2026-09-08T09:00:00Z',
           });
-        } else if (url === `/api/v1/organizations/${organizationId}/overview`) {
-          request.flush({ counts: { unrecovered } });
+        } else if (url === `/api/v1/organizations/${organizationId}/outages`) {
+          const items = Array.from({ length: ongoing + 1 }, (_, i) => ({
+            change_group_id: `cg${i}`,
+            // One recovered row: only the ongoing ones count.
+            state: i < ongoing ? 'ongoing' : 'recovered',
+            feedback: { related: 0, not_related: 0, mine: null },
+          }));
+          request.flush({ items, total: items.length });
         } else {
           request.flush({});
         }
@@ -129,7 +135,7 @@ describe('App shell', () => {
       answer('org-1', 4);
       await settle();
       expect(timeline.markers().length).toBe(1);
-      expect(overview.unrecovered()).toBe(4);
+      expect(overview.ongoing()).toBe(4);
     });
 
     afterEach(() => {
@@ -145,7 +151,7 @@ describe('App shell', () => {
       fixture.detectChanges();
 
       expect(timeline.markers()).toEqual([]);
-      expect(overview.unrecovered()).toBe(0);
+      expect(overview.ongoing()).toBe(0);
     });
 
     it('drops the previous organization the moment it changes', async () => {
@@ -153,16 +159,16 @@ describe('App shell', () => {
       fixture.detectChanges();
 
       expect(timeline.markers()).toEqual([]);
-      expect(overview.unrecovered()).toBe(0);
+      expect(overview.ongoing()).toBe(0);
     });
 
-    it('reads the badge over the window the Changes link shows', async () => {
+    it('reads the badge over the window the Impact list shows', async () => {
       time.setRange('7d');
       fixture.detectChanges();
       await settle();
 
       const badge = httpMock.match(
-        (request) => request.url === '/api/v1/organizations/org-1/overview',
+        (request) => request.url === '/api/v1/organizations/org-1/outages',
       )[0];
       expect(badge.request.params.get('range')).toBe('7d');
     });

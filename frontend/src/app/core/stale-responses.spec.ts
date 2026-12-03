@@ -46,7 +46,6 @@ describe('organization-scoped loaders under reordered answers', () => {
     a.flush({ counts: { unrecovered: 9 }, organization: { id: 'org-a' } });
     await first;
 
-    expect(overview.unrecovered()).toBe(2);
     expect((overview.overview() as { organization: { id: string } } | null)?.organization.id).toBe(
       'org-b',
     );
@@ -160,62 +159,6 @@ describe('organization-scoped loaders under reordered answers', () => {
     expect(notifications.unread()).toBe(3);
   });
 
-  it('the change badge has one owner, whichever read produced it', async () => {
-    // The full Overview read carries a count and the shell reads counts alone.
-    // With a sequence each, clearing the badge invalidated only one of them.
-    const overview = TestBed.inject(OverviewService);
-    const full = overview.load('org-a', '24h');
-    const inFlight = pending('/api/v1/organizations/org-a/overview')[0];
-
-    overview.clearBadge();
-    inFlight.flush({ counts: { unrecovered: 9 }, change_groups: [] });
-    await full;
-
-    expect(overview.unrecovered()).toBe(0);
-    // The page's own read model is not the badge and is unaffected.
-    expect(overview.overview()).not.toBeNull();
-  });
-
-  it('a same-scope failure does not discard a count already read', async () => {
-    // On the Overview route the shell and the page read the same organization,
-    // window and instant. The full read continues through summaries,
-    // approvals, restores and snapshots after the counts are in hand, so it
-    // has failure modes the counts-only read does not. Its failure says
-    // nothing about a count that has already answered correctly.
-    const overview = TestBed.inject(OverviewService);
-    const badges = overview.loadBadges('org-a', '24h');
-    const full = overview.load('org-a', '24h');
-    const [countsOnly, whole] = pending('/api/v1/organizations/org-a/overview');
-
-    countsOnly.flush({ counts: { unrecovered: 3 } });
-    await badges;
-    expect(overview.unrecovered()).toBe(3);
-
-    whole.flush({ detail: 'boom' }, { status: 500, statusText: 'Server Error' });
-    await expect(full).rejects.toBeDefined();
-
-    expect(overview.unrecovered()).toBe(3);
-  });
-
-  it('a same-scope failure does not zero a count already read', async () => {
-    // The inverse ordering: the full read is issued first and succeeds, then
-    // the counts-only read for the same scope fails. Its failure must not
-    // erase a count that is correct.
-    const overview = TestBed.inject(OverviewService);
-    const full = overview.load('org-a', '24h');
-    const badges = overview.loadBadges('org-a', '24h');
-    const [whole, countsOnly] = pending('/api/v1/organizations/org-a/overview');
-
-    whole.flush({ counts: { unrecovered: 5 }, change_groups: [] });
-    await full;
-    expect(overview.unrecovered()).toBe(5);
-
-    countsOnly.flush({ detail: 'boom' }, { status: 500, statusText: 'Server Error' });
-    await badges;
-
-    expect(overview.unrecovered()).toBe(5);
-  });
-
   it('a failed replacement leaves no trace of the scope it was replacing', async () => {
     // The shell hides the model while a read is in flight, but drops that
     // skeleton once the read fails. Retained, the previous scope's model
@@ -259,7 +202,6 @@ describe('organization-scoped loaders under reordered answers', () => {
     await first;
 
     expect(overview.overview()).not.toBeNull();
-    expect(overview.unrecovered()).toBe(2);
   });
 
   it('a failed refresh of the same scope keeps the model it had', async () => {
@@ -284,59 +226,69 @@ describe('organization-scoped loaders under reordered answers', () => {
     expect(overview.overview()).not.toBeNull();
   });
 
-  it('an older reading of a live count does not revert a newer one', async () => {
-    // Two successful answers for the same live scope are observations at
-    // different moments, not the same fact twice. The full read holds its
-    // count while it continues through summaries, approvals and snapshots, so
-    // it can finish well after a counts-only read that saw a later number.
+  it('the Impact badge counts ongoing rows the way the Impact list does', async () => {
     const overview = TestBed.inject(OverviewService);
-    const full = overview.load('org-a', '24h');
-    const badges = overview.loadBadges('org-a', '24h');
-    const [whole, countsOnly] = pending('/api/v1/organizations/org-a/overview');
+    const badges = overview.loadBadges('org-a', '7d');
+    const request = pending('/api/v1/organizations/org-a/outages')[0];
 
-    // The later-issued read answers first, having seen the count move to 4.
-    countsOnly.flush({ counts: { unrecovered: 4 } });
+    // Same window and same rows as the Impact list.
+    expect(request.request.params.get('range')).toBe('7d');
+    expect(request.request.params.get('grade')).toBe('attention');
+    const row = (state: string, notRelated = 0) => ({
+      state,
+      feedback: { related: 0, not_related: notRelated, mine: null },
+    });
+    request.flush({
+      items: [row('ongoing'), row('ongoing'), row('recovered'), row('ongoing', 1)],
+      total: 4,
+    });
     await badges;
-    expect(overview.unrecovered()).toBe(4);
 
-    // The earlier read now finishes, carrying the 3 it observed before that.
-    whole.flush({ counts: { unrecovered: 3 }, change_groups: [] });
-    await full;
-
-    expect(overview.unrecovered()).toBe(4);
-    // Its own read model is still applied: that is ordered separately.
-    expect(overview.overview()).not.toBeNull();
+    // The one people said was not related is not ongoing impact any more.
+    expect(overview.ongoing()).toBe(2);
   });
 
-  it('a count for a scope nobody is looking at any more is still refused', async () => {
-    // Same-scope answers are both valid; a different scope's is not.
+  it('a past instant has no Impact badge and asks for none', async () => {
+    const overview = TestBed.inject(OverviewService);
+    await overview.loadBadges('org-a', '24h', new Date('2026-09-01T00:00:00Z'));
+
+    expect(pending('/api/v1/organizations/org-a/outages')).toEqual([]);
+    expect(overview.ongoing()).toBe(0);
+  });
+
+  it('a count for a scope nobody is looking at any more is refused', async () => {
     const overview = TestBed.inject(OverviewService);
     const stale = overview.loadBadges('org-a', '24h');
     const current = overview.loadBadges('org-b', '24h');
-    const [a] = pending('/api/v1/organizations/org-a/overview');
-    const [b] = pending('/api/v1/organizations/org-b/overview');
+    const [a] = pending('/api/v1/organizations/org-a/outages');
+    const [b] = pending('/api/v1/organizations/org-b/outages');
+    const ongoing = { state: 'ongoing', feedback: { related: 0, not_related: 0, mine: null } };
 
-    b.flush({ counts: { unrecovered: 1 } });
+    b.flush({ items: [ongoing], total: 1 });
     await current;
-    a.flush({ counts: { unrecovered: 9 } });
+    a.flush({ items: [ongoing, ongoing, ongoing], total: 3 });
     await stale;
 
-    expect(overview.unrecovered()).toBe(1);
+    expect(overview.ongoing()).toBe(1);
   });
 
-  it('the badge is read over the window the Changes link will show', async () => {
-    // Asking over the backend's default while the page reads another window
-    // put two different numbers into the same signal.
+  it('a failed read keeps the count it had, and clearing the scope zeroes it', async () => {
     const overview = TestBed.inject(OverviewService);
-    const badges = overview.loadBadges('org-a', '7d');
-    const request = pending('/api/v1/organizations/org-a/overview')[0];
+    const ongoing = { state: 'ongoing', feedback: { related: 0, not_related: 0, mine: null } };
+    const first = overview.loadBadges('org-a', '24h');
+    pending('/api/v1/organizations/org-a/outages')[0].flush({ items: [ongoing], total: 1 });
+    await first;
 
-    expect(request.request.params.get('range')).toBe('7d');
-    expect(request.request.params.get('counts_only')).toBe('true');
-    request.flush({ counts: { unrecovered: 2 } });
-    await badges;
+    const again = overview.loadBadges('org-a', '24h');
+    pending('/api/v1/organizations/org-a/outages')[0].flush(
+      { detail: 'boom' },
+      { status: 500, statusText: 'Server Error' },
+    );
+    await again;
+    expect(overview.ongoing()).toBe(1);
 
-    expect(overview.unrecovered()).toBe(2);
+    overview.clearBadge();
+    expect(overview.ongoing()).toBe(0);
   });
 
   it('timeline shows no markers rather than the previous ones when a read fails', async () => {

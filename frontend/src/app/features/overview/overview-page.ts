@@ -14,7 +14,7 @@ import { AuthService } from '../../core/auth.service';
 import { ClockService } from '../../core/clock.service';
 import { formatCount, formatRelative } from '../../core/format';
 import { OrganizationContextService } from '../../core/organization-context.service';
-import { OutageSummary, outageTitle } from '../../core/outage.model';
+import { dismissed, OutageSummary, outageTitle } from '../../core/outage.model';
 import { OutageService } from '../../core/outage.service';
 import { OverviewService, SafetyNetStatus } from '../../core/overview.service';
 import { TimeContextService, TimeRange } from '../../core/time-context.service';
@@ -111,7 +111,7 @@ export class OverviewPage {
     const items: AttentionItem[] = [];
     const titles = new Map(model.change_groups.map((group) => [group.id, group.title]));
     for (const outage of this.incidents() ?? []) {
-      if (outage.state !== 'ongoing') continue;
+      if (outage.state !== 'ongoing' || dismissed(outage)) continue;
       const since = outage.since
         ? ` ${formatRelative(new Date(outage.since)).replace(/ ago$/, '')}`
         : '';

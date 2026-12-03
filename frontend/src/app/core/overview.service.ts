@@ -3,6 +3,8 @@ import { inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { orgPath } from './api';
+import { dismissed } from './outage.model';
+import { OutageService } from './outage.service';
 import { ScopedState } from './scoped-state';
 import { ChangeGroupSummary } from './change-group.model';
 import { TimeRange } from './time-context.service';
@@ -71,10 +73,15 @@ function scopeKey(organizationId: string, range: TimeRange, asOf: Date | null): 
 @Injectable({ providedIn: 'root' })
 export class OverviewService {
   private readonly http = inject(HttpClient);
+  private readonly outages = inject(OutageService);
 
   readonly overview = signal<OrganizationOverview | null>(null);
-  /** Change groups with unrecovered impact — drives the sidebar Changes badge. */
-  readonly unrecovered = signal(0);
+  /**
+   * Changes the outage detection flags as ongoing in the window: the Impact
+   * badge in the menu. It counts the same rows the Impact list shows under
+   * "Ongoing", so the two never disagree.
+   */
+  readonly ongoing = signal(0);
 
   /**
    * The read model and the badge each describe one scope at a time, and are
@@ -100,7 +107,6 @@ export class OverviewService {
     if (replacing) {
       this.overview.set(null);
     }
-    const badgeClaim = this.badge.claim(scope);
     let params = new HttpParams().set('range', range);
     if (asOf) {
       params = params.set('as_of', asOf.toISOString());
@@ -110,9 +116,6 @@ export class OverviewService {
     );
     if (this.model.accepts(modelClaim)) {
       this.overview.set(response);
-    }
-    if (this.badge.accepts(badgeClaim)) {
-      this.unrecovered.set(response.counts.unrecovered);
     }
     return response;
   }
@@ -126,37 +129,33 @@ export class OverviewService {
    */
   clearBadge(): void {
     this.badge.invalidate();
-    this.unrecovered.set(0);
+    this.ongoing.set(0);
   }
 
   /**
-   * Cheap counts-only read that keeps the navigation badges live.
+   * Read the Impact badge: the changes flagged ongoing in the window.
    *
-   * It takes the same range as the full read: the badge sits beside the
-   * Changes link, and clicking through must not show a different number
-   * because the shell asked over a different window.
+   * It takes the same range as the Impact list, so clicking through shows the
+   * same number. An outage is today's knowledge, so a past instant has no
+   * badge rather than one claiming that nothing went wrong then.
    */
   async loadBadges(organizationId: string, range: TimeRange, asOf: Date | null = null): Promise<void> {
     const claim = this.badge.claim(scopeKey(organizationId, range, asOf));
+    if (asOf) {
+      if (this.badge.accepts(claim)) this.ongoing.set(0);
+      return;
+    }
     try {
-      // The unrecovered count is an outcome; the server withholds it for a
-      // past instant, and the badge disappears with it rather than asserting
-      // that nothing went wrong then.
-      let params = new HttpParams().set('counts_only', true).set('range', range);
-      if (asOf) {
-        params = params.set('as_of', asOf.toISOString());
-      }
-      const response = await firstValueFrom(
-        this.http.get<{ counts: OverviewCounts }>(orgPath(organizationId, '/overview'), { params }),
-      );
+      const page = await this.outages.attention(organizationId, range);
       if (this.badge.accepts(claim)) {
-        this.unrecovered.set(response.counts.unrecovered);
+        this.ongoing.set(
+          page.items.filter((outage) => outage.state === 'ongoing' && !dismissed(outage)).length,
+        );
       }
     } catch {
       // A failed read says nothing about the count, so it writes nothing and
       // does not count as a newer reading. The badge is zeroed when the scope
-      // it described goes, not when one of the two reads for the current scope
-      // happens to fail — the other may have already answered correctly.
+      // it described goes, not when a read for the current scope fails.
     }
   }
 
