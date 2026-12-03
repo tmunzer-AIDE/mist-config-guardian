@@ -15,6 +15,8 @@ const ORGANIZATION_ID = 'org-1';
 const OVERVIEW_URL = `/api/v1/organizations/${ORGANIZATION_ID}/overview`;
 const OUTAGES_URL = `/api/v1/organizations/${ORGANIZATION_ID}/outages`;
 
+let canOperate = true;
+
 const organizationStub = {
   selected: signal<{ id: string; name: string; status: string } | null>(null),
   isEmpty: signal(false),
@@ -68,6 +70,7 @@ describe('OverviewPage', () => {
 
   beforeEach(async () => {
     localStorage.clear();
+    canOperate = true;
     organizationStub.selected.set({
       id: ORGANIZATION_ID,
       name: 'Northwind Retail',
@@ -84,7 +87,7 @@ describe('OverviewPage', () => {
           provide: OrganizationContextService,
           useValue: organizationStub as unknown as OrganizationContextService,
         },
-        { provide: AuthService, useValue: { can: () => true, user: signal(null) } },
+        { provide: AuthService, useValue: { can: () => canOperate, user: signal(null) } },
       ],
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
@@ -193,5 +196,33 @@ describe('OverviewPage', () => {
     await settle();
     expect(text('.empty-state h2')).toEqual(['No organization onboarded yet']);
     expect(element.textContent).toContain('Open organization setup');
+  });
+
+  it('shows a viewer the waiting restores without a button the route would refuse', async () => {
+    canOperate = false;
+    fixture.detectChanges();
+    httpMock.expectOne((r) => r.url === OVERVIEW_URL && !r.params.has('as_of')).flush(
+      overview({
+        failed_restores: [
+          {
+            id: 'op-9',
+            title: 'Non-destructive restore',
+            detail: '1 planned action',
+            failed_at: '2026-09-08T08:00:00Z',
+            compensation_available: false,
+          },
+        ],
+      }),
+    );
+    httpMock.expectOne((r) => r.url === OUTAGES_URL).flush({ items: [], total: 0 });
+    await settle();
+
+    const restoreLinks = Array.from(element.querySelectorAll('a')).filter((a) =>
+      (a.getAttribute('href') ?? '').startsWith('/restores'),
+    );
+    expect(restoreLinks).toEqual([]);
+    const list = text('.attention-list li').join(' ');
+    expect(list).toContain('Non-destructive restore');
+    expect(list).toContain('An operator or administrator can review it.');
   });
 });

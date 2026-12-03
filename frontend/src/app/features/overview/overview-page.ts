@@ -31,8 +31,11 @@ export interface AttentionItem {
   title: string;
   detail: string;
   action: string;
-  link: string[];
+  /** Null when the signed-in role cannot open what the item is about. */
+  link: string[] | null;
   query?: Record<string, string | number>;
+  /** Said instead of the action when there is no link. */
+  note?: string;
 }
 
 /** One bar of the changes chart. */
@@ -110,6 +113,11 @@ export class OverviewPage {
     if (!model || model.historical) return [];
     const items: AttentionItem[] = [];
     const titles = new Map(model.change_groups.map((group) => [group.id, group.title]));
+    // Restores and their approvals open on operator pages: a viewer sees that
+    // they are waiting, not a button the route guard would refuse.
+    const operator = this.auth.can('operator');
+    const restoreLink = (id: string) => (operator ? ['/restores', id] : null);
+    const restoreNote = operator ? undefined : 'An operator or administrator can review it.';
     for (const outage of this.incidents() ?? []) {
       if (outage.state !== 'ongoing' || dismissed(outage)) continue;
       const since = outage.since
@@ -137,8 +145,9 @@ export class OverviewPage {
           ? `${restore.detail} The part it applied can be reversed.`
           : restore.detail,
         action: restore.compensation_available ? 'Undo what it applied' : 'Review restore',
-        link: ['/restores', restore.id],
+        link: restoreLink(restore.id),
         query: {},
+        note: restoreNote,
       });
     }
     for (const approval of model.pending_approvals) {
@@ -150,8 +159,9 @@ export class OverviewPage {
         title: approval.title,
         detail: `Requested by ${approval.requested_by_email}. ${approval.detail}`,
         action: 'Review request',
-        link: ['/restores', approval.restore_operation_id],
+        link: restoreLink(approval.restore_operation_id),
         query: {},
+        note: restoreNote,
       });
     }
     for (const item of model.safety_net) {
@@ -312,7 +322,7 @@ export class OverviewPage {
         note: model.historical
           ? 'Not shown for a past instant'
           : 'Restores waiting for a second administrator',
-        link: model.historical ? null : ['/restores'],
+        link: model.historical || !this.canRestore() ? null : ['/restores'],
         query: {},
       },
       {
@@ -320,7 +330,7 @@ export class OverviewPage {
         label: 'Failed restores',
         value: model.historical ? '–' : formatCount(model.counts.failed_restores),
         note: model.historical ? 'Not shown for a past instant' : 'Restores that stopped part way',
-        link: model.historical ? null : ['/restores'],
+        link: model.historical || !this.canRestore() ? null : ['/restores'],
         query: {},
       },
       {

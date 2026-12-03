@@ -43,15 +43,23 @@
                       <span class="pill" [class]="item.tone">{{ item.pill }}</span>
                       <span class="small muted">{{ item.context }}</span>
                     </div>
-                    <a class="row-title" [routerLink]="item.link" [queryParams]="item.query">{{
-                      item.title
-                    }}</a>
+                    @if (item.link) {
+                      <a class="row-title" [routerLink]="item.link" [queryParams]="item.query">{{
+                        item.title
+                      }}</a>
+                    } @else {
+                      <span class="row-title">{{ item.title }}</span>
+                    }
                     <span class="sub">{{ item.detail }}</span>
                   </div>
                   <div class="row">
-                    <a class="btn btn-sm" [routerLink]="item.link" [queryParams]="item.query">{{
-                      item.action
-                    }}</a>
+                    @if (item.link) {
+                      <a class="btn btn-sm" [routerLink]="item.link" [queryParams]="item.query">{{
+                        item.action
+                      }}</a>
+                    } @else {
+                      <span class="small muted">{{ item.note }}</span>
+                    }
                   </div>
                 </li>
               }
