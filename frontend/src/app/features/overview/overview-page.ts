@@ -11,19 +11,35 @@ import {
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
+import { ChangeGroupSummary } from '../../core/change-group.model';
 import { ClockService } from '../../core/clock.service';
 import { formatCount, formatRelative } from '../../core/format';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { dismissed, OutageSummary, outageTitle } from '../../core/outage.model';
 import { OutageService } from '../../core/outage.service';
-import { OverviewService, SafetyNetStatus } from '../../core/overview.service';
+import {
+  CHANGE_CAP,
+  FailedRestore,
+  OverviewService,
+  PendingApproval,
+  SafetyNetStatus,
+} from '../../core/overview.service';
 import { TimeContextService, TimeRange } from '../../core/time-context.service';
-import { TimelineService } from '../../core/timeline.service';
 import { UiStateService } from '../../core/ui-state.service';
 import { appliesTo, impactBadge, typeLabel } from '../../shared/change-impact';
 import { SkeletonLines } from '../../shared/skeleton-lines';
+import {
+  ChangeOutcome,
+  changedMost,
+  commonReason,
+  lanesOf,
+  Outcome,
+  outcomeOf,
+  outcomePill,
+  whoChanged,
+} from './overview-insights';
 
-/** One row of "Needs attention": what happened, and the one action it asks for. */
+/** One row of "Needs attention": what happened, and what it asks for. */
 export interface AttentionItem {
   key: string;
   pill: string;
@@ -37,15 +53,8 @@ export interface AttentionItem {
   query?: Record<string, string | number>;
   /** Said instead of the action when there is no link. */
   note?: string;
-}
-
-/** One bar of the changes chart. */
-interface ChartBin {
-  start: number;
-  end: number;
-  label: string;
-  count: number;
-  incidents: number;
+  /** Failed restores an operator can take off the list. */
+  dismiss?: { ids: string[]; label: string };
 }
 
 const RANGE_WORDS: Record<TimeRange, string> = {
@@ -54,18 +63,18 @@ const RANGE_WORDS: Record<TimeRange, string> = {
   '30d': 'the last 30 days',
 };
 
-/** The markers read stops at the newest 200 changes. */
-const MARKER_CAP = 200;
+const PREVIOUS_WORDS: Record<TimeRange, string> = {
+  '24h': 'the 24 hours before',
+  '7d': 'the 7 days before',
+  '30d': 'the 30 days before',
+};
 
-const CHART_WIDTH = 720;
-/** "Sat 21", for a calendar day keyed by its UTC midnight. */
-const AXIS_DAY = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'UTC',
-  weekday: 'short',
-  day: 'numeric',
-});
-const CHART_BASE = 160;
-const CHART_TOP = 36;
+/** The outage list serves at most this many changes at once. */
+const OUTAGE_CAP = 200;
+
+/** The timeline's drawing, in its own viewBox units. */
+const PLOT = { width: 760, left: 150, right: 724, top: 30, lane: 40, axis: 26 } as const;
+const DOT = 6;
 
 @Component({
   selector: 'app-overview-page',
@@ -80,7 +89,6 @@ export class OverviewPage {
   private readonly organizations = inject(OrganizationContextService);
   private readonly auth = inject(AuthService);
   private readonly outages = inject(OutageService);
-  private readonly timeline = inject(TimelineService);
   protected readonly clock = inject(ClockService);
   protected readonly overview = inject(OverviewService);
   protected readonly time = inject(TimeContextService);
@@ -94,12 +102,24 @@ export class OverviewPage {
     () => this.model()?.historical ?? this.time.isHistorical(),
   );
   protected readonly rangeWords = computed(() => RANGE_WORDS[this.time.range()]);
+  protected readonly canRestore = computed(() => this.auth.can('operator'));
 
-  /** The flagged changes in the window, or null when the detection could not be read. */
-  protected readonly incidents = signal<OutageSummary[] | null>([]);
-  private readonly incidentsByChange = computed(
-    () => new Map((this.incidents() ?? []).map((outage) => [outage.change_group_id, outage])),
+  /** Every change in the window (up to the list's cap), or null while it loads. */
+  protected readonly changes = signal<ChangeGroupSummary[] | null>(null);
+  private readonly changesTotal = signal(0);
+  /**
+   * The outage detection's row for every change it evaluated in the window, or
+   * null when it could not be read. Empty under a past instant, where it does
+   * not apply.
+   */
+  protected readonly outageRows = signal<OutageSummary[] | null>([]);
+  private readonly outageByChange = computed(
+    () => new Map((this.outageRows() ?? []).map((row) => [row.change_group_id, row])),
   );
+  /** Whether outcomes can be told at all: live, with the detection answering. */
+  protected readonly detection = computed(() => !this.historical() && this.outageRows() !== null);
+  /** Restores being dismissed, so their buttons wait. */
+  protected readonly dismissing = signal<ReadonlySet<string>>(new Set());
 
   protected readonly subtitle = computed(() => {
     const name = this.organization()?.name;
@@ -109,18 +129,56 @@ export class OverviewPage {
       : `What needs you now, and what changed lately in ${name}.`;
   });
 
+  private outcome(group: ChangeGroupSummary): ChangeOutcome {
+    return outcomeOf(group, this.outageByChange().get(group.id), this.detection());
+  }
+
+  // ------------------------------------------------------------------ health
+
+  /** The backup's state in one line, under the page title. */
+  protected readonly health = computed(() => {
+    const model = this.model();
+    if (!model || model.historical) return null;
+    const worst: SafetyNetStatus = model.safety_net.some((i) => i.status === 'crit')
+      ? 'crit'
+      : model.safety_net.some((i) => i.status === 'warn')
+        ? 'warn'
+        : 'ok';
+    const facts = model.safety_net
+      .filter((item) => worst === 'ok' || item.status !== 'ok')
+      .map((item) =>
+        item.detail && item.detail !== '—' ? `${item.label} ${item.detail}` : item.label,
+      );
+    if (worst === 'ok' && model.latest_snapshot_at) {
+      facts.push(`last full snapshot ${this.clock.when(model.latest_snapshot_at)}`);
+    }
+    return {
+      tone: worst,
+      label:
+        worst === 'ok'
+          ? 'Backup healthy'
+          : worst === 'warn'
+            ? 'Backup needs attention'
+            : 'Backup failing',
+      facts: facts.join(' · '),
+    };
+  });
+
+  // --------------------------------------------------------------- attention
+
   protected readonly attention = computed<AttentionItem[]>(() => {
     const model = this.model();
     if (!model || model.historical) return [];
-    const items: AttentionItem[] = [];
-    const titles = new Map(model.change_groups.map((group) => [group.id, group.title]));
-    // Restores and their approvals open on operator pages: a viewer sees that
-    // they are waiting, not a button the route guard would refuse.
-    const operator = this.auth.can('operator');
-    const restoreLink = (id: string) => (operator ? ['/restores', id] : null);
+    const operator = this.canRestore();
     const restoreNote = operator ? undefined : 'An operator or administrator can review it.';
-    for (const outage of this.incidents() ?? []) {
-      if (outage.state !== 'ongoing' || dismissed(outage)) continue;
+    const titles = new Map(model.change_groups.map((group) => [group.id, group.title]));
+    const items: AttentionItem[] = [];
+
+    const ongoing = (this.outageRows() ?? []).filter(
+      (row) => row.state === 'ongoing' && !dismissed(row),
+    );
+    if (ongoing.length === 1) {
+      const [outage] = ongoing;
       const since = outage.since
         ? ` ${formatRelative(new Date(outage.since)).replace(/ ago$/, '')}`
         : '';
@@ -134,37 +192,25 @@ export class OverviewPage {
         action: 'Review impact',
         link: ['/impact', outage.change_group_id],
       });
-    }
-    for (const restore of model.failed_restores) {
+    } else if (ongoing.length > 1) {
+      const sites = ongoing.reduce((sum, row) => sum + (row.affected_sites || row.sites), 0);
       items.push({
-        key: `restore-${restore.id}`,
-        pill: 'Restore failed',
+        key: 'incidents',
+        pill: `${ongoing.length} changes with ongoing impact`,
         tone: 'p-red',
-        context: formatRelative(new Date(restore.failed_at)),
-        title: restore.title,
-        detail: restore.compensation_available
-          ? `${restore.detail} The part it applied can be reversed.`
-          : restore.detail,
-        action: restore.compensation_available ? 'Undo what it applied' : 'Review restore',
-        link: restoreLink(restore.id),
-        query: {},
-        note: restoreNote,
+        context: plural(sites, 'site'),
+        title: names(
+          ongoing.map((row) => titles.get(row.change_group_id) ?? outageTitle(row, typeLabel)),
+        ),
+        detail: 'Sites still show an effect the outage detection connects to these changes.',
+        action: 'Review impact',
+        link: ['/impact'],
       });
     }
-    for (const approval of model.pending_approvals) {
-      items.push({
-        key: `approval-${approval.id}`,
-        pill: 'Approval needed',
-        tone: 'p-amber',
-        context: `Requested ${formatRelative(new Date(approval.requested_at))}`,
-        title: approval.title,
-        detail: `Requested by ${approval.requested_by_email}. ${approval.detail}`,
-        action: 'Review request',
-        link: restoreLink(approval.restore_operation_id),
-        query: {},
-        note: restoreNote,
-      });
-    }
+
+    items.push(...this.restoreItems(model.failed_restores, operator, restoreNote));
+    items.push(...this.approvalItems(model.pending_approvals, operator, restoreNote));
+
     for (const item of model.safety_net) {
       if (item.status === 'ok') continue;
       items.push({
@@ -182,212 +228,338 @@ export class OverviewPage {
     return items;
   });
 
+  private restoreItems(
+    failures: FailedRestore[],
+    operator: boolean,
+    note: string | undefined,
+  ): AttentionItem[] {
+    if (!failures.length) return [];
+    const reversible = failures.filter((r) => r.compensation_available).length;
+    const ids = failures.map((r) => r.id);
+    if (failures.length === 1) {
+      const [restore] = failures;
+      return [
+        {
+          key: `restore-${restore.id}`,
+          pill: 'Restore failed',
+          tone: 'p-red',
+          context: formatRelative(new Date(restore.failed_at)),
+          title: restore.title,
+          detail: restore.compensation_available
+            ? `${restore.detail}. The part it applied can be reversed.`
+            : restore.detail,
+          action: restore.compensation_available ? 'Undo what it applied' : 'Review restore',
+          link: operator ? ['/restores', restore.id] : null,
+          note,
+          dismiss: operator ? { ids, label: 'Dismiss' } : undefined,
+        },
+      ];
+    }
+    const times = failures.map((r) => Date.parse(r.failed_at)).sort((a, b) => a - b);
+    const first = new Date(times[0]);
+    const last = new Date(times[times.length - 1]);
+    const span =
+      this.clock.dayKey(first) === this.clock.dayKey(last)
+        ? this.clock.date(first)
+        : `${this.clock.date(first)} to ${this.clock.date(last)}`;
+    const modes = countBy(failures.map((r) => r.title.toLowerCase().replace(/ restore$/, '')));
+    return [
+      {
+        key: 'restores',
+        pill: `${failures.length} restores failed`,
+        tone: 'p-red',
+        context: `${span} · oldest ${formatRelative(first)}`,
+        title: `${names(modes.map(([mode, count]) => `${formatCount(count)} ${mode}`))} restores stopped part way`,
+        detail: reversible
+          ? `${formatCount(reversible)} of them applied changes that can be reversed.`
+          : 'None of them can be reversed from here. Open one to see where it stopped.',
+        action: 'Review restores',
+        link: operator ? ['/restores'] : null,
+        note,
+        dismiss: operator ? { ids, label: `Dismiss all ${failures.length}` } : undefined,
+      },
+    ];
+  }
+
+  private approvalItems(
+    approvals: PendingApproval[],
+    operator: boolean,
+    note: string | undefined,
+  ): AttentionItem[] {
+    if (approvals.length === 1) {
+      const [approval] = approvals;
+      return [
+        {
+          key: `approval-${approval.id}`,
+          pill: 'Approval needed',
+          tone: 'p-amber',
+          context: `Requested ${formatRelative(new Date(approval.requested_at))}`,
+          title: approval.title,
+          detail: `Requested by ${approval.requested_by_email}. ${approval.detail}`,
+          action: 'Review request',
+          link: operator ? ['/restores', approval.restore_operation_id] : null,
+          note,
+        },
+      ];
+    }
+    if (!approvals.length) return [];
+    const oldest = approvals.map((a) => Date.parse(a.requested_at)).sort((a, b) => a - b)[0];
+    const people = [...new Set(approvals.map((a) => a.requested_by_email))];
+    return [
+      {
+        key: 'approvals',
+        pill: `${approvals.length} approvals needed`,
+        tone: 'p-amber',
+        context: `Oldest requested ${formatRelative(new Date(oldest))}`,
+        title: names(approvals.map((a) => a.title)),
+        detail: `Requested by ${names(people)}.`,
+        action: 'Review requests',
+        link: operator ? ['/restores'] : null,
+        note,
+      },
+    ];
+  }
+
   /** Something red is waiting: an ongoing impact, a failed restore or a failing backup. */
   protected readonly urgent = computed(() =>
     this.attention().some((item) => item.tone === 'p-red'),
   );
 
-  protected readonly total = computed(() => this.model()?.counts.change_groups ?? 0);
-
-  protected readonly totalNote = computed(() => {
-    const model = this.model();
-    if (!model) return '';
-    const parts: string[] = [];
-    if (this.time.range() !== '24h' && !model.historical) {
-      const today = this.timeline.markers().filter((m) => this.clock.dayOffset(m.at) === 0).length;
-      parts.push(`${formatCount(today)} today`);
+  protected async dismiss(item: AttentionItem): Promise<void> {
+    const organizationId = this.organization()?.id;
+    if (!item.dismiss || !organizationId) return;
+    const ids = item.dismiss.ids;
+    this.dismissing.set(new Set([...this.dismissing(), ...ids]));
+    try {
+      await this.overview.dismissRestores(organizationId, ids);
+    } catch (cause) {
+      this.ui.fail(cause, 'Could not dismiss the failed restore');
     }
-    parts.push(`${formatCount(model.counts.mine)} by you`);
-    const flagged = this.incidents();
-    if (!model.historical && flagged) parts.push(`${formatCount(flagged.length)} with impact`);
-    return parts.join(' · ');
-  });
-
-  /** The chart's bars: hours over a day, days over a week or a month. */
-  protected readonly bins = computed<ChartBin[]>(() => {
-    const bounds = this.timeline.bounds();
-    if (!bounds) return [];
-    const hourly = this.time.range() === '24h';
-    const step = hourly ? 3_600_000 : 86_400_000;
-    const bins: ChartBin[] = [];
-    if (hourly) {
-      const end = Math.ceil(bounds.end.getTime() / step) * step;
-      for (let start = end - 24 * step; start < end; start += step) {
-        bins.push({
-          start,
-          end: start + step,
-          label: this.clock.time(new Date(start)),
-          count: 0,
-          incidents: 0,
-        });
-      }
-    } else {
-      // Calendar days in the account's zone, keyed by their UTC midnight so
-      // that daylight saving never doubles or drops a day.
-      const days = this.time.range() === '7d' ? 7 : 30;
-      const today = Date.parse(`${this.clock.dayKey(bounds.end)}T00:00:00Z`);
-      for (let offset = days - 1; offset >= 0; offset--) {
-        const start = today - offset * step;
-        const label = offset === 0 ? 'Today' : AXIS_DAY.format(new Date(start));
-        bins.push({ start, end: start + step, label, count: 0, incidents: 0 });
-      }
+    try {
+      await this.overview.load(organizationId, this.time.range(), this.time.asOf());
+    } catch (cause) {
+      this.ui.fail(cause, 'Could not refresh the overview');
+    } finally {
+      const left = new Set(this.dismissing());
+      ids.forEach((id) => left.delete(id));
+      this.dismissing.set(left);
     }
-    const index = (at: string): number => {
-      if (hourly) {
-        const time = Date.parse(at);
-        return bins.findIndex((bin) => time >= bin.start && time < bin.end);
-      }
-      const key = Date.parse(`${this.clock.dayKey(at)}T00:00:00Z`);
-      return bins.findIndex((bin) => bin.start === key);
-    };
-    for (const marker of this.timeline.markers()) {
-      const found = index(marker.at);
-      if (found >= 0) bins[found].count++;
-    }
-    for (const outage of this.incidents() ?? []) {
-      const found = index(outage.occurred_at);
-      if (found >= 0) bins[found].incidents++;
-    }
-    return bins;
-  });
+  }
 
-  protected readonly chart = computed(() => {
-    const bins = this.bins();
-    if (!bins.length) return null;
-    const slot = (CHART_WIDTH - 48) / bins.length;
-    const width = Math.max(4, Math.min(52, slot * 0.72));
-    const peak = Math.max(1, ...bins.map((bin) => bin.count));
-    const labelled = bins.length <= 12;
-    const every = bins.length <= 12 ? 1 : bins.length <= 24 ? 4 : 5;
-    const bars = bins.map((bin, i) => {
-      const height = bin.count ? Math.max(3, ((CHART_BASE - CHART_TOP) * bin.count) / peak) : 0;
-      const center = 24 + slot * i + slot / 2;
-      return {
-        key: bin.start,
-        x: center - width / 2,
-        center,
-        y: CHART_BASE - height,
-        width,
-        height,
-        count: bin.count,
-        label: (bins.length - 1 - i) % every === 0 ? bin.label : '',
-        incidents: labelled && bin.incidents ? `${formatCount(bin.incidents)} with impact` : '',
-      };
-    });
-    const summary = bins
-      .map(
-        (bin) =>
-          `${bin.label} ${bin.count}${bin.incidents ? `, ${bin.incidents} with impact` : ''}`,
-      )
-      .join(', ');
-    return {
-      bars,
-      labelled,
-      summary: `Changes per ${this.time.range() === '24h' ? 'hour' : 'day'}: ${summary}`,
-    };
-  });
+  protected busy(item: AttentionItem): boolean {
+    const waiting = this.dismissing();
+    return !!item.dismiss?.ids.some((id) => waiting.has(id));
+  }
 
-  /** Said when the chart could not count every change in the window. */
-  protected readonly chartNote = computed(() => {
-    const markers = this.timeline.markers().length;
-    return markers >= MARKER_CAP && this.total() > markers
-      ? `The chart counts the newest ${formatCount(markers)} of these changes.`
-      : '';
-  });
+  // ---------------------------------------------------------------- outcomes
 
-  protected readonly metrics = computed(() => {
+  protected readonly outcomes = computed(() => {
     const model = this.model();
     if (!model) return [];
-    const incidents = this.incidents();
-    const ongoing = incidents?.filter((o) => o.state === 'ongoing').length ?? 0;
-    const recovered = incidents?.filter((o) => o.state === 'recovered').length ?? 0;
+    const range = this.time.range();
+    const total = model.counts.change_groups;
+    const previous = model.counts.previous_change_groups;
+    const delta = previous === undefined ? null : total - previous;
+    const changes = this.changes();
+    const rows = this.outageRows();
+    const past = model.historical;
+
+    const watched = (() => {
+      if (past) return { value: '–', small: '', note: 'Not shown for a past instant' };
+      if (rows === null) return { value: '–', small: '', note: 'Outage detection unavailable' };
+      if (changes === null) return { value: '…', small: '', note: '' };
+      const results = changes.map((change) => this.outcome(change));
+      const unwatched = results.filter((r) => r.outcome === 'unmonitored');
+      const count = changes.length - unwatched.length;
+      return {
+        value: formatCount(count),
+        small: `of ${formatCount(changes.length)}`,
+        note: unwatched.length
+          ? `${formatCount(unwatched.length)} not monitored: ${commonReason(unwatched.map((r) => r.reason ?? ''))}`
+          : changes.length
+            ? 'Every change was watched'
+            : 'No change to watch',
+      };
+    })();
+
+    const flagged = (rows ?? []).filter((row) => row.flagged);
+    const ongoing = flagged.filter((row) => row.state === 'ongoing').length;
+    const open = model.counts.failed_restores + model.counts.pending_approvals;
     return [
       {
-        key: 'incidents',
-        label: 'Impact',
-        value: model.historical ? '–' : incidents === null ? '–' : formatCount(incidents.length),
-        note: model.historical
+        key: 'changes',
+        label: 'Changes',
+        value: formatCount(total),
+        small: '',
+        trend:
+          delta === null || delta === 0
+            ? ''
+            : delta > 0
+              ? `▲ ${formatCount(delta)}`
+              : `▼ ${formatCount(-delta)}`,
+        note:
+          delta === null
+            ? `In ${this.rangeWords()}`
+            : delta === 0
+              ? `Same as ${PREVIOUS_WORDS[range]}`
+              : `vs ${PREVIOUS_WORDS[range]}`,
+        link: ['/changes'],
+      },
+      { key: 'watched', label: 'Watched for impact', trend: '', link: null, ...watched },
+      {
+        key: 'impact',
+        label: 'Followed by impact',
+        value: past || rows === null ? '–' : formatCount(flagged.length),
+        small: '',
+        trend: '',
+        note: past
           ? 'Not shown for a past instant'
-          : incidents === null
+          : rows === null
             ? 'Outage detection unavailable'
-            : incidents.length
-              ? `${ongoing} ongoing · ${recovered} recovered`
-              : 'No impact detected',
-        link: model.historical ? null : ['/impact'],
-        query: {},
+            : flagged.length
+              ? `${formatCount(ongoing)} ongoing · ${formatCount(flagged.length - ongoing)} recovered`
+              : 'None flagged likely or possible',
+        link: past ? null : ['/impact'],
       },
       {
-        key: 'approvals',
-        label: 'Approvals waiting',
-        value: model.historical ? '–' : formatCount(model.counts.pending_approvals),
-        note: model.historical
+        key: 'restores',
+        label: 'Open restores',
+        value: past ? '–' : formatCount(open),
+        small: '',
+        trend: '',
+        note: past
           ? 'Not shown for a past instant'
-          : 'Restores waiting for a second administrator',
-        link: model.historical || !this.canRestore() ? null : ['/restores'],
-        query: {},
-      },
-      {
-        key: 'failed',
-        label: 'Failed restores',
-        value: model.historical ? '–' : formatCount(model.counts.failed_restores),
-        note: model.historical ? 'Not shown for a past instant' : 'Restores that stopped part way',
-        link: model.historical || !this.canRestore() ? null : ['/restores'],
-        query: {},
-      },
-      {
-        key: 'mine',
-        label: 'Your changes',
-        value: formatCount(model.counts.mine),
-        note: `In ${this.rangeWords()}`,
-        link: null,
-        query: {},
+          : open
+            ? `${formatCount(model.counts.failed_restores)} failed · ${formatCount(model.counts.pending_approvals)} waiting for approval`
+            : 'No failed restore or approval waiting',
+        link: past || !this.canRestore() ? null : ['/restores'],
       },
     ];
   });
 
-  protected readonly latest = computed(() =>
-    (this.model()?.change_groups ?? []).slice(0, 6).map((group) => ({
-      id: group.id,
-      time:
-        this.clock.dayOffset(group.occurred_at) === 0
-          ? this.clock.time(group.occurred_at)
-          : this.clock.when(group.occurred_at),
-      title: group.title,
-      summary: appliesTo(group.devices_label),
-      actor: group.actor ?? 'Unattributed',
-      impact: impactBadge(group, this.incidentsByChange().get(group.id)),
-    })),
-  );
+  // ---------------------------------------------------------------- timeline
 
-  protected readonly health = computed(() => {
+  protected readonly timeline = computed(() => {
     const model = this.model();
-    if (!model || model.historical) return null;
-    const worst: SafetyNetStatus = model.safety_net.some((i) => i.status === 'crit')
-      ? 'crit'
-      : model.safety_net.some((i) => i.status === 'warn')
-        ? 'warn'
-        : 'ok';
-    const facts = model.safety_net.map((item) => ({
-      key: item.key,
-      label: SAFETY_TOPICS[item.key] ?? item.key,
-      detail: item.detail && item.detail !== '—' ? `${item.label} · ${item.detail}` : item.label,
-      status: item.status,
+    const changes = this.changes();
+    if (!model || changes === null) return null;
+    const start = Date.parse(model.range_start);
+    const end = Date.parse(model.range_end);
+    if (!(end > start)) return null;
+    const { lanes, laneOf } = lanesOf(changes);
+    const span = PLOT.right - PLOT.left;
+    const x = (at: string) =>
+      PLOT.left +
+      (span * Math.min(Math.max(Date.parse(at) - start, 0), end - start)) / (end - start);
+    const y = (lane: number) => PLOT.top + lane * PLOT.lane;
+    const height = PLOT.top + Math.max(lanes.length - 1, 0) * PLOT.lane + PLOT.axis + 18;
+    const live = this.detection();
+    const dots = changes
+      .map((change) => {
+        const result = this.outcome(change);
+        const pill = outcomePill(result);
+        const lane = laneOf.get(change.id) ?? 0;
+        return {
+          id: change.id,
+          x: x(change.occurred_at),
+          y: y(lane),
+          tone: live ? DOT_TONES[result.outcome] : 'plain',
+          outcome: result.outcome,
+          tip: `${change.title} · ${change.actor ?? 'Unattributed'} · ${this.clock.when(change.occurred_at)}${pill ? ` · ${pill.label}` : ''}`,
+          title: change.title,
+        };
+      })
+      // Flagged changes drawn last, so nothing hides them.
+      .sort((a, b) => DOT_ORDER[a.outcome] - DOT_ORDER[b.outcome]);
+    const notable = [...dots]
+      .reverse()
+      .find((dot) => dot.outcome === 'likely' || dot.outcome === 'possible');
+    const callout = notable
+      ? {
+          x: notable.x,
+          y: notable.y,
+          right: notable.x < PLOT.left + span * 0.55,
+          text: `${notable.title} · ${notable.outcome === 'likely' ? 'likely' : 'possible'} impact`,
+          tone: notable.tone,
+        }
+      : null;
+    const ticks = this.ticks(start, end).map((tick) => ({
+      ...tick,
+      x: x(new Date(tick.at).toISOString()),
     }));
-    if (model.latest_snapshot_at) {
-      const objects = model.latest_snapshot_objects;
-      facts.push({
-        key: 'snapshot' as never,
-        label: 'Last full snapshot',
-        detail: `${this.clock.when(model.latest_snapshot_at)}${objects !== null ? ` · ${formatCount(objects)} objects` : ''}`,
-        status: 'ok',
-      });
-    }
+    const tally = lanes.map((lane) => `${lane.label} ${lane.count}`).join(', ');
     return {
-      pill: worst === 'ok' ? 'Healthy' : worst === 'warn' ? 'Needs attention' : 'Failing',
-      tone: worst === 'ok' ? 'p-good' : worst === 'warn' ? 'p-amber' : 'p-red',
-      facts,
+      viewBox: `0 0 ${PLOT.width} ${height}`,
+      height,
+      axisY: height - 6,
+      lanes: lanes.map((lane, index) => ({ ...lane, y: y(index) })),
+      dots,
+      callout,
+      ticks,
+      left: PLOT.left,
+      right: PLOT.right,
+      radius: DOT,
+      summary: changes.length
+        ? `${formatCount(changes.length)} changes in ${this.rangeWords()} by kind of object: ${tally}`
+        : `No changes in ${this.rangeWords()}`,
+      capped: this.changesTotal() > changes.length,
+      shown: changes.length,
+      total: this.changesTotal(),
     };
   });
+
+  /** Axis labels: every four hours over a day, days over a week or a month. */
+  private ticks(start: number, end: number): { at: number; label: string; anchor: string }[] {
+    const range = this.time.range();
+    const step = range === '24h' ? 4 * 3_600_000 : range === '7d' ? 86_400_000 : 5 * 86_400_000;
+    const count = range === '24h' ? 6 : range === '7d' ? 7 : 6;
+    const ticks = [];
+    for (let i = 0; i < count; i++) {
+      const at = end - i * step;
+      if (at < start) break;
+      const label =
+        range === '24h'
+          ? i === 0
+            ? 'Now'
+            : this.clock.time(new Date(at))
+          : this.clock.shortDay(new Date(at));
+      ticks.push({ at, label, anchor: i === 0 ? 'end' : 'middle' });
+    }
+    return ticks.reverse();
+  }
+
+  protected readonly who = computed(() => whoChanged(this.changes() ?? []));
+  protected readonly most = computed(() => changedMost(this.changes() ?? []));
+  /** A change names only its first ten objects, so larger ones are undercounted. */
+  protected readonly mostApproximate = computed(() =>
+    (this.changes() ?? []).some(
+      (change) => change.objects !== undefined && change.object_count > change.objects.length,
+    ),
+  );
+
+  // ------------------------------------------------------------------ latest
+
+  protected readonly latest = computed(() =>
+    (this.model()?.change_groups ?? []).slice(0, 6).map((group) => {
+      const result = this.outcome(group);
+      const pill = outcomePill(result);
+      const fallback = impactBadge(group, this.outageByChange().get(group.id));
+      return {
+        id: group.id,
+        time:
+          this.clock.dayOffset(group.occurred_at) === 0
+            ? this.clock.time(group.occurred_at)
+            : this.clock.when(group.occurred_at),
+        title: group.title,
+        summary: appliesTo(group.devices_label),
+        actor: group.actor ?? 'Unattributed',
+        outcome: pill ?? { label: fallback.label, pill: fallback.pill },
+        reason: result.outcome === 'unmonitored' ? result.reason : null,
+      };
+    }),
+  );
+
+  // ------------------------------------------------------------------- empty
 
   protected readonly emptyTitle = computed(() => {
     const organization = this.organization();
@@ -419,8 +591,6 @@ export class OverviewPage {
     return organization ? organization.status !== 'verified' : this.organizations.isEmpty();
   });
 
-  protected readonly canRestore = computed(() => this.auth.can('operator'));
-
   constructor() {
     // The as-of instant is an input to the read, not only to the banner: the
     // server ends the window there and leaves out what has no past.
@@ -430,8 +600,8 @@ export class OverviewPage {
       const asOf = this.time.asOf();
       if (!organizationId) return;
       untracked(() => {
-        // A read the page has moved on from must not hold the shell skeleton
-        // up or raise a banner about a window nobody is looking at.
+        // A read the page has moved on from must not hold the skeleton up or
+        // raise a banner about a window nobody is looking at.
         this.scope.abort();
         this.scope = new AbortController();
         const signal = this.scope.signal;
@@ -440,11 +610,24 @@ export class OverviewPage {
           () => this.overview.load(organizationId, range, asOf),
           signal,
         );
-        this.incidents.set([]);
+        this.changes.set(null);
+        this.overview.changes(organizationId, range, asOf).then(
+          (page) => {
+            if (signal.aborted) return;
+            this.changes.set(page.items);
+            this.changesTotal.set(page.total);
+          },
+          () => {
+            if (signal.aborted) return;
+            this.changes.set([]);
+            this.changesTotal.set(0);
+          },
+        );
+        this.outageRows.set([]);
         if (asOf) return;
-        this.outages.attention(organizationId, range).then(
-          (page) => !signal.aborted && this.incidents.set(page.items),
-          () => !signal.aborted && this.incidents.set(null),
+        this.outages.list(organizationId, { range, grade: 'all', limit: OUTAGE_CAP }).then(
+          (page) => !signal.aborted && this.outageRows.set(page.items),
+          () => !signal.aborted && this.outageRows.set(null),
         );
       });
     });
@@ -452,21 +635,35 @@ export class OverviewPage {
     inject(DestroyRef).onDestroy(() => this.scope.abort());
   }
 
-  protected readonly base = CHART_BASE;
-  /** The four counts' labels, drawn while their values load. */
-  protected readonly metricLabels = [
-    'Impact',
-    'Approvals waiting',
-    'Failed restores',
-    'Your changes',
+  /** The outcome strip's labels, drawn while their values load. */
+  protected readonly outcomeLabels = [
+    'Changes',
+    'Watched for impact',
+    'Followed by impact',
+    'Open restores',
   ];
+  protected readonly changeCap = CHANGE_CAP;
 }
 
-const SAFETY_TOPICS: Record<string, string> = {
-  backup: 'Backup',
-  webhook: 'Capture',
-  reconciliation: 'Full check',
-  credential: 'Mist token',
+/** How each outcome is drawn on the timeline. */
+const DOT_TONES: Record<Outcome, string> = {
+  likely: 'likely',
+  possible: 'possible',
+  none: 'none',
+  watching: 'watching',
+  unmonitored: 'unmon',
+  no_data: 'unmon',
+  unknown: 'plain',
+};
+
+const DOT_ORDER: Record<Outcome, number> = {
+  unknown: 0,
+  unmonitored: 1,
+  no_data: 1,
+  none: 2,
+  watching: 3,
+  possible: 4,
+  likely: 5,
 };
 
 const SAFETY_HELP: Record<string, string> = {
@@ -479,4 +676,19 @@ const SAFETY_HELP: Record<string, string> = {
 
 function plural(count: number, word: string): string {
   return `${formatCount(count)} ${word}${count === 1 ? '' : 's'}`;
+}
+
+/** "A", "A and B", "A, B and 3 more". */
+function names(values: string[]): string {
+  const unique = [...new Set(values)];
+  if (unique.length <= 2) return unique.join(' and ');
+  if (unique.length === 3) return `${unique[0]}, ${unique[1]} and ${unique[2]}`;
+  return `${unique[0]}, ${unique[1]} and ${formatCount(unique.length - 2)} more`;
+}
+
+/** Each distinct value with how often it appears, most frequent first. */
+function countBy(values: string[]): [string, number][] {
+  const counts = new Map<string, number>();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]);
 }
