@@ -196,6 +196,24 @@
   .text-button:disabled { opacity: .45; cursor: not-allowed; }
 }
 
+// ---- Density ----
+//
+// The Homelab sizes suit a touch-first dashboard; on a desktop screen they read
+// as zoomed in next to the dense Configuration tree. Inside the `homelab` layer,
+// so a screen's own styles still win.
+
+@layer homelab {
+  .h1 { font-size: 24px; letter-spacing: -0.5px; }
+  .nav-link { min-height: 38px; padding: 8px 12px; }
+  .card-head { padding: 14px 18px; }
+  .card-body { padding: 14px 18px; }
+  .card-pad { padding: 16px 18px; }
+  .metric { padding: 14px 16px; }
+  .metric-value { font-size: 22px; }
+  .tile-value { font-size: 20px; }
+  .overview-total strong { font-size: 36px; }
+}
+
 // ---- Loading skeletons ----
 //
 // A page loads inside its own layout: its headings and cards are drawn at once

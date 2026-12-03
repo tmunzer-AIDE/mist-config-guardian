@@ -4,9 +4,11 @@ import {
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -72,9 +74,21 @@ const PREVIOUS_WORDS: Record<TimeRange, string> = {
 /** The outage list serves at most this many changes at once. */
 const OUTAGE_CAP = 200;
 
-/** The timeline's drawing, in its own viewBox units. */
-const PLOT = { width: 760, left: 150, right: 724, top: 30, lane: 40, axis: 26 } as const;
-const DOT = 6;
+/**
+ * The timeline's drawing. The viewBox is as wide as the drawing on screen, so
+ * one unit is one CSS pixel and its text keeps the page's 12px however wide the
+ * card is (a fixed viewBox scaled the labels up to about 20px on a wide screen).
+ */
+const PLOT = {
+  minWidth: 680,
+  width: 760,
+  left: 150,
+  countGap: 36,
+  top: 24,
+  lane: 34,
+  axis: 24,
+} as const;
+const DOT = 5;
 
 @Component({
   selector: 'app-overview-page',
@@ -120,6 +134,11 @@ export class OverviewPage {
   protected readonly detection = computed(() => !this.historical() && this.outageRows() !== null);
   /** Restores being dismissed, so their buttons wait. */
   protected readonly dismissing = signal<ReadonlySet<string>>(new Set());
+
+  /** The timeline's box, measured so its drawing is laid out at 1:1. */
+  private readonly plotBox = viewChild<ElementRef<HTMLElement>>('plotBox');
+  /** How wide the timeline's box is on screen, in CSS pixels. */
+  protected readonly plotWidth = signal<number>(PLOT.width);
 
   protected readonly subtitle = computed(() => {
     const name = this.organization()?.name;
@@ -170,7 +189,10 @@ export class OverviewPage {
     const model = this.model();
     if (!model || model.historical) return [];
     const operator = this.canRestore();
-    const restoreNote = operator ? undefined : 'An operator or administrator can review it.';
+    // Say which role is missing, so a viewer knows why no button shows.
+    const restoreNote = operator
+      ? undefined
+      : 'You are signed in as a viewer. An operator or administrator can review or dismiss it.';
     const titles = new Map(model.change_groups.map((group) => [group.id, group.title]));
     const items: AttentionItem[] = [];
 
@@ -447,7 +469,9 @@ export class OverviewPage {
     const end = Date.parse(model.range_end);
     if (!(end > start)) return null;
     const { lanes, laneOf } = lanesOf(changes);
-    const span = PLOT.right - PLOT.left;
+    const width = Math.max(this.plotWidth(), PLOT.minWidth);
+    const right = width - PLOT.countGap;
+    const span = right - PLOT.left;
     const x = (at: string) =>
       PLOT.left +
       (span * Math.min(Math.max(Date.parse(at) - start, 0), end - start)) / (end - start);
@@ -489,7 +513,8 @@ export class OverviewPage {
     }));
     const tally = lanes.map((lane) => `${lane.label} ${lane.count}`).join(', ');
     return {
-      viewBox: `0 0 ${PLOT.width} ${height}`,
+      viewBox: `0 0 ${width} ${height}`,
+      width,
       height,
       axisY: height - 6,
       lanes: lanes.map((lane, index) => ({ ...lane, y: y(index) })),
@@ -497,7 +522,8 @@ export class OverviewPage {
       callout,
       ticks,
       left: PLOT.left,
-      right: PLOT.right,
+      right,
+      countX: width - 4,
       radius: DOT,
       summary: changes.length
         ? `${formatCount(changes.length)} changes in ${this.rangeWords()} by kind of object: ${tally}`
@@ -632,7 +658,25 @@ export class OverviewPage {
       });
     });
 
-    inject(DestroyRef).onDestroy(() => this.scope.abort());
+    // Follow the timeline box's width, so the drawing never scales its text.
+    const resize =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver((entries) => {
+            const width = Math.round(entries[0]?.contentRect.width ?? 0);
+            if (width > 0 && width !== this.plotWidth()) this.plotWidth.set(width);
+          });
+    effect((onCleanup) => {
+      const box = this.plotBox()?.nativeElement;
+      if (!box || !resize) return;
+      resize.observe(box);
+      onCleanup(() => resize.unobserve(box));
+    });
+
+    inject(DestroyRef).onDestroy(() => {
+      this.scope.abort();
+      resize?.disconnect();
+    });
   }
 
   /** The outcome strip's labels, drawn while their values load. */
