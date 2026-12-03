@@ -29,7 +29,8 @@ const APPROVAL_LIMIT: i64 = 10;
 const FAILED_RESTORE_LIMIT: i64 = 10;
 /// A safety-net row turns amber once what it watches is this many cadences behind.
 const OVERDUE_FACTOR: i64 = 2;
-const WEBHOOK_GAP_MINUTES: i64 = 15;
+/// Under this, the last webhook event reads as current; past it, the row says how long ago it was.
+const WEBHOOK_RECENT_MINUTES: i64 = 15;
 const MINUTES_PER_HOUR: i64 = 60;
 const MINUTES_PER_DAY: i64 = 24 * MINUTES_PER_HOUR;
 const MINUTES_PER_WEEK: i64 = 7 * MINUTES_PER_DAY;
@@ -346,7 +347,14 @@ fn backup_row(snapshot: Option<&SnapshotManifest>, now: i64) -> Value {
     }
 }
 
-fn webhook_row(organization: &Organization, now: i64) -> Value {
+/// Mist sends an audit event only when someone changes the configuration, so a quiet organization goes hours
+/// without one: time since the last event is not a fault. The webhook is judged by what the last reconciliation
+/// found instead: a version it had to create, or an object it found gone, is a change the webhook did not bring.
+fn webhook_row(
+    organization: &Organization,
+    reconciliation: Option<&SnapshotManifest>,
+    now: i64,
+) -> Value {
     if organization
         .encrypted_webhook_secret
         .as_deref()
@@ -354,25 +362,47 @@ fn webhook_row(organization: &Organization, now: i64) -> Value {
     {
         return row("webhook", "Webhook not configured", "warn", "—");
     }
+    if organization.webhook_last_signature_valid == Some(false) {
+        let detail = organization
+            .webhook_last_received_at
+            .map_or_else(|| "—".to_string(), format_clock);
+        return row(
+            "webhook",
+            "Last webhook event had a bad signature",
+            "warn",
+            detail,
+        );
+    }
+    let read = reconciliation.filter(|run| {
+        matches!(
+            run.status,
+            SnapshotStatus::Completed | SnapshotStatus::Partial
+        )
+    });
+    if let Some(run) = read {
+        let missed = run.created_versions + run.deleted_objects;
+        if missed > 0 {
+            return row(
+                "webhook",
+                format!(
+                    "Reconciliation found {missed} change{} the webhook missed",
+                    plural(usize::try_from(missed).unwrap_or(usize::MAX))
+                ),
+                "warn",
+                format_clock(snapshot_instant(run)),
+            );
+        }
+    }
     let Some(received) = organization.webhook_last_received_at else {
-        return row("webhook", "No webhook events received", "warn", "—");
+        return row("webhook", "No webhook events received yet", "ok", "—");
     };
     let gap = since(now, received);
-    if gap >= WEBHOOK_GAP_MINUTES * MICROS_PER_MINUTE {
-        row(
-            "webhook",
-            format!("Webhook gap {}", format_duration(gap)),
-            "warn",
-            format_clock(received),
-        )
+    let label = if gap >= WEBHOOK_RECENT_MINUTES * MICROS_PER_MINUTE {
+        format!("Last webhook event {} ago", format_duration(gap))
     } else {
-        row(
-            "webhook",
-            "Webhook delivery current",
-            "ok",
-            format_clock(received),
-        )
-    }
+        "Webhook delivery current".to_string()
+    };
+    row("webhook", label, "ok", format_clock(received))
 }
 
 /// The cadence judged from the last completed reconciliation, or from `start` when none has completed: a failed
@@ -430,7 +460,10 @@ fn safety_net(
     reconciliation: Option<&SnapshotManifest>,
     now: i64,
 ) -> Vec<Value> {
-    let mut items = vec![backup_row(snapshot, now), webhook_row(organization, now)];
+    let mut items = vec![
+        backup_row(snapshot, now),
+        webhook_row(organization, reconciliation, now),
+    ];
     if snapshot.is_some() {
         // With no reconciliation, the clock starts where the organization did: a manual snapshot is not one.
         let start = organization

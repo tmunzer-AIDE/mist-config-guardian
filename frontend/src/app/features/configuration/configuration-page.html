@@ -199,7 +199,7 @@
 
     <div class="split-main stack gap-20">
       @if (selected(); as current) {
-        <section class="card" aria-labelledby="object-title">
+        <section class="card object-card" aria-labelledby="object-title">
           <div class="card-head object-head">
             <div class="page-title">
               <nav class="breadcrumbs" aria-label="Object location">
@@ -226,10 +226,10 @@
             }
           </div>
 
-          <div class="card-body">
+          <div class="card-body object-body">
             @if (versions(); as list) {
               @if (list.length) {
-                <div class="split">
+                <div class="split object-split">
                   <div class="version-list stack" aria-label="Versions">
                     <h3 class="h3">Versions</h3>
                     <div class="stack gap-4">
@@ -294,6 +294,7 @@
                         </div>
                       } @else if (diff(); as comparison) {
                         <app-json-diff-view
+                          class="fill"
                           [before]="comparison.before"
                           [after]="comparison.after"
                           [beforeLabel]="label(left())"

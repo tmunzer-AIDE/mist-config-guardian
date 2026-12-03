@@ -66157,8 +66157,8 @@
        },
        {
         "key": "webhook",
-        "label": "Webhook delivery current",
-        "status": "ok",
+        "label": "Reconciliation found 3 changes the webhook missed",
+        "status": "warn",
         "detail": "<clock>"
        },
        {
@@ -66407,8 +66407,8 @@
        },
        {
         "key": "webhook",
-        "label": "Webhook delivery current",
-        "status": "ok",
+        "label": "Reconciliation found 3 changes the webhook missed",
+        "status": "warn",
         "detail": "<clock>"
        },
        {
@@ -66711,8 +66711,8 @@
        },
        {
         "key": "webhook",
-        "label": "Webhook delivery current",
-        "status": "ok",
+        "label": "Reconciliation found 3 changes the webhook missed",
+        "status": "warn",
         "detail": "<clock>"
        },
        {
@@ -67315,7 +67315,7 @@
        },
        {
         "key": "webhook",
-        "label": "Webhook gap 1h 35m",
+        "label": "Reconciliation found 3 changes the webhook missed",
         "status": "warn",
         "detail": "<clock>"
        },
@@ -67567,8 +67567,8 @@
        },
        {
         "key": "webhook",
-        "label": "No webhook events received",
-        "status": "warn",
+        "label": "No webhook events received yet",
+        "status": "ok",
         "detail": "—"
        },
        {

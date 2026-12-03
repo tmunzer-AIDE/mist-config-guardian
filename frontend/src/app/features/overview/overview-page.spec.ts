@@ -353,7 +353,9 @@ describe('OverviewPage', () => {
     expect(restoreLinks).toEqual([]);
     const list = text('.attention-list li').join(' ');
     expect(list).toContain('Non-destructive restore');
-    expect(list).toContain('An operator or administrator can review it.');
+    expect(list).toContain(
+      'You are signed in as a viewer. An operator or administrator can review or dismiss it.',
+    );
     expect(element.querySelectorAll('.attention-list button').length).toBe(0);
   });
 });

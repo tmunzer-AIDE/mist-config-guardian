@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 .config-tree {
   align-self: flex-start;
   position: sticky;
@@ -31,4 +33,61 @@
 
 .empty-state {
   padding-block: 28px;
+}
+
+// The object's versions and its comparison fit the screen beside the tree, as
+// tall as it: the versions list and the JSON document scroll in their own panes
+// instead of running the page far down.
+.object-card {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 200px);
+  min-height: 420px;
+}
+
+.object-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.object-split {
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+
+.object-split > .version-list {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.object-split > .version-diff {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+// Without room for the versions beside the comparison, they stack and the page
+// scrolls as before.
+@include bp.below(wide) {
+  .object-card {
+    position: static;
+    max-height: none;
+    min-height: 0;
+  }
+
+  .object-split {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .object-split > .version-list {
+    overflow: visible;
+  }
 }

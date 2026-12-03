@@ -159,7 +159,7 @@
           </figcaption>
           @if (timeline(); as plot) {
             @if (plot.dots.length) {
-              <div class="timeline-scroll">
+              <div class="timeline-scroll" #plotBox>
                 <svg
                   class="timeline"
                   [attr.viewBox]="plot.viewBox"
@@ -175,7 +175,7 @@
                         [attr.x2]="plot.right"
                         [attr.y2]="lane.y"
                       />
-                      <text class="lane-count" x="756" [attr.y]="lane.y + 4">{{ lane.count }}</text>
+                      <text class="lane-count" [attr.x]="plot.countX" [attr.y]="lane.y + 4">{{ lane.count }}</text>
                     }
                   </g>
                   <g class="ticks">

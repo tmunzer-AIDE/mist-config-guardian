@@ -47,6 +47,18 @@ import { foldJsonDiff, jsonDiffLines, JsonDiffLine, JsonDiffRow } from './json-d
     :host {
       display: block;
     }
+    /* In a pane of fixed height: the document takes what is left and scrolls. */
+    :host(.fill) {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      flex: 1 1 auto;
+    }
+    :host(.fill) .json-diff {
+      flex: 1 1 auto;
+      min-height: 0;
+      max-height: none;
+    }
     .json-diff-head {
       margin-bottom: 8px;
       gap: 12px;

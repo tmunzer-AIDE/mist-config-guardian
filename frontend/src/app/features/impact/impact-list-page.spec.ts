@@ -7,10 +7,11 @@ import { provideRouter, Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { TimeContextService } from '../../core/time-context.service';
-import { outage } from '../changes/change-fixtures.testing';
+import { outage, summary } from '../changes/change-fixtures.testing';
 import { ImpactListPage } from './impact-list-page';
 
 const LIST = '/api/v1/organizations/org-1/outages';
+const CHANGES = '/api/v1/organizations/org-1/change-groups';
 
 describe('ImpactListPage', () => {
   let fixture: ComponentFixture<ImpactListPage>;
@@ -71,13 +72,14 @@ describe('ImpactListPage', () => {
     fixture.detectChanges();
     expect(element.querySelectorAll('[data-slot=skeleton]').length).toBeGreaterThan(0);
     const request = http.expectOne((r) => r.url === LIST);
-    expect(request.request.params.get('grade')).toBe('attention');
+    expect(request.request.params.get('grade')).toBe('all');
     expect(request.request.params.get('range')).toBe(time.range());
     request.flush({
       items,
       total: 3,
       feedback: { likely: { related: 3, not_related: 1 } },
     });
+    http.expectOne((r) => r.url === CHANGES).flush({ items: [], total: 0 });
     await settle();
 
     expect(text('.impact-table tbody td:first-child')).toEqual([
@@ -95,7 +97,12 @@ describe('ImpactListPage', () => {
     );
     expect(text('.impact-table tbody tr:first-child td:nth-child(3)')).toEqual(['1 of 4 sites']);
     expect(text('.impact-table tbody td:last-child')).toEqual(['High', 'Medium', 'High']);
-    expect(text('.seg button')).toEqual(['Ongoing · 1', 'Recovered · 1', 'Not related · 1', 'All']);
+    expect(text('.seg button')).toEqual([
+      'Ongoing · 1',
+      'Recovered · 1',
+      'Not related · 1',
+      'All · 3',
+    ]);
     expect(element.textContent).toContain(
       'high confidence flags were confirmed 3 times and called unrelated 1 time',
     );
@@ -106,6 +113,7 @@ describe('ImpactListPage', () => {
     fixture.componentRef.setInput('status', 'recovered');
     fixture.detectChanges();
     http.expectOne((r) => r.url === LIST).flush({ items, total: 3 });
+    http.expectOne((r) => r.url === CHANGES).flush({ items: [], total: 0 });
     await settle();
     expect(text('.impact-table tbody a.row-title')).toEqual(['WLAN · Guest']);
 
@@ -120,21 +128,76 @@ describe('ImpactListPage', () => {
   it('says so when nothing was flagged, and offers a retry when the list fails', async () => {
     fixture.detectChanges();
     http.expectOne((r) => r.url === LIST).flush({ items: [], total: 0 });
+    http.expectOne((r) => r.url === CHANGES).flush({ items: [], total: 0 });
     await settle();
-    expect(text('.empty-state h3')[0]).toMatch(/^No change was linked to an outage in the last/);
+    expect(text('.empty-state h3')[0]).toMatch(/^No change in the last/);
 
     time.setRange('30d');
     await settle();
     http
       .expectOne((r) => r.url === LIST && r.params.get('range') === '30d')
       .flush({ detail: 'down' }, { status: 503, statusText: 'Unavailable' });
+    http.expectOne((r) => r.url === CHANGES).flush({ items: [], total: 0 });
     await settle();
     expect(text('[role=alert]')[0]).toContain('could not be loaded');
     (element.querySelector('[role=alert] button') as HTMLButtonElement).click();
     await settle();
     http.expectOne((r) => r.url === LIST).flush({ items, total: 3 });
+    http.expectOne((r) => r.url === CHANGES).flush({ items: [], total: 0 });
     await settle();
     expect(element.querySelectorAll('.impact-table tbody tr').length).toBe(3);
+  });
+
+  it('lists every change under All, with the outcome of those nothing was flagged for', async () => {
+    fixture.detectChanges();
+    http
+      .expectOne((r) => r.url === LIST)
+      .flush({
+        items: [
+          outage('cg1', { occurred_at: '2026-09-07T09:00:00Z' }),
+          outage('cg2', {
+            occurred_at: '2026-09-06T09:00:00Z',
+            grade: 'no_impact',
+            flagged: null,
+            state: null,
+            sites: 2,
+          }),
+        ],
+        total: 2,
+      });
+    http
+      .expectOne((r) => r.url === CHANGES)
+      .flush({
+        items: [
+          summary('cg1', '2026-09-07T09:00:00Z'),
+          summary('cg2', '2026-09-06T09:00:00Z'),
+          summary('cg3', '2026-09-05T09:00:00Z'),
+        ],
+        total: 3,
+      });
+    await settle();
+    expect(text('.impact-table tbody td:first-child')).toEqual([
+      'Ongoing',
+      'No impact',
+      'Not monitored',
+    ]);
+    expect(text('.impact-table tbody .sub')).toContain(
+      'No drop in service at the 2 sites it reached.',
+    );
+    expect(text('.impact-table tbody .sub')).toContain('Not monitored: no site in its scope.');
+    const links = Array.from(element.querySelectorAll('.impact-table tbody a.row-title'));
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/impact/cg1',
+      '/impact/cg2',
+      '/changes/cg3',
+    ]);
+    expect(text('.seg button')).toEqual([
+      'Ongoing · 1',
+      'Recovered · 0',
+      'Not related · 0',
+      'All · 3',
+    ]);
+    expect(text('[role=status]')[0]).toBe('1 flagged change of 3 changes in the last 24 hours');
   });
 
   it('shows nothing for a past instant', async () => {

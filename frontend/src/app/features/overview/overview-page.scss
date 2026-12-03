@@ -138,7 +138,8 @@ a.health-line:hover {
 
 .timeline {
   display: block;
-  // Narrow screens scroll the drawing rather than shrink its text away.
+  // Narrow screens scroll the drawing rather than shrink its text away. The
+  // viewBox follows the box's width, so the drawing is never scaled.
   min-width: 680px;
   width: 100%;
   height: auto;
@@ -215,7 +216,7 @@ a.health-line:hover {
 .timeline-skeleton {
   // About the drawing's proportions with five lanes, so it takes their place
   // without a jump.
-  aspect-ratio: 760 / 240;
+  height: 220px;
   width: 100%;
   height: auto;
   border-radius: 12px;

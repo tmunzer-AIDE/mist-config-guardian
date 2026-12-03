@@ -21,7 +21,7 @@
   } @else {
     <section class="card" aria-labelledby="impact-heading">
       <div class="card-head">
-        <h2 class="h2" id="impact-heading">Flagged changes</h2>
+        <h2 class="h2" id="impact-heading">{{ filter() === 'all' ? 'Changes' : 'Flagged changes' }}</h2>
         <span class="small muted">{{ clock.zoneNote() }}</span>
       </div>
       <div class="card-body toolbar">
@@ -29,7 +29,7 @@
           @for (option of filters; track option) {
             <button type="button" [attr.aria-pressed]="filter() === option" (click)="show(option)">
               {{ filterLabels[option] }}
-              @if (option !== 'all' && items() !== null) {
+              @if (items() !== null) {
                 · {{ counts()[option] }}
               }
             </button>
@@ -40,7 +40,7 @@
       @if (failed()) {
         <div class="card-body">
           <div class="alert error-alert" role="alert">
-            The flagged changes could not be loaded.
+            The changes could not be loaded.
             <button class="btn btn-sm" type="button" (click)="reload.set(reload() + 1)">
               Try again
             </button>
@@ -81,7 +81,7 @@
                     <span class="pill" [class]="row.status.pill">{{ row.status.label }}</span>
                   </td>
                   <td>
-                    <a class="row-title" [routerLink]="['/impact', row.id]">{{ row.title }}</a>
+                    <a class="row-title" [routerLink]="row.link">{{ row.title }}</a>
                     <span class="sub">{{ row.reason }}</span>
                     @if (row.feedback) {
                       <span class="sub">{{ row.feedback }}</span>
@@ -111,7 +111,7 @@
         <div class="card-body empty-state stack">
           <h3 class="h3">{{ emptyTitle() }}</h3>
           <p class="ink2">
-            A change shows here when a signal it can move drops at a site it reached, right after it
+            A change is flagged when a signal it can move drops at a site it reached, right after it
             was applied. Choose a longer period in the time bar to look further back.
           </p>
         </div>
