@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 
 import { AuthService, CurrentUser } from '../../core/auth.service';
+import { UiStateService } from '../../core/ui-state.service';
 import { AccountPage } from './account-page';
 import { normalizeTab } from './account.model';
 import { AccountService } from './account.service';
@@ -39,6 +40,21 @@ describe('AccountPage', () => {
     router = TestBed.inject(Router);
     fixture = TestBed.createComponent(AccountPage);
     fixture.detectChanges();
+    // The panels are what these tests are about: the reads that load with the
+    // page have answered (the skeleton has its own test below).
+    TestBed.inject(UiStateService).loading.set(false);
+    fixture.detectChanges();
+  });
+
+  it('draws a skeleton card in the panel while the page loads', () => {
+    TestBed.inject(UiStateService).loading.set(true);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(panels()).toEqual([]);
+    expect(
+      element.querySelector('[role="tabpanel"] [aria-busy="true"] .skeleton-line'),
+    ).not.toBeNull();
   });
 
   function panels(): string[] {

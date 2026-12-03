@@ -4,7 +4,9 @@
       <h1 class="h1">Changes</h1>
       <p class="ink2">Every configuration change captured from Mist, newest first.</p>
     </div>
-    <span class="small muted" role="status">{{ subtitle() }}</span>
+    <span class="small muted" role="status">{{
+      ui.loading() && !days().length ? 'Loading changes…' : subtitle()
+    }}</span>
   </div>
 
   @if (ongoing().length; as count) {
@@ -161,6 +163,35 @@
           </div>
         }
       </nav>
+    } @else if (ui.loading()) {
+      <div class="table-wrap table-wrap-compact" aria-busy="true">
+        <table class="tbl changes-table">
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              <th scope="col">Change</th>
+              <th scope="col" class="table-secondary">Applies to</th>
+              <th scope="col" class="table-secondary">By</th>
+              <th scope="col">Impact</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of skeletonRows; track row) {
+              <tr aria-hidden="true">
+                <td><app-skeleton-lines [lines]="1" [max]="60" /></td>
+                <td><app-skeleton-lines [lines]="2" [offset]="row" /></td>
+                <td class="table-secondary">
+                  <app-skeleton-lines [lines]="1" [offset]="row + 2" />
+                </td>
+                <td class="table-secondary">
+                  <app-skeleton-lines [lines]="1" [offset]="row + 4" />
+                </td>
+                <td><app-skeleton-lines [lines]="1" [max]="50" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     } @else {
       <div class="card-body empty-state stack">
         <h3 class="h3">{{ emptyTitle() }}</h3>

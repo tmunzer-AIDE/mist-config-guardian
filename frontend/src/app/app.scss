@@ -55,36 +55,9 @@ app-time-bar {
   flex: 1 0 auto;
 }
 
-.page-host--hidden {
-  visibility: hidden;
-}
-
-.loading {
-  position: absolute;
-  inset: 0;
-  padding: 20px 32px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.loading .skeleton {
-  width: 100%;
-  margin: 0;
-}
-
-.loading-title {
-  height: 28px;
-  max-width: 280px;
-}
-
 @media (max-width: 819px) {
   .past-banner,
   .shell-error {
     margin: 12px 16px 0;
-  }
-
-  .loading {
-    padding: 20px 16px;
   }
 }

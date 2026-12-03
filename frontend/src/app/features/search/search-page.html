@@ -40,6 +40,18 @@
         }
       </ul>
     </section>
+  } @else if (loading()) {
+    <section class="card" aria-label="Results" aria-busy="true">
+      <ul class="results">
+        @for (row of [0, 1, 2, 3, 4]; track row) {
+          <li>
+            <div class="result">
+              <app-skeleton-lines class="grow" [lines]="2" [offset]="row" [max]="70" />
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
   } @else if (query().trim().length >= 2) {
     <section class="card card-pad stack empty-state">
       <h2 class="h2">Nothing matched</h2>

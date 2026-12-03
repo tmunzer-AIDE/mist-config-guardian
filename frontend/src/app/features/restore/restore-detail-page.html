@@ -270,13 +270,13 @@
     </div>
   } @else {
     <div class="stack gap-20" aria-busy="true" aria-label="Loading the restore">
-      <div class="skeleton" data-slot="skeleton" style="height: 40px; width: 50%"></div>
+      <app-skeleton-lines [lines]="2" [max]="50" />
       <div class="split">
         <div class="split-main">
-          <div class="skeleton" data-slot="skeleton" style="height: 280px"></div>
+          <section class="card card-pad"><app-skeleton-lines [lines]="8" /></section>
         </div>
         <div class="split-side">
-          <div class="skeleton" data-slot="skeleton" style="height: 200px"></div>
+          <section class="card card-pad"><app-skeleton-lines [lines]="5" [offset]="2" /></section>
         </div>
       </div>
     </div>

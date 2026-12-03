@@ -28,6 +28,7 @@ import { GuardianBadge } from '../../shared/guardian-badge';
 import { ChangeConfiguration } from './change-configuration';
 import { ChangeImpact } from './change-impact';
 import { GuardianPanel } from './guardian-panel';
+import { SkeletonLines } from '../../shared/skeleton-lines';
 
 /** How each source of a change reads in the details. */
 const SOURCES: Record<string, string> = {
@@ -50,7 +51,14 @@ interface SiteRow {
 
 @Component({
   selector: 'app-change-detail-page',
-  imports: [RouterLink, ChangeConfiguration, ChangeImpact, GuardianPanel, GuardianBadge],
+  imports: [
+    RouterLink,
+    ChangeConfiguration,
+    ChangeImpact,
+    GuardianPanel,
+    GuardianBadge,
+    SkeletonLines,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page-flow' },
   templateUrl: './change-detail-page.html',

@@ -13,6 +13,7 @@ import { Router } from '@angular/router';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { SearchResult, SearchResultKind, SearchService } from '../../core/search.service';
 import { UiStateService } from '../../core/ui-state.service';
+import { SkeletonLines } from '../../shared/skeleton-lines';
 
 const ROUTES: Record<string, string> = {
   overview: '/',
@@ -42,7 +43,7 @@ const KIND_LABEL: Record<SearchResultKind, string> = {
 @Component({
   selector: 'app-search-page',
   host: { class: 'page-flow' },
-  imports: [],
+  imports: [SkeletonLines],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search-page.html',
   styleUrl: './search-page.scss',
@@ -51,6 +52,7 @@ export class SearchPage {
   private readonly router = inject(Router);
   private readonly organizations = inject(OrganizationContextService);
   private readonly ui = inject(UiStateService);
+  protected readonly loading = this.ui.loading;
   protected readonly search = inject(SearchService);
 
   /** `?q=<term>`, bound by the router.

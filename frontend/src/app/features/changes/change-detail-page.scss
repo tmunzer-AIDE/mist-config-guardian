@@ -22,3 +22,8 @@ details.evidence:not([open]) > summary {
 details.evidence[open] > summary .link-more {
   visibility: hidden;
 }
+
+.h1-skeleton {
+  width: min(480px, 70%);
+  height: 1.6rem;
+}

@@ -45,8 +45,8 @@
       </div>
     } @else if (items() === null) {
       <div class="card-body stack gap-8" aria-busy="true" aria-label="Loading restores">
-        @for (height of [44, 44, 44, 44]; track $index) {
-          <div class="skeleton" data-slot="skeleton" [style.height.px]="height"></div>
+        @for (row of [0, 1, 2, 3]; track row) {
+          <app-skeleton-lines [lines]="2" [offset]="row" [max]="80" />
         }
       </div>
     } @else if (rows().length) {

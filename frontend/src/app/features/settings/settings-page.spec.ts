@@ -105,8 +105,24 @@ describe('SettingsPage', () => {
     http.expectNone((request) => request.url === '/api/v1/organizations');
   });
 
+  it('draws a skeleton card in the panel while the page loads', async () => {
+    const fixture = await render('viewer');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelectorAll('[role="tab"]')).toHaveLength(5);
+    expect(
+      element.querySelector('[role="tabpanel"] [aria-busy="true"] .skeleton-line'),
+    ).not.toBeNull();
+  });
+
   it('shows a viewer the settings content rather than an error', async () => {
     const fixture = await render('viewer');
+    http
+      .expectOne('/api/v1/system/health')
+      .flush({ status: 'ok', checked_at: new Date().toISOString(), components: [] });
+    await tick(fixture);
+    await tick(fixture);
     const element = fixture.nativeElement as HTMLElement;
 
     expect(element.querySelectorAll('[role="tab"]')).toHaveLength(5);

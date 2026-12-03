@@ -228,5 +228,35 @@
         <a class="btn" routerLink="/changes">All changes</a>
       </div>
     </section>
+  } @else {
+    <!-- Loading: the change's own layout, with fake lines for its text. -->
+    <div class="page-head" aria-busy="true">
+      <div class="page-title grow">
+        <span class="skeleton skeleton-line skeleton-title h1-skeleton" aria-hidden="true"></span>
+        <app-skeleton-lines [lines]="1" [max]="45" />
+      </div>
+    </div>
+    <div class="split" aria-hidden="true">
+      <div class="split-main stack gap-20">
+        <section class="card">
+          <div class="card-head"><h2 class="h2">What changed</h2></div>
+          <div class="card-body"><app-skeleton-lines [lines]="6" /></div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2 class="h2">Where it applies</h2></div>
+          <div class="card-body"><app-skeleton-lines [lines]="3" [offset]="2" /></div>
+        </section>
+      </div>
+      <aside class="split-side stack gap-20">
+        <section class="card card-pad stack">
+          <h2 class="h2">Impact</h2>
+          <app-skeleton-lines [lines]="3" [offset]="4" />
+        </section>
+        <section class="card card-pad stack">
+          <h2 class="h2">Details</h2>
+          <app-skeleton-lines [lines]="4" [offset]="1" />
+        </section>
+      </aside>
+    </div>
   }
 </div>

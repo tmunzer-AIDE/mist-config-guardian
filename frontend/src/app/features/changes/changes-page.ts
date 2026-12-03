@@ -19,6 +19,7 @@ import { OutageService } from '../../core/outage.service';
 import { TimeContextService, TimeRange } from '../../core/time-context.service';
 import { UiStateService } from '../../core/ui-state.service';
 import { appliesTo, ImpactBadge, impactBadge, typeLabel } from '../../shared/change-impact';
+import { SkeletonLines } from '../../shared/skeleton-lines';
 
 /** Server-side paging keeps search and counts consistent across the full period. */
 export const PAGE_SIZE = 100;
@@ -50,7 +51,7 @@ const RANGE_WORDS: Record<TimeRange, string> = {
 
 @Component({
   selector: 'app-changes-page',
-  imports: [RouterLink],
+  imports: [RouterLink, SkeletonLines],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page-flow' },
   templateUrl: './changes-page.html',
@@ -58,7 +59,9 @@ const RANGE_WORDS: Record<TimeRange, string> = {
 })
 export class ChangesPage {
   private readonly router = inject(Router);
-  private readonly ui = inject(UiStateService);
+  protected readonly ui = inject(UiStateService);
+  /** Rows drawn while the first page loads. */
+  protected readonly skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
   private readonly organizations = inject(OrganizationContextService);
   private readonly outages = inject(OutageService);
   protected readonly changeGroups = inject(ChangeGroupService);

@@ -283,8 +283,7 @@
                       }
                       @if (diffBusy()) {
                         <div class="stack gap-8" role="status" aria-label="Loading the comparison">
-                          <div class="skeleton diff-skeleton" data-slot="skeleton"></div>
-                          <div class="skeleton diff-skeleton" data-slot="skeleton"></div>
+                          <app-skeleton-lines [lines]="8" />
                         </div>
                       } @else if (diffFailed()) {
                         <div class="alert error-alert" role="alert">
@@ -320,7 +319,7 @@
               <div class="alert error-alert" role="alert">This object could not be read.</div>
             } @else {
               <div class="stack gap-8" aria-busy="true" aria-label="Loading versions">
-                <div class="skeleton" data-slot="skeleton" style="height: 220px"></div>
+                <app-skeleton-lines [lines]="6" />
               </div>
             }
           </div>
@@ -332,7 +331,7 @@
         </section>
       } @else if (object()) {
         <section class="card card-pad" aria-busy="true" aria-label="Loading the object">
-          <div class="skeleton" data-slot="skeleton" style="height: 280px"></div>
+          <app-skeleton-lines [lines]="8" />
         </section>
       } @else if (empty()) {
         <section class="card card-pad stack empty-state">

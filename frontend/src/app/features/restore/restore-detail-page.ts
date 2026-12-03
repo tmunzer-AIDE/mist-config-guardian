@@ -30,6 +30,7 @@ import {
   RestoreVerification,
 } from './restore.model';
 import { RestoreService } from './restore.service';
+import { SkeletonLines } from '../../shared/skeleton-lines';
 
 const POLL_MS = 3000;
 
@@ -49,7 +50,7 @@ const STATUS_WORDS: Record<string, { label: string; tone: string }> = {
 /** One restore: what it writes, how it went, its approval, and what can be done next. */
 @Component({
   selector: 'app-restore-detail-page',
-  imports: [RouterLink],
+  imports: [RouterLink, SkeletonLines],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page-flow' },
   templateUrl: './restore-detail-page.html',
