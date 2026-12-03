@@ -674,6 +674,12 @@ const workspaceDiff = {
   notable: [], sections: [], entries_included: true, truncated: false, secret_fields: 0,
   from_version: null, to_version: null,
 };
+const workspacePorts = (disabled) => ({ 'ge-0/0/1': { usage: 'ap', poe_disabled: disabled }, 'ge-0/0/2': { usage: 'ap', poe_disabled: disabled } });
+const workspaceRawDiff = {
+  before: { name: 'Meeting room', port_config: workspacePorts(false) },
+  after: { name: 'Meeting room', port_config: workspacePorts(true) },
+  line_count: 12, from_version: null, to_version: null,
+};
 async function installChangeWorkspace(page) {
   await page.route('**/api/**', async route => {
     const path = new URL(route.request().url()).pathname;
@@ -689,6 +695,7 @@ async function installChangeWorkspace(page) {
     } });
     else if (path.endsWith('/change-groups')) await route.fulfill({ json: { items: [workspaceChange, groups[1]], total: 2 } });
     else if (path.endsWith('/change-groups/g0')) await route.fulfill({ json: workspaceChange });
+    else if (path.endsWith('/diff/raw')) await route.fulfill({ json: workspaceRawDiff });
     else if (path.endsWith('/diff')) await route.fulfill({ json: workspaceDiff });
     else await route.fallback();
   });
@@ -706,9 +713,9 @@ test('change detail brings configuration, sites and device evidence together', a
   await expect(page).toHaveURL(/\/changes\/g0$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meeting room power policy updated');
   const diff = page.locator('app-change-configuration');
-  await expect(diff.locator('.field-diff')).toHaveCount(2);
-  await expect(diff.locator('.diff-before').first()).toContainText('false');
-  await expect(diff.locator('.diff-after').first()).toContainText('true');
+  await expect(diff.locator('.json-removed')).toHaveCount(2);
+  await expect(diff.locator('.json-removed').first()).toContainText('"poe_disabled": false');
+  await expect(diff.locator('.json-added').first()).toContainText('"poe_disabled": true');
   const sites = page.getByRole('region', { name: 'Where it applies' });
   await expect(sites.locator('tbody th')).toHaveText(['Paris · Headquarters', 'Lyon · Branch office']);
   await expect(sites.locator('tbody tr').first()).toContainText('Critical impact');
@@ -731,11 +738,11 @@ test('change detail brings configuration, sites and device evidence together', a
 
 test('a failed comparison stays recoverable without claiming health', async ({ page }) => {
   await installChangeWorkspace(page);
-  await page.route('**/diff?**', route => route.fulfill({ status: 503, json: { detail: 'Unavailable' } }), { times: 1 });
+  await page.route('**/diff/raw?**', route => route.fulfill({ status: 503, json: { detail: 'Unavailable' } }), { times: 1 });
   await page.goto('/changes/g0');
   await expect(page.locator('app-change-configuration [role=alert]')).toContainText('could not be loaded');
   await page.locator('app-change-configuration').getByRole('button', { name: 'Try again', exact: true }).click();
-  await expect(page.locator('app-change-configuration .field-diff')).toHaveCount(2);
+  await expect(page.locator('app-change-configuration .json-added')).toHaveCount(2);
 });
 
 test('the authenticator prompt keeps the shared dialog styling', async ({ page }) => {
