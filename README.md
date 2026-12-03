@@ -178,8 +178,11 @@ once that is out of the question:
 kubectl -n mist delete pvc config-guardian-mist-config-guardian-redis config-guardian-mist-config-guardian-influxdb
 ```
 
-The Secret's `INFLUXDB_TOKEN` and `REDIS_PASSWORD` keys are no longer read and
-can be removed.
+The Secret's `INFLUXDB_TOKEN` and `REDIS_PASSWORD` keys are no longer read.
+With `secrets.create`, the chart keeps writing them while the release values
+still carry `secrets.influxdbToken` and `secrets.redisPassword`, so the upgrade
+leaves the Secret, and with it MongoDB, untouched. Remove those two values to
+drop the keys; that changes the Secret's digest and restarts MongoDB once.
 
 Set `config.guardianEnabled` to `true` to run Guardian, the audit impact
 investigation. It is `false` by default: no investigation is started, the pages
