@@ -1,7 +1,8 @@
 //! The restorable Mist object registry (`snapshots/registry.py`).
 //!
-//! The definitions are data exported from the Python registry by `tools/export_registry.py`. CI exports them again and
-//! fails on any difference, so both backends hash and protect the same fields while they coexist.
+//! The definitions are data exported from the Python registry before that backend was removed, so stored hashes and
+//! protected fields stay what Python wrote. Change `data/registry.json` deliberately: it decides what every stored
+//! configuration hash covers.
 //!
 //! The types Python never backed up (design gap C1) are this backend's own, in `data/extended_registry.json`. They are
 //! looked up like any other, so what was captured of them reads and restores, but they are collected only when

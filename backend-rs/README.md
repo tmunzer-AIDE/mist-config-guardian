@@ -1,13 +1,11 @@
 # backend-rs: the Rust backend for Mist Config Guardian
 
-This is the Rust rewrite of the backend, in progress. Phase 0 laid the foundations and proved that Rust reads,
-decrypts and hashes what the Python backend wrote, byte for byte. Phase 1 ports the capture pipeline: webhook intake,
-processing into object versions, snapshots, change groups and reconciliation. Phase 2 ports sign-in and
-administration, one group of routes at a time; each answers request by request what the Python route answers.
+This is the backend of Mist Config Guardian: one process that serves the API and the web application and runs the
+jobs and the scheduler, on MongoDB. It replaced the Python backend (FastAPI, Celery, Redis and InfluxDB) on the same
+stored documents, and the Python code was then removed from the repository; git history up to v0.9.4 still has it.
+Where this README and the code say "as Python does", they describe the behaviour the Rust code was held to.
 
-`verify-db` only reads, so it can run against the production database. `serve` now writes receipts and versions, so
-until cutover it runs against a database of its own (the shadow run), never the one the Python backend uses.
-The Python backend stays the system of record until cutover (phase 6).
+`verify-db` only reads, so it can run against the production database.
 
 ## What is here
 
@@ -429,18 +427,10 @@ calls it yet: wiring it into webhook processing waits on the verdicts and rollup
 
 ## The shadow run
 
-Phase 1 ends with 14 days of the Rust service fed by a second webhook of the lab organization, writing to its own
-database, while Python keeps serving. `guardian shadow-seed` copies the lab organization into that database, and
-`guardian shadow-compare` reads both databases and reports events the Rust service lost, receipts processed
-differently, and objects whose resulting digest, changed fields or event differ (`src/shadow.rs`; both only read the
-Python database). `deploy/shadow/` has the Kubernetes manifests and the runbook.
-
-Phase 2 ends with people signing in to that same deployment with their existing accounts (`src/gate.rs`).
-`guardian gate-accounts` copies the accounts, their passkeys and the application settings into the shadow database and
-checks each one as a sign-in reads it: the password hash, the authenticator secret and every passkey's public key.
-`guardian gate-compare` then asks the Python API and the Rust service the same read-only questions as every active
-account. `scripts/gate_accounts.sh` runs both against accounts written by the Python models and both APIs started
-for real, and checks that each command refuses a damaged copy.
+Before the cutover the Rust service ran beside the Python backend on a database of its own, fed by a second webhook
+(`guardian shadow-seed` and `shadow-compare`, `src/shadow.rs`), and `guardian gate-accounts` and `gate-compare`
+(`src/gate.rs`) checked that existing accounts sign in and that both APIs answer alike. Those commands remain; their
+deployment manifests were removed with the shadow deployment.
 
 ## The compatibility gate
 
@@ -488,8 +478,8 @@ comparison runs a scripted mail server on both sides that refuses at each step, 
 message, or is not there at all, and records every message it receives, decoded.
 
 A profile's time zone must be one Python's `zoneinfo.available_timezones()` lists. The names come from the `tzdata`
-package the Python backend's lock file pins: `tools/export_timezones.py` writes them to
-`crates/guardian-server/data/timezones.txt`, and the check fails when the two lists differ. As in Python, an email
+package the Python backend's lock file pinned, exported to `crates/guardian-server/data/timezones.txt` before that
+backend was removed. As in Python, an email
 change is not delivered by mail (`delivery: "not_implemented"`): outside production its confirmation token is in the
 response.
 - Configuration hashes are taken over plaintext, so protected values are revealed first. Restored versions hash
@@ -617,11 +607,16 @@ Where Rust answers differently, on purpose:
 ## Tests
 
 ```sh
-scripts/check.sh                                                   # format, lint, unit, golden, Python comparison
-GUARDIAN_TEST_MONGODB_URL=mongodb://localhost:27017 scripts/check.sh --mongo   # plus queue, kill test and fixture gate
+scripts/check.sh                                                   # format, lint, unit and golden tests
+GUARDIAN_TEST_MONGODB_URL=mongodb://localhost:27017 scripts/check.sh --mongo   # plus every MongoDB test
 ```
 
-With MongoDB, `tools/gen_capture.py` also runs Python's ingestion and processing services over 60 generated
+The golden data in `crates/guardian-core/tests/data` was recorded from the Python backend by generators that ran its
+own code (`tools/gen_*.py`), before it was removed from the repository. The tests below that compare with Python
+compare with that recording. Git history up to v0.9.4 has the generators and the Python code, should a recording ever
+need to be made again.
+
+With MongoDB, `tools/gen_capture.py` ran Python's ingestion and processing services over 60 generated
 scenarios (signed deliveries, snapshots, a fake Mist API answering with pages, retries, failures and broken replies,
 objects changing, disappearing and coming back, digests rewritten as older releases wrote them, snapshots lost or still
 running, change groups stripped back to what older releases stored, projection backfills, digest migrations over
@@ -631,30 +626,29 @@ digests, changed fields, references, snapshot manifests and change groups (every
 after the same Mist requests. It does the same for the retry
 sweep over 40 sets of receipt states.
 
-With MongoDB, `tools/gen_read_model.py` also runs Python's change-group read model over 1,000 generated change groups
+With MongoDB, `tools/gen_read_model.py` ran Python's change-group read model over 1,000 generated change groups
 and their monitoring sessions (zero SLE values with and without sampled traffic, cached verdicts gone stale, failures
 followed by later successes, scopes that moved, excluded objects, past instants) and reads 2,000 query instants as
 Pydantic does, and reads each corrected session as one device's impact at a fixed instant, live and historical (lifecycle
 instants before and after it, rollbacks, stale verdicts); `tests/read_model.rs` must render the same summaries, the same
 corrected groups and sessions, the same device impacts, and the same instants or errors. A committed copy with 300 groups runs without MongoDB.
 
-`tools/gen_api.py` sends the request scenarios of `tools/api_scenarios.py` to the Python API (through its ASGI app, on
+`tools/gen_api.py` sent the request scenarios of `tools/api_scenarios.py` to the Python API (through its ASGI app, on
 a fresh database per scenario): several browsers with their own cookies, documents inserted, stored clocks moved back,
 bearer tokens minted, authenticator codes computed, passkeys created and used, mail settings stored and invitations
 mailed to a scripted mail server, connection tests against it, configuration catalogues and their versions read and compared,
 organizations onboarded and Mist sign-ins answered by a
 scripted Mist API (each answer in turn: a status, JSON or a raw body, cookies, or a dropped connection; every region
 points at it, so the host each region names is compared separately), each scenario under its own settings where it
-needs them. It records every response (status, the headers a browser acts on, cookies with their
+needs them. It recorded every response (status, the headers a browser acts on, cookies with their
 attributes, the JSON body, the messages the mail server received, the requests Mist received with the headers that
 carry a credential and their JSON body) and the stored sessions, accounts, throttle counts, challenges, settings,
 notifications and organizations, with each sealed setting opened to show its context, free of generated ids,
 random tokens and clocks but keeping which digest belongs to which token, every token's claims, and each timestamp's
 distance from the start in minutes. `tests/api.rs` sends the same requests to the Rust router and must record the same.
 
-The Python comparison re-exports the registry and the time zone list from the Python code and requires them to match
-`crates/guardian-core/data/registry.json` and `crates/guardian-server/data/timezones.txt`, and generates fresh golden values with the Python code
-(`tools/gen_golden.py`) that the Rust tests must pass, among them a thousand structured diffs, raw views and JSON Patches
+The registry (`crates/guardian-core/data/registry.json`) and the time zone list were exported from the Python code, and
+the golden values the Rust tests must pass were generated by it (`tools/gen_golden.py`), among them a thousand structured diffs, raw views and JSON Patches
 between related configurations, two thousand answers to the agent's action schema, near its valid shapes, with
 the verdict Python's `jsonschema` gives each, and the AI evidence and prompts for 600 diffs with what Python reads
 from 1,500 provider answers, and Guardian's change sets with their bounded views for 450 audits, 3,600 near-valid
@@ -662,9 +656,8 @@ contracts read in strict mode, 150 evidence registries, the coverage ledger and 
 audits with their device events, 260 Reader sessions with every call, rule read, rejection and transport request, 400 rule plug-in runs over
 random WLAN, switch port and DNS changes with every read, plan, evidence item and conclusion, and 250 agent runs against
 a scripted model with every stored step, prompt hash, MCP request and conclusion, 700 compositions with their
-verdicts, 250 reports and 1,160 repository writes and reads. `tools/seed_python_fixtures.py` writes every collection through
-the Python models for the gate. `.github/workflows/backend-rs.yml` runs all of it on every pull request that touches
-either backend.
+verdicts, 250 reports and 1,160 repository writes and reads. `.github/workflows/backend-rs.yml` runs all of it on every
+pull request that touches the backend or the web application.
 
 The relationship catalog (`crates/guardian-core/data/relationships.json`) has no Python counterpart: it describes Mist
 itself. `tools/check_catalog.py <mist.openapi.json>` checks that every field path in it leads to an id field in the
@@ -741,7 +734,6 @@ allowlist and how values are stored, every pagination branch, foreign cursors, a
 against MongoDB and a scripted Mist: change, configured, incident, recovery and revert events in random orders,
 recoveries delivered before their outage, overlaps, repeats, event times out of bounds, and SLE or device reads that
 fail. Each must leave the same sessions, field by field and in Python's field order, from the same Mist requests.
-`scripts/check.sh` reruns Python for it.
 
 `tests/mist_write.rs` drives the write client against a scripted HTTP server: every method and scope, retries and
 their delays, unconfirmed outcomes, a session's headers and sign-out. `tests/restore_safety.rs` ports Python's capture

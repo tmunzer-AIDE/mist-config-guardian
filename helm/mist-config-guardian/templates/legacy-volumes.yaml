@@ -1,0 +1,27 @@
+{{- /*
+The Redis and InfluxDB volumes of the Python backend this chart ran up to git tag v0.9.4. Nothing uses them now, but they
+hold that backend's queue and monitoring samples, and rolling back to a revision made with that chart finds them
+again. So a release that still has them keeps them, unchanged and annotated to survive their removal from a later
+chart or an uninstall; a new release never creates them. Delete them by hand once a rollback is out of the question:
+
+  kubectl -n <namespace> delete pvc <release>-mist-config-guardian-redis <release>-mist-config-guardian-influxdb
+
+`lookup` reads the cluster only on install and upgrade, so `helm template` and a client dry run leave them out.
+*/}}
+{{- range $component := list "redis" "influxdb" }}
+{{- $name := printf "%s-%s" (include "mist-config-guardian.fullname" $) $component }}
+{{- with lookup "v1" "PersistentVolumeClaim" $.Release.Namespace $name }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "mist-config-guardian.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $component }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  {{- toYaml .spec | nindent 2 }}
+{{- end }}
+{{- end }}

@@ -240,8 +240,8 @@ pub async fn regenerate_recovery_codes(
 
 // ------------------------------------------------------------------ self-service (2.4)
 
-/// The time zone names `zoneinfo.available_timezones()` gives the Python backend, from the `tzdata` package its lock
-/// file pins (`tools/export_timezones.py`; CI checks the file against it).
+/// The time zone names `zoneinfo.available_timezones()` gave the Python backend, from the `tzdata` package its lock
+/// file pinned, exported before that backend was removed.
 static TIMEZONES: &str = include_str!("../../data/timezones.txt");
 
 fn known_timezone(name: &str) -> bool {

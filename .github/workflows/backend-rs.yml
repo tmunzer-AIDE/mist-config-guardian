@@ -1,12 +1,12 @@
-# Checks the Rust backend, and that it still agrees with the Python backend it is replacing.
+# Checks the Rust backend and builds its image with the web application.
 name: backend-rs
 
 on:
   pull_request:
-    paths: ["backend-rs/**", "backend/src/**", "backend/uv.lock", ".github/workflows/backend-rs.yml"]
+    paths: ["backend-rs/**", "frontend/**", ".github/workflows/backend-rs.yml"]
   push:
     branches: [main]
-    paths: ["backend-rs/**", "backend/src/**", "backend/uv.lock", ".github/workflows/backend-rs.yml"]
+    paths: ["backend-rs/**", "frontend/**", ".github/workflows/backend-rs.yml"]
 
 jobs:
   check:
@@ -27,8 +27,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend-rs
-      - uses: astral-sh/setup-uv@v6
-      - run: uv sync --frozen --project ../backend
       - run: scripts/check.sh --mongo
         env:
           GUARDIAN_TEST_MONGODB_URL: mongodb://localhost:27017

@@ -1,32 +1,12 @@
+# The guardian service: the Rust backend, built from backend-rs/Dockerfile with the with-ui target. One process
+# serves the API and the web application and runs the jobs and the scheduler; MongoDB is its only datastore.
 image:
-  repository: docker.io/tmunzer/mist-config-guardian
-  tag: "0.9.4"
-  pullPolicy: IfNotPresent
-
-frontendImage:
-  repository: docker.io/tmunzer/mist-config-guardian-frontend
-  tag: "0.9.4"
-  pullPolicy: IfNotPresent
-
-# Which backend runs the application, on the same MongoDB data.
-#   python: the API, the Celery worker and scheduler, Redis, InfluxDB and the nginx frontend.
-#   rust:   one Rust service that does all of that and serves the web application; MongoDB only.
-# Switching is an upgrade with the other value. The Redis and InfluxDB volumes are kept while the Rust service runs, so
-# switching back to python finds them. Signed-in sessions do not carry over in either direction.
-backend: python
-
-# The Rust service image, built from backend-rs/Dockerfile with the with-ui target. Used when backend is rust.
-rustImage:
   repository: docker.io/tmunzer/mist-config-guardian-rs
   tag: "0.9.4"
   pullPolicy: IfNotPresent
 
-rust:
-  # Grade each change's impact per site from Mist service levels and device events (the Impact pages).
-  outageDetection: true
-
+# Replicas share the job queue and the scheduler through MongoDB, so each scheduled run happens once.
 replicaCount: 1
-workerReplicaCount: 1
 
 mongodb:
   enabled: true
@@ -37,31 +17,6 @@ mongodb:
   # Passed to mongod as GLIBC_TUNABLES when set, e.g. "glibc.pthread.rseq=0" or "glibc.pthread.rseq=1" to choose
   # whether glibc or MongoDB 8's TCMalloc registers restartable sequences. Empty leaves the variable unset.
   glibcTunables: ""
-  persistence:
-    enabled: true
-    size: 5Gi
-    storageClass: ""
-  resources: {}
-
-redis:
-  enabled: true
-  image:
-    repository: redis
-    tag: "8-alpine"
-    pullPolicy: IfNotPresent
-  persistence:
-    enabled: true
-    size: 1Gi
-    storageClass: ""
-  resources: {}
-
-influxdb:
-  enabled: true
-  image:
-    repository: influxdb
-    tag: "2.7-alpine"
-    pullPolicy: IfNotPresent
-  adminUsername: admin
   persistence:
     enabled: true
     size: 5Gi
@@ -81,36 +36,34 @@ secrets:
   secretKey: ""
   bootstrapAdminToken: ""
   credentialEncryptionKey: ""
-  influxdbToken: ""
-  # The bundled MongoDB and Redis refuse unauthenticated connections, so these
-  # are required whenever those datastores are enabled. An externally managed
-  # Secret must carry the same keys: MONGODB_ROOT_USERNAME,
-  # MONGODB_ROOT_PASSWORD and REDIS_PASSWORD.
+  # The bundled MongoDB refuses unauthenticated connections, so these are
+  # required whenever it is enabled. An externally managed Secret must carry
+  # the same keys: MONGODB_ROOT_USERNAME and MONGODB_ROOT_PASSWORD.
   #
-  # Both passwords are placed in a connection URI, so keep them to characters
-  # that need no percent-encoding: letters, digits, and any of -._~
+  # The password is placed in a connection URI, so keep it to characters that
+  # need no percent-encoding: letters, digits, and any of -._~
   #
   # The MongoDB pair is read only when the data directory is empty, which means
   # at first install. On a release that already has a volume, changing them
   # here changes what the application presents and not what MongoDB expects,
   # and the database becomes unreachable at the next restart. Rotating them is
   # a two-step operation an operator performs deliberately; the README has it.
-  # The Redis password is read at every start, so it rotates with an upgrade.
   mongodbRootUsername: ""
   mongodbRootPassword: ""
-  redisPassword: ""
 
 config:
   environment: production
+  # Grade each change's impact per site from Mist service levels and device events (the Impact pages).
+  outageDetection: true
   # Guardian, the audit impact investigation. While it is off no investigation is started and the pages show
-  # nothing for it; the per-device monitoring verdicts and notifications are unaffected either way.
+  # nothing for it; the Impact pages are unaffected either way.
   guardianEnabled: false
   # Existing Mist MCP HTTP endpoint, read by Guardian investigations.
   mistMcpUrl: "https://mcp.ai.juniper.net/mcp/mist"
   apiV1Prefix: /api/v1
   corsOrigins: https://guardian.example.com
-  # The proxies whose X-Forwarded-For the API believes: the ingress controller,
-  # and the frontend's nginx when traffic passes through it. The API walks the
+  # The proxies whose X-Forwarded-For the API believes: the ingress controller.
+  # The API walks the
   # header from the right past these hops and throttles sign-in attempts on the
   # first address that is not one of them. Trusting none of them makes every
   # client look like the ingress controller, so a hundred failed sign-ins from
@@ -127,19 +80,11 @@ config:
   # is a bare domain, and only a registrable parent of the origin's host.
   webauthnOrigin: ""
   webauthnRpId: ""
-  # These endpoints are used only when the corresponding bundled service is disabled.
+  # Used only when the bundled MongoDB is disabled.
   mongodbUrl: mongodb://mongodb:27017
   mongodbDatabase: mist_config_guardian
-  redisUrl: redis://redis:6379/0
-  celeryBrokerUrl: redis://redis:6379/1
-  celeryResultBackend: redis://redis:6379/2
-  influxdbUrl: http://influxdb:8086
-  influxdbOrg: mist_config_guardian
-  influxdbBucket: network_monitoring
 
 resources: {}
-frontendResources: {}
-workerResources: {}
 
 # Every pod in this release refuses connections it was not sent, and each
 # allowance below names one that it was. Requires a CNI that enforces
@@ -156,12 +101,12 @@ networkPolicy:
   #           kubernetes.io/metadata.name: ingress-nginx
   webIngressFrom: []
   egress:
-    # Off by default: the API and workers call the Mist cloud and, when it is
+    # Off by default: the service calls the Mist cloud and, when it is
     # configured, an AI provider, and the addresses those resolve to are not
     # something this chart can know. Turn it on once the allowances below
     # describe your network, or the application will lose the internet.
     enabled: false
-    # CIDRs the API and workers may open connections to, minus the private
+    # CIDRs the service may open connections to, minus the private
     # ranges, so a compromised pod cannot reach the rest of the cluster.
     allowedDestinations:
       - cidr: 0.0.0.0/0
