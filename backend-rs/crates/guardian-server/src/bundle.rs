@@ -315,6 +315,8 @@ pub async fn store_plan(
         completed_at: None,
         failure_action_order: None,
         task_id: None,
+        dismissed_at: None,
+        dismissed_by: None,
     };
     store
         .collection::<RestoreOperation>()

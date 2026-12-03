@@ -245,6 +245,10 @@ pub fn router(state: AppState) -> Router {
             get(restores::detail),
         )
         .route(
+            "/organizations/{organization_id}/restores/{operation_id}/dismissal",
+            post(restores::dismiss).delete(restores::undismiss),
+        )
+        .route(
             "/organizations/{organization_id}/restores/{operation_id}/verification",
             get(restores::verification),
         )

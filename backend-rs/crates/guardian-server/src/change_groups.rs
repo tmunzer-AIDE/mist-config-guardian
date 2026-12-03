@@ -860,6 +860,17 @@ pub fn actor_matches(actor: Option<&str>, email: &str) -> bool {
     candidate == address || candidate == local
 }
 
+/// How many changed objects a summary names.
+const SUMMARY_OBJECTS: usize = 10;
+
+/// One changed object as a summary names it.
+#[derive(Debug, Clone, Serialize)]
+pub struct SummaryObject {
+    pub logical_object_id: String,
+    pub object_type: String,
+    pub object_name: String,
+}
+
 /// `ChangeGroupSummaryResponse`. `guardian` is always null: Guardian summaries are read only when Guardian is
 /// enabled, which phase 7 ports.
 #[derive(Debug, Clone, Serialize)]
@@ -872,6 +883,10 @@ pub struct ChangeGroupSummary {
     pub title: String,
     pub summary: String,
     pub object_count: usize,
+    /// This backend's own: the changed objects' types, sorted and without repeats, for the Overview's timeline lanes.
+    pub object_types: Vec<String>,
+    /// This backend's own: the first ten changed objects, for the Overview's most changed objects.
+    pub objects: Vec<SummaryObject>,
     pub device_count: usize,
     pub affected_site_ids: Vec<String>,
     pub devices_label: String,
@@ -944,6 +959,23 @@ pub fn summarize(
                 .unwrap_or_else(|| group.summary.clone().unwrap_or_default())
         },
         object_count: group.changed_objects.len(),
+        object_types: group
+            .changed_objects
+            .iter()
+            .map(|object| object.object_type.clone())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect(),
+        objects: group
+            .changed_objects
+            .iter()
+            .take(SUMMARY_OBJECTS)
+            .map(|object| SummaryObject {
+                logical_object_id: object.logical_object_id.to_hex(),
+                object_type: object.object_type.clone(),
+                object_name: object.object_name.clone(),
+            })
+            .collect(),
         device_count: if withheld {
             0
         } else {
