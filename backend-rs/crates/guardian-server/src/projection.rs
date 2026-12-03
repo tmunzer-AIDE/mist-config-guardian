@@ -271,22 +271,9 @@ impl Processor {
         };
 
         let changed_objects = self.project_objects(organization_id, audit_id).await?;
+        // Python's per-device monitoring sessions are not ported: a change's impact is graded per site by the outage
+        // evaluation. A group that Python monitored is projected like any other, without those sessions.
         let excluded = exclusion_reason(&changed_objects, group.message.as_deref());
-        if excluded.is_none() {
-            let sessions = self
-                .store
-                .database()
-                .collection::<Document>("monitoring_sessions")
-                .count_documents(doc! { "organization_id": organization_id, "audit_ids": audit_id })
-                .await
-                .map_err(db_error)?;
-            if sessions > 0 {
-                return Err(PyError::new(
-                    "NotImplementedError",
-                    "Change groups with monitoring sessions are projected once deployment monitoring is ported",
-                ));
-            }
-        }
 
         let sites: BTreeSet<String> = group
             .affected_site_ids
