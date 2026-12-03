@@ -8,7 +8,7 @@
 use super::approvals::{errors_of, organization, refused, response as approval_response, settle};
 use super::user_admin::{query, regex_escape};
 use super::validate::{Choice, Model, object_id};
-use super::{ApiError, ApiResult, Operator, Viewer, iso, iso_opt, services};
+use super::{ApiError, ApiResult, Authorized, Operator, Viewer, iso, iso_opt, services};
 use crate::approvals::{Approvals, evaluate_policy};
 use crate::http::AppState;
 use axum::Json;
@@ -349,6 +349,11 @@ pub(super) async fn operation_response(
         "approval_required": approval_required,
         "compensation_available": operation.status == RestoreStatus::CompensationAvailable,
     });
+    // This backend's own: an operator took this failed restore off the Overview. Python's operations never are.
+    if let Some(dismissed_at) = operation.dismissed_at {
+        response["dismissed_at"] = json!(iso(dismissed_at));
+        response["dismissed_by"] = json!(operation.dismissed_by.map(|id| id.to_hex()));
+    }
     // This backend's own: a dependency-aware plan shows the bundle it came from. Python's plans have none.
     if let Some(bundle) = store
         .collection::<RestoreOperationStateRecord>()
@@ -449,6 +454,66 @@ pub async fn detail(
     let (organization, operation_id) =
         one(&state, &mut parts, &organization_id, &operation_id).await?;
     let store = &services(&state)?.store;
+    let operation = load(store, organization.id, operation_id).await?;
+    Ok(Json(
+        operation_response(store, &organization, &operation).await?,
+    ))
+}
+
+/// The restore statuses the Overview lists as failed, and so the ones an operator can dismiss.
+const DISMISSABLE: [RestoreStatus; 2] =
+    [RestoreStatus::Failed, RestoreStatus::CompensationAvailable];
+const NOT_DISMISSABLE: &str = "Only a failed restore can be dismissed";
+
+/// This backend's own: `POST /organizations/{organization_id}/restores/{operation_id}/dismissal` takes a failed
+/// restore off the Overview's attention list. The operation itself is kept as it was; dismissing twice keeps the
+/// first record.
+pub async fn dismiss(
+    State(state): State<AppState>,
+    Path((organization_id, operation_id)): Path<(String, String)>,
+    mut parts: Parts,
+) -> ApiResult<Json<Value>> {
+    let (organization, operation_id) =
+        one(&state, &mut parts, &organization_id, &operation_id).await?;
+    let Authorized(current) = Operator::from_request_parts(&mut parts, &state).await?;
+    let store = &services(&state)?.store;
+    let operation = load(store, organization.id, operation_id).await?;
+    if !DISMISSABLE.contains(&operation.status) {
+        return Err(ApiError::conflict(NOT_DISMISSABLE));
+    }
+    if operation.dismissed_at.is_none() {
+        store
+            .collection::<RestoreOperation>()
+            .update_one(
+                doc! { "_id": operation.id, "organization_id": organization.id, "dismissed_at": null },
+                doc! { "$set": { "dismissed_at": bson::DateTime::now(), "dismissed_by": current.user.id } },
+            )
+            .await?;
+    }
+    let operation = load(store, organization.id, operation_id).await?;
+    Ok(Json(
+        operation_response(store, &organization, &operation).await?,
+    ))
+}
+
+/// This backend's own: `DELETE /organizations/{organization_id}/restores/{operation_id}/dismissal` puts a dismissed
+/// restore back on the Overview.
+pub async fn undismiss(
+    State(state): State<AppState>,
+    Path((organization_id, operation_id)): Path<(String, String)>,
+    mut parts: Parts,
+) -> ApiResult<Json<Value>> {
+    let (organization, operation_id) =
+        one(&state, &mut parts, &organization_id, &operation_id).await?;
+    let store = &services(&state)?.store;
+    let operation = load(store, organization.id, operation_id).await?;
+    store
+        .collection::<RestoreOperation>()
+        .update_one(
+            doc! { "_id": operation.id, "organization_id": organization.id },
+            doc! { "$unset": { "dismissed_at": "", "dismissed_by": "" } },
+        )
+        .await?;
     let operation = load(store, organization.id, operation_id).await?;
     Ok(Json(
         operation_response(store, &organization, &operation).await?,

@@ -925,6 +925,30 @@ fn document(value: &Value, now_ms: i64) -> Document {
     }
 }
 
+/// The body without the fields this backend adds for the redesigned Overview and Python never had: each change
+/// summary's `object_types` and `objects`, and the overview counts' `previous_change_groups`. Their own tests cover them.
+fn without_own_fields(value: &Value) -> Value {
+    match value {
+        Value::Array(items) => Value::Array(items.iter().map(without_own_fields).collect()),
+        Value::Object(fields) => {
+            let summary = fields.contains_key("audit_id") && fields.contains_key("object_count");
+            let counts =
+                fields.contains_key("pending_approvals") && fields.contains_key("failed_restores");
+            Value::Object(
+                fields
+                    .iter()
+                    .filter(|(key, _)| {
+                        !(summary && (*key == "object_types" || *key == "objects")
+                            || counts && *key == "previous_change_groups")
+                    })
+                    .map(|(key, item)| (key.clone(), without_own_fields(item)))
+                    .collect(),
+            )
+        }
+        other => other.clone(),
+    }
+}
+
 /// The body without the named sections of each Guardian `report` in it, as `without_report_sections` in `gen_api.py`.
 fn without_report_sections(value: &Value, sections: &[Value]) -> Value {
     match value {
@@ -1484,6 +1508,7 @@ async fn run(
                         Some(sections) => without_report_sections(&data, sections),
                         None => data,
                     };
+                    let data = without_own_fields(&data);
                     mail = smtp.since(delivered).iter().map(|m| norm.mail(m)).collect();
                     // A route's own 422 carries its message instead of a list, kept whole.
                     let data = if status == 422 && data["detail"].is_array() {

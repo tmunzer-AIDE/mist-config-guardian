@@ -244,6 +244,11 @@ pub struct RestoreOperation {
     #[serde(default, serialize_with = "py_int_opt")]
     pub failure_action_order: Option<i64>,
     pub task_id: Option<String>,
+    /// This backend's own: an operator took a failed restore off the Overview's attention list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dismissed_at: Option<DateTime>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dismissed_by: Option<ObjectId>,
 }
 
 impl StoredDocument for RestoreOperation {

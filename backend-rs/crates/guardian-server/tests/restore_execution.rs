@@ -1863,6 +1863,8 @@ impl World {
             completed_at: Some(now),
             failure_action_order: Some(3),
             task_id: None,
+            dismissed_at: None,
+            dismissed_by: None,
         };
         self.store
             .collection::<RestoreOperation>()

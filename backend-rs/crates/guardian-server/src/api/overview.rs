@@ -133,6 +133,34 @@ fn statuses<T: Copy>(values: &[T], name: fn(T) -> &'static str) -> Vec<&'static 
     values.iter().map(|value| name(*value)).collect()
 }
 
+/// Failed restores still waiting for someone: an operator's dismissal takes one off the Overview.
+fn failed_restores(organization_id: ObjectId) -> Document {
+    doc! {
+        "organization_id": organization_id,
+        "status": { "$in": statuses(&FAILED_RESTORES, RestoreStatus::as_str) },
+        "dismissed_at": null,
+    }
+}
+
+/// This backend's own: change groups in the window of the same length just before `start`, for the trend.
+async fn previous_change_groups(
+    store: &Store,
+    organization_id: ObjectId,
+    start: DateTime,
+    end: DateTime,
+) -> ApiResult<u64> {
+    let length = end.timestamp_millis() - start.timestamp_millis();
+    let previous = DateTime::from_millis(start.timestamp_millis() - length);
+    Ok(store
+        .raw(AuditChangeGroup::COLLECTION)
+        .count_documents(doc! {
+            "organization_id": organization_id,
+            "occurred_at": { "$gte": previous, "$lt": start },
+            "changed_objects.0": { "$exists": true },
+        })
+        .await?)
+}
+
 /// `OverviewCountsResponse`. Impact and recovery are today's knowledge about a change, and approvals and failed
 /// restores are live state: none of them is counted under a past instant.
 async fn counts(
@@ -144,6 +172,7 @@ async fn counts(
     historical: bool,
 ) -> ApiResult<Value> {
     let groups = group_counts(store, organization_id, start, end, email).await?;
+    let previous = previous_change_groups(store, organization_id, start, end).await?;
     let (pending, failed) = if historical {
         (0, 0)
     } else {
@@ -153,15 +182,13 @@ async fn counts(
             .await?;
         let failed = store
             .collection::<RestoreOperation>()
-            .count_documents(doc! {
-                "organization_id": organization_id,
-                "status": { "$in": statuses(&FAILED_RESTORES, RestoreStatus::as_str) },
-            })
+            .count_documents(failed_restores(organization_id))
             .await?;
         (pending, failed)
     };
     Ok(json!({
         "change_groups": groups.change_groups,
+        "previous_change_groups": previous,
         "impacting": if historical { 0 } else { groups.impacting },
         "mine": groups.mine,
         "unrecovered": if historical { 0 } else { groups.unrecovered },
@@ -559,10 +586,7 @@ pub async fn overview(
                 .await?;
             let failures: Vec<RestoreOperation> = store
                 .collection::<RestoreOperation>()
-                .find(doc! {
-                    "organization_id": organization_id,
-                    "status": { "$in": statuses(&FAILED_RESTORES, RestoreStatus::as_str) },
-                })
+                .find(failed_restores(organization_id))
                 .sort(doc! { "updated_at": -1 })
                 .limit(FAILED_RESTORE_LIMIT)
                 .await?

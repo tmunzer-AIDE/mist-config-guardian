@@ -248,6 +248,8 @@ impl Compensation<'_> {
             completed_at: None,
             failure_action_order: None,
             task_id: None,
+            dismissed_at: None,
+            dismissed_by: None,
         };
         self.store
             .collection::<RestoreOperation>()

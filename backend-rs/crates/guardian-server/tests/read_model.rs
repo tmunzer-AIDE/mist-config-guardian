@@ -113,11 +113,36 @@ fn change_group_summaries_match_python() {
         let historical = row["historical"].as_bool().unwrap();
 
         let summary = summarize(&group, &sessions, &names, viewer, historical);
-        same(
-            &serde_json::to_value(&summary).unwrap(),
-            &row["summary"],
-            &format!("row {i}: summary"),
+        // The Overview's own fields, which Python never had.
+        let types: std::collections::BTreeSet<&str> = group
+            .changed_objects
+            .iter()
+            .map(|object| object.object_type.as_str())
+            .collect();
+        assert_eq!(
+            summary.object_types,
+            types.into_iter().collect::<Vec<_>>(),
+            "row {i}: object types"
         );
+        assert_eq!(
+            summary.objects.len(),
+            group.changed_objects.len().min(10),
+            "row {i}: objects"
+        );
+        for (named, object) in summary.objects.iter().zip(&group.changed_objects) {
+            assert_eq!(
+                (named.logical_object_id.as_str(), named.object_name.as_str()),
+                (
+                    object.logical_object_id.to_hex().as_str(),
+                    object.object_name.as_str()
+                ),
+            );
+        }
+        let mut summary = serde_json::to_value(&summary).unwrap();
+        let fields = summary.as_object_mut().unwrap();
+        fields.remove("object_types");
+        fields.remove("objects");
+        same(&summary, &row["summary"], &format!("row {i}: summary"));
 
         let (clean, checked) = validated_group(&group, &sessions, &names);
         same(
