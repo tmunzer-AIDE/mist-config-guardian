@@ -127,6 +127,8 @@ export class OverviewPage {
    * not apply.
    */
   protected readonly outageRows = signal<OutageSummary[] | null>([]);
+  /** When the detection evaluated its first change, as the list says. */
+  private readonly detectionSince = signal<string | null | undefined>(undefined);
   private readonly outageByChange = computed(
     () => new Map((this.outageRows() ?? []).map((row) => [row.change_group_id, row])),
   );
@@ -149,7 +151,13 @@ export class OverviewPage {
   });
 
   private outcome(group: ChangeGroupSummary): ChangeOutcome {
-    return outcomeOf(group, this.outageByChange().get(group.id), this.detection());
+    return outcomeOf(
+      group,
+      this.outageByChange().get(group.id),
+      this.detection(),
+      Date.now(),
+      this.detectionSince(),
+    );
   }
 
   // ------------------------------------------------------------------ health
@@ -652,7 +660,11 @@ export class OverviewPage {
         this.outageRows.set([]);
         if (asOf) return;
         this.outages.list(organizationId, { range, grade: 'all', limit: OUTAGE_CAP }).then(
-          (page) => !signal.aborted && this.outageRows.set(page.items),
+          (page) => {
+            if (signal.aborted) return;
+            this.outageRows.set(page.items);
+            this.detectionSince.set(page.detection_since);
+          },
           () => !signal.aborted && this.outageRows.set(null),
         );
       });

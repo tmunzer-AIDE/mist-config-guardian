@@ -9,6 +9,7 @@ pub mod ai_evidence;
 pub mod audits;
 pub mod canonical;
 pub mod capture;
+pub mod change_reach;
 pub mod change_scope;
 pub mod deployment;
 pub mod diffing;

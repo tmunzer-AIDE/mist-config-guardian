@@ -49,6 +49,8 @@ export interface OutagePage {
   items: OutageSummary[];
   total: number;
   feedback?: OutageFeedbackSummary;
+  /** When the detection evaluated its first change, null before it has; older changes were never looked at. */
+  detection_since?: string | null;
 }
 
 /** A device the change reached at a site. */

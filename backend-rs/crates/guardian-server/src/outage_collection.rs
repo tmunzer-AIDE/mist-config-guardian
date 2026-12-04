@@ -441,9 +441,13 @@ pub async fn collect<S: SleSource>(
     let mut readings: BTreeMap<String, Reading> = BTreeMap::new();
     let mut measurements = Vec::new();
     for (at, item, metric) in watched {
-        if !supported.contains(metric) {
+        // Some sites list a metric with underscores; the request uses the spelling the site lists.
+        let Some(spelling) = [metric.to_string(), metric.replace('-', "_")]
+            .into_iter()
+            .find(|s| supported.contains(s))
+        else {
             continue;
-        }
+        };
         let family = metric_family(metric);
         let wlan = matches!(item.effect, Effect::WlanAccess | Effect::WlanNetwork);
         let reached: Vec<&Device> = devices.iter().filter(|d| d.family == family).collect();
@@ -458,8 +462,8 @@ pub async fn collect<S: SleSource>(
         };
         if !readings.contains_key(&key) {
             let read = match &matcher {
-                Some(matcher) => collector.by_impact(metric, matcher).await,
-                None => collector.by_devices(metric, &reached).await,
+                Some(matcher) => collector.by_impact(&spelling, matcher).await,
+                None => collector.by_devices(&spelling, &reached).await,
             };
             readings.insert(key.clone(), read);
         }

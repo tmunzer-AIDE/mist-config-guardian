@@ -536,6 +536,8 @@ async fn the_list_shows_flagged_changes_newest_first_by_default() {
         "no degraded instant or event: since it was flagged"
     );
     assert_eq!(page["feedback"], json!({}));
+    // When the first change was evaluated: anything older was never looked at.
+    assert!(page["detection_since"].is_string(), "{page}");
 
     // Not signed in.
     let (status, _) = world.call("GET", "/outages", None, None).await;

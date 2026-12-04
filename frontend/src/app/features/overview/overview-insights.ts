@@ -28,17 +28,20 @@ export interface ChangeOutcome {
 const SETUP_GRACE_MS = 15 * 60_000;
 
 const NO_SITE = 'no site in its scope';
+const BEFORE_DETECTION = 'made before outage detection was running';
 
 /**
  * The outcome of one change. `outage` is its row in the detection's list;
  * `detection` is false when the list could not be read or does not apply (a
- * past instant), and then nothing is claimed.
+ * past instant), and then nothing is claimed. `detectionSince` is when the
+ * detection evaluated its first change (null: none yet; undefined: unknown).
  */
 export function outcomeOf(
   group: ChangeGroupSummary,
   outage: OutageSummary | undefined,
   detection: boolean,
   now = Date.now(),
+  detectionSince?: string | null,
 ): ChangeOutcome {
   if (!detection) return { outcome: 'unknown', reason: null, state: null };
   if (outage) {
@@ -61,6 +64,11 @@ export function outcomeOf(
     };
   if (now - Date.parse(group.occurred_at) < SETUP_GRACE_MS)
     return { outcome: 'watching', reason: null, state: null };
+  if (
+    detectionSince === null ||
+    (detectionSince !== undefined && Date.parse(group.occurred_at) < Date.parse(detectionSince))
+  )
+    return { outcome: 'unmonitored', reason: BEFORE_DETECTION, state: null };
   return { outcome: 'unmonitored', reason: NO_SITE, state: null };
 }
 
