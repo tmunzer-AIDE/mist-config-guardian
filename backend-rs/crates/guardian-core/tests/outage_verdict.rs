@@ -829,3 +829,41 @@ fn a_signal_error_is_stored_only_when_there_is_one() {
     let stored = serde_json::to_value(failed.judge(None)).expect("serialized");
     assert_eq!(stored["signals"][0]["error"], "timeout");
 }
+
+/// One gateway's health: Mist counts it per device and ten-minute slice, a handful of samples an hour.
+fn one_gateway(before: f64, after: f64) -> Vec<Bucket> {
+    let mut out = Vec::new();
+    let mut start = PUSH - 3600;
+    while start < PUSH + 3600 {
+        let degraded = if start < PUSH { before } else { after };
+        out.push(Bucket {
+            start,
+            total: 1.0,
+            degraded,
+        });
+        start += 600;
+    }
+    out
+}
+
+#[test]
+fn a_lone_gateway_is_enough_traffic_for_its_own_health() {
+    let scope = modified(
+        "gatewaytemplates",
+        doc! { "bgp_config": { "wan": { "neighbors": {} } } },
+        doc! { "bgp_config": { "wan": { "neighbors": { "10.0.0.1": {} } } } },
+    );
+    let mut case = Case::new(scope);
+    case.measurements
+        .push(measurement(0, "gateway-health", one_gateway(0.0, 0.0)));
+    let verdict = case.judge(None);
+    assert_eq!(verdict.grade, Grade::NoImpact);
+    assert_eq!(outcome(&verdict, Test::EnoughTraffic), Outcome::Passed);
+    // The same few samples of client minutes are still too few.
+    let mut case = Case::new(wlan_access());
+    case.measurements
+        .push(measurement(0, "successful-connect", one_gateway(0.0, 0.0)));
+    assert_eq!(case.judge(None).grade, Grade::NotEnoughData);
+    assert_eq!(Thresholds::default().min_samples_of("wan-link-health"), 3.0);
+    assert_eq!(Thresholds::default().min_samples_of("switch-stc"), 30.0);
+}

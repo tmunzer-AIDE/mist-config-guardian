@@ -509,10 +509,17 @@ pub async fn list(
             row(group, sites, &own, viewer.user.id)
         })
         .collect();
+    // A change older than the first evaluation was never looked at, which is not the same as reaching no site.
+    let first = store
+        .collection::<OutageEvaluation>()
+        .find_one(doc! { "organization_id": organization.id })
+        .sort(doc! { "created_at": 1 })
+        .await?;
     Ok(Json(json!({
         "items": items,
         "total": total,
         "feedback": feedback_summary(&feedback),
+        "detection_since": iso_opt(first.map(|e| e.created_at)),
     })))
 }
 

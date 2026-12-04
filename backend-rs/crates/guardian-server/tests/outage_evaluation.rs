@@ -973,6 +973,119 @@ async fn a_change_group_that_disappears_ends_its_evaluation() {
     );
 }
 
+impl Lab {
+    /// An object of the organization's current configuration, with the ids it refers to.
+    async fn holder(
+        &self,
+        object_type: &str,
+        mist_id: &str,
+        site: Option<&str>,
+        references: &[&str],
+        configuration: Document,
+    ) -> ObjectId {
+        let logical = ObjectId::new();
+        self.store
+            .raw("logical_objects")
+            .insert_one(doc! {
+                "_id": logical, "organization_id": self.organization.id,
+                "scope": if site.is_some() { "site" } else { "org" }, "object_type": object_type,
+                "source_key": mist_id, "current_mist_id": mist_id,
+                "site_mist_id": site.map(Bson::from).unwrap_or(Bson::Null), "name": mist_id,
+                "is_deleted": false, "current_version": 1,
+            })
+            .await
+            .unwrap();
+        let references: Vec<Document> = references
+            .iter()
+            .map(|r| doc! { "target_mist_id": *r, "target_type": Bson::Null, "target_logical_object_id": Bson::Null, "field_path": "x" })
+            .collect();
+        self.store
+            .raw("object_versions")
+            .insert_one(doc! {
+                "_id": ObjectId::new(), "organization_id": self.organization.id, "logical_object_id": logical,
+                "incarnation_id": ObjectId::new(), "snapshot_id": Bson::Null, "version": 1, "event": "created",
+                "configuration": configuration, "configuration_hash": "hash", "references": references,
+            })
+            .await
+            .unwrap();
+        logical
+    }
+}
+
+#[tokio::test]
+async fn an_organization_object_is_evaluated_at_the_sites_that_hold_it() {
+    let Some(lab) = Lab::new().await else { return };
+    // The gateway template is assigned to SITE, which has a gateway; OTHER_SITE uses another template.
+    let template = lab
+        .holder(
+            "gatewaytemplates",
+            "gt1",
+            None,
+            &[],
+            doc! { "name": "branch", "service_policies": [{ "services": ["echo"] }] },
+        )
+        .await;
+    lab.holder("sites", SITE, None, &["gt1"], doc! { "name": "branch" })
+        .await;
+    lab.holder("sites", OTHER_SITE, None, &["gt2"], doc! { "name": "hub" })
+        .await;
+    lab.holder(
+        "devices",
+        "gw1",
+        Some(SITE),
+        &[],
+        doc! { "type": "gateway" },
+    )
+    .await;
+    lab.holder(
+        "devices",
+        "gw2",
+        Some(OTHER_SITE),
+        &[],
+        doc! { "type": "gateway" },
+    )
+    .await;
+    let service = lab
+        .holder("services", "svc1", None, &[], doc! { "name": "echo" })
+        .await;
+    for (audit_id, object_type, logical, name) in [
+        ("audit-1", "gatewaytemplates", template, "branch"),
+        ("audit-2", "services", service, "echo"),
+    ] {
+        let before = lab
+            .version(doc! { "name": name, "dns_servers": ["10.0.0.53"] })
+            .await;
+        let after = lab
+            .version(doc! { "name": name, "dns_servers": ["10.0.0.54"] })
+            .await;
+        let group: AuditChangeGroup = bson::from_document(doc! {
+            "_id": ObjectId::new(), "organization_id": lab.organization.id, "audit_id": audit_id,
+            "created_at": at(PUSH - 60), "occurred_at": at(PUSH - 60),
+            "changed_objects": [{
+                "logical_object_id": logical, "object_type": object_type, "object_name": name,
+                "scope": "org", "site_mist_id": Bson::Null, "event": "updated",
+                "before_version_id": before, "after_version_id": after,
+            }],
+        })
+        .unwrap();
+        lab.store
+            .collection::<AuditChangeGroup>()
+            .insert_one(&group)
+            .await
+            .unwrap();
+    }
+    // No device event names a site: the configuration does.
+    assert_eq!(lab.sweep(PUSH).await.opened, 2);
+    let all = lab.evaluations().await;
+    assert!(all.iter().all(|e| e.site_id == SITE));
+    // The next sweep reuses what it found.
+    assert_eq!(lab.sweep(PUSH + 60).await.opened, 0);
+    lab.sweep(PUSH + 960).await;
+    let checked = lab.of("audit-2").await;
+    assert_eq!(checked.scope[0].get_str("effect").unwrap(), "wan");
+    assert_eq!(checked.pushed_at, Some(at(PUSH - 60)));
+}
+
 #[tokio::test]
 async fn discovery_skips_old_changes_and_opens_each_evaluation_once() {
     let Some(lab) = Lab::new().await else { return };

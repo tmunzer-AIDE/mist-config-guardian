@@ -18,8 +18,11 @@ use serde::{Deserialize, Serialize};
 pub struct Thresholds {
     /// Time after the push that is skipped while devices apply it.
     pub settle: i64,
-    /// Fewest samples a window needs, before and after, for its rate to count.
+    /// Fewest samples a window needs, before and after, for its rate to count, on metrics counted in client minutes.
     pub min_samples: f64,
+    /// The same for the device health metrics ([`DEVICE_METRICS`]), which Mist counts per device and slice: a lone
+    /// gateway or switch gives a handful an hour, so `min_samples` never trusted one.
+    pub min_device_samples: f64,
     /// Smallest rise of the degraded rate (0 to 1) that counts as a drop, whatever the history.
     pub min_rise: f64,
     /// A rise must exceed this many standard deviations of the same hours on previous days.
@@ -42,6 +45,7 @@ impl Default for Thresholds {
         Self {
             settle: 300,
             min_samples: 30.0,
+            min_device_samples: 3.0,
             min_rise: 0.05,
             band_deviations: 3.0,
             min_history: 3,
@@ -50,6 +54,26 @@ impl Default for Thresholds {
             control_share: 0.5,
             failure_factor: 3.0,
             min_failures: 5,
+        }
+    }
+}
+
+/// Metrics Mist samples per device rather than per client.
+pub const DEVICE_METRICS: &[&str] = &[
+    "ap-availability",
+    "ap-health",
+    "gateway-health",
+    "switch-health",
+    "wan-link-health",
+];
+
+impl Thresholds {
+    /// Fewest samples a window of this metric needs.
+    pub fn min_samples_of(&self, metric: &str) -> f64 {
+        if DEVICE_METRICS.contains(&metric) {
+            self.min_device_samples
+        } else {
+            self.min_samples
         }
     }
 }
@@ -260,7 +284,8 @@ fn judge_signal(inputs: &Inputs<'_>, item: &ScopeItem, m: &SignalMeasurement) ->
     let start_after = inputs.pushed_at + t.settle;
     let before = window(&m.affected, inputs.pushed_at - length, inputs.pushed_at);
     let after = window(&m.affected, start_after, start_after + length);
-    let enough = m.error.is_none() && before.0 >= t.min_samples && after.0 >= t.min_samples;
+    let min_samples = t.min_samples_of(&m.metric);
+    let enough = m.error.is_none() && before.0 >= min_samples && after.0 >= min_samples;
     verdict.tests.push((Test::EnoughTraffic, pass(enough)));
     if !enough {
         return verdict;
@@ -323,7 +348,7 @@ fn judge_signal(inputs: &Inputs<'_>, item: &ScopeItem, m: &SignalMeasurement) ->
     let control = m.control.as_ref().and_then(|control| {
         let before = window(control, inputs.pushed_at - length, inputs.pushed_at);
         let after = window(control, start_after, start_after + length);
-        (before.0 >= t.min_samples && after.0 >= t.min_samples)
+        (before.0 >= min_samples && after.0 >= min_samples)
             .then(|| rate(after).unwrap_or(0.0) - rate(before).unwrap_or(0.0))
     });
     let control_outcome = match control {

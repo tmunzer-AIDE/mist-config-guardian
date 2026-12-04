@@ -533,12 +533,104 @@ fn a_wlan_without_an_enabled_field_is_enabled() {
 }
 
 #[test]
-fn gateway_port_overrides_outside_the_wan_map_are_unmapped() {
+fn whatever_else_a_gateway_receives_is_watched_on_its_wan_and_applications() {
     let before =
         doc! { "type": "gateway", "local_port_config": { "ge-0/0/3": { "usage": "lan" } } };
     let after =
         doc! { "type": "gateway", "local_port_config": { "ge-0/0/3": { "usage": "guest" } } };
-    assert_eq!(effects(&one("devices", before, after)), [Effect::Unmapped]);
+    let items = one("devices", before, after);
+    assert_eq!(effects(&items), [Effect::Wan]);
+    assert_eq!(
+        metrics(&items[0]),
+        ["application-health", "wan-link-health"]
+    );
+    // A network's subnet, a service's addresses: what the gateways that use them carry.
+    let network = one(
+        "networks",
+        doc! { "name": "PRD-SRV", "subnet": "10.1.0.0/24", "vlan_id": 10 },
+        doc! { "name": "PRD-SRV", "subnet": "10.2.0.0/24", "vlan_id": 10 },
+    );
+    assert_eq!(effects(&network), [Effect::Wan]);
+    assert_eq!(network[0].families, [Family::Gateway]);
+    assert_eq!(network[0].paths, ["subnet"]);
+    let service = one(
+        "services",
+        doc! { "name": "app", "addresses": ["10.0.0.1"] },
+        doc! { "name": "app", "addresses": ["10.0.0.2"] },
+    );
+    assert_eq!(effects(&service), [Effect::Wan]);
+    // Its labels change nothing a gateway does.
+    let renamed = one(
+        "gatewaytemplates",
+        doc! { "name": "a", "notes": "x" },
+        doc! { "name": "b", "notes": "y" },
+    );
+    assert_eq!(effects(&renamed), [Effect::Unmapped]);
+}
+
+#[test]
+fn a_nac_rule_is_watched_on_the_connections_it_decides() {
+    let rule = doc! { "name": "staff", "action": "allow", "matching": { "auth_type": "eap-tls" } };
+    let mut denied = rule.clone();
+    denied.insert("action", "block");
+    let items = one("nacrules", rule.clone(), denied);
+    assert_eq!(effects(&items), [Effect::NacPolicy]);
+    let item = &items[0];
+    assert_eq!(item.families, [Family::Ap, Family::Switch]);
+    assert_eq!(
+        metrics(item),
+        [
+            "failed-to-connect",
+            "successful-connect",
+            "switch-stc",
+            "switch-stc-new",
+            "time-to-connect"
+        ]
+    );
+    assert_eq!(item.client_evidence, [ClientEvidence::AuthFailures]);
+    // Nothing is pushed, so no device can fail to apply it.
+    assert!(item.device_events.is_empty());
+    // A new or removed rule decides too, and so does a tag.
+    for (event, before, after) in [
+        (ObjectEvent::Created, None, Some(&rule)),
+        (ObjectEvent::Deleted, Some(&rule), None),
+    ] {
+        let items = scope_change(&[ObjectChange {
+            object_type: "nacrules",
+            event,
+            before,
+            after,
+        }]);
+        assert_eq!(effects(&items), [Effect::NacPolicy]);
+    }
+    let tag = one(
+        "nactags",
+        doc! { "type": "vlan", "vlan": "10" },
+        doc! { "type": "vlan", "vlan": "20" },
+    );
+    assert_eq!(effects(&tag), [Effect::NacPolicy]);
+}
+
+#[test]
+fn a_mist_tunnel_carries_the_traffic_of_the_wlans_using_it() {
+    let items = one(
+        "mxtunnels",
+        doc! { "name": "campus", "mtu": 1500, "vlan_ids": [10] },
+        doc! { "name": "campus", "mtu": 1400, "vlan_ids": [10] },
+    );
+    assert_eq!(effects(&items), [Effect::WlanNetwork]);
+    assert_eq!(items[0].families, [Family::Ap]);
+}
+
+#[test]
+fn moving_a_site_between_site_groups_reassigns_its_wlan_templates() {
+    let items = one(
+        "sites",
+        doc! { "name": "toronto", "sitegroup_ids": ["g1"] },
+        doc! { "name": "toronto", "sitegroup_ids": ["g2"] },
+    );
+    assert_eq!(effects(&items), [Effect::Assignment]);
+    assert_eq!(items[0].families, [Family::Ap]);
 }
 
 #[test]

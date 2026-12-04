@@ -1,7 +1,8 @@
 //! The redesigned outage detection's per-change evaluation (`OUTAGE_DETECTION`, off by default).
 //!
 //! Every five minutes, `outage.evaluate_due` looks for recent change groups and opens one evaluation per site the
-//! change reached: the sites the change named, and those of the device events that carry its audit id. Each
+//! change reached: the sites the change named, those of the device events that carry its audit id, and the sites an
+//! organization object reaches through what holds it ([`guardian_core::change_reach`]). Each
 //! evaluation is then checked every fifteen minutes from fifteen minutes after the push until the hour after it is
 //! fully settled:
 //!
@@ -24,7 +25,10 @@ use bson::oid::ObjectId;
 use bson::{Bson, DateTime, Document, doc};
 use futures_util::TryStreamExt;
 use guardian_core::capture::PyError;
-use guardian_core::change_scope::{Family, ObjectChange, ObjectEvent, ScopeItem, scope_change};
+use guardian_core::change_reach::{Changed, Holder, Inventory};
+use guardian_core::change_scope::{
+    Family, ObjectChange, ObjectEvent, ScopeItem, families, scope_change,
+};
 use guardian_core::outage_verdict::{
     DeviceEvidence, Grade, Inputs, SignalMeasurement, Thresholds, Verdict, judge,
 };
@@ -33,14 +37,14 @@ use guardian_store::Store;
 use guardian_store::common::now;
 use guardian_store::documents::organization::Organization;
 use guardian_store::documents::outage::{OutageDevice, OutageEvaluation, OutageEvaluationStatus};
-use guardian_store::documents::snapshot::ObjectVersion;
+use guardian_store::documents::snapshot::{LogicalObject, ObjectVersion};
 use guardian_store::documents::webhook::{
     AuditChangeGroup, DeploymentDeviceType, DeploymentOutcome, WebhookReceipt,
 };
 use mongodb::options::FindOptions;
 use serde_json::Value;
-use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 /// The job kind, scheduled by this backend alone.
@@ -188,6 +192,39 @@ pub struct Evaluator {
     pub plan: Plan,
     pub thresholds: Thresholds,
     pub schedule: Schedule,
+    /// The sites each change group's organization objects reach, by group and projection revision: the walk reads
+    /// the organization's configuration, so each sweep reuses what an earlier one found.
+    reached: Mutex<HashMap<(ObjectId, i64), BTreeSet<String>>>,
+}
+
+/// Most sites an organization object's change is evaluated at, besides those it named or its device events did.
+pub const MAX_REACHED_SITES: usize = 10;
+
+/// Object types the walk to the sites never passes through: Mist keeps them for the cloud alone, and some are many.
+const NOT_HOLDERS: &[&str] = &[
+    "alarmtemplates",
+    "assetfilters",
+    "assets",
+    "beacons",
+    "data",
+    "maps",
+    "psks",
+    "pskportals",
+    "rssizones",
+    "ssoroles",
+    "ssos",
+    "vbeacons",
+    "webhooks",
+    "zones",
+];
+
+/// One object of an organization's current configuration, as the walk to the sites reads it.
+struct StoredHolder {
+    object_type: String,
+    mist_id: String,
+    site_id: Option<String>,
+    references: Vec<String>,
+    configuration: Document,
 }
 
 /// What one sweep did.
@@ -207,6 +244,7 @@ impl Evaluator {
             plan: Plan::default(),
             thresholds: Thresholds::default(),
             schedule: Schedule::default(),
+            reached: Mutex::new(HashMap::new()),
         }
     }
 
@@ -282,6 +320,13 @@ impl Evaluator {
             .try_collect::<Vec<_>>()
             .await
             .map_err(db_error)?;
+        let current: BTreeSet<(ObjectId, i64)> = groups
+            .iter()
+            .map(|g| (g.id, g.projection_revision))
+            .collect();
+        if let Ok(mut reached) = self.reached.lock() {
+            reached.retain(|key, _| current.contains(key));
+        }
         let mut opened = 0;
         for group in groups {
             let changed_at = group.occurred_at.unwrap_or(group.created_at);
@@ -345,7 +390,157 @@ impl Evaluator {
                 sites.insert(site);
             }
         }
+        sites.extend(self.reached_sites(group).await?);
         Ok(sites)
+    }
+
+    /// The sites the group's organization objects reach through what holds them, at most [`MAX_REACHED_SITES`].
+    async fn reached_sites(&self, group: &AuditChangeGroup) -> Result<BTreeSet<String>, PyError> {
+        let key = (group.id, group.projection_revision);
+        if let Some(found) = self.reached.lock().ok().and_then(|r| r.get(&key).cloned()) {
+            return Ok(found);
+        }
+        let org_objects: Vec<_> = group
+            .changed_objects
+            .iter()
+            .filter(|o| o.site_mist_id.as_deref().is_none_or(str::is_empty))
+            .collect();
+        let mut found = BTreeSet::new();
+        if !org_objects.is_empty() {
+            let logical: HashMap<ObjectId, LogicalObject> = self
+                .store
+                .collection::<LogicalObject>()
+                .find(doc! { "_id": { "$in": org_objects.iter().map(|o| o.logical_object_id).collect::<Vec<_>>() } })
+                .await
+                .map_err(db_error)?
+                .try_collect::<Vec<_>>()
+                .await
+                .map_err(db_error)?
+                .into_iter()
+                .map(|l| (l.id, l))
+                .collect();
+            if logical.is_empty() {
+                return Ok(found);
+            }
+            let versions = self
+                .versions(
+                    org_objects
+                        .iter()
+                        .flat_map(|o| [o.before_version_id, o.after_version_id])
+                        .flatten()
+                        .collect(),
+                )
+                .await?;
+            let stored = self.holders(group.organization_id).await?;
+            let holders: Vec<Holder<'_>> = stored
+                .iter()
+                .map(|h| Holder {
+                    object_type: &h.object_type,
+                    mist_id: &h.mist_id,
+                    site_id: h.site_id.as_deref(),
+                    references: &h.references,
+                    configuration: &h.configuration,
+                })
+                .collect();
+            let inventory = Inventory::new(&holders);
+            let mut reached = BTreeSet::new();
+            let mut reached_families = BTreeSet::new();
+            for object in org_objects {
+                let Some(logical) = logical.get(&object.logical_object_id) else {
+                    continue;
+                };
+                let before = object.before_version_id.and_then(|id| versions.get(&id));
+                let after = object.after_version_id.and_then(|id| versions.get(&id));
+                reached.extend(inventory.reach(&Changed {
+                    object_type: &object.object_type,
+                    mist_id: &logical.current_mist_id,
+                    name: &object.object_name,
+                    before,
+                    after,
+                }));
+                if let Some(event) = ObjectEvent::parse(&object.event) {
+                    reached_families.extend(families(&ObjectChange {
+                        object_type: &object.object_type,
+                        event,
+                        before,
+                        after,
+                    }));
+                }
+            }
+            let reached_families: Vec<Family> = reached_families.into_iter().collect();
+            found = inventory
+                .rank(&reached, &reached_families, MAX_REACHED_SITES)
+                .into_iter()
+                .collect();
+        }
+        if let Ok(mut reached) = self.reached.lock() {
+            reached.insert(key, found.clone());
+        }
+        Ok(found)
+    }
+
+    /// Object versions by id.
+    async fn versions(&self, ids: Vec<ObjectId>) -> Result<BTreeMap<ObjectId, Document>, PyError> {
+        Ok(self
+            .store
+            .collection::<ObjectVersion>()
+            .find(doc! { "_id": { "$in": ids } })
+            .await
+            .map_err(db_error)?
+            .try_collect::<Vec<_>>()
+            .await
+            .map_err(db_error)?
+            .into_iter()
+            .map(|v| (v.id, v.configuration))
+            .collect())
+    }
+
+    /// The organization's current configuration, less the objects that hold nothing a site applies.
+    async fn holders(&self, organization_id: ObjectId) -> Result<Vec<StoredHolder>, PyError> {
+        let objects: Vec<LogicalObject> = self
+            .store
+            .collection::<LogicalObject>()
+            .find(doc! {
+                "organization_id": organization_id,
+                "is_deleted": false,
+                "object_type": { "$nin": NOT_HOLDERS },
+            })
+            .await
+            .map_err(db_error)?
+            .try_collect()
+            .await
+            .map_err(db_error)?;
+        let by_id: HashMap<ObjectId, &LogicalObject> = objects.iter().map(|o| (o.id, o)).collect();
+        let mut holders = Vec::with_capacity(objects.len());
+        for chunk in objects.chunks(500) {
+            let pairs: Vec<Document> = chunk
+                .iter()
+                .map(|o| doc! { "logical_object_id": o.id, "version": o.current_version })
+                .collect();
+            let mut cursor = self
+                .store
+                .collection::<ObjectVersion>()
+                .find(doc! { "organization_id": organization_id, "$or": pairs })
+                .await
+                .map_err(db_error)?;
+            while let Some(version) = cursor.try_next().await.map_err(db_error)? {
+                let Some(object) = by_id.get(&version.logical_object_id) else {
+                    continue;
+                };
+                holders.push(StoredHolder {
+                    object_type: object.object_type.clone(),
+                    mist_id: object.current_mist_id.clone(),
+                    site_id: object.site_mist_id.clone().filter(|s| !s.is_empty()),
+                    references: version
+                        .references
+                        .into_iter()
+                        .map(|r| r.target_mist_id)
+                        .collect(),
+                    configuration: version.configuration,
+                });
+            }
+        }
+        Ok(holders)
     }
 
     /// The device events that carry the change's audit id, received by `until` when given.
@@ -421,18 +616,7 @@ impl Evaluator {
             .flat_map(|o| [o.before_version_id, o.after_version_id])
             .flatten()
             .collect();
-        let versions: BTreeMap<ObjectId, Document> = self
-            .store
-            .collection::<ObjectVersion>()
-            .find(doc! { "_id": { "$in": ids } })
-            .await
-            .map_err(db_error)?
-            .try_collect::<Vec<_>>()
-            .await
-            .map_err(db_error)?
-            .into_iter()
-            .map(|v| (v.id, v.configuration))
-            .collect();
+        let versions = self.versions(ids).await?;
         let (positions, changes): (Vec<usize>, Vec<ObjectChange>) = group
             .changed_objects
             .iter()

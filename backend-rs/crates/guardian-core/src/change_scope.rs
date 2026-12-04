@@ -9,7 +9,8 @@
 //! It is a pure function of the stored object versions, so the same change always gets the same scope, and the
 //! evaluator that grades a drop never has to know Mist's configuration schema. Anything the table below does not
 //! map is watched for hard evidence only: a failed or reverted deployment, or a device going offline. Objects that
-//! Mist never pushes to a device (NAC rules, PSKs, portals, webhooks…) are out of scope for now.
+//! Mist never pushes to a device (PSKs, portals, webhooks…) are out of scope. NAC rules and tags are not pushed
+//! either, but Mist's cloud NAC decides with them who may join, so they are watched on the clients' connections.
 
 use crate::diffing::{DiffBuilder, DiffPath, comparison_document};
 use bson::{Bson, Document};
@@ -74,6 +75,8 @@ pub enum Effect {
     Assignment,
     /// An access point's own DNS resolver: the AP may lose the cloud or its services, which its health shows.
     DeviceDns,
+    /// A NAC rule or tag: nothing is pushed, but Mist's cloud NAC may now refuse clients, wired or wireless.
+    NacPolicy,
     /// Pushed to devices, but not mapped to a signal: hard evidence only.
     Unmapped,
     /// Never pushed to a device: not monitored.
@@ -265,8 +268,6 @@ const NOT_PUSHED: &[&str] = &[
     "mxclusters",
     "mxedges",
     "nacportals",
-    "nacrules",
-    "nactags",
     "pskportals",
     "psks",
     "rssizones",
@@ -355,6 +356,10 @@ const AP_HEALTH_SIGNALS: &[Signal] = &[Signal {
     metric: "ap-health",
     classifiers: &[],
 }];
+/// Objects Mist's cloud NAC decides with.
+const NAC_TYPES: &[&str] = &["nacrules", "nactags"];
+/// Fields that only label or place an object: changing them changes nothing a device or the NAC does.
+const LABEL_FIELDS: &[&str] = &["description", "map_id", "name", "notes", "x", "y"];
 /// Radio bands as RF templates and `radio_config` key them.
 const BANDS: &[&str] = &["band_24", "band_5", "band_5_on_24_radio", "band_6"];
 const ASSIGNMENT_FIELDS: &[&str] = &[
@@ -363,6 +368,7 @@ const ASSIGNMENT_FIELDS: &[&str] = &[
     "networktemplate_id",
     "rftemplate_id",
     "secpolicy_id",
+    "sitegroup_ids",
     "sitetemplate_id",
     "vars",
 ];
@@ -370,7 +376,7 @@ const ASSIGNMENT_FIELDS: &[&str] = &[
 const TEMPLATE_ASSIGNMENT_FIELDS: &[&str] = &["applies", "exceptions", "filter_by_deviceprofile"];
 
 /// The device families an object type reaches, read from the object for devices and device profiles.
-fn families(change: &ObjectChange<'_>) -> Vec<Family> {
+pub fn families(change: &ObjectChange<'_>) -> Vec<Family> {
     let device_type = || {
         [change.after, change.before]
             .into_iter()
@@ -378,13 +384,13 @@ fn families(change: &ObjectChange<'_>) -> Vec<Family> {
             .find_map(|d| d.get_str("type").ok())
     };
     match change.object_type {
-        "wlans" | "rftemplates" | "aptemplates" | "templates" | "wxrules" | "wxtags" => {
+        "wlans" | "rftemplates" | "aptemplates" | "templates" | "wxrules" | "wxtags"
+        | "mxtunnels" => {
             vec![Family::Ap]
         }
         "networktemplates" | "switchprofiles" => vec![Family::Switch],
         "gatewaytemplates" | "hubprofiles" | "networks" | "vpns" | "services"
-        | "servicepolicies" | "secpolicies" | "idpprofiles" | "avprofiles" | "secintelprofiles"
-        | "mxtunnels" => {
+        | "servicepolicies" | "secpolicies" | "idpprofiles" | "avprofiles" | "secintelprofiles" => {
             vec![Family::Gateway]
         }
         "devices" | "deviceprofiles" => match device_type() {
@@ -394,6 +400,7 @@ fn families(change: &ObjectChange<'_>) -> Vec<Family> {
             _ => ALL_FAMILIES.to_vec(),
         },
         "sitetemplates" => vec![Family::Switch, Family::Gateway],
+        "nacrules" | "nactags" => vec![Family::Ap, Family::Switch],
         _ => ALL_FAMILIES.to_vec(),
     }
 }
@@ -519,6 +526,15 @@ fn provisions(
         }
         Effect::Radio => signals.extend(RADIO_SIGNALS),
         Effect::DeviceDns => signals.extend(AP_HEALTH_SIGNALS),
+        Effect::NacPolicy => {
+            if has(Family::Ap) {
+                signals.extend(WLAN_ACCESS_SIGNALS);
+                clients.insert(ClientEvidence::AuthFailures);
+            }
+            if has(Family::Switch) {
+                signals.extend(SWITCH_PORT_SIGNALS);
+            }
+        }
         Effect::SwitchPorts => {
             signals.extend(SWITCH_PORT_SIGNALS);
             events.extend(PORT_EVENTS);
@@ -559,8 +575,11 @@ fn provisions(
         }
         Effect::WlanRemoved | Effect::WlanAdded | Effect::Unmapped | Effect::NotPushed => {}
     }
-    for family in families {
-        events.extend(deployment_events(*family));
+    // Nothing is deployed for a NAC policy, so no device can fail to apply it.
+    if effect != Effect::NacPolicy {
+        for family in families {
+            events.extend(deployment_events(*family));
+        }
     }
     (
         signals.into_iter().collect(),
@@ -626,7 +645,10 @@ fn classify_settings(items: &mut Items, change: &ObjectChange<'_>, paths: &[Vec<
         let root = path[0].as_str();
         if ASSIGNMENT_FIELDS.contains(&root) {
             let families = match root {
-                "aptemplate_id" | "rftemplate_id" | "secpolicy_id" => vec![Family::Ap],
+                // Site groups decide which WLAN templates apply.
+                "aptemplate_id" | "rftemplate_id" | "secpolicy_id" | "sitegroup_ids" => {
+                    vec![Family::Ap]
+                }
                 "networktemplate_id" => vec![Family::Switch],
                 "gatewaytemplate_id" => vec![Family::Gateway],
                 _ => items.families.clone(),
@@ -684,8 +706,35 @@ fn classify_settings(items: &mut Items, change: &ObjectChange<'_>, paths: &[Vec<
             if let Some(profile) = profile {
                 insert_sorted(&mut item.port_profiles, profile);
             }
+        } else if LABEL_FIELDS.contains(&root) {
+            items.add(Effect::Unmapped, path);
+        } else if change.object_type == "mxtunnels" {
+            // The tunnel carries the traffic of the WLANs that use it.
+            items.add(Effect::WlanNetwork, path);
+        } else if gateway {
+            // Whatever else a gateway receives (networks, services, DHCP, DNS…) shows in its WAN and application
+            // service levels, the only ones a gateway has.
+            items.add(Effect::Wan, path);
         } else {
             items.add(Effect::Unmapped, path);
+        }
+    }
+}
+
+/// A NAC rule or tag: any change but a new label may refuse clients that were let in, or let in others.
+fn classify_nac(items: &mut Items, change: &ObjectChange<'_>) {
+    let paths = match (change.event, change.before, change.after) {
+        (ObjectEvent::Modified, Some(before), Some(after)) => changed_paths(before, after),
+        _ => {
+            items.add(Effect::NacPolicy, &[]);
+            return;
+        }
+    };
+    for path in &paths {
+        if LABEL_FIELDS.contains(&path[0].as_str()) {
+            items.add_for(Effect::NotPushed, &[], path);
+        } else {
+            items.add(Effect::NacPolicy, path);
         }
     }
 }
@@ -706,6 +755,8 @@ pub fn scope_change(objects: &[ObjectChange<'_>]) -> Vec<ScopeItem> {
         if NOT_PUSHED.contains(&change.object_type) {
             items.families = Vec::new();
             items.add(Effect::NotPushed, &[]);
+        } else if NAC_TYPES.contains(&change.object_type) {
+            classify_nac(&mut items, change);
         } else if change.object_type == "wlans" {
             let paths = match (change.event, change.before, change.after) {
                 (ObjectEvent::Modified, Some(before), Some(after)) => changed_paths(before, after),

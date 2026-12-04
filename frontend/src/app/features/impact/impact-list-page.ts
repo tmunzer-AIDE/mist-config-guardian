@@ -100,6 +100,8 @@ export class ImpactListPage {
   /** Every change in the window, or null when the list could not be read. */
   private readonly changes = signal<ChangeGroupSummary[] | null>(null);
   private readonly feedback = signal<OutageFeedbackSummary>({});
+  /** When the detection evaluated its first change, as the list says. */
+  private readonly detectionSince = signal<string | null | undefined>(undefined);
   protected readonly failed = signal(false);
   protected readonly reload = signal(0);
   private request = 0;
@@ -182,7 +184,7 @@ export class ImpactListPage {
     outage: OutageSummary | undefined,
     now: Date,
   ): ImpactRow {
-    const result = outcomeOf(change, outage, true, now.getTime());
+    const result = outcomeOf(change, outage, true, now.getTime(), this.detectionSince());
     const pill = outcomePill(result) ?? { label: 'Unknown', pill: 'p-unknown' };
     return {
       id: change.id,
@@ -273,6 +275,7 @@ export class ImpactListPage {
       this.changes.set(changes);
       this.items.set(page.items);
       this.feedback.set(page.feedback ?? {});
+      this.detectionSince.set(page.detection_since);
     } catch {
       if (request === this.request) this.failed.set(true);
     }

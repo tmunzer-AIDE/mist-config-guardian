@@ -58,6 +58,13 @@ describe('overview insights', () => {
         .outcome,
     ).toBe('watching');
     expect(outcomeOf(group, undefined, true, NOW).reason).toBe('no site in its scope');
+    // A change older than the detection's first evaluation was never looked at.
+    const before = 'made before outage detection was running';
+    expect(outcomeOf(group, undefined, true, NOW, '2026-09-08T07:00:00Z').reason).toBe(before);
+    expect(outcomeOf(group, undefined, true, NOW, null).reason).toBe(before);
+    expect(outcomeOf(group, undefined, true, NOW, '2026-09-08T05:00:00Z').reason).toBe(
+      'no site in its scope',
+    );
     // Without the detection nothing is claimed.
     expect(outcomeOf(group, outage('cg1'), false, NOW).outcome).toBe('unknown');
   });
