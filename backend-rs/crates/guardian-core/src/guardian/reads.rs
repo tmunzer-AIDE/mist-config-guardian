@@ -19,6 +19,7 @@ use super::contracts::{
 use super::moment::Moment;
 use super::report::{Report, ReportedRun, render_report};
 use super::repository::MAX_ATTEMPTS_PER_KIND;
+use super::second_opinion::SecondOpinion;
 use bson::oid::ObjectId;
 use bson::{Bson, Document};
 use indexmap::IndexMap;
@@ -434,6 +435,8 @@ pub struct StoredRun {
     #[serde(default)]
     pub budget: RunBudget,
     #[serde(default)]
+    pub second_opinion: Option<SecondOpinion>,
+    #[serde(default)]
     pub retained_until: Option<Moment>,
 }
 
@@ -473,6 +476,9 @@ impl Validate for StoredRun {
             verdict.validate()?;
         }
         self.budget.validate()?;
+        if let Some(opinion) = &self.second_opinion {
+            opinion.validate()?;
+        }
         let terminal = self.state != RunState::Running;
         if terminal != self.finished_at.is_some() {
             return fail("A terminal run has finished_at, and a running run does not");
@@ -666,6 +672,9 @@ pub struct RunReport {
     pub state: RunState,
     pub published: bool,
     pub report: Report,
+    /// The decision model's second opinion on the agent's report, when one was asked.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub second_opinion: Option<SecondOpinion>,
 }
 
 impl RunReport {
@@ -677,6 +686,7 @@ impl RunReport {
             state: run.state,
             published,
             report: render_report(&run.reported()),
+            second_opinion: run.second_opinion.clone(),
         }
     }
 }
@@ -714,6 +724,8 @@ pub struct RunResponse {
     pub steps: Vec<Map<String, Value>>,
     pub steps_omitted: i64,
     pub budget: RunBudget,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub second_opinion: Option<SecondOpinion>,
 }
 
 impl RunResponse {
@@ -749,6 +761,7 @@ impl RunResponse {
             steps: run.steps,
             steps_omitted: run.steps_omitted,
             budget: run.budget,
+            second_opinion: run.second_opinion,
         }
     }
 }
@@ -965,6 +978,46 @@ mod tests {
         assert_eq!(response["evidence"][1]["payload"], serde_json::json!({}));
         assert_eq!(response["verdict"]["impacted_devices_omitted"], 2);
         assert_eq!(response["report"]["impacted"]["omitted"], 2);
+    }
+
+    #[test]
+    fn a_second_opinion_reads_back_and_is_shown_only_when_asked() {
+        let ids = ids();
+        let root = StoredRoot::read(&root(&ids)).unwrap();
+        let mut asked = run(&ids, ids.early, "early", 1, "succeeded");
+        asked.insert(
+            "second_opinion",
+            doc! {
+                "state": "disagreed", "model": "gemma", "reason": null,
+                "fields": [{"field": "peak_impact", "mac": null, "agent": "info", "decision": "warning", "score": 0.97}],
+            },
+        );
+        let response = InvestigationResponse::of(&root, &[asked.clone()]);
+        let value = serde_json::to_value(&response).unwrap();
+        assert_eq!(value["runs"][0]["second_opinion"]["state"], "disagreed");
+        assert_eq!(
+            value["runs"][0]["second_opinion"]["fields"][0]["decision"],
+            "warning"
+        );
+        let detail =
+            serde_json::to_value(RunResponse::of(StoredRun::read(&asked).unwrap(), true)).unwrap();
+        assert_eq!(detail["second_opinion"]["model"], "gemma");
+
+        let plain =
+            InvestigationResponse::of(&root, &[run(&ids, ids.early, "early", 1, "succeeded")]);
+        let value = serde_json::to_value(&plain).unwrap();
+        assert!(value["runs"][0].get("second_opinion").is_none());
+
+        // A stored opinion that breaks its contract makes the run unreadable, like any other field.
+        let mut broken = asked;
+        broken
+            .get_document_mut("second_opinion")
+            .unwrap()
+            .insert("state", "agreed");
+        assert_eq!(
+            InvestigationResponse::of(&root, &[broken]).unreadable_attempts,
+            1
+        );
     }
 
     #[test]

@@ -64,6 +64,8 @@ describe('AiAssistService availability', () => {
       model: STORED.model,
       max_response_tokens: 1500,
       automatic_summaries: false,
+      decision_enabled: false,
+      decision_url: '',
     });
     http.expectOne((request) => request.method === 'PUT' && request.url === `${API_ROOT}/ai/settings`).flush(STORED);
     await saving;

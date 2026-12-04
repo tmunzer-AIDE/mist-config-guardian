@@ -18,6 +18,7 @@ interface TabInternals {
   keyDraft: { set(value: string): void };
   keyMasked(): string;
   toggleAutomatic(): void;
+  toggleDecision(): void;
   fetchModels(): Promise<void>;
   modelState(): string;
   modelOptions(): { id: string; detail: string }[];
@@ -31,6 +32,8 @@ const STORED: AiSettings = {
   api_key_last_four: '7Qd3',
   max_response_tokens: 1500,
   automatic_summaries: false,
+  decision_enabled: false,
+  decision_url: '',
   last_test_at: null,
   last_test_ok: null,
   last_test_detail: null,
@@ -116,6 +119,33 @@ describe('AiTab', () => {
     await saving;
   });
 
+  it('saves the second opinion switch and its server', async () => {
+    const fixture = await render('administrator');
+    const tab = fixture.componentInstance as unknown as TabInternals;
+
+    tab.toggleDecision();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      '#ai-decision-url',
+    );
+    expect(input).not.toBeNull();
+    input!.value = ' http://oracle.example:8000/v1 ';
+    input!.dispatchEvent(new Event('input'));
+    const saving = tab.saveSettings();
+    const request = http.expectOne('/api/v1/ai/settings');
+    expect(request.request.body).toMatchObject({
+      decision_enabled: true,
+      decision_url: 'http://oracle.example:8000/v1',
+    });
+    request.flush({
+      ...STORED,
+      decision_enabled: true,
+      decision_url: 'http://oracle.example:8000/v1',
+    });
+    await saving;
+  });
+
   it('sends a typed key exactly once and forgets the draft', async () => {
     const fixture = await render('administrator');
     const tab = fixture.componentInstance as unknown as TabInternals;
@@ -130,7 +160,9 @@ describe('AiTab', () => {
     await saving;
     await fixture.whenStable();
 
-    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('sk-live-abcdefghijkl');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain(
+      'sk-live-abcdefghijkl',
+    );
     expect((fixture.nativeElement as HTMLElement).innerHTML).not.toContain('sk-live');
   });
 
@@ -192,10 +224,16 @@ describe('AiTab', () => {
     const pending = tab.test();
     const request = http.expectOne('/api/v1/ai/settings/test');
     expect(request.request.body).toEqual({
-      base_url: 'http://oracle.example.test:8000/v1', model: '', api_key: 'draft-key',
+      base_url: 'http://oracle.example.test:8000/v1',
+      model: '',
+      api_key: 'draft-key',
     });
     http.expectNone((request) => request.method === 'PUT');
-    request.flush({ ok: true, detail: 'Connected. Select a model.', checked_at: '2026-09-09T12:00:00Z' });
+    request.flush({
+      ok: true,
+      detail: 'Connected. Select a model.',
+      checked_at: '2026-09-09T12:00:00Z',
+    });
     await pending;
     expect(TestBed.inject(AiSettingsService).settings()?.last_test_at).toBeNull();
   });
@@ -208,7 +246,10 @@ describe('AiTab', () => {
     const pending = tab.fetchModels();
     const request = http.expectOne('/api/v1/ai/models');
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ base_url: 'http://oracle.example.test:8000/v1', model: '' });
+    expect(request.request.body).toEqual({
+      base_url: 'http://oracle.example.test:8000/v1',
+      model: '',
+    });
     request.flush({ items: [{ id: 'local-model', owned_by: null, context_window: null }] });
     await pending;
     expect(tab.modelOptions().map((item) => item.id)).toEqual(['local-model']);
@@ -220,7 +261,9 @@ describe('AiTab', () => {
     tab.editKey();
     tab.keyDraft.set('draft-key');
     const failed = tab.saveKey();
-    http.expectOne('/api/v1/ai/settings').flush({ detail: 'Provider unavailable' }, { status: 502, statusText: 'Bad gateway' });
+    http
+      .expectOne('/api/v1/ai/settings')
+      .flush({ detail: 'Provider unavailable' }, { status: 502, statusText: 'Bad gateway' });
     await failed;
     expect(tab.keyEditing()).toBe(true);
     const saved = tab.saveSettings();
@@ -230,5 +273,4 @@ describe('AiTab', () => {
     await saved;
     expect(tab.keyEditing()).toBe(false);
   });
-
 });

@@ -525,6 +525,14 @@ AI output is clearly labeled, stored with provider/model metadata, and never
 executes a restore. If AI is unavailable, deterministic analysis completes
 normally.
 
+An optional second opinion asks a decision model (a JEV-style `/decision`
+endpoint, such as the llama.cpp extension) to rate the agent's peak, current and
+per-device impacts from the same evidence, in one request. It never changes the
+verdict: the run stores both answers and the decision model's scores, and a run
+where they disagree is marked for review. The scores are recorded but never
+decide anything on their own, because they are not calibrated. If the decision
+model is off, slow or unusable, the run records why and nothing else changes.
+
 ## 11. Notifications
 
 Supported channels:

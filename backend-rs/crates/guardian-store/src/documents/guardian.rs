@@ -391,6 +391,10 @@ pub struct GuardianRun {
     pub steps_omitted: i64,
     #[serde(default)]
     pub budget: RunBudget,
+    /// The decision model's second opinion (`guardian_core::guardian::second_opinion::SecondOpinion`), validated by
+    /// the tick before it is stored.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub second_opinion: Option<Document>,
     pub retained_until: Option<DateTime>,
 }
 

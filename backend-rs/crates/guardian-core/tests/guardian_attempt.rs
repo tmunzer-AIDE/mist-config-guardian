@@ -4,6 +4,7 @@
 use bson::{Bson, doc};
 use guardian_core::diffing::{ENCRYPTED_MARKER, FINGERPRINT_MARKER};
 use guardian_core::guardian::agent::NO_RUNTIME;
+use guardian_core::guardian::agent::{ModelClient, ModelError};
 use guardian_core::guardian::attempt::{
     AttemptInputs, AttemptOutcome, AttemptTools, RunFields, SharedClock, SupersededObject,
     device_identity, execute_attempt, fit, fit_conclusion, mask_secrets, named,
@@ -17,10 +18,13 @@ use guardian_core::guardian::deployment::DeviceEventReceipt;
 use guardian_core::guardian::evidence::json_size;
 use guardian_core::guardian::moment::Moment;
 use guardian_core::guardian::outage::{EvaluationStatus, OutageRecord, ReceivingDevice};
+use guardian_core::guardian::reader::BoxFuture;
 use guardian_core::guardian::repository::RUN_OUTCOME_FIELDS;
+use guardian_core::guardian::second_opinion::{DecisionClient, OpinionState};
 use guardian_core::outage_verdict::{Grade, Outcome, SignalVerdict, Test, Verdict};
 use guardian_core::registry::get_definition;
-use std::sync::Arc;
+use serde_json::{Value, json};
+use std::sync::{Arc, Mutex};
 
 const AUDIT: &str = "audit-1";
 const ORG: &str = "4ac1dcf4-9d8b-7211-65c4-057819f0862b";
@@ -209,7 +213,119 @@ fn the_stored_fields_are_the_run_outcome_fields_in_order() {
         .keys()
         .map(String::as_str)
         .collect();
+    // `second_opinion` is stored only when the decision model was asked.
+    assert_eq!(
+        keys,
+        RUN_OUTCOME_FIELDS[..RUN_OUTCOME_FIELDS.len() - 1].to_vec()
+    );
+}
+
+struct ReportingModel;
+
+impl ModelClient for ReportingModel {
+    fn complete<'a>(&'a self, _: &'a str, _: &'a str) -> BoxFuture<'a, Result<String, ModelError>> {
+        let report = r#"{"action":"report","peak_impact":"info","current_impact":"none","confidence":"low","summary":"A small change.","evidence":[]}"#;
+        Box::pin(async move { Ok(report.to_string()) })
+    }
+}
+
+struct Deciding {
+    peak: &'static str,
+    seen: Mutex<Vec<(Value, f64)>>,
+}
+
+impl DecisionClient for Deciding {
+    fn decide<'a>(
+        &'a self,
+        request: &'a Value,
+        timeout: f64,
+    ) -> BoxFuture<'a, Result<Value, ModelError>> {
+        self.seen.lock().unwrap().push((request.clone(), timeout));
+        let answer = json!({"object": "decision", "model": "m", "results": [{
+            "decision": {"peak_impact": self.peak, "current_impact": "none"},
+            "fields": {
+                "peak_impact": {"value": self.peak, "probability": 0.97, "tree": true},
+                "current_impact": {"value": "none", "probability": 0.88, "tree": true},
+            },
+        }]});
+        Box::pin(async move { Ok(answer) })
+    }
+}
+
+fn with_decision(decision: &Deciding) -> AttemptTools<'_> {
+    AttemptTools {
+        model_client: Some(Box::new(ReportingModel)),
+        decision_client: Some(Box::new(DecisionRef(decision))),
+        ..AttemptTools::default()
+    }
+}
+
+struct DecisionRef<'d>(&'d Deciding);
+
+impl DecisionClient for DecisionRef<'_> {
+    fn decide<'a>(
+        &'a self,
+        request: &'a Value,
+        timeout: f64,
+    ) -> BoxFuture<'a, Result<Value, ModelError>> {
+        self.0.decide(request, timeout)
+    }
+}
+
+#[test]
+fn the_decision_model_rates_the_agents_report_from_the_same_evidence() {
+    let decision = Deciding {
+        peak: "warning",
+        seen: Mutex::new(Vec::new()),
+    };
+    let fields = succeeded(run(&inputs(), with_decision(&decision)));
+    let agent = fields.agent.as_ref().unwrap();
+    assert!(agent.concluded, "{agent:?}");
+    let opinion = fields
+        .second_opinion
+        .as_ref()
+        .expect("the decision model was asked");
+    assert_eq!(opinion.state, OpinionState::Disagreed);
+    let differing: Vec<_> = opinion.disagreements().collect();
+    assert_eq!(differing.len(), 1);
+    assert_eq!(
+        (differing[0].agent, differing[0].decision),
+        (Band::Info, Band::Warning)
+    );
+    // The verdict is the same as without the second opinion.
+    let without = succeeded(run(
+        &inputs(),
+        AttemptTools {
+            model_client: Some(Box::new(ReportingModel)),
+            ..AttemptTools::default()
+        },
+    ));
+    assert_eq!(fields.verdict, without.verdict);
+    assert!(without.second_opinion.is_none());
+    let seen = decision.seen.lock().unwrap();
+    let (request, timeout) = &seen[0];
+    assert_eq!(*timeout, 30.0);
+    let context = request["contexts"][0].as_str().unwrap();
+    assert!(context.contains("## evidence") && context.contains("## change"));
+    assert!(!context.contains("## tools") && !context.contains("turns_left"));
+    let value = serde_json::to_value(&fields).unwrap();
+    let keys: Vec<&str> = value
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
     assert_eq!(keys, RUN_OUTCOME_FIELDS.to_vec());
+}
+
+#[test]
+fn a_matching_answer_agrees() {
+    let decision = Deciding {
+        peak: "info",
+        seen: Mutex::new(Vec::new()),
+    };
+    let fields = succeeded(run(&inputs(), with_decision(&decision)));
+    assert_eq!(fields.second_opinion.unwrap().state, OpinionState::Agreed);
 }
 
 #[test]

@@ -21,6 +21,7 @@ import {
   GuardianRunDetail,
   GuardianRunReport,
   ObligationOutcome,
+  SecondOpinion,
   RECOVERY_LABEL,
   ReportSection,
   RUN_KIND_LABEL,
@@ -127,6 +128,14 @@ import { OrganizationContextService } from '../../core/organization-context.serv
               <p class="ai">{{ ai }}</p>
             } @else if (run.report.summary.ai_note; as note) {
               <p>{{ note }}</p>
+            }
+            @if (run.second_opinion; as opinion) {
+              <div class="opinion" [class.review]="opinion.state === 'disagreed'" role="status">
+                <strong>{{ opinionTitle(opinion) }}</strong>
+                @for (row of disagreements(opinion); track row) {
+                  <span>{{ row }}</span>
+                }
+              </div>
             }
 
             @if (!compact() || fullReport()) {
@@ -407,6 +416,20 @@ import { OrganizationContextService } from '../../core/organization-context.serv
     .ai {
       font-style: italic;
     }
+    .opinion {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 8px 10px;
+      border: 1px solid var(--line2);
+      border-radius: 6px;
+      color: var(--ink2);
+    }
+    .opinion.review {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+      color: var(--ink);
+    }
     .ids {
       font-size: 12px;
       color: var(--muted);
@@ -552,6 +575,36 @@ export class GuardianPanel {
     return `The investigation finished without publishing a result${
       root.status_reason ? `: ${root.status_reason}` : '.'
     }`;
+  }
+
+  /** The second opinion's headline: agreement, a review mark, or why it is missing. */
+  protected opinionTitle(opinion: SecondOpinion): string {
+    const model = opinion.model ? ` (${opinion.model})` : '';
+    switch (opinion.state) {
+      case 'agreed':
+        return `Second opinion${model}: the decision model agrees with the AI agent.`;
+      case 'disagreed':
+        return `Review suggested · the decision model${model} disagrees with the AI agent. The verdict above is unchanged.`;
+      default:
+        return `No second opinion: ${opinion.reason ?? 'the decision model gave no usable answer.'}`;
+    }
+  }
+
+  /** One line per question the two answered differently. Scores are shown, never trusted on their own. */
+  protected disagreements(opinion: SecondOpinion): string[] {
+    return opinion.fields
+      .filter((field) => field.agent !== field.decision)
+      .map((field) => {
+        const what =
+          field.field === 'peak_impact'
+            ? 'Peak'
+            : field.field === 'current_impact'
+              ? 'Current'
+              : `Device ${field.mac ?? field.field}`;
+        return `${what}: AI agent ${this.band(field.agent)}, decision model ${this.band(
+          field.decision,
+        )} (score ${Math.round(field.score * 100)}%)`;
+      });
   }
 
   protected noSteps(detail: GuardianRunDetail): string {

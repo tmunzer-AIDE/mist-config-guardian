@@ -35,6 +35,7 @@ use super::plugins::plugins;
 use super::reader::{
     Deadlines, McpTransport, Reader, ReaderSetup, RuleTransport, SiteAuthority, evidence_windows,
 };
+use super::second_opinion::{self, DecisionClient, SecondOpinion};
 use crate::diffing::{ENCRYPTED_MARKER, FINGERPRINT_MARKER, is_secret, stable_json};
 use crate::registry::ObjectDefinition;
 use bson::{Bson, Document};
@@ -48,6 +49,8 @@ use std::sync::Arc;
 /// `RULE_PHASE`, `AGENT_PHASE`: seconds from the attempt's start at which each phase's reads stop.
 pub const RULE_PHASE: f64 = 90.0;
 pub const AGENT_PHASE: f64 = 210.0;
+/// The second opinion must be back by then, ahead of the attempt's 240-second deadline.
+pub const OPINION_PHASE: f64 = 230.0;
 
 pub const MAX_AUDIT_VERSIONS: usize = 200;
 pub const MAX_DEVICE_RECEIPTS: usize = 2_000;
@@ -218,6 +221,8 @@ pub struct AttemptTools<'t> {
     pub rule_transport: Option<Box<dyn RuleTransport + 't>>,
     pub mcp_transport: Option<Box<dyn McpTransport + 't>>,
     pub model_client: Option<Box<dyn ModelClient + 't>>,
+    /// The decision model asked for a second opinion on the agent's report, when one is configured.
+    pub decision_client: Option<Box<dyn DecisionClient + 't>>,
     pub skip_reason: Option<String>,
     pub secrets: Vec<String>,
 }
@@ -252,6 +257,9 @@ pub struct RunFields {
     pub steps: Vec<AgentStep>,
     pub steps_omitted: i64,
     pub budget: RunBudget,
+    /// The decision model's second opinion on the agent's report. Absent when none was asked.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub second_opinion: Option<SecondOpinion>,
 }
 
 /// `AttemptOutcome`: a succeeded attempt's fields, or a failed one's bounded reason.
@@ -462,6 +470,7 @@ async fn attempt(
         rule_transport,
         mcp_transport,
         model_client,
+        decision_client,
         skip_reason,
         secrets,
     } = tools;
@@ -568,7 +577,22 @@ async fn attempt(
         ..reader.budget()
     };
     let evidence = reader.registry().evidence();
+    let opinion_context = (decision_client.is_some() && agent.conclusion.concluded)
+        .then(|| second_opinion::context(&agent_inputs, &evidence, reader.windows()));
     drop(reader);
+    let second_opinion = match opinion_context {
+        Some(context) => {
+            second_opinion::second_opinion(
+                decision_client.as_deref(),
+                &agent.conclusion,
+                &context,
+                started + OPINION_PHASE - clock(),
+                &secrets,
+            )
+            .await
+        }
+        None => None,
+    };
 
     let devices = device_rows(&expected, &outage_replay);
     let verdict = compose(
@@ -636,5 +660,6 @@ async fn attempt(
         steps,
         steps_omitted,
         budget,
+        second_opinion,
     })
 }

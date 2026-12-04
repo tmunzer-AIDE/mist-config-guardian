@@ -1,9 +1,22 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 
 import { AuthService } from '../../core/auth.service';
 import { formatInstant } from '../../core/format';
-import { AiProviderDraft, AiSettings, AiSettingsService, AiSettingsUpdate } from './ai-settings.service';
+import {
+  AiProviderDraft,
+  AiSettings,
+  AiSettingsService,
+  AiSettingsUpdate,
+} from './ai-settings.service';
 
 type TestState = 'idle' | 'testing' | 'ok' | 'failed';
 
@@ -40,6 +53,8 @@ export class AiTab {
   protected readonly model = signal('');
   protected readonly maxTokens = signal(1500);
   protected readonly automaticSummaries = signal(false);
+  protected readonly decisionEnabled = signal(false);
+  protected readonly decisionUrl = signal('');
 
   protected readonly keyEditing = signal(false);
   protected readonly keyDraft = signal('');
@@ -95,6 +110,8 @@ export class AiTab {
       this.model() !== current.model ||
       this.maxTokens() !== current.max_response_tokens ||
       this.automaticSummaries() !== current.automatic_summaries ||
+      this.decisionEnabled() !== current.decision_enabled ||
+      this.decisionUrl().trim() !== current.decision_url ||
       (this.keyEditing() && this.keyDraft().trim() !== '')
     );
   });
@@ -131,6 +148,8 @@ export class AiTab {
       settings.model,
       settings.max_response_tokens,
       settings.automatic_summaries,
+      settings.decision_enabled,
+      settings.decision_url,
     ]);
     if (this.syncedFrom === stamp) {
       return;
@@ -141,6 +160,8 @@ export class AiTab {
     this.model.set(settings.model);
     this.maxTokens.set(settings.max_response_tokens);
     this.automaticSummaries.set(settings.automatic_summaries);
+    this.decisionEnabled.set(settings.decision_enabled ?? false);
+    this.decisionUrl.set(settings.decision_url ?? '');
   }
 
   // ------------------------------------------------------------------ edits
@@ -151,6 +172,16 @@ export class AiTab {
 
   protected toggleAutomatic(): void {
     this.automaticSummaries.update((value) => !value);
+    this.touched();
+  }
+
+  protected toggleDecision(): void {
+    this.decisionEnabled.update((value) => !value);
+    this.touched();
+  }
+
+  protected setDecisionUrl(event: Event): void {
+    this.decisionUrl.set((event.target as HTMLInputElement).value);
     this.touched();
   }
 
@@ -205,10 +236,14 @@ export class AiTab {
   /** Save the complete draft; an untouched key field keeps the stored key. */
   protected async saveSettings(): Promise<void> {
     const key = this.keyEditing() ? this.keyDraft().trim() : '';
-    const saved = await this.persist('settings', {
-      ...this.updateBody(),
-      ...(key ? { api_key: key } : {}),
-    }, 'Provider settings saved.');
+    const saved = await this.persist(
+      'settings',
+      {
+        ...this.updateBody(),
+        ...(key ? { api_key: key } : {}),
+      },
+      'Provider settings saved.',
+    );
     if (saved) {
       this.keyDraft.set('');
       this.keyEditing.set(false);
@@ -220,7 +255,7 @@ export class AiTab {
     if (!key) {
       return;
     }
-    if (!await this.persist('key', { ...this.updateBody(), api_key: key }, 'API key stored.')) {
+    if (!(await this.persist('key', { ...this.updateBody(), api_key: key }, 'API key stored.'))) {
       return;
     }
     this.keyDraft.set('');
@@ -230,7 +265,13 @@ export class AiTab {
   }
 
   protected async clearKey(): Promise<void> {
-    if (!await this.persist('key', { ...this.updateBody(), clear_api_key: true }, 'API key removed.')) {
+    if (
+      !(await this.persist(
+        'key',
+        { ...this.updateBody(), clear_api_key: true },
+        'API key removed.',
+      ))
+    ) {
       return;
     }
     this.keyEditing.set(false);
@@ -287,6 +328,8 @@ export class AiTab {
       model: this.model().trim(),
       max_response_tokens: this.maxTokens(),
       automatic_summaries: this.automaticSummaries(),
+      decision_enabled: this.decisionEnabled(),
+      decision_url: this.decisionUrl().trim(),
     };
   }
 

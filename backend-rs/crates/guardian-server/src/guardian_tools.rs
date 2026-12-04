@@ -17,6 +17,7 @@ use guardian_core::guardian::attempt::AttemptTools;
 use guardian_core::guardian::contracts::MAX_REASON_CHARS;
 use guardian_core::guardian::payloads::redact_text;
 use guardian_core::guardian::reader::{BoxFuture, CALL_TIMEOUT_CEILING, MAX_TRANSPORT_BYTES};
+use guardian_core::guardian::second_opinion::DecisionClient;
 use guardian_core::vault::Vault;
 use guardian_store::Store;
 use guardian_store::documents::application::StructuredOutputMode;
@@ -69,6 +70,32 @@ impl ModelClient for GuardianModelClient {
                 .complete(&messages, None, &self.format)
                 .await
                 .map(|completion| completion.content)
+                .map_err(|error| ModelError(error.0))
+        })
+    }
+}
+
+/// `DecisionClient` on the decision server: one request per second opinion.
+pub struct GuardianDecisionClient {
+    provider: Provider,
+}
+
+impl GuardianDecisionClient {
+    pub fn new(provider: Provider) -> Self {
+        Self { provider }
+    }
+}
+
+impl DecisionClient for GuardianDecisionClient {
+    fn decide<'a>(
+        &'a self,
+        request: &'a serde_json::Value,
+        timeout: f64,
+    ) -> BoxFuture<'a, Result<serde_json::Value, ModelError>> {
+        Box::pin(async move {
+            self.provider
+                .decide(request, Duration::from_secs_f64(timeout.max(0.0)))
+                .await
                 .map_err(|error| ModelError(error.0))
         })
     }
@@ -172,6 +199,9 @@ pub async fn guardian_tools(
         runtime.provider(settings),
         mode,
     )));
+    tools.decision_client = runtime
+        .decision_provider(settings)
+        .map(|provider| Box::new(GuardianDecisionClient::new(provider)) as Box<dyn DecisionClient>);
     tools
 }
 

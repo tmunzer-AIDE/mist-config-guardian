@@ -514,9 +514,10 @@ async fn an_attempt_with_a_readable_token_and_no_ai_runs_the_rules_alone() {
     let agent = fields.agent.as_ref().unwrap();
     assert_eq!(agent.reason.as_deref(), Some(NO_RUNTIME));
     let stored = stored_fields(&fields);
+    // Without an agent report there is nothing for the decision model to judge, so no `second_opinion`.
     assert_eq!(
         stored.keys().map(String::as_str).collect::<Vec<_>>(),
-        RUN_OUTCOME_FIELDS.to_vec()
+        RUN_OUTCOME_FIELDS[..RUN_OUTCOME_FIELDS.len() - 1].to_vec()
     );
     assert!(
         !serde_json::to_string(&stored)

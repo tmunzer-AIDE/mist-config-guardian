@@ -36,7 +36,7 @@ pub const FINAL_MINIMUM: Duration = Duration::from_secs(60 * 60);
 pub const FINAL_FORCED: Duration = Duration::from_secs(120 * 60);
 pub const ABANDONED_REASON: &str = "Lease expired before the attempt finished";
 /// The fields a finalization may store. Identity, timing and state are set by the builders themselves.
-pub const RUN_OUTCOME_FIELDS: [&str; 17] = [
+pub const RUN_OUTCOME_FIELDS: [&str; 18] = [
     "anchor",
     "as_of",
     "change",
@@ -54,6 +54,7 @@ pub const RUN_OUTCOME_FIELDS: [&str; 17] = [
     "steps",
     "steps_omitted",
     "budget",
+    "second_opinion",
 ];
 
 /// A builder refused its arguments: a bug in the caller, never a condition of the stored data.

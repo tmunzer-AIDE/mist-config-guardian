@@ -282,3 +282,41 @@ async fn only_the_first_choice_and_a_plain_finish_reason_are_kept() {
         .unwrap();
     assert_eq!(completion.finish_reason, None);
 }
+
+#[tokio::test]
+async fn a_decision_adds_the_model_keeps_text_out_of_previews_and_returns_the_answer() {
+    let answer =
+        json!({"object": "decision", "model": "gemma", "results": [{"decision": {"x": "a"}}]});
+    let (origin, received) = provider(reply(200, &answer)).await;
+    let request = json!({"mode": "tree", "schema": {"x": {"type": "enum", "choices": ["a"], "description": "d"}},
+                         "contexts": ["c"]});
+    let got = client(&origin, "sk-test")
+        .decide(&request, Duration::from_secs(5))
+        .await
+        .unwrap();
+    assert_eq!(got, answer);
+    let seen = received.lock().unwrap();
+    assert_eq!(seen[0].line, "POST /decision HTTP/1.1");
+    assert_eq!(seen[0].header("authorization"), Some("Bearer sk-test"));
+    assert_eq!(seen[0].header("x-oracle-omit-preview"), Some("1"));
+    assert_eq!(seen[0].body["model"], "gpt-test");
+    assert_eq!(seen[0].body["contexts"], json!(["c"]));
+}
+
+#[tokio::test]
+async fn a_decision_that_is_not_an_object_or_too_slow_is_refused() {
+    let (origin, _) = provider(reply(200, &json!([1, 2]))).await;
+    let error = client(&origin, "")
+        .decide(&json!({}), Duration::from_secs(5))
+        .await
+        .unwrap_err();
+    assert_eq!(error.0, "The provider returned an unusable response.");
+    let slow = Answer::Reply(200, b"{}".to_vec(), Duration::from_secs(3));
+    let (origin, _) = provider(slow).await;
+    assert!(
+        client(&origin, "")
+            .decide(&json!({}), Duration::from_millis(300))
+            .await
+            .is_err()
+    );
+}

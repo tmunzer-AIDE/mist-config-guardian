@@ -249,6 +249,25 @@ export interface GuardianReport {
   gaps: ReportSection<Gap>;
 }
 
+/** One question both the AI agent and the decision model answered. */
+export interface OpinionField {
+  /** `peak_impact`, `current_impact` or `device_N`. */
+  field: string;
+  mac?: string | null;
+  agent: Band;
+  decision: Band;
+  /** The decision model's score for its own answer, 0 to 1: shown, never trusted on its own. */
+  score: number;
+}
+
+/** The decision model's second opinion on the AI agent's report. It never changes the verdict. */
+export interface SecondOpinion {
+  state: 'agreed' | 'disagreed' | 'failed';
+  model: string;
+  fields: OpinionField[];
+  reason?: string | null;
+}
+
 // Endpoint responses -------------------------------------------------------
 
 export interface GuardianRunReport {
@@ -258,6 +277,8 @@ export interface GuardianRunReport {
   state: RunState;
   published: boolean;
   report: GuardianReport;
+  /** Present only when the decision model was asked. */
+  second_opinion?: SecondOpinion;
 }
 
 export interface GuardianAttemptSummary {

@@ -19,6 +19,10 @@ export interface AiSettings {
   api_key_last_four: string | null;
   max_response_tokens: number;
   automatic_summaries: boolean;
+  /** Ask the decision model for a second opinion on each Guardian report. */
+  decision_enabled: boolean;
+  /** The decision server's base URL; empty means the provider's base URL. */
+  decision_url: string;
   last_test_at: string | null;
   last_test_ok: boolean | null;
   last_test_detail: string | null;
@@ -34,6 +38,8 @@ export interface AiSettingsUpdate {
   model: string;
   max_response_tokens: number;
   automatic_summaries: boolean;
+  decision_enabled: boolean;
+  decision_url: string;
   api_key?: string;
   clear_api_key?: boolean;
 }
@@ -81,7 +87,9 @@ export class AiSettingsService {
   }
 
   async save(update: AiSettingsUpdate): Promise<AiSettings> {
-    const settings = await firstValueFrom(this.http.put<AiSettings>(`${API_ROOT}/ai/settings`, update));
+    const settings = await firstValueFrom(
+      this.http.put<AiSettings>(`${API_ROOT}/ai/settings`, update),
+    );
     this.settingsState.set(settings);
     // The configuration library resolves availability once a session; a
     // change made here has to reach it, or it keeps the answer it had.
@@ -115,9 +123,11 @@ export class AiSettingsService {
 
   /** Read the models the configured provider actually advertises. */
   async fetchModels(draft?: AiProviderDraft): Promise<AiModel[]> {
-    const response = await firstValueFrom(draft
-      ? this.http.post<AiModelList>(`${API_ROOT}/ai/models`, draft)
-      : this.http.get<AiModelList>(`${API_ROOT}/ai/models`));
+    const response = await firstValueFrom(
+      draft
+        ? this.http.post<AiModelList>(`${API_ROOT}/ai/models`, draft)
+        : this.http.get<AiModelList>(`${API_ROOT}/ai/models`),
+    );
     const items = response.items.filter((item) => Boolean(item.id));
     this.modelsState.set(items);
     return items;

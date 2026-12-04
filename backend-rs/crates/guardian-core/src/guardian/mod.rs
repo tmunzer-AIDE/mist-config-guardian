@@ -22,4 +22,5 @@ pub mod reader;
 pub mod reads;
 pub mod report;
 pub mod repository;
+pub mod second_opinion;
 pub mod trigger;
