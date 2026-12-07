@@ -76,6 +76,11 @@ pub const RUST_ONLY: &[PeriodicTask] = &[
         phase: 8,
     },
     PeriodicTask {
+        kind: crate::policy::EVALUATE_JOB,
+        every: crate::policy::EVALUATE_EVERY,
+        phase: 8,
+    },
+    PeriodicTask {
         kind: crate::freeze::WATCH_JOB,
         every: crate::freeze::WATCH_EVERY,
         phase: 8,

@@ -26,6 +26,7 @@ const DELIVERY_LIMIT: i64 = 50;
 /// The kinds a channel may filter on, as the notification feed tags them.
 pub const KINDS: &[&str] = &[
     "impact",
+    "policy",
     "freeze",
     "restore",
     "approval",

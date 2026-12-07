@@ -312,6 +312,15 @@ const TOOLS: &[Tool] = &[
         )],
     },
     Tool {
+        name: "list_config_findings",
+        title: "List configuration findings",
+        description: "What Guardian's built-in configuration checks find in the organization now: each rule \
+                      (what it looks for, why it matters, how to fix it, whether it is switched on) and each \
+                      open or accepted finding with the object it is on and who last changed it.",
+        path: "/organizations/{organization_id}/policy",
+        query: &[],
+    },
+    Tool {
         name: "list_backups",
         title: "List backups",
         description: "The snapshots and reconciliations Guardian ran: when, their status, and how many versions \

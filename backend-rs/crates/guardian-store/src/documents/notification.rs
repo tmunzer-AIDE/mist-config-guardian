@@ -12,7 +12,7 @@ str_enum!(
     NotificationKind {
         Critical = "critical", Restore = "restore", Webhook = "webhook", Approval = "approval",
         Snapshot = "snapshot", Credential = "credential", Reconciliation = "reconciliation",
-        Impact = "impact", Freeze = "freeze",
+        Impact = "impact", Policy = "policy", Freeze = "freeze",
     }
 );
 str_enum!(
@@ -23,6 +23,7 @@ str_enum!(
     /// Application page a notification links to.
     NotificationTarget {
         Overview = "overview", Changes = "changes", History = "history", Restore = "restore", Impact = "impact", Settings = "settings",
+        Checks = "checks",
     }
 );
 

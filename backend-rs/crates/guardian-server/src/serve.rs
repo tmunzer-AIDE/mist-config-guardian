@@ -174,6 +174,11 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             crate::alerts::WATCH_JOB.to_string(),
         ]);
         runner.handle(
+            crate::policy::EVALUATE_JOB,
+            crate::policy::evaluate_handler(store.clone()),
+        );
+        registered.push(crate::policy::EVALUATE_JOB.to_string());
+        runner.handle(
             crate::guardian_retention::RETENTION_JOB,
             crate::guardian_retention::retention_handler(store.clone()),
         );

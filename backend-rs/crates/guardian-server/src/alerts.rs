@@ -108,6 +108,7 @@ pub fn app_path<'a>(
             param("operation").map_or_else(|| "/restores".into(), |id| format!("/restores/{id}"))
         }
         NotificationTarget::History => "/configuration".into(),
+        NotificationTarget::Checks => "/checks".into(),
         NotificationTarget::Settings => {
             param("tab").map_or_else(|| "/settings".into(), |tab| format!("/settings/{tab}"))
         }
