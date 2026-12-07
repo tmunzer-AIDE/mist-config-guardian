@@ -8,6 +8,7 @@ export type IconName =
   | 'configuration'
   | 'restores'
   | 'impact'
+  | 'checks'
   | 'settings'
   | 'chevron-down'
   | 'search'
@@ -53,6 +54,10 @@ export type IconName =
       @case ('impact') {
         <svg:path d="M4 4v16h16" />
         <svg:path d="m7.5 15 3.5-4.5 3 2.5 5.5-6" />
+      }
+      @case ('checks') {
+        <svg:path d="M12 3 4.5 6v5.5c0 4.4 3 7.9 7.5 9.5 4.5-1.6 7.5-5.1 7.5-9.5V6z" />
+        <svg:path d="m8.5 12 2.5 2.5 4.5-5" />
       }
       @case ('settings') {
         <svg:path d="M4 7h10M18 7h2M4 17h4M12 17h8" />

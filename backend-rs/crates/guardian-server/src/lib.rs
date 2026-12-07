@@ -38,6 +38,7 @@ pub mod outage_collection;
 pub mod outage_evaluation;
 pub mod outage_reads;
 pub mod outage_replay;
+pub mod policy;
 pub mod processing;
 pub mod projection;
 pub mod reconciliation;

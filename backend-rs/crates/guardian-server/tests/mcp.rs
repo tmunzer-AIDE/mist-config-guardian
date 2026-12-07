@@ -427,7 +427,7 @@ async fn the_handshake_era_initializes_lists_and_calls() {
         .await;
     assert_eq!(status, 200);
     let tools = payload["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 14);
+    assert_eq!(tools.len(), 15);
     assert!(
         tools
             .iter()
@@ -677,6 +677,7 @@ async fn tools_read_the_applications_own_routes_as_a_viewer() {
             json!({ "organization_id": lab, "include_deleted": true }),
         ),
         ("list_backups", json!({ "organization_id": lab })),
+        ("list_config_findings", json!({ "organization_id": lab })),
         ("search", json!({ "organization_id": lab, "q": "corp" })),
     ] {
         let (text, error) = world.tool(&token, tool, arguments).await;
