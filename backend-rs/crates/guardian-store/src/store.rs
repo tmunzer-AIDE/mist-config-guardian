@@ -3,7 +3,7 @@
 use crate::common::StoredDocument;
 use crate::documents::{
     alert, api_token, application, approval, challenge, guardian, monitoring, notification,
-    organization, outage, restore, session, side_content, snapshot, user, webhook,
+    organization, outage, policy, restore, session, side_content, snapshot, user, webhook,
 };
 use bson::{Document, doc};
 use mongodb::options::ClientOptions;
@@ -103,6 +103,14 @@ pub fn rust_only_indexes() -> Vec<(&'static str, Vec<IndexModel>)> {
         (
             api_token::ApiToken::COLLECTION,
             api_token::ApiToken::indexes(),
+        ),
+        (
+            policy::PolicyFinding::COLLECTION,
+            policy::PolicyFinding::indexes(),
+        ),
+        (
+            policy::PolicyState::COLLECTION,
+            policy::PolicyState::indexes(),
         ),
     ]
 }

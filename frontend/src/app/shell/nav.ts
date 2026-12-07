@@ -45,6 +45,14 @@ export const NAV: readonly NavItem[] = [
     bottomBar: true,
   },
   {
+    label: 'Checks',
+    path: '/checks',
+    exact: false,
+    icon: 'checks',
+    role: 'viewer',
+    bottomBar: false,
+  },
+  {
     label: 'Restores',
     path: '/restores',
     exact: false,

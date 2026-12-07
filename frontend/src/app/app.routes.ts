@@ -95,6 +95,12 @@ export const routes: Routes = [
     title: 'Impact · Config Guardian',
   },
   {
+    path: 'checks',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/checks/checks-page').then((m) => m.ChecksPage),
+    title: 'Checks · Config Guardian',
+  },
+  {
     path: 'search',
     canActivate: [authGuard],
     loadComponent: () => import('./features/search/search-page').then((m) => m.SearchPage),

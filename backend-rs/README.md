@@ -444,12 +444,33 @@ other method is ever sent. Routes that need the operator role (restores) are not
   unsupported version answered with `-32022` and the supported list, an unknown method with 404. An `initialize`
   request selects 2025-11-25, 2025-06-18 or 2025-03-26, served without a session because no tool keeps state.
   `GET` and `DELETE` answer 405. Every answer is a single JSON object, never a stream.
-- **Tools** (14): `list_organizations`, `get_overview`, `list_changes`, `get_change`, `list_impact`, `get_impact`,
+- **Tools** (15): `list_organizations`, `get_overview`, `list_changes`, `get_change`, `list_impact`, `get_impact`,
   `get_investigation`, `search`, `list_objects`, `get_object`, `list_object_versions`, `compare_versions`,
-  `get_object_at`, `list_backups`. Identifiers must be object ids; unknown arguments are refused. What the API
+  `get_object_at`, `list_backups`, `list_config_findings`. Identifiers must be object ids; unknown arguments are refused. What the API
   refuses (a 404, a 422) comes back as the tool's error text, for the model to correct.
 - **Limits**: 120 tool calls a minute per token, counted per process; an answer longer than 200,000 bytes is cut
   with a note that says so.
+
+## Configuration checks
+
+`guardian-core/src/policy.rs` holds the rules: each reads one object of one registry type (`wlans`, `settings`,
+`webhooks`) and passes or says what it found. A rule reads only fields the Mist API documents, takes a missing field
+as its documented default, leaves alone an object that is switched off, and never reads a secret's value (a sealed
+secret counts as set). `CATALOG_VERSION` is bumped when a rule is added or reads differently.
+
+`policy.evaluate` (every five minutes, and `POST …/policy/evaluate`) brings `policy_findings` in line for each
+organization that is not disabled. It is skipped when the newest stored version and the catalog are the ones it last
+saw, and runs at least hourly regardless.
+
+- **Findings** are unique per organization, rule and object. One that is gone (fixed, object deleted, rule switched
+  off) is resolved and kept; one that comes back is reopened as new, without the acceptance it had.
+- **Baseline.** Findings opened by an organization's first evaluation, by a rule being switched on, or by an
+  evaluation after the catalog changed are marked `baseline` and not announced: nobody just caused them.
+- **Announcements.** Otherwise the findings of warning or critical severity that one evaluation opens make one
+  notification of kind `policy` (critical if any is), naming the rule, the object and the actor of the version that
+  has the finding, with the Checks page as its target. Notes are never announced.
+- **Choices** live in `policy_states`: the rules an organization switched off, and where its evaluation stands.
+  Switching a rule evaluates at once, quietly. Both collections are this backend's own.
 
 ## Alerts
 
@@ -605,6 +626,7 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `GET`/`POST /settings/alert-channels`, `PUT`/`DELETE /settings/alert-channels/{channel_id}` | this backend's own, administrators: where alerts go besides the in-app feed (email recipients, or a Slack, Microsoft Teams or webhook URL sealed and never returned), the least severity, the kinds and the organizations each channel takes |
 | `POST /settings/alert-channels/{channel_id}/test`, `GET /settings/alert-channels/{channel_id}/deliveries` | this backend's own, administrators: send a test alert now and record the outcome, and the newest 50 deliveries (kept 30 days) |
 | `GET`/`POST /settings/mcp-tokens`, `DELETE /settings/mcp-tokens/{token_id}` | this backend's own, administrators: the access tokens AI clients present to the MCP endpoint. A token is returned once, on creation; only its SHA-256 digest is stored. It may be limited to some organizations and given an expiry |
+| `GET /organizations/{organization_id}/policy`, `POST …/policy/evaluate`, `PUT …/policy/rules/{rule_id}`, `PUT`/`DELETE …/policy/findings/{finding_id}/acceptance` | this backend's own, see [Configuration checks](#configuration-checks): the rules and the findings that are not resolved (everyone); read the configuration now, accept a finding with an optional note or reopen it (operators); switch a rule on or off for the organization (administrators). Every write answers with the same body as the read |
 | `POST /mcp` (not under the API prefix) | this backend's own: the read-only MCP endpoint, see [MCP](#mcp) |
 
 Around every route, as in Python: the client address a trusted proxy forwards, read as uvicorn reads it

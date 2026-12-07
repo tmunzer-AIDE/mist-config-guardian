@@ -5,7 +5,14 @@ import { firstValueFrom } from 'rxjs';
 import { orgPath } from './api';
 
 export type NotificationSeverity = 'crit' | 'warn' | 'info' | 'ok';
-export type NotificationTarget = 'overview' | 'changes' | 'history' | 'restore' | 'impact' | 'settings';
+export type NotificationTarget =
+  | 'overview'
+  | 'changes'
+  | 'history'
+  | 'restore'
+  | 'impact'
+  | 'settings'
+  | 'checks';
 
 export interface AppNotification {
   id: string;

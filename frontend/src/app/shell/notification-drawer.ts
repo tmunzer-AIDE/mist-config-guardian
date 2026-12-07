@@ -45,6 +45,8 @@ export function notificationLink(
       return { path: '/configuration', queryParams: rest };
     case 'settings':
       return { path: tab ? `/settings/${tab}` : '/settings', queryParams: rest };
+    case 'checks':
+      return { path: '/checks', queryParams: {} };
     default:
       return { path: '/', queryParams: {} };
   }

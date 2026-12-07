@@ -1,0 +1,247 @@
+<div class="page">
+  <div class="page-head">
+    <div class="page-title">
+      <h1 class="h1">Checks</h1>
+      <p class="ink2">
+        Built-in rules read against the configuration Guardian holds. A finding that a change causes
+        is announced, with who made the change.
+      </p>
+    </div>
+    <div class="head-actions">
+      <span class="small muted" role="status">{{ subtitle() }}</span>
+      @if (canAccept() && state()) {
+        <button class="btn btn-sm" type="button" [disabled]="!!busy()" (click)="run()">
+          {{ busy() === 'run' ? 'Reading…' : 'Run now' }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="alert error-alert failure" role="alert">{{ error() }}</div>
+  }
+
+  @if (failed()) {
+    <section class="card card-pad">
+      <div class="alert error-alert" role="alert">
+        The checks could not be loaded.
+        <button class="btn btn-sm" type="button" (click)="reload.set(reload() + 1)">
+          Try again
+        </button>
+      </div>
+    </section>
+  } @else if (state() === null) {
+    <section class="card card-pad stack gap-12" aria-busy="true" aria-label="Loading the checks">
+      @for (row of [0, 1, 2]; track row) {
+        <app-skeleton-lines [lines]="2" [offset]="row" [max]="80" />
+      }
+    </section>
+  } @else {
+    <section class="card" aria-labelledby="checks-findings-heading">
+      <div class="card-head">
+        <h2 class="h2" id="checks-findings-heading">Findings</h2>
+        <div class="row summary">
+          @for (item of summary(); track item.text) {
+            <span class="pill" [class]="item.pill">{{ item.text }}</span>
+          }
+        </div>
+      </div>
+
+      @if (open().length === 0) {
+        <div class="card-body empty-state stack">
+          @if (state()!.evaluated_at) {
+            <h3 class="h3">Nothing found</h3>
+            <p class="ink2">
+              {{ rulesOn() }} of {{ rules().length }} rules are on, and the configuration passes
+              them all.
+            </p>
+          } @else {
+            <h3 class="h3">Not read yet</h3>
+            <p class="ink2">
+              Guardian reads the configuration against the rules within five minutes of the first
+              backup. What it finds then is where this organization starts, and is not announced.
+            </p>
+          }
+        </div>
+      } @else {
+        <ul class="findings">
+          @for (row of open(); track row.finding.id) {
+            <li class="finding" [attr.data-finding]="row.finding.rule_id">
+              <div class="finding-main">
+                <span class="pill" [class]="row.severity.pill">{{ row.severity.label }}</span>
+                <div class="finding-text">
+                  <span class="row-title">{{ row.rule?.title ?? row.finding.rule_id }}</span>
+                  <span class="sub">
+                    {{ row.object.kind }} ·
+                    <a
+                      [routerLink]="['/configuration']"
+                      [queryParams]="{ object: row.finding.object.id }"
+                      >{{ row.object.name }}</a
+                    >
+                  </span>
+                  <span class="sub">{{ row.finding.detail }} {{ row.since }}.</span>
+                </div>
+                <div class="finding-actions">
+                  <button
+                    class="text-button"
+                    type="button"
+                    [attr.aria-expanded]="opened() === row.finding.id"
+                    (click)="toggle(row.finding.id)"
+                  >
+                    {{ opened() === row.finding.id ? 'Hide' : 'Why and how to fix' }}
+                  </button>
+                  @if (canAccept()) {
+                    <button class="text-button" type="button" (click)="startAccepting(row.finding)">
+                      Accept
+                    </button>
+                  }
+                </div>
+              </div>
+              @if (opened() === row.finding.id && row.rule; as rule) {
+                <div class="finding-more stack gap-8">
+                  <p><strong>Why it matters.</strong> {{ rule.why }}</p>
+                  <p><strong>What to change.</strong> {{ rule.fix }}</p>
+                  @if (accepting() === row.finding.id) {
+                    <form
+                      class="accept-form"
+                      (submit)="$event.preventDefault(); accept(row.finding)"
+                    >
+                      <label class="lbl"
+                        >Why you accept it (optional)
+                        <input
+                          type="text"
+                          maxlength="500"
+                          autocomplete="off"
+                          placeholder="The lobby kiosk needs an open network"
+                          [value]="note()"
+                          (input)="setNote($event)"
+                        />
+                      </label>
+                      <div class="row">
+                        <button class="btn btn-sm btn-primary" type="submit" [disabled]="!!busy()">
+                          {{ busy() === row.finding.id ? 'Saving…' : 'Accept this finding' }}
+                        </button>
+                        <button
+                          class="btn btn-sm btn-ghost"
+                          type="button"
+                          (click)="accepting.set('')"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                      <p class="small muted">
+                        An accepted finding is listed apart and no longer counted. If it is fixed
+                        and comes back, it is announced again.
+                      </p>
+                    </form>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    @if (accepted().length) {
+      <section class="card" aria-labelledby="checks-accepted-heading">
+        <div class="card-head">
+          <h2 class="h2" id="checks-accepted-heading">Accepted</h2>
+          <span class="small muted">{{ accepted().length }}</span>
+        </div>
+        <ul class="findings">
+          @for (row of accepted(); track row.finding.id) {
+            <li class="finding">
+              <div class="finding-main">
+                <span class="pill p-stop">{{ row.severity.label }}</span>
+                <div class="finding-text">
+                  <span class="row-title">{{ row.rule?.title ?? row.finding.rule_id }}</span>
+                  <span class="sub">
+                    {{ row.object.kind }} ·
+                    <a
+                      [routerLink]="['/configuration']"
+                      [queryParams]="{ object: row.finding.object.id }"
+                      >{{ row.object.name }}</a
+                    >
+                  </span>
+                  <span class="sub">
+                    {{ row.since }}.
+                    @if (row.finding.accepted?.note; as why) {
+                      “{{ why }}”
+                    }
+                  </span>
+                </div>
+                @if (canAccept()) {
+                  <div class="finding-actions">
+                    <button
+                      class="text-button"
+                      type="button"
+                      [disabled]="!!busy()"
+                      (click)="reopen(row.finding)"
+                    >
+                      Reopen
+                    </button>
+                  </div>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section class="card" aria-labelledby="checks-rules-heading">
+      <div class="card-head">
+        <h2 class="h2" id="checks-rules-heading">Rules</h2>
+        <span class="small muted">{{ rulesOn() }} of {{ rules().length }} on</span>
+      </div>
+      <div class="table-wrap" role="region" aria-labelledby="checks-rules-heading" tabindex="0">
+        <table class="tbl">
+          <caption class="sr-only">
+            Rules
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Rule</th>
+              <th scope="col">Severity</th>
+              <th scope="col">Open</th>
+              <th scope="col">On</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rules(); track row.rule.id) {
+              <tr [class.rule-off]="!row.rule.enabled">
+                <td>
+                  <span class="row-title">{{ row.rule.title }}</span>
+                  <span class="sub rule-why">{{ row.rule.why }}</span>
+                </td>
+                <td>
+                  <span class="pill" [class]="row.rule.enabled ? row.severity.pill : 'p-stop'">{{
+                    row.severity.label
+                  }}</span>
+                </td>
+                <td class="nowrap">{{ row.rule.enabled ? row.rule.open : '—' }}</td>
+                <td>
+                  <button
+                    class="switch"
+                    type="button"
+                    role="switch"
+                    [attr.aria-checked]="row.rule.enabled"
+                    [attr.aria-label]="row.rule.title"
+                    [disabled]="!canSwitch() || !!busy()"
+                    (click)="setRule(row.rule)"
+                  ></button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (!canSwitch()) {
+        <div class="card-body">
+          <p class="small muted">An administrator switches rules on and off.</p>
+        </div>
+      }
+    </section>
+  }
+</div>

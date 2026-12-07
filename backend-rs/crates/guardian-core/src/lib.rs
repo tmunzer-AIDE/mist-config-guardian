@@ -16,6 +16,7 @@ pub mod diffing;
 pub mod fingerprint;
 pub mod guardian;
 pub mod outage_verdict;
+pub mod policy;
 pub mod pyjson;
 pub mod registry;
 pub mod relationships;

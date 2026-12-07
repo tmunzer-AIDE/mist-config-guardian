@@ -1,0 +1,98 @@
+:host {
+  display: block;
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.summary {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.findings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.finding {
+  padding: 14px 20px;
+  border-top: 1px solid var(--line2);
+}
+
+.finding-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.finding-main > .pill {
+  flex: none;
+  margin-top: 2px;
+  min-width: 82px;
+  justify-content: center;
+}
+
+.finding-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.finding-actions {
+  flex: none;
+  display: flex;
+  gap: 14px;
+  white-space: nowrap;
+}
+
+.finding-more {
+  margin: 12px 0 2px 96px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--raised);
+  max-width: 80ch;
+
+  p {
+    margin: 0;
+  }
+}
+
+.accept-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.rule-why {
+  max-width: 78ch;
+  white-space: normal;
+}
+
+.rule-off .row-title,
+.rule-off .rule-why {
+  color: var(--muted);
+}
+
+@media (max-width: 700px) {
+  .finding-main {
+    flex-wrap: wrap;
+  }
+
+  .finding-text {
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .finding-more {
+    margin-left: 0;
+  }
+}

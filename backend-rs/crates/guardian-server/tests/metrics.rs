@@ -109,6 +109,21 @@ async fn metrics_report_the_queue_the_organizations_and_the_requests() {
         })
         .await
         .unwrap();
+    for (rule, accepted) in [
+        ("wlan-open", false),
+        ("wlan-legacy-encryption", false),
+        ("webhook-unsigned", true),
+    ] {
+        db.collection::<Document>("policy_findings")
+            .insert_one(doc! {
+                "_id": ObjectId::new(), "organization_id": organization, "rule_id": rule,
+                "logical_object_id": ObjectId::new(), "detail": "x", "first_version": 1, "version": 1,
+                "first_seen_at": now, "last_seen_at": now, "resolved_at": null,
+                "accepted_at": accepted.then_some(now),
+            })
+            .await
+            .unwrap();
+    }
     db.collection::<Document>(guardian_jobs::queue::COLLECTION)
         .insert_one(doc! { "kind": "webhooks.process", "status": "queued", "run_at": DateTime::from_millis(now.timestamp_millis() - 90_000) })
         .await
@@ -137,6 +152,8 @@ async fn metrics_report_the_queue_the_organizations_and_the_requests() {
         "guardian_reconciliation_missed_changes{organization=\"TM-LAB\"} 3",
         "guardian_impact_ongoing{organization=\"TM-LAB\",grade=\"likely\"} 1",
         "guardian_changes_last_24h{organization=\"TM-LAB\"} 0",
+        "guardian_config_findings{organization=\"TM-LAB\",severity=\"critical\"} 1",
+        "guardian_config_findings{organization=\"TM-LAB\",severity=\"warning\"} 1",
         "guardian_http_requests_total{method=\"GET\",route=\"/api/v1/health\",status=\"2xx\"}",
     ] {
         assert!(text.contains(expected), "missing {expected}\n{text}");

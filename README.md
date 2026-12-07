@@ -329,6 +329,37 @@ max(guardian_jobs_oldest_due_seconds) > 300
 max by (organization) (guardian_impact_ongoing{grade="likely"}) > 0
 ```
 
+### Configuration checks
+
+The Checks page reads each organization's stored configuration against a
+small set of built-in rules and lists what they find, the most serious first:
+
+| Rule | Severity |
+| --- | --- |
+| WLAN uses WEP or TKIP | Critical |
+| WLAN is open, with no encryption and no portal | Warning |
+| Guest WLAN lets clients reach each other | Warning |
+| Guest portal is skipped when the cloud is unreachable | Warning |
+| No password policy for Mist administrators | Warning |
+| Two-factor authentication is not required | Warning |
+| Webhook has no secret | Warning |
+| Webhook is sent without verified TLS | Warning |
+| WLAN does not offer WPA3 | Note |
+| Mist sessions never time out when idle | Note |
+| Rogue access point detection is off | Note |
+
+The configuration is read within five minutes of a change. What the first
+read finds is where the organization starts: it is listed, not announced.
+After that, a warning or critical finding that a change causes raises a
+notification naming who made the change, which your alert channels carry
+(kind "Configuration checks"). Notes are only listed.
+
+An operator can accept a finding, with a reason; it is then listed apart and
+no longer counted. If it is fixed and later comes back, it is announced again.
+An administrator can switch a rule off for an organization. The rules read
+only what Guardian backs up, never a secret's value, and change nothing in
+Mist. `guardian_config_findings{organization,severity}` counts the open ones.
+
 ### AI clients (MCP)
 
 The service is also a read-only [Model Context Protocol](https://modelcontextprotocol.io)

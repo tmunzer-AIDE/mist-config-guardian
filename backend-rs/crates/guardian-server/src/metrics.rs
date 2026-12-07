@@ -514,6 +514,41 @@ pub async fn write_database(
             count_of(row),
         );
     }
+
+    // Configuration checks.
+    let findings: Vec<Document> = store
+        .raw("policy_findings")
+        .find(doc! { "resolved_at": null, "accepted_at": null })
+        .projection(doc! { "organization_id": 1, "rule_id": 1 })
+        .await?
+        .try_collect()
+        .await?;
+    let mut open: BTreeMap<(String, &'static str), f64> = BTreeMap::new();
+    for finding in &findings {
+        let Some(rule) = finding
+            .get_str("rule_id")
+            .ok()
+            .and_then(guardian_core::policy::rule)
+        else {
+            continue;
+        };
+        let organization = name(finding.get_object_id("organization_id").ok());
+        *open
+            .entry((organization, rule.severity.as_str()))
+            .or_default() += 1.0;
+    }
+    out.family(
+        "guardian_config_findings",
+        "gauge",
+        "Open findings of the configuration checks, by severity (critical, warning, info); accepted ones are left out.",
+    );
+    for ((organization, severity), count) in &open {
+        out.sample(
+            "guardian_config_findings",
+            &[("organization", organization), ("severity", severity)],
+            *count,
+        );
+    }
     Ok(())
 }
 
