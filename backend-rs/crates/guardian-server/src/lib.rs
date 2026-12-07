@@ -3,6 +3,7 @@
 pub mod ai_assist;
 pub mod ai_provider;
 pub mod ai_settings;
+pub mod alerts;
 pub mod api;
 pub mod approvals;
 pub mod bundle;

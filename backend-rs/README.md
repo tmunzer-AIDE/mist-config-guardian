@@ -425,6 +425,26 @@ configuration raise the session's severity and resolve when the matching recover
 device applied the change, or a revert, ends the session. The same receipt handled twice changes nothing. Nothing
 calls it yet: wiring it into webhook processing waits on the verdicts and rollups that later phase 5 steps build.
 
+## Alerts
+
+Notifications reach people outside the application through alert channels (Settings, Alerts):
+
+- **What is announced.** Besides restores and approvals, which Python already announced, `alerts.watch` turns the
+  Overview's safety net into notifications every five minutes: a failed, incomplete or stale backup, a webhook with a
+  bad signature or one reconciliation had to make up for, a failed or overdue reconciliation, a service token that
+  failed its check. Each is announced once per cause (the snapshot, the run, the token check). With
+  `OUTAGE_DETECTION` on, the outage evaluation announces a change the first time a site flags it, again if it rises
+  from possibly to likely, and once when it recovers (kind `impact`).
+- **Where it goes.** `alerts.dispatch` (every 30 seconds) gives each organization-wide notification of the last
+  fifteen minutes one delivery per matching channel (`alert_deliveries`, unique per notification and channel) and
+  queues `alerts.deliver`, which sends email through the configured mail server, a Slack Incoming Webhook message, a
+  Teams Workflows Adaptive Card, or a JSON POST. A webhook channel with a signing secret adds
+  `X-Config-Guardian-Timestamp` and `X-Config-Guardian-Signature: sha256=<HMAC-SHA256 of "<timestamp>.<body>">`.
+  Network errors, 429 and 5xx are retried up to six attempts with the queue's backoff; other answers fail the delivery
+  at once. Links point at `PUBLIC_BASE_URL`; without it alerts carry none.
+- **Safety.** Channel URLs and secrets are sealed with `CREDENTIAL_ENCRYPTION_KEY` and never returned. Production
+  refuses `http` URLs. Requests do not follow redirects and time out after ten seconds.
+
 ## The shadow run
 
 Before the cutover the Rust service ran beside the Python backend on a database of its own, fed by a second webhook
@@ -556,6 +576,8 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `POST /organizations/{organization_id}/restores/{operation_id}/compensation/execute` | administrators, after a fresh second factor: queue the compensating plan with at most one of `administrator_token` or `mist_login` (neither: the stored service token, if it can write) (202) once it is reviewed, approved where policy needs it and free of errors |
 | `POST /organizations/{organization_id}/restores/bundles/preview`, `POST /organizations/{organization_id}/restores/bundles` | operators, this backend's own: the dependency-aware restore of one object at one instant (`logical_object_id`, optional `at`, the Optional objects to `include`, the Recommended ones to `exclude`, the `secrets` typed for masked values, and the side content to leave out by object and slot in `exclude_side_content`), previewed group by group with the actions it plans and the side content it writes back, or stored as a planned operation with the bundle it came from, which the restore reads then show under `bundle` |
 | `GET /system/health` | the service health tab (its rows are Rust's own, below) |
+| `GET`/`POST /settings/alert-channels`, `PUT`/`DELETE /settings/alert-channels/{channel_id}` | this backend's own, administrators: where alerts go besides the in-app feed (email recipients, or a Slack, Microsoft Teams or webhook URL sealed and never returned), the least severity, the kinds and the organizations each channel takes |
+| `POST /settings/alert-channels/{channel_id}/test`, `GET /settings/alert-channels/{channel_id}/deliveries` | this backend's own, administrators: send a test alert now and record the outcome, and the newest 50 deliveries (kept 30 days) |
 
 Around every route, as in Python: the client address a trusted proxy forwards, read as uvicorn reads it
 (`FORWARDED_ALLOW_IPS`), Starlette's CORS behaviour with the configured origins, the refusal of writes to

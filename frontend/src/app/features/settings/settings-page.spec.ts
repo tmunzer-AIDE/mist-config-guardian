@@ -110,7 +110,7 @@ describe('SettingsPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.querySelectorAll('[role="tab"]')).toHaveLength(5);
+    expect(element.querySelectorAll('[role="tab"]')).toHaveLength(6);
     expect(
       element.querySelector('[role="tabpanel"] [aria-busy="true"] .skeleton-line'),
     ).not.toBeNull();
@@ -125,7 +125,7 @@ describe('SettingsPage', () => {
     await tick(fixture);
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.querySelectorAll('[role="tab"]')).toHaveLength(5);
+    expect(element.querySelectorAll('[role="tab"]')).toHaveLength(6);
     expect(element.querySelector('[role="tabpanel"]')).not.toBeNull();
     expect(element.textContent).toContain('administrator-only');
   });

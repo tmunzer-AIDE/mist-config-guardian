@@ -143,6 +143,27 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             registered.push(crate::outage_evaluation::EVALUATE_JOB.to_string());
         }
         runner.handle(
+            crate::alerts::DISPATCH_JOB,
+            crate::alerts::dispatch_handler(store.clone(), queue.clone()),
+        );
+        runner.handle(
+            crate::alerts::DELIVER_JOB,
+            crate::alerts::deliver_handler(crate::alerts::Sender {
+                store: store.clone(),
+                vault: Vault::new(&settings.credential_encryption_key),
+                settings: settings.clone(),
+            }),
+        );
+        runner.handle(
+            crate::alerts::WATCH_JOB,
+            crate::alerts::watch_handler(store.clone()),
+        );
+        registered.extend([
+            crate::alerts::DISPATCH_JOB.to_string(),
+            crate::alerts::DELIVER_JOB.to_string(),
+            crate::alerts::WATCH_JOB.to_string(),
+        ]);
+        runner.handle(
             crate::guardian_retention::RETENTION_JOB,
             crate::guardian_retention::retention_handler(store.clone()),
         );

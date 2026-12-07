@@ -12,6 +12,7 @@ str_enum!(
     NotificationKind {
         Critical = "critical", Restore = "restore", Webhook = "webhook", Approval = "approval",
         Snapshot = "snapshot", Credential = "credential", Reconciliation = "reconciliation",
+        Impact = "impact",
     }
 );
 str_enum!(

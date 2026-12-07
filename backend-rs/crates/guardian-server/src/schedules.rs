@@ -61,6 +61,16 @@ pub const PYTHON_BEAT: &[PeriodicTask] = &[
 /// Periodic work the Python backend does not have.
 pub const RUST_ONLY: &[PeriodicTask] = &[
     PeriodicTask {
+        kind: crate::alerts::DISPATCH_JOB,
+        every: crate::alerts::DISPATCH_EVERY,
+        phase: 8,
+    },
+    PeriodicTask {
+        kind: crate::alerts::WATCH_JOB,
+        every: crate::alerts::WATCH_EVERY,
+        phase: 8,
+    },
+    PeriodicTask {
         // Each organization's reconciliation schedule, which Python stores but never runs.
         kind: crate::reconciliation::SCHEDULE_JOB,
         every: crate::reconciliation::SCHEDULE_EVERY,

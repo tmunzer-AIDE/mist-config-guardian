@@ -1,0 +1,71 @@
+:host {
+  display: block;
+}
+
+.channel-form {
+  border-bottom: 1px solid var(--line2);
+}
+
+.choices {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 4px 16px;
+  padding-left: 28px;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.filters {
+  max-width: 360px;
+  color: var(--ink2);
+}
+
+.actions-cell {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.actions-cell .text-button + .text-button {
+  margin-left: 12px;
+}
+
+.history-row td {
+  background: var(--raised);
+}
+
+.history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.history li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.history-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.history-error {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}

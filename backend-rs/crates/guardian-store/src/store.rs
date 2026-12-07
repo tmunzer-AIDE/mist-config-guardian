@@ -2,8 +2,8 @@
 
 use crate::common::StoredDocument;
 use crate::documents::{
-    application, approval, challenge, guardian, monitoring, notification, organization, outage,
-    restore, session, side_content, snapshot, user, webhook,
+    alert, application, approval, challenge, guardian, monitoring, notification, organization,
+    outage, restore, session, side_content, snapshot, user, webhook,
 };
 use bson::{Document, doc};
 use mongodb::options::ClientOptions;
@@ -91,6 +91,14 @@ pub fn rust_only_indexes() -> Vec<(&'static str, Vec<IndexModel>)> {
         (
             outage::OutageFeedback::COLLECTION,
             outage::OutageFeedback::indexes(),
+        ),
+        (
+            alert::AlertChannel::COLLECTION,
+            alert::AlertChannel::indexes(),
+        ),
+        (
+            alert::AlertDelivery::COLLECTION,
+            alert::AlertDelivery::indexes(),
         ),
     ]
 }

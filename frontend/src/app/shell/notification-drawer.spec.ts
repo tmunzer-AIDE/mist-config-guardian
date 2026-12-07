@@ -6,7 +6,7 @@ import { provideRouter } from '@angular/router';
 
 import { AppNotification, NotificationService } from '../core/notification.service';
 import { OrganizationContextService } from '../core/organization-context.service';
-import { NotificationDrawer } from './notification-drawer';
+import { NotificationDrawer, notificationLink } from './notification-drawer';
 
 const organizationStub = { selected: signal({ id: 'org-1', name: 'Northwind Retail', status: 'verified' }) };
 
@@ -106,5 +106,20 @@ describe('NotificationDrawer', () => {
     fixture.destroy();
 
     expect(document.activeElement).toBe(opener);
+  });
+});
+
+describe('notificationLink', () => {
+  it('opens the page of the restore, change or outage a notification names', () => {
+    expect(notificationLink('restore', { operation: 'op1', step: 'authorize' })).toEqual({
+      path: '/restores/op1',
+      queryParams: { step: 'authorize' },
+    });
+    expect(notificationLink('restore', {})).toEqual({ path: '/restores', queryParams: {} });
+    expect(notificationLink('impact', { change_group: 'g1' })).toEqual({ path: '/impact/g1', queryParams: {} });
+    expect(notificationLink('changes', { change_group: 'g1' })).toEqual({ path: '/changes/g1', queryParams: {} });
+    expect(notificationLink('history', {})).toEqual({ path: '/configuration', queryParams: {} });
+    expect(notificationLink('settings', { tab: 'alerts' })).toEqual({ path: '/settings/alerts', queryParams: {} });
+    expect(notificationLink('overview', { anything: 'x' })).toEqual({ path: '/', queryParams: {} });
   });
 });
