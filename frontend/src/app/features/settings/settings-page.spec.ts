@@ -110,7 +110,7 @@ describe('SettingsPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.querySelectorAll('[role="tab"]')).toHaveLength(7);
+    expect(element.querySelectorAll('[role="tab"]')).toHaveLength(8);
     expect(
       element.querySelector('[role="tabpanel"] [aria-busy="true"] .skeleton-line'),
     ).not.toBeNull();
@@ -125,7 +125,7 @@ describe('SettingsPage', () => {
     await tick(fixture);
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.querySelectorAll('[role="tab"]')).toHaveLength(7);
+    expect(element.querySelectorAll('[role="tab"]')).toHaveLength(8);
     expect(element.querySelector('[role="tabpanel"]')).not.toBeNull();
     expect(element.textContent).toContain('administrator-only');
   });
@@ -142,6 +142,7 @@ describe('SettingsPage', () => {
     http.expectOne((request) => request.url === '/api/v1/users');
     http.expectOne('/api/v1/ai/settings');
     http.expectOne('/api/v1/settings/smtp');
+    http.expectOne('/api/v1/settings/git-mirrors');
   });
 
   it('shows the one-time secret and forgets it when the dialog closes', async () => {

@@ -22,6 +22,8 @@ import { AiTab } from './ai-tab';
 import { AlertsService } from './alerts.service';
 import { AlertsTab } from './alerts-tab';
 import { EmailTab } from './email-tab';
+import { GitMirrorsService } from './git-mirrors.service';
+import { GitTab } from './git-tab';
 import { HealthTab } from './health-tab';
 import { McpTab } from './mcp-tab';
 import { McpTokensService } from './mcp-tokens.service';
@@ -34,12 +36,21 @@ import { SkeletonLines } from '../../shared/skeleton-lines';
 
 export type { ConfirmRequest, CronReveal, SecretReveal } from './settings-dialogs';
 
-export type SettingsTab = 'organizations' | 'users' | 'alerts' | 'mcp' | 'ai' | 'email' | 'health';
+export type SettingsTab =
+  | 'organizations'
+  | 'users'
+  | 'alerts'
+  | 'git'
+  | 'mcp'
+  | 'ai'
+  | 'email'
+  | 'health';
 
 export const SETTINGS_TABS: readonly SettingsTab[] = [
   'organizations',
   'users',
   'alerts',
+  'git',
   'mcp',
   'ai',
   'email',
@@ -50,6 +61,7 @@ const LABELS: Record<SettingsTab, string> = {
   organizations: 'Organizations',
   users: 'Users and roles',
   alerts: 'Alerts',
+  git: 'Git mirror',
   mcp: 'AI clients',
   ai: 'AI Assist',
   email: 'Email',
@@ -71,6 +83,9 @@ const ALIASES: readonly (readonly [string, SettingsTab])[] = [
   ['alerts', 'alerts'],
   ['alert', 'alerts'],
   ['notifications', 'alerts'],
+  ['git', 'git'],
+  ['git-mirror', 'git'],
+  ['mirror', 'git'],
   ['mcp', 'mcp'],
   ['ai-clients', 'mcp'],
   ['tokens', 'mcp'],
@@ -121,6 +136,7 @@ export function resolveSettingsTab(param: string | undefined, url: string): Sett
     OrganizationsTab,
     UsersTab,
     AlertsTab,
+    GitTab,
     McpTab,
     AiTab,
     EmailTab,
@@ -143,6 +159,7 @@ export class SettingsPage {
   private readonly ai = inject(AiSettingsService);
   private readonly smtp = inject(SmtpService);
   private readonly alerts = inject(AlertsService);
+  private readonly gitMirrors = inject(GitMirrorsService);
   private readonly mcpTokens = inject(McpTokensService);
   private readonly systemHealth = inject(SystemHealthService);
 
@@ -197,6 +214,7 @@ export class SettingsPage {
         this.ai.load(),
         this.smtp.load(),
         this.alerts.load(),
+        this.gitMirrors.load(),
         this.mcpTokens.load(),
       ]);
     });
@@ -316,6 +334,13 @@ export class SettingsPage {
         if (list === null) return '';
         const count = list.items.filter((item) => item.enabled).length;
         return count === 0 ? 'Off' : `${count} channel${count === 1 ? '' : 's'}`;
+      }
+      case 'git': {
+        const list = this.gitMirrors.list();
+        if (list === null) return '';
+        const mirrors = list.filter((item) => item.configured && item.enabled);
+        if (mirrors.some((item) => item.last_error)) return 'Failing';
+        return mirrors.length === 0 ? 'Off' : `${mirrors.length} on`;
       }
       case 'mcp': {
         const list = this.mcpTokens.list();

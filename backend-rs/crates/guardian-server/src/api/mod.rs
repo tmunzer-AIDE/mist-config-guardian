@@ -14,6 +14,7 @@ pub mod change_groups;
 pub mod configuration;
 pub mod cors;
 pub mod diff;
+pub mod git_mirror;
 pub mod health;
 pub mod history;
 pub mod mail;

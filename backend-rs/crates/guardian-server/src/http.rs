@@ -42,9 +42,9 @@ pub fn router(state: AppState) -> Router {
         .trim_end_matches('/')
         .to_string();
     use crate::api::{
-        account, ai, alerts, approvals, auth, bundles, change_groups, configuration, diff, health,
-        history, mcp_tokens, notifications, organizations, outages, overview, passkeys,
-        point_in_time, restore_execution, restores, search, snapshots, user_admin,
+        account, ai, alerts, approvals, auth, bundles, change_groups, configuration, diff,
+        git_mirror, health, history, mcp_tokens, notifications, organizations, outages, overview,
+        passkeys, point_in_time, restore_execution, restores, search, snapshots, user_admin,
     };
     let api = Router::new()
         .route("/health", get(health))
@@ -167,6 +167,15 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/settings/alert-channels/{channel_id}/deliveries",
             get(alerts::deliveries),
+        )
+        .route("/settings/git-mirrors", get(git_mirror::list))
+        .route(
+            "/organizations/{organization_id}/git-mirror",
+            put(git_mirror::update).delete(git_mirror::delete),
+        )
+        .route(
+            "/organizations/{organization_id}/git-mirror/sync",
+            post(git_mirror::sync),
         )
         .route(
             "/settings/mcp-tokens",

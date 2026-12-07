@@ -1,0 +1,199 @@
+<div class="stack gap-16">
+  <p class="ink2">
+    Keep each organization's configuration in a Git repository: one file per object and one commit
+    per Mist change, authored by the administrator who made it. The repository is a second copy you
+    can read, diff and search with your own tools. Restores still come from Guardian.
+  </p>
+
+  @if (!canManage()) {
+    <div class="notice neutral" role="note">
+      <span>Git mirrors are managed by an administrator.</span>
+    </div>
+  } @else {
+    @if (notice()) {
+      <div class="notice neutral" role="status">
+        <span>{{ notice() }}</span>
+      </div>
+    }
+    @if (error()) {
+      <div class="alert error-alert failure" role="alert">{{ error() }}</div>
+    }
+
+    <section class="card" aria-labelledby="git-mirrors-heading">
+      <div class="card-head">
+        <h2 class="h2" id="git-mirrors-heading">Mirrors</h2>
+      </div>
+
+      @if (form(); as draft) {
+        <form class="card-body stack gap-16 mirror-form" (submit)="$event.preventDefault(); save()">
+          <h3 class="h3">
+            {{ draft.existing ? 'Mirror of ' : 'Set up a mirror of ' }}{{ draft.organizationName }}
+          </h3>
+          <label class="lbl"
+            >Repository URL
+            <input
+              id="git-url"
+              class="mono"
+              type="url"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="https://github.com/acme/mist-config.git"
+              [value]="draft.url"
+              (input)="setText('url', $event)"
+            />
+          </label>
+          <div class="form-grid">
+            <label class="lbl"
+              >Branch
+              <input
+                id="git-branch"
+                class="mono"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                [value]="draft.branch"
+                (input)="setText('branch', $event)"
+              />
+            </label>
+            <label class="lbl"
+              >Username
+              <input
+                id="git-username"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                [value]="draft.username"
+                (input)="setText('username', $event)"
+              />
+            </label>
+            <label class="lbl"
+              >Access token
+              <input
+                id="git-token"
+                class="mono"
+                type="password"
+                autocomplete="new-password"
+                spellcheck="false"
+                [placeholder]="draft.existing ? 'Leave blank to keep the stored token' : ''"
+                [value]="draft.token"
+                (input)="setText('token', $event)"
+              />
+            </label>
+          </div>
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="draft.enabled"
+              (change)="patch({ enabled: !draft.enabled })"
+            />
+            <span>Push changes as they happen</span>
+          </label>
+          <ul class="small muted facts">
+            <li>
+              Use a token that can write to this one repository only, such as a GitHub fine-grained
+              token with Contents: read and write, or a GitLab project access token with
+              write_repository. Most hosts accept any username with a token.
+            </li>
+            <li>
+              The branch belongs to Guardian. Anything else committed to it is removed by the next
+              push, so give each organization its own branch or repository.
+            </li>
+            <li>
+              Secrets such as pre-shared keys are written as ********. Names and email addresses of
+              Mist administrators appear as commit authors: keep the repository private.
+            </li>
+          </ul>
+
+          @if (formProblem(); as problem) {
+            <p class="small muted" role="status">{{ problem }}</p>
+          }
+          <div class="row">
+            <button
+              class="btn btn-primary"
+              type="button"
+              [disabled]="saving() || !!formProblem()"
+              (click)="save()"
+            >
+              {{ saving() ? 'Saving…' : 'Save' }}
+            </button>
+            <button class="btn btn-ghost" type="button" (click)="closeForm()">Cancel</button>
+          </div>
+        </form>
+      }
+
+      @if (rows().length === 0) {
+        <div class="card-body">
+          <p class="muted">Onboard an organization first: a mirror belongs to one.</p>
+        </div>
+      } @else {
+        <div class="table-wrap" role="region" aria-labelledby="git-mirrors-heading" tabindex="0">
+          <table class="tbl">
+            <caption class="sr-only">
+              Git mirrors
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Organization</th>
+                <th scope="col">Repository</th>
+                <th scope="col">Status</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.mirror.organization_id) {
+                <tr>
+                  <td>
+                    <span class="row-title">{{ row.mirror.organization_name }}</span>
+                  </td>
+                  <td>
+                    @if (row.mirror.configured) {
+                      <span class="mono repository">{{ row.mirror.url }}</span>
+                      <span class="sub">Branch {{ row.mirror.branch }}</span>
+                    } @else {
+                      <span class="muted">None</span>
+                    }
+                  </td>
+                  <td>
+                    <span class="pill" [class]="row.pill">{{ row.state }}</span>
+                    @for (line of row.lines; track line) {
+                      <span class="sub">{{ line }}</span>
+                    }
+                    @if (row.failure) {
+                      <span class="sub failure-line">{{ row.failure }}</span>
+                    }
+                  </td>
+                  <td class="actions-cell">
+                    @if (row.mirror.configured) {
+                      <button
+                        class="text-button"
+                        type="button"
+                        [disabled]="!!pushing()"
+                        (click)="push(row.mirror)"
+                      >
+                        {{ pushing() === row.mirror.organization_id ? 'Pushing…' : 'Push now' }}
+                      </button>
+                      <button class="text-button" type="button" (click)="open(row.mirror)">
+                        Edit
+                      </button>
+                      <button
+                        class="text-button red-text"
+                        type="button"
+                        (click)="requestRemove(row.mirror)"
+                      >
+                        Remove
+                      </button>
+                    } @else {
+                      <button class="text-button" type="button" (click)="open(row.mirror)">
+                        Set up
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>
