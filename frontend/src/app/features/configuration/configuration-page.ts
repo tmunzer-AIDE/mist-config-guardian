@@ -15,6 +15,7 @@ import { ClockService } from '../../core/clock.service';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { TimeContextService } from '../../core/time-context.service';
 import { typeLabel } from '../../shared/change-impact';
+import { ExplainChange } from '../../shared/explain-change';
 import { JsonDiffView } from '../../shared/json-diff-view';
 import { RawConfigurationDiff } from '../history/diff.model';
 import { DiffService } from '../history/diff.service';
@@ -88,7 +89,7 @@ function groupByType(objects: ConfigurationObject[]): TypeGroup[] {
  */
 @Component({
   selector: 'app-configuration-page',
-  imports: [JsonDiffView, SkeletonLines],
+  imports: [JsonDiffView, SkeletonLines, ExplainChange],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page-flow' },
   templateUrl: './configuration-page.html',
@@ -294,6 +295,16 @@ export class ConfigurationPage {
       ? `Version ${version.version} (current)`
       : `Version ${version.version}`;
   };
+
+  /** The comparison to explain, oldest version first so "added" means what the change added. */
+  protected readonly explainPair = computed(() => {
+    const organization = this.organizations.selected()?.id;
+    const left = this.left();
+    const right = this.right();
+    if (!organization || !left || !right) return null;
+    const [from, to] = left.version <= right.version ? [left, right] : [right, left];
+    return { organization, from: from.id, to: to.id };
+  });
 
   protected readonly diffNote = computed(() => {
     const left = this.left();
