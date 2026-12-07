@@ -23,6 +23,8 @@ import { AlertsService } from './alerts.service';
 import { AlertsTab } from './alerts-tab';
 import { EmailTab } from './email-tab';
 import { HealthTab } from './health-tab';
+import { McpTab } from './mcp-tab';
+import { McpTokensService } from './mcp-tokens.service';
 import { OrganizationsTab } from './organizations-tab';
 import { SmtpService } from './smtp.service';
 import { UsersService } from './users.service';
@@ -32,12 +34,13 @@ import { SkeletonLines } from '../../shared/skeleton-lines';
 
 export type { ConfirmRequest, CronReveal, SecretReveal } from './settings-dialogs';
 
-export type SettingsTab = 'organizations' | 'users' | 'alerts' | 'ai' | 'email' | 'health';
+export type SettingsTab = 'organizations' | 'users' | 'alerts' | 'mcp' | 'ai' | 'email' | 'health';
 
 export const SETTINGS_TABS: readonly SettingsTab[] = [
   'organizations',
   'users',
   'alerts',
+  'mcp',
   'ai',
   'email',
   'health',
@@ -47,6 +50,7 @@ const LABELS: Record<SettingsTab, string> = {
   organizations: 'Organizations',
   users: 'Users and roles',
   alerts: 'Alerts',
+  mcp: 'AI clients',
   ai: 'AI Assist',
   email: 'Email',
   health: 'Service health',
@@ -67,6 +71,9 @@ const ALIASES: readonly (readonly [string, SettingsTab])[] = [
   ['alerts', 'alerts'],
   ['alert', 'alerts'],
   ['notifications', 'alerts'],
+  ['mcp', 'mcp'],
+  ['ai-clients', 'mcp'],
+  ['tokens', 'mcp'],
   ['ai', 'ai'],
   ['ai-assist', 'ai'],
   ['assist', 'ai'],
@@ -110,7 +117,16 @@ export function resolveSettingsTab(param: string | undefined, url: string): Sett
 @Component({
   selector: 'app-settings-page',
   host: { class: 'page-flow' },
-  imports: [OrganizationsTab, UsersTab, AlertsTab, AiTab, EmailTab, HealthTab, SkeletonLines],
+  imports: [
+    OrganizationsTab,
+    UsersTab,
+    AlertsTab,
+    McpTab,
+    AiTab,
+    EmailTab,
+    HealthTab,
+    SkeletonLines,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.scss',
@@ -127,6 +143,7 @@ export class SettingsPage {
   private readonly ai = inject(AiSettingsService);
   private readonly smtp = inject(SmtpService);
   private readonly alerts = inject(AlertsService);
+  private readonly mcpTokens = inject(McpTokensService);
   private readonly systemHealth = inject(SystemHealthService);
 
   /** Bound from `?tab=` (or a `:tab` segment) by component input binding. */
@@ -180,6 +197,7 @@ export class SettingsPage {
         this.ai.load(),
         this.smtp.load(),
         this.alerts.load(),
+        this.mcpTokens.load(),
       ]);
     });
 
@@ -298,6 +316,12 @@ export class SettingsPage {
         if (list === null) return '';
         const count = list.items.filter((item) => item.enabled).length;
         return count === 0 ? 'Off' : `${count} channel${count === 1 ? '' : 's'}`;
+      }
+      case 'mcp': {
+        const list = this.mcpTokens.list();
+        if (list === null) return '';
+        const count = list.items.length;
+        return count === 0 ? 'Off' : `${count} token${count === 1 ? '' : 's'}`;
       }
       case 'ai': {
         const settings = this.ai.settings();

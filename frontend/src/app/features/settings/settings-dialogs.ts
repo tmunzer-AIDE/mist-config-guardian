@@ -16,6 +16,8 @@ export interface SecretReveal {
   body: string;
   value: string;
   endpoint?: string;
+  /** What to say about the value being shown once, in place of the webhook-secret wording. */
+  note?: string;
 }
 
 /** The cron expression behind a schedule preset. */

@@ -17,6 +17,7 @@ pub mod diff;
 pub mod health;
 pub mod history;
 pub mod mail;
+pub mod mcp_tokens;
 pub mod mfa;
 pub mod mist_identity;
 pub mod notifications;

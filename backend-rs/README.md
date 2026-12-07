@@ -426,6 +426,31 @@ configuration raise the session's severity and resolve when the matching recover
 device applied the change, or a revert, ends the session. The same receipt handled twice changes nothing. Nothing
 calls it yet: wiring it into webhook processing waits on the verdicts and rollups that later phase 5 steps build.
 
+## MCP
+
+`POST /mcp` is a Model Context Protocol server over Streamable HTTP, so that an AI client can ask what changed,
+what a change broke and what a configuration looked like. It is read-only by construction: a tool is a path
+template and its query parameters over one of the API's own `GET` routes, called in-process as a viewer, and no
+other method is ever sent. Routes that need the operator role (restores) are not offered.
+
+- **Sign-in**: `Authorization: Bearer mcg_…`, a token an administrator created under Settings, AI clients. The
+  token stops working when it expires, is revoked, or when the administrator who created it is deactivated or
+  loses the role. A browser `Origin` other than the application's own is refused with 403.
+- **Scope**: a token limited to some organizations is refused the others, and `list_organizations` shows only its
+  own.
+- **Protocol**: both eras on the one path. A request whose `_meta` carries
+  `io.modelcontextprotocol/protocolVersion` is served under revision 2026-07-28: no handshake, `server/discover`,
+  the `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers checked against the body (400, `-32020`), an
+  unsupported version answered with `-32022` and the supported list, an unknown method with 404. An `initialize`
+  request selects 2025-11-25, 2025-06-18 or 2025-03-26, served without a session because no tool keeps state.
+  `GET` and `DELETE` answer 405. Every answer is a single JSON object, never a stream.
+- **Tools** (14): `list_organizations`, `get_overview`, `list_changes`, `get_change`, `list_impact`, `get_impact`,
+  `get_investigation`, `search`, `list_objects`, `get_object`, `list_object_versions`, `compare_versions`,
+  `get_object_at`, `list_backups`. Identifiers must be object ids; unknown arguments are refused. What the API
+  refuses (a 404, a 422) comes back as the tool's error text, for the model to correct.
+- **Limits**: 120 tool calls a minute per token, counted per process; an answer longer than 200,000 bytes is cut
+  with a note that says so.
+
 ## Alerts
 
 Notifications reach people outside the application through alert channels (Settings, Alerts):
@@ -579,6 +604,8 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `GET /system/health` | the service health tab (its rows are Rust's own, below) |
 | `GET`/`POST /settings/alert-channels`, `PUT`/`DELETE /settings/alert-channels/{channel_id}` | this backend's own, administrators: where alerts go besides the in-app feed (email recipients, or a Slack, Microsoft Teams or webhook URL sealed and never returned), the least severity, the kinds and the organizations each channel takes |
 | `POST /settings/alert-channels/{channel_id}/test`, `GET /settings/alert-channels/{channel_id}/deliveries` | this backend's own, administrators: send a test alert now and record the outcome, and the newest 50 deliveries (kept 30 days) |
+| `GET`/`POST /settings/mcp-tokens`, `DELETE /settings/mcp-tokens/{token_id}` | this backend's own, administrators: the access tokens AI clients present to the MCP endpoint. A token is returned once, on creation; only its SHA-256 digest is stored. It may be limited to some organizations and given an expiry |
+| `POST /mcp` (not under the API prefix) | this backend's own: the read-only MCP endpoint, see [MCP](#mcp) |
 
 Around every route, as in Python: the client address a trusted proxy forwards, read as uvicorn reads it
 (`FORWARDED_ALLOW_IPS`), Starlette's CORS behaviour with the configured origins, the refusal of writes to
