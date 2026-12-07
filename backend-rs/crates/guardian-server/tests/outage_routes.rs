@@ -677,7 +677,7 @@ async fn the_detail_shows_each_site_with_its_evidence_and_overlaps() {
         json!([{
             "metric": "failed-to-connect", "effect": "wlan_access", "grade": "likely",
             "before": 0.03, "after": 0.31, "classifier": "authorization",
-            "degraded_since": iso(now - 2 * HOUR + 900),
+            "degraded_since": iso(now - 2 * HOUR + 900), "error": null,
             "tests": [
                 { "test": "magnitude", "outcome": "passed" },
                 { "test": "control_group", "outcome": "passed" },

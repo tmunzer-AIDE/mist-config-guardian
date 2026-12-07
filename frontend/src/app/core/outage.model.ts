@@ -71,6 +71,8 @@ export interface OutageSignal {
   after: number | null;
   classifier: string | null;
   degraded_since: string | null;
+  /** Why the signal could not be read at the latest check; absent from older answers. */
+  error?: string | null;
   tests: { test: string; outcome: OutageTestOutcome }[];
 }
 

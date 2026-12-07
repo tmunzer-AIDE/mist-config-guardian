@@ -208,6 +208,34 @@ describe('ImpactDetailPage', () => {
     ).toBe(true);
   });
 
+  it('says which signals Mist would not give, instead of leaving them blank', async () => {
+    await open(
+      impact({
+        site_details: [
+          site({
+            signals: [
+              {
+                metric: 'application-health',
+                effect: 'wan',
+                grade: 'not_enough_data',
+                before: null,
+                after: null,
+                classifier: null,
+                degraded_since: null,
+                error: 'HTTP 400 from the SLE summary',
+                tests: [],
+              },
+            ],
+          }),
+        ],
+        overlapping_change_group_ids: [],
+      }),
+    );
+    expect(text('.split-main .error-text')).toEqual([
+      'Could not be read: HTTP 400 from the SLE summary',
+    ]);
+  });
+
   it('saves and withdraws the operator answer, then reads the verdict again', async () => {
     await open();
     button('Yes, it did').click();

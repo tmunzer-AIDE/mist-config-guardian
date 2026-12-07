@@ -150,6 +150,9 @@
                               } @else {
                                 <span class="muted">{{ signal.verdict }}</span>
                               }
+                              @if (signal.error) {
+                                <span class="sub error-text">Could not be read: {{ signal.error }}</span>
+                              }
                             </td>
                           </tr>
                         }

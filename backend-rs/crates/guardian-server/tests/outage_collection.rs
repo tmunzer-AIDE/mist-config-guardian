@@ -322,6 +322,7 @@ struct Script {
     after: f64,
     quiet_past: bool,
     fail: Option<String>,
+    status: u16,
     calls: Mutex<Vec<String>>,
 }
 
@@ -333,6 +334,7 @@ impl Script {
             after: 30.0,
             quiet_past: false,
             fail: None,
+            status: 500,
             calls: Mutex::new(Vec::new()),
         }
     }
@@ -357,6 +359,13 @@ impl Script {
         self
     }
 
+    /// Mist refusing the matching reads with HTTP 400, as it does for a metric a device has no series for.
+    fn refusing(mut self, fragment: impl Into<String>) -> Self {
+        self.fail = Some(fragment.into());
+        self.status = 400;
+        self
+    }
+
     fn calls(&self) -> Vec<String> {
         self.calls.lock().unwrap().clone()
     }
@@ -365,7 +374,7 @@ impl Script {
         self.calls.lock().unwrap().push(call.to_string());
         match &self.fail {
             Some(fragment) if call.contains(fragment.as_str()) => {
-                Err(format!("HTTP 500 from {call}"))
+                Err(format!("HTTP {} from {call}", self.status))
             }
             _ => Ok(()),
         }
@@ -859,6 +868,63 @@ async fn a_gateway_wan_change_reads_its_gateways() {
         assert!(calls.contains(&window), "{metric}: {calls:?}");
     }
     assert!(calls.iter().all(|c| !c.starts_with("impact")));
+}
+
+#[tokio::test]
+async fn a_metric_without_device_series_falls_back_to_the_whole_site() {
+    let scope = modified(
+        "gatewaytemplates",
+        doc! { "path_preferences": { "wan": { "strategy": "ordered" } } },
+        doc! { "path_preferences": { "wan": { "strategy": "weighted" } } },
+    );
+    let gateway = Device {
+        family: Family::Gateway,
+        id: "gw-1".into(),
+        mac: "bb0000000001".into(),
+    };
+    let source = Script::new(&["wan-link-health", "application-health"])
+        .refusing("Gateway(\"gw-1\") application-health");
+    let got = collect(
+        &source,
+        SITE,
+        &scope,
+        std::slice::from_ref(&gateway),
+        PUSH,
+        NOW,
+        &Plan::default(),
+    )
+    .await;
+    let app = got
+        .iter()
+        .find(|m| m.metric == "application-health")
+        .unwrap();
+    assert!(app.error.is_none(), "{:?}", app.error);
+    assert!(app.control.is_none(), "the whole site has no control group");
+    assert!(!app.affected.is_empty());
+    assert!(app.affected.iter().all(|b| b.total == 300.0));
+    let wan = got.iter().find(|m| m.metric == "wan-link-health").unwrap();
+    assert!(wan.error.is_none() && wan.control.is_some());
+
+    // A server failure is still the signal's error.
+    let source =
+        Script::new(&["application-health"]).failing("Gateway(\"gw-1\") application-health");
+    let got = collect(
+        &source,
+        SITE,
+        &scope,
+        &[gateway],
+        PUSH,
+        NOW,
+        &Plan::default(),
+    )
+    .await;
+    assert!(
+        got[0]
+            .error
+            .as_deref()
+            .unwrap_or_default()
+            .starts_with("HTTP 500 ")
+    );
 }
 
 #[tokio::test]
