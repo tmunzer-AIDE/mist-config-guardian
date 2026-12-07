@@ -42,8 +42,8 @@ pub fn router(state: AppState) -> Router {
         .trim_end_matches('/')
         .to_string();
     use crate::api::{
-        account, ai, approvals, auth, bundles, change_groups, configuration, diff, health, history,
-        notifications, organizations, outages, overview, passkeys, point_in_time,
+        account, ai, alerts, approvals, auth, bundles, change_groups, configuration, diff, health,
+        history, notifications, organizations, outages, overview, passkeys, point_in_time,
         restore_execution, restores, search, snapshots, user_admin,
     };
     let api = Router::new()
@@ -152,6 +152,22 @@ pub fn router(state: AppState) -> Router {
             get(configuration::get_smtp).put(configuration::update_smtp),
         )
         .route("/settings/smtp/test", post(configuration::test_smtp))
+        .route(
+            "/settings/alert-channels",
+            get(alerts::list).post(alerts::create),
+        )
+        .route(
+            "/settings/alert-channels/{channel_id}",
+            put(alerts::update).delete(alerts::delete),
+        )
+        .route(
+            "/settings/alert-channels/{channel_id}/test",
+            post(alerts::test),
+        )
+        .route(
+            "/settings/alert-channels/{channel_id}/deliveries",
+            get(alerts::deliveries),
+        )
         .route(
             "/organizations/{organization_id}/notifications",
             get(notifications::list),

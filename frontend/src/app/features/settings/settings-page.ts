@@ -19,6 +19,8 @@ import { SystemHealthService } from '../../core/system-health.service';
 import { UiStateService } from '../../core/ui-state.service';
 import { AiSettingsService } from './ai-settings.service';
 import { AiTab } from './ai-tab';
+import { AlertsService } from './alerts.service';
+import { AlertsTab } from './alerts-tab';
 import { EmailTab } from './email-tab';
 import { HealthTab } from './health-tab';
 import { OrganizationsTab } from './organizations-tab';
@@ -30,11 +32,12 @@ import { SkeletonLines } from '../../shared/skeleton-lines';
 
 export type { ConfirmRequest, CronReveal, SecretReveal } from './settings-dialogs';
 
-export type SettingsTab = 'organizations' | 'users' | 'ai' | 'email' | 'health';
+export type SettingsTab = 'organizations' | 'users' | 'alerts' | 'ai' | 'email' | 'health';
 
 export const SETTINGS_TABS: readonly SettingsTab[] = [
   'organizations',
   'users',
+  'alerts',
   'ai',
   'email',
   'health',
@@ -43,6 +46,7 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
 const LABELS: Record<SettingsTab, string> = {
   organizations: 'Organizations',
   users: 'Users and roles',
+  alerts: 'Alerts',
   ai: 'AI Assist',
   email: 'Email',
   health: 'Service health',
@@ -60,6 +64,9 @@ const ALIASES: readonly (readonly [string, SettingsTab])[] = [
   ['users-and-roles', 'users'],
   ['roles', 'users'],
   ['accounts', 'users'],
+  ['alerts', 'alerts'],
+  ['alert', 'alerts'],
+  ['notifications', 'alerts'],
   ['ai', 'ai'],
   ['ai-assist', 'ai'],
   ['assist', 'ai'],
@@ -103,7 +110,7 @@ export function resolveSettingsTab(param: string | undefined, url: string): Sett
 @Component({
   selector: 'app-settings-page',
   host: { class: 'page-flow' },
-  imports: [OrganizationsTab, UsersTab, AiTab, EmailTab, HealthTab, SkeletonLines],
+  imports: [OrganizationsTab, UsersTab, AlertsTab, AiTab, EmailTab, HealthTab, SkeletonLines],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.scss',
@@ -119,6 +126,7 @@ export class SettingsPage {
   private readonly users = inject(UsersService);
   private readonly ai = inject(AiSettingsService);
   private readonly smtp = inject(SmtpService);
+  private readonly alerts = inject(AlertsService);
   private readonly systemHealth = inject(SystemHealthService);
 
   /** Bound from `?tab=` (or a `:tab` segment) by component input binding. */
@@ -171,6 +179,7 @@ export class SettingsPage {
         this.users.load({ limit: 200 }),
         this.ai.load(),
         this.smtp.load(),
+        this.alerts.load(),
       ]);
     });
 
@@ -283,6 +292,12 @@ export class SettingsPage {
       case 'users': {
         const total = this.users.total();
         return total === 0 ? '' : `${total} account${total === 1 ? '' : 's'}`;
+      }
+      case 'alerts': {
+        const list = this.alerts.list();
+        if (list === null) return '';
+        const count = list.items.filter((item) => item.enabled).length;
+        return count === 0 ? 'Off' : `${count} channel${count === 1 ? '' : 's'}`;
       }
       case 'ai': {
         const settings = this.ai.settings();

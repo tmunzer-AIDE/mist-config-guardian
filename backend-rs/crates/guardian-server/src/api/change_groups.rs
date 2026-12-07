@@ -139,7 +139,7 @@ fn criteria(organization_id: ObjectId, filters: &Filters) -> Document {
 }
 
 /// `site_names`: each site's stored name, by its Mist id; sites without a name are left out.
-pub(super) async fn site_names(
+pub(crate) async fn site_names(
     store: &Store,
     organization_id: ObjectId,
     site_ids: &[String],

@@ -1,5 +1,6 @@
 //! One module per Python model file. Field order follows the Python models, so documents encode in the same order.
 
+pub mod alert;
 pub mod application;
 pub mod approval;
 pub mod challenge;
@@ -44,9 +45,11 @@ pub const COLLECTIONS: [&str; 24] = [
 ];
 
 /// The collections only this backend writes, which Python neither creates nor reads.
-pub const RUST_COLLECTIONS: [&str; 4] = [
+pub const RUST_COLLECTIONS: [&str; 6] = [
     "side_content_blobs",
     "side_content_captures",
     "outage_evaluations",
     "outage_feedback",
+    "alert_channels",
+    "alert_deliveries",
 ];

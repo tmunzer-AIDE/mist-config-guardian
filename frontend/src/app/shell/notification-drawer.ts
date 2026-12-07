@@ -17,14 +17,38 @@ import { ClockService } from '../core/clock.service';
 import { AppNotification, NotificationService } from '../core/notification.service';
 import { OrganizationContextService } from '../core/organization-context.service';
 
-const ROUTES: Record<string, string> = {
-  overview: '/',
-  changes: '/changes',
-  history: '/history',
-  restore: '/restore',
-  impact: '/impact',
-  settings: '/settings',
-};
+/**
+ * Where a notification opens. A notification naming one restore, change or
+ * outage opens that page; the remaining parameters stay query parameters.
+ * Mirrors `alerts::app_path` in the backend, which builds the links in
+ * alerts sent outside the app.
+ */
+export function notificationLink(
+  target: string,
+  params: Record<string, string>,
+): { path: string; queryParams: Record<string, string> } {
+  const { operation, change_group: changeGroup, tab, ...rest } = params;
+  switch (target) {
+    case 'restore':
+      return operation
+        ? { path: `/restores/${operation}`, queryParams: rest }
+        : { path: '/restores', queryParams: rest };
+    case 'impact':
+      return changeGroup
+        ? { path: `/impact/${changeGroup}`, queryParams: rest }
+        : { path: '/impact', queryParams: rest };
+    case 'changes':
+      return changeGroup
+        ? { path: `/changes/${changeGroup}`, queryParams: rest }
+        : { path: '/changes', queryParams: rest };
+    case 'history':
+      return { path: '/configuration', queryParams: rest };
+    case 'settings':
+      return { path: tab ? `/settings/${tab}` : '/settings', queryParams: rest };
+    default:
+      return { path: '/', queryParams: {} };
+  }
+}
 
 @Component({
   selector: 'app-notification-drawer',
@@ -68,9 +92,8 @@ export class NotificationDrawer {
       await this.notifications.markRead(organizationId, notification.id);
     }
     this.closed.emit();
-    await this.router.navigate([ROUTES[notification.target] ?? '/'], {
-      queryParams: notification.target_params,
-    });
+    const link = notificationLink(notification.target, notification.target_params);
+    await this.router.navigate([link.path], { queryParams: link.queryParams });
   }
 
   protected async markAllRead(): Promise<void> {

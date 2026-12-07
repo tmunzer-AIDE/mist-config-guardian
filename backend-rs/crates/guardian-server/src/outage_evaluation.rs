@@ -970,7 +970,48 @@ impl Evaluator {
             )
             .await
             .map_err(db_error)?;
+        if let Some(transition) = impact_transition(Flag::of(&evaluation), flag) {
+            let site_name = crate::api::change_groups::site_names(
+                &self.store,
+                organization.id,
+                std::slice::from_ref(&evaluation.site_id),
+            )
+            .await
+            .ok()
+            .and_then(|names| names.get(&evaluation.site_id).cloned())
+            .unwrap_or_else(|| format!("Site {}", evaluation.site_id));
+            // The verdict is stored; an alert that cannot be written is logged, never a failed check.
+            if let Err(error) = crate::alerts::notify_impact(
+                &self.store,
+                organization.id,
+                &group,
+                &site_name,
+                transition,
+            )
+            .await
+            {
+                tracing::error!(change_group = %group.id, %error, "impact notification lost");
+            }
+        }
         Ok(())
+    }
+}
+
+/// What one check changed in a flag that is worth announcing: a first flag, a raise from possibly to likely, or the
+/// first recovery since the latest flag.
+pub fn impact_transition(before: Flag, after: Flag) -> Option<crate::alerts::ImpactTransition> {
+    use crate::alerts::ImpactTransition;
+    match (before.grade, after.grade) {
+        (None, Some(grade)) => Some(ImpactTransition::Flagged {
+            likely: grade == Grade::Likely,
+        }),
+        (Some(old), Some(Grade::Likely)) if old != Grade::Likely => {
+            Some(ImpactTransition::Flagged { likely: true })
+        }
+        (Some(_), Some(_)) if before.recovered_at.is_none() && after.recovered_at.is_some() => {
+            Some(ImpactTransition::Recovered)
+        }
+        _ => None,
     }
 }
 

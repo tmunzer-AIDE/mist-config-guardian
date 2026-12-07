@@ -454,7 +454,7 @@ fn credential_row(organization: &Organization) -> Value {
 }
 
 /// `build_safety_net`.
-fn safety_net(
+pub(crate) fn safety_net(
     organization: &Organization,
     snapshot: Option<&SnapshotManifest>,
     reconciliation: Option<&SnapshotManifest>,
@@ -513,7 +513,7 @@ fn failed_restore(operation: &RestoreOperation) -> Value {
     })
 }
 
-async fn latest_snapshot(
+pub(crate) async fn latest_snapshot(
     store: &Store,
     organization_id: ObjectId,
     reconciliation: bool,

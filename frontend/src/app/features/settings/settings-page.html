@@ -3,7 +3,7 @@
     <div class="page-title">
       <h1 class="h1">Settings</h1>
       <p class="ink2 head-sub">
-        Organizations, accounts, AI Assist, email delivery and service health.
+        Organizations, accounts, alerts, AI Assist, email delivery and service health.
       </p>
     </div>
   </div>
@@ -54,6 +54,9 @@
         }
         @case ('users') {
           <app-users-tab (confirmRequested)="openConfirm($event)" />
+        }
+        @case ('alerts') {
+          <app-alerts-tab (confirmRequested)="openConfirm($event)" />
         }
         @case ('ai') {
           <app-ai-tab />
