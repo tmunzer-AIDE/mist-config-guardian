@@ -296,9 +296,9 @@ impl<S: SleSource> Collector<'_, S> {
     }
 
     /// Read each device, and the site minus them as the control group; past the device limit, the whole site.
+    /// Mist answers HTTP 400 when a metric the site lists has no per-device series (application-health on a gateway,
+    /// for one); the reading then falls back to the whole site rather than failing the signal.
     async fn by_devices(&self, metric: &str, devices: &[&Device]) -> Reading {
-        let (from, to) = (self.windows.before.0, self.windows.after.1);
-        let history_from = self.windows.after.0 - self.plan.history_days * DAY;
         let targets: Vec<SleTarget> = if devices.is_empty() || devices.len() > self.plan.max_devices
         {
             vec![SleTarget::Site]
@@ -312,11 +312,28 @@ impl<S: SleSource> Collector<'_, S> {
                 })
                 .collect()
         };
+        let reading = self.by_targets(metric, &targets).await;
+        match &reading.error {
+            Some(error) if targets != [SleTarget::Site] && is_unsupported(error) => {
+                tracing::debug!(
+                    metric,
+                    error,
+                    "no per-device SLE series; reading the whole site"
+                );
+                self.by_targets(metric, &[SleTarget::Site]).await
+            }
+            _ => reading,
+        }
+    }
+
+    async fn by_targets(&self, metric: &str, targets: &[SleTarget]) -> Reading {
+        let (from, to) = (self.windows.before.0, self.windows.after.1);
+        let history_from = self.windows.after.0 - self.plan.history_days * DAY;
         let whole_site = targets == [SleTarget::Site];
         let mut affected = BTreeMap::new();
         let mut past = BTreeMap::new();
         let mut classifiers: BTreeMap<String, (f64, f64)> = BTreeMap::new();
-        for target in &targets {
+        for target in targets {
             let series = match self
                 .source
                 .summary(self.site_id, target, metric, from, to)
@@ -393,6 +410,12 @@ impl<S: SleSource> Collector<'_, S> {
             error: None,
         }
     }
+}
+
+/// Whether a failed read is Mist refusing the request itself (HTTP 400), as it does for a metric a device has no
+/// series for, rather than a server or network failure.
+fn is_unsupported(error: &str) -> bool {
+    error.starts_with("HTTP 400 ")
 }
 
 /// The measurements for every watched signal of a change's scope at one site. Signals whose metric the site does not

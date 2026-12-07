@@ -46,6 +46,8 @@ interface SignalRow {
   classifier: string;
   verdict: string;
   flagged: boolean;
+  /** Why Mist did not answer for this signal, shown so "not enough data" is not mistaken for calm. */
+  error: string;
   tests: { label: string; outcome: string; icon: 'yes' | 'no' | 'unknown' }[];
 }
 
@@ -389,6 +391,7 @@ export class ImpactDetailPage {
       classifier: signal.classifier ?? '',
       verdict: GRADE_LABELS[signal.grade],
       flagged,
+      error: signal.error ?? '',
       tests: signal.tests.map((test) => ({
         label: testLabel(test.test),
         ...(OUTCOMES[test.outcome] ?? OUTCOMES['not_measured']),

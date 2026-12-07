@@ -405,6 +405,8 @@ test('Impact lists flagged changes and opens one with its evidence and feedback'
       }],
     },
   }));
+  // "All" lists every change in the window; here the window holds only the two evaluated ones.
+  await page.route('**/change-groups?**', (route) => route.fulfill({ json: { items: [], total: 0 } }));
   await page.goto('/impact');
   const rows = page.locator('.impact-table tbody tr');
   await expect(rows).toHaveCount(2);

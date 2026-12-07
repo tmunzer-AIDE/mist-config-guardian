@@ -584,6 +584,7 @@ fn site_detail(
             "after": s.after,
             "classifier": s.classifier,
             "degraded_since": iso_opt(s.degraded_since.map(at_seconds)),
+            "error": s.error,
             "tests": s.tests.iter().map(|(test, outcome)| json!({
                 "test": test_name(*test),
                 "outcome": outcome_name(*outcome),
