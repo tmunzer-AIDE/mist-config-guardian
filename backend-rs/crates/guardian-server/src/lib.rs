@@ -22,6 +22,7 @@ pub mod guardian_tools;
 pub mod hashes;
 pub mod http;
 pub mod impact;
+pub mod metrics;
 pub mod mist;
 pub mod mist_mcp;
 pub mod mist_rules;

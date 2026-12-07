@@ -40,6 +40,7 @@ variables (`MONGODB_URL`, `MONGODB_DB_NAME`, `CREDENTIAL_ENCRYPTION_KEY`, `SECRE
 | `EXTENDED_COVERAGE` | `false` | Snapshots also back up the object types Python never did (below) |
 | `SIDE_CONTENT` | `false` | Snapshots also back up what objects keep behind a URL: floorplans, portal templates and images, device photos (below) |
 | `SIDE_CONTENT_HOSTS` | empty | Comma-separated hosts side content may be read from, each with its subdomains; empty allows any public host |
+| `METRICS_TOKEN` | empty | The bearer token `GET /metrics` asks for; empty turns the route off (404) |
 | `OUTAGE_DETECTION` | `false` | Evaluate each change with the redesigned outage detection and keep its verdicts in `outage_evaluations` (below) |
 
 Under the API prefix it serves `/health`, `/ready` and the Mist webhook receiver
