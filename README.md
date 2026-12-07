@@ -329,6 +329,29 @@ max(guardian_jobs_oldest_due_seconds) > 300
 max by (organization) (guardian_impact_ongoing{grade="likely"}) > 0
 ```
 
+### AI clients (MCP)
+
+The service is also a read-only [Model Context Protocol](https://modelcontextprotocol.io)
+server at `/mcp` on the same address as the application, so an AI client can
+answer questions such as "what changed at HQ yesterday and did it break
+anything?" from Guardian's own data.
+
+1. In Settings, AI clients, an administrator creates an access token. It is
+   shown once. It can be limited to some organizations and given an expiry.
+2. In the client, add a remote MCP server (Streamable HTTP) with the URL
+   `https://<your host>/mcp` and the header `Authorization: Bearer <token>`.
+   With Claude Code:
+
+   ```sh
+   claude mcp add --transport http guardian https://<your host>/mcp \
+     --header "Authorization: Bearer mcg_..."
+   ```
+
+A token can only read, as a viewer does: changes, impact evidence, objects,
+versions, diffs and backups. It can never restore, approve or change a
+setting. Whatever the client reads is sent to its AI provider, configuration
+contents included, so give a token only to a client you trust with them.
+
 ### Network policy
 
 `networkPolicy.enabled` (on by default) denies every connection to every pod in

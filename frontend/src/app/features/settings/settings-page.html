@@ -3,7 +3,7 @@
     <div class="page-title">
       <h1 class="h1">Settings</h1>
       <p class="ink2 head-sub">
-        Organizations, accounts, alerts, AI Assist, email delivery and service health.
+        Organizations, accounts, alerts, AI clients, AI Assist, email delivery and service health.
       </p>
     </div>
   </div>
@@ -57,6 +57,12 @@
         }
         @case ('alerts') {
           <app-alerts-tab (confirmRequested)="openConfirm($event)" />
+        }
+        @case ('mcp') {
+          <app-mcp-tab
+            (confirmRequested)="openConfirm($event)"
+            (secretRevealed)="openSecret($event)"
+          />
         }
         @case ('ai') {
           <app-ai-tab />
@@ -177,11 +183,15 @@
         </p>
       }
       <div class="notice attention">
-        <span>
-          This value is encrypted at rest so deliveries can be verified against it, but no page in
-          this application can display it again. Closing this dialog discards it: rotate the secret
-          to issue a replacement if you lose it.
-        </span>
+        @if (dialog.note) {
+          <span>{{ dialog.note }}</span>
+        } @else {
+          <span>
+            This value is encrypted at rest so deliveries can be verified against it, but no page in
+            this application can display it again. Closing this dialog discards it: rotate the
+            secret to issue a replacement if you lose it.
+          </span>
+        }
       </div>
       @if (copyNotice()) {
         <p class="small muted" role="status">{{ copyNotice() }}</p>

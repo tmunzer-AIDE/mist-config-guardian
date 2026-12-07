@@ -43,8 +43,8 @@ pub fn router(state: AppState) -> Router {
         .to_string();
     use crate::api::{
         account, ai, alerts, approvals, auth, bundles, change_groups, configuration, diff, health,
-        history, notifications, organizations, outages, overview, passkeys, point_in_time,
-        restore_execution, restores, search, snapshots, user_admin,
+        history, mcp_tokens, notifications, organizations, outages, overview, passkeys,
+        point_in_time, restore_execution, restores, search, snapshots, user_admin,
     };
     let api = Router::new()
         .route("/health", get(health))
@@ -167,6 +167,14 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/settings/alert-channels/{channel_id}/deliveries",
             get(alerts::deliveries),
+        )
+        .route(
+            "/settings/mcp-tokens",
+            get(mcp_tokens::list).post(mcp_tokens::create),
+        )
+        .route(
+            "/settings/mcp-tokens/{token_id}",
+            delete(mcp_tokens::delete),
         )
         .route(
             "/organizations/{organization_id}/notifications",
@@ -346,6 +354,7 @@ pub fn router(state: AppState) -> Router {
         .method_not_allowed_fallback(method_not_allowed)
         .route_layer(axum::middleware::from_fn(crate::metrics::track))
         .with_state(state.clone());
+    let mcp = crate::mcp::McpState::new(state.clone(), api.clone());
     let mut app = Router::new().nest(&prefix, api);
     if let Some(dir) = &state.settings.static_dir {
         // Like the nginx front end: a file if it exists, otherwise the application shell for client-side routes.
@@ -364,6 +373,16 @@ pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/metrics", get(crate::metrics::metrics))
         .with_state(state.clone())
+        .merge(
+            Router::new()
+                .route(
+                    "/mcp",
+                    post(crate::mcp::endpoint)
+                        .get(crate::mcp::not_allowed)
+                        .delete(crate::mcp::not_allowed),
+                )
+                .with_state(mcp),
+        )
         .fallback_service(app)
         .layer(axum::middleware::from_fn_with_state(
             guarded,
