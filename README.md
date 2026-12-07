@@ -327,6 +327,9 @@ max by (organization) (guardian_service_token_ok) == 0
 max(guardian_jobs_oldest_due_seconds) > 300
 # A change likely caused impact
 max by (organization) (guardian_impact_ongoing{grade="likely"}) > 0
+# The Git mirror is failing, or has not been brought up to date for an hour
+max by (organization) (guardian_git_mirror_ok) == 0
+time() - max by (organization) (guardian_git_mirror_last_success_timestamp_seconds) > 3600
 ```
 
 ### Configuration checks
@@ -382,6 +385,41 @@ A token can only read, as a viewer does: changes, impact evidence, objects,
 versions, diffs and backups. It can never restore, approve or change a
 setting. Whatever the client reads is sent to its AI provider, configuration
 contents included, so give a token only to a client you trust with them.
+
+### Git mirror
+
+Guardian can keep each organization's configuration in a Git repository, as a
+second copy you read, diff and search with your own tools. Restores still come
+from Guardian. In Settings, Git mirror, an administrator gives an organization
+a repository URL (`https://…/name.git`), a branch and an access token that can
+push; changes are then pushed within five minutes, or at once with Push now.
+
+- **Layout.** One JSON file per object, keys sorted:
+  `org/<type>/<name>.<id>.json` for organization objects and
+  `sites/<site>.<id>/<type>/<name>.<id>.json` for site objects. The first push
+  is one commit of everything; after that each Mist change is one commit,
+  authored by the administrator who made it and dated when Guardian saw it,
+  with the audit id in the message. A deleted object's file is removed.
+- **The branch belongs to Guardian.** If anything else moves the branch,
+  Guardian's next push is a full commit on top that puts every file back as
+  Guardian holds it and removes the rest. It never rewrites history. Give
+  each organization its own branch or repository; two organizations on one
+  branch are refused.
+- **What is in the files.** Secrets (pre-shared keys, passwords, tokens) are
+  written as `********`, so the mirror cannot restore them and a change to a
+  secret alone makes no commit. Names and email addresses of Mist
+  administrators appear as commit authors. Keep the repository private.
+- **The token.** Use one that can write to this one repository only: a GitHub
+  fine-grained token with Contents read and write, a GitLab project access
+  token with `write_repository`, a Gitea or Forgejo token with repository
+  write. It is encrypted with `CREDENTIAL_ENCRYPTION_KEY` and never shown
+  again. The push is plain HTTPS from the API pod (no `git` binary, no SSH), so
+  with `networkPolicy.egress.enabled` the Git host must be an allowed
+  destination, and a host with a private certificate authority must be trusted
+  by the pod. Production refuses `http` URLs.
+- **When it fails.** The tab shows the error, a notification is raised once a
+  day while it lasts (and sent to your alert channels), and
+  `guardian_git_mirror_ok` reads 0.
 
 ### Network policy
 

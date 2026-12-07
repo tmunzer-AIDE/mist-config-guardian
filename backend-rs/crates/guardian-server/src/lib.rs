@@ -13,6 +13,7 @@ pub mod config;
 pub mod device_impact;
 pub mod forwarded;
 pub mod gate;
+pub mod git_mirror;
 pub mod guardian_attempt;
 pub mod guardian_inputs;
 pub mod guardian_reads;

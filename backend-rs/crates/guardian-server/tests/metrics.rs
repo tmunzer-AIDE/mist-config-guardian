@@ -109,6 +109,15 @@ async fn metrics_report_the_queue_the_organizations_and_the_requests() {
         })
         .await
         .unwrap();
+    db.collection::<Document>("git_mirrors")
+        .insert_one(doc! {
+            "_id": ObjectId::new(), "created_at": now, "updated_at": now, "organization_id": organization,
+            "enabled": true, "url": "https://git.example.net/r.git", "branch": "main", "username": "git",
+            "encrypted_token": "x", "last_success_at": DateTime::from_millis(1_700_000_200_000),
+            "last_error": "the server refused the credentials (HTTP 401)", "commits_pushed": 3, "files": 2,
+        })
+        .await
+        .unwrap();
     for (rule, accepted) in [
         ("wlan-open", false),
         ("wlan-legacy-encryption", false),
@@ -152,6 +161,8 @@ async fn metrics_report_the_queue_the_organizations_and_the_requests() {
         "guardian_reconciliation_missed_changes{organization=\"TM-LAB\"} 3",
         "guardian_impact_ongoing{organization=\"TM-LAB\",grade=\"likely\"} 1",
         "guardian_changes_last_24h{organization=\"TM-LAB\"} 0",
+        "guardian_git_mirror_ok{organization=\"TM-LAB\"} 0",
+        "guardian_git_mirror_last_success_timestamp_seconds{organization=\"TM-LAB\"} 1700000200",
         "guardian_config_findings{organization=\"TM-LAB\",severity=\"critical\"} 1",
         "guardian_config_findings{organization=\"TM-LAB\",severity=\"warning\"} 1",
         "guardian_http_requests_total{method=\"GET\",route=\"/api/v1/health\",status=\"2xx\"}",

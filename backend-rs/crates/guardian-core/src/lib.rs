@@ -14,6 +14,7 @@ pub mod change_scope;
 pub mod deployment;
 pub mod diffing;
 pub mod fingerprint;
+pub mod git;
 pub mod guardian;
 pub mod outage_verdict;
 pub mod policy;

@@ -492,6 +492,36 @@ Notifications reach people outside the application through alert channels (Setti
 - **Safety.** Channel URLs and secrets are sealed with `CREDENTIAL_ENCRYPTION_KEY` and never returned. Production
   refuses `http` URLs. Requests do not follow redirects and time out after ten seconds.
 
+## Git mirror
+
+`git_mirror.sync` (every five minutes, and `POST …/git-mirror/sync`) pushes each enabled mirror: the organization's
+objects as files in a Git repository, one commit per Mist change. The image has no `git` and links no C library, so
+the push is written here: `guardian-core/src/git.rs` builds blobs, trees and commits, packs them undeltified
+(version 2, zlib) and speaks the smart HTTP `git-receive-pack` exchange with `report-status`. `tests/git_real.rs`
+pushes through the real `git receive-pack` and checks the result with `git fsck --strict`; `tests/git_mirror.rs` runs
+the whole job against MongoDB and a local Git server.
+
+- **Files.** `org/<type>/<name>.<id8>.json` and `sites/<site>.<id8>/<type>/<name>.<id8>.json`, where `<id8>` is the
+  first eight characters of the Mist id, so that two objects of one name stay apart and a rename moves the file.
+  Names are reduced to characters safe in a path. The content is the stored configuration through
+  `redact_configuration` (secrets as `********`), keys sorted, pretty-printed.
+- **Commits.** The first push, and any push that finds the branch somewhere other than the last commit pushed, is
+  one commit of everything on top of whatever the branch holds (never a forced update). Otherwise the versions
+  stored since are grouped by audit id (or by snapshot for those a backup or a reconciliation found), in the order
+  observed, one commit each: author from the version's actor, author date the time observed, committer Mist Config
+  Guardian. A group that changes no file (a secret alone) makes no commit. A last commit moves the files of renamed
+  objects and removes those of objects that are gone.
+- **State.** `git_mirrors` holds one mirror per organization (URL, branch, username, sealed token, last commit,
+  last error, a lease so that two pods do not push at once). `git_mirror_files` holds, per object, its path, blob id
+  and the version mirrored; a deleted object keeps a row with no path so that its history is not replayed. Both are
+  this backend's own collections. The files are saved after the push and the last commit after the files: a crash
+  between them makes the next push a full one, never a wrong incremental one.
+- **Safety.** HTTP basic authentication over the URL the administrator gave; production refuses `http`. Redirects
+  are not followed, because one would turn the push into a `GET` and could carry the token to another host. The
+  branch name is checked against Git's rules before it is written into a ref line. Errors shown and stored never
+  contain the token. A failure raises one notification a day (`git-mirror:failed:<date>`), which alert channels
+  carry.
+
 ## The shadow run
 
 Before the cutover the Rust service ran beside the Python backend on a database of its own, fed by a second webhook
@@ -626,6 +656,7 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `GET`/`POST /settings/alert-channels`, `PUT`/`DELETE /settings/alert-channels/{channel_id}` | this backend's own, administrators: where alerts go besides the in-app feed (email recipients, or a Slack, Microsoft Teams or webhook URL sealed and never returned), the least severity, the kinds and the organizations each channel takes |
 | `POST /settings/alert-channels/{channel_id}/test`, `GET /settings/alert-channels/{channel_id}/deliveries` | this backend's own, administrators: send a test alert now and record the outcome, and the newest 50 deliveries (kept 30 days) |
 | `GET`/`POST /settings/mcp-tokens`, `DELETE /settings/mcp-tokens/{token_id}` | this backend's own, administrators: the access tokens AI clients present to the MCP endpoint. A token is returned once, on creation; only its SHA-256 digest is stored. It may be limited to some organizations and given an expiry |
+| `GET /settings/git-mirrors`, `PUT`/`DELETE /organizations/{organization_id}/git-mirror`, `POST /organizations/{organization_id}/git-mirror/sync` | this backend's own, administrators: each organization's Git mirror, see [Git mirror](#git-mirror). The access token is sealed and never returned; a blank token on `PUT` keeps the stored one. `sync` pushes now and answers 200 with `ok` and `detail` whether or not the push succeeded |
 | `GET /organizations/{organization_id}/policy`, `POST …/policy/evaluate`, `PUT …/policy/rules/{rule_id}`, `PUT`/`DELETE …/policy/findings/{finding_id}/acceptance` | this backend's own, see [Configuration checks](#configuration-checks): the rules and the findings that are not resolved (everyone); read the configuration now, accept a finding with an optional note or reopen it (operators); switch a rule on or off for the organization (administrators). Every write answers with the same body as the read |
 | `POST /mcp` (not under the API prefix) | this backend's own: the read-only MCP endpoint, see [MCP](#mcp) |
 

@@ -158,6 +158,11 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             crate::alerts::WATCH_JOB,
             crate::alerts::watch_handler(store.clone()),
         );
+        runner.handle(
+            crate::git_mirror::SYNC_JOB,
+            crate::git_mirror::sync_handler(store.clone(), settings.clone()),
+        );
+        registered.push(crate::git_mirror::SYNC_JOB.to_string());
         registered.extend([
             crate::alerts::DISPATCH_JOB.to_string(),
             crate::alerts::DELIVER_JOB.to_string(),
