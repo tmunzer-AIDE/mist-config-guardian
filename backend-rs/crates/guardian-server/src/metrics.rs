@@ -514,6 +514,48 @@ pub async fn write_database(
             count_of(row),
         );
     }
+
+    // Git mirrors.
+    let mirrors: Vec<Document> = store
+        .raw("git_mirrors")
+        .find(doc! { "enabled": true })
+        .await?
+        .try_collect()
+        .await?;
+    out.family(
+        "guardian_git_mirror_ok",
+        "gauge",
+        "1 when the last push to the organization's Git mirror succeeded, 0 when it failed or none has run yet.",
+    );
+    for mirror in &mirrors {
+        let ok =
+            mirror.get_datetime("last_success_at").is_ok() && mirror.get_str("last_error").is_err();
+        out.sample(
+            "guardian_git_mirror_ok",
+            &[(
+                "organization",
+                &name(mirror.get_object_id("organization_id").ok()),
+            )],
+            f64::from(u8::from(ok)),
+        );
+    }
+    out.family(
+        "guardian_git_mirror_last_success_timestamp_seconds",
+        "gauge",
+        "When the Git mirror was last brought up to date.",
+    );
+    for mirror in &mirrors {
+        if let Ok(at) = mirror.get_datetime("last_success_at") {
+            out.sample(
+                "guardian_git_mirror_last_success_timestamp_seconds",
+                &[(
+                    "organization",
+                    &name(mirror.get_object_id("organization_id").ok()),
+                )],
+                seconds(*at),
+            );
+        }
+    }
     Ok(())
 }
 

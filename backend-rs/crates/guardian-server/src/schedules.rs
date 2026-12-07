@@ -71,6 +71,11 @@ pub const RUST_ONLY: &[PeriodicTask] = &[
         phase: 8,
     },
     PeriodicTask {
+        kind: crate::git_mirror::SYNC_JOB,
+        every: crate::git_mirror::SYNC_EVERY,
+        phase: 8,
+    },
+    PeriodicTask {
         // Each organization's reconciliation schedule, which Python stores but never runs.
         kind: crate::reconciliation::SCHEDULE_JOB,
         every: crate::reconciliation::SCHEDULE_EVERY,

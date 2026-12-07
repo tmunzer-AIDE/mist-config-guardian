@@ -1398,6 +1398,7 @@ dependencies = [
  "base64 0.22.1",
  "bson",
  "chrono",
+ "flate2",
  "hex",
  "hmac 0.12.1",
  "indexmap 2.14.2",
