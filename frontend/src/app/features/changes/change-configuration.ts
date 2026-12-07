@@ -15,11 +15,12 @@ import { DiffService } from '../history/diff.service';
 import { typeLabel } from '../../shared/change-impact';
 import { JsonDiffView } from '../../shared/json-diff-view';
 import { SkeletonLines } from '../../shared/skeleton-lines';
+import { ExplainChange } from '../../shared/explain-change';
 
 @Component({
   selector: 'app-change-configuration',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [JsonDiffView, SkeletonLines],
+  imports: [JsonDiffView, SkeletonLines, ExplainChange],
   template: `
     @if (objects().length) {
       @if (objects().length > 1) {
@@ -63,6 +64,13 @@ import { SkeletonLines } from '../../shared/skeleton-lines';
             </button>
           </div>
         } @else if (diff(); as comparison) {
+          @if (organizationId(); as org) {
+            <app-explain-change
+              [organizationId]="org"
+              [fromVersionId]="object.before_version_id!"
+              [toVersionId]="object.after_version_id!"
+            />
+          }
           <app-json-diff-view
             [before]="comparison.before"
             [after]="comparison.after"
@@ -97,6 +105,7 @@ export class ChangeConfiguration {
   readonly compare = output<ChangedObject>();
   private readonly orgs = inject(OrganizationContextService);
   private readonly api = inject(DiffService);
+  protected readonly organizationId = computed(() => this.orgs.selected()?.id ?? null);
   protected readonly chosen = signal('');
   protected readonly diff = signal<RawConfigurationDiff | null>(null);
   protected readonly busy = signal(false);

@@ -293,6 +293,13 @@
                           </button>
                         </div>
                       } @else if (diff(); as comparison) {
+                        @if (explainPair(); as pair) {
+                          <app-explain-change
+                            [organizationId]="pair.organization"
+                            [fromVersionId]="pair.from"
+                            [toVersionId]="pair.to"
+                          />
+                        }
                         <app-json-diff-view
                           class="fill"
                           [before]="comparison.before"

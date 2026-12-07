@@ -130,6 +130,10 @@ describe('ChangeDetailPage', () => {
 
   afterEach(() => {
     time.returnToNow();
+    // The diff card asks whether AI can explain it; the page itself never waits for the answer.
+    for (const request of httpMock.match('/api/v1/ai/status')) {
+      request.flush({ enabled: false, automatic_summaries: false });
+    }
     httpMock.verify();
   });
 
