@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
+import { FreezeService, FreezeWindow } from '../../core/freeze.service';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { TimeContextService } from '../../core/time-context.service';
 import { outage, summary } from './change-fixtures.testing';
@@ -16,6 +17,23 @@ const OUTAGES_URL = `/api/v1/organizations/${ORGANIZATION_ID}/outages`;
 
 const organizationStub = {
   selected: signal<{ id: string; name: string; status: string } | null>(null),
+};
+
+const freezeStub = {
+  covering: signal<FreezeWindow[]>([]),
+  active: signal<FreezeWindow | null>(null),
+};
+const FREEZE: FreezeWindow = {
+  id: 'f1',
+  name: 'Quarter close',
+  note: 'Finance closes the books',
+  starts_at: '2026-09-07T08:00:00Z',
+  ends_at: '2026-09-08T08:00:00Z',
+  organization_ids: [],
+  phase: 'active',
+  changes: 1,
+  created_at: '2026-09-01T08:00:00Z',
+  updated_at: '2026-09-01T08:00:00Z',
 };
 
 const MONDAY = summary('cg1', '2026-09-07T09:12:00Z', 'none', {
@@ -34,6 +52,8 @@ describe('ChangesPage', () => {
 
   beforeEach(async () => {
     localStorage.clear();
+    freezeStub.covering.set([]);
+    freezeStub.active.set(null);
     organizationStub.selected.set({
       id: ORGANIZATION_ID,
       name: 'Northwind Retail',
@@ -50,6 +70,7 @@ describe('ChangesPage', () => {
           useValue: organizationStub as unknown as OrganizationContextService,
         },
         { provide: AuthService, useValue: { can: () => true, user: signal(null) } },
+        { provide: FreezeService, useValue: freezeStub as unknown as FreezeService },
       ],
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
@@ -106,6 +127,36 @@ describe('ChangesPage', () => {
     ]);
     expect(element.querySelector('a.row-title')?.getAttribute('href')).toBe('/changes/cg1');
     expect(text('tbody td.table-secondary')).toContain('Organization-wide');
+  });
+
+  it('says a freeze is in effect and marks the changes made during it', async () => {
+    freezeStub.covering.set([FREEZE]);
+    freezeStub.active.set(FREEZE);
+    fixture.detectChanges();
+    answer([MONDAY, MONDAY_EARLY, SUNDAY], []);
+    await settle();
+
+    const banner = element.querySelector('.freeze-banner') as HTMLElement;
+    expect(banner.textContent).toContain('Quarter close is in effect');
+    expect(banner.textContent).toContain('1 change has been made during it.');
+    expect(banner.textContent).toContain('Finance closes the books');
+    // Only the 09:12 change falls inside the freeze, which began at 08:00.
+    expect(
+      Array.from(element.querySelectorAll('tbody tr[data-change-id]')).map(
+        (row) => row.querySelector('.freeze-mark') !== null,
+      ),
+    ).toEqual([true, false, false]);
+    expect(element.querySelector('.freeze-mark')?.getAttribute('title')).toBe(
+      'Made during Quarter close',
+    );
+  });
+
+  it('shows no freeze when none covers the organization', async () => {
+    fixture.detectChanges();
+    answer([MONDAY], []);
+    await settle();
+    expect(element.querySelector('.freeze-banner')).toBeNull();
+    expect(element.querySelector('.freeze-mark')).toBeNull();
   });
 
   it('marks a change the outage detection flagged and puts an ongoing one on top', async () => {

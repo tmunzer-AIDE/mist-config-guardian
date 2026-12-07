@@ -93,6 +93,15 @@ async fn metrics_report_the_queue_the_organizations_and_the_requests() {
         })
         .await
         .unwrap();
+    db.collection::<Document>("freeze_windows")
+        .insert_one(doc! {
+            "_id": ObjectId::new(), "created_at": now, "updated_at": now, "name": "Year end", "note": "",
+            "starts_at": DateTime::from_millis(now.timestamp_millis() - 60_000),
+            "ends_at": DateTime::from_millis(now.timestamp_millis() + 3_600_000),
+            "organization_ids": [], "checked_through": null, "pending": [], "created_by": null,
+        })
+        .await
+        .unwrap();
     db.collection::<Document>("snapshot_manifests")
         .insert_one(doc! {
             "_id": ObjectId::new(), "created_at": now, "updated_at": now, "organization_id": organization,
@@ -141,6 +150,7 @@ async fn metrics_report_the_queue_the_organizations_and_the_requests() {
         "guardian_webhook_last_received_timestamp_seconds{organization=\"TM-LAB\"} 1700000000",
         "guardian_webhook_signature_valid{organization=\"TM-LAB\"} 1",
         "guardian_service_token_ok{organization=\"TM-LAB\"} 1",
+        "guardian_change_freeze_active{organization=\"TM-LAB\"} 1",
         "guardian_snapshot_last_finished_timestamp_seconds{organization=\"TM-LAB\",kind=\"reconciliation\"} 1700000100",
         "guardian_snapshot_last_status{organization=\"TM-LAB\",kind=\"reconciliation\",status=\"completed\"} 1",
         "guardian_reconciliation_missed_changes{organization=\"TM-LAB\"} 3",

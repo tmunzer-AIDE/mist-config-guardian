@@ -501,6 +501,25 @@ the whole job against MongoDB and a local Git server.
   contain the token. A failure raises one notification a day (`git-mirror:failed:<date>`), which alert channels
   carry.
 
+## Change freezes
+
+This backend's own (`crates/guardian-server/src/freeze.rs`, collection `freeze_windows`). An administrator declares
+a period during which nothing should change, for some organizations or for all of them. Nothing is enforced: Guardian
+is not in the path between an administrator and Mist.
+
+- **`freeze.watch`** runs every minute over the freezes that are running or ended less than a day ago. For each it
+  reads the change groups Guardian recorded since it last looked (`checked_through`, by the group's `created_at`, so
+  a webhook that arrives late is not missed), leaving the newest 30 seconds for capture to finish, and keeps those
+  made inside the freeze (`occurred_at`, else `created_at`) in an organization it covers.
+- **A change counts once it has captured objects.** An audit event that touches nothing Guardian backs up is not a
+  configuration change. A change seen without objects is kept in `pending` and looked at again for 15 minutes.
+- **One critical notification per change** (kind `freeze`, target `changes` with the change group), deduplicated on
+  the freeze and the group. More than three changes from one read of one organization make a single notification
+  that opens the change list. Restores made through Guardian and changes found by reconciliation are worded as such.
+- **A freeze created after its start** has `checked_through` set to the creation time: earlier changes are counted in
+  the list, not announced.
+- `guardian_change_freeze_active{organization}` in `/metrics`.
+
 ## The shadow run
 
 Before the cutover the Rust service ran beside the Python backend on a database of its own, fed by a second webhook
@@ -634,6 +653,8 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `GET /system/health` | the service health tab (its rows are Rust's own, below) |
 | `GET`/`POST /settings/alert-channels`, `PUT`/`DELETE /settings/alert-channels/{channel_id}` | this backend's own, administrators: where alerts go besides the in-app feed (email recipients, or a Slack, Microsoft Teams or webhook URL sealed and never returned), the least severity, the kinds and the organizations each channel takes |
 | `POST /settings/alert-channels/{channel_id}/test`, `GET /settings/alert-channels/{channel_id}/deliveries` | this backend's own, administrators: send a test alert now and record the outcome, and the newest 50 deliveries (kept 30 days) |
+| `GET`/`POST /settings/freeze-windows`, `PUT`/`DELETE /settings/freeze-windows/{window_id}` | this backend's own, administrators: the change freezes, see [Change freezes](#change-freezes). `name`, `starts_at` and `ends_at` (RFC 3339 with an offset) are required on `POST`; `note` and `organization_ids` (empty covers every organization) are optional. `PUT` changes what the body names, so ending a freeze early is a `PUT` of `ends_at`. Each freeze comes with its `phase` (`scheduled`, `active`, `ended`) and the number of `changes` made inside it |
+| `GET /organizations/{organization_id}/freeze-windows` | this backend's own, everyone: the freezes that cover the organization and are scheduled, running or ended in the last 30 days, each with the changes made inside it in this organization |
 | `GET`/`POST /settings/mcp-tokens`, `DELETE /settings/mcp-tokens/{token_id}` | this backend's own, administrators: the access tokens AI clients present to the MCP endpoint. A token is returned once, on creation; only its SHA-256 digest is stored. It may be limited to some organizations and given an expiry |
 | `GET /settings/git-mirrors`, `PUT`/`DELETE /organizations/{organization_id}/git-mirror`, `POST /organizations/{organization_id}/git-mirror/sync` | this backend's own, administrators: each organization's Git mirror, see [Git mirror](#git-mirror). The access token is sealed and never returned; a blank token on `PUT` keeps the stored one. `sync` pushes now and answers 200 with `ok` and `detail` whether or not the push succeeded |
 | `POST /mcp` (not under the API prefix) | this backend's own: the read-only MCP endpoint, see [MCP](#mcp) |

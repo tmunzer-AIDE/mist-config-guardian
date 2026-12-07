@@ -3,8 +3,8 @@
     <div class="page-title">
       <h1 class="h1">Settings</h1>
       <p class="ink2 head-sub">
-        Organizations, accounts, alerts, the Git mirror, AI clients, AI Assist, email delivery and
-        service health.
+        Organizations, accounts, alerts, change freezes, the Git mirror, AI clients, AI Assist,
+        email delivery and service health.
       </p>
     </div>
   </div>
@@ -58,6 +58,9 @@
         }
         @case ('alerts') {
           <app-alerts-tab (confirmRequested)="openConfirm($event)" />
+        }
+        @case ('freeze') {
+          <app-freeze-tab (confirmRequested)="openConfirm($event)" />
         }
         @case ('git') {
           <app-git-tab (confirmRequested)="openConfirm($event)" />

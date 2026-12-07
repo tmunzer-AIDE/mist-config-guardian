@@ -12,6 +12,7 @@ pub mod change_groups;
 pub mod config;
 pub mod device_impact;
 pub mod forwarded;
+pub mod freeze;
 pub mod gate;
 pub mod git_mirror;
 pub mod guardian_attempt;

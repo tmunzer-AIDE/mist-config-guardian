@@ -471,6 +471,30 @@ pub async fn write_database(
             count,
         );
     }
+    let now = DateTime::now();
+    let freezes: Vec<Document> = store
+        .raw("freeze_windows")
+        .find(doc! { "starts_at": { "$lte": now }, "ends_at": { "$gt": now } })
+        .projection(doc! { "organization_ids": 1 })
+        .await?
+        .try_collect()
+        .await?;
+    out.family(
+        "guardian_change_freeze_active",
+        "gauge",
+        "1 while a change freeze covers the organization.",
+    );
+    for o in &organizations {
+        let frozen = freezes.iter().any(|f| {
+            f.get_array("organization_ids")
+                .map_or(true, |ids| ids.is_empty() || ids.contains(&o.id.into()))
+        });
+        out.sample(
+            "guardian_change_freeze_active",
+            &[("organization", &o.name)],
+            f64::from(u8::from(frozen)),
+        );
+    }
     let ongoing = counts(
         store,
         "outage_evaluations",

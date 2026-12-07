@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
+import { FreezeService, FreezeWindow } from '../../core/freeze.service';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { OutageDetail } from '../../core/outage.model';
 import { TimeContextService } from '../../core/time-context.service';
@@ -82,6 +83,8 @@ function outageDetail(): OutageDetail {
   };
 }
 
+const freezeStub = { covering: signal<FreezeWindow[]>([]) };
+
 describe('ChangeDetailPage', () => {
   let fixture: ComponentFixture<ChangeDetailPage>;
   let httpMock: HttpTestingController;
@@ -90,6 +93,7 @@ describe('ChangeDetailPage', () => {
 
   beforeEach(async () => {
     localStorage.clear();
+    freezeStub.covering.set([]);
     organizationStub.selected.set({
       id: ORGANIZATION_ID,
       name: 'Northwind Retail',
@@ -106,6 +110,7 @@ describe('ChangeDetailPage', () => {
           useValue: organizationStub as unknown as OrganizationContextService,
         },
         { provide: AuthService, useValue: { can: () => true, user: signal(null) } },
+        { provide: FreezeService, useValue: freezeStub as unknown as FreezeService },
         {
           provide: DiffService,
           useValue: {
@@ -150,6 +155,34 @@ describe('ChangeDetailPage', () => {
       fixture.detectChanges();
     }
   }
+
+  it('says when the change was made during a freeze', async () => {
+    freezeStub.covering.set([
+      {
+        id: 'f1',
+        name: 'Quarter close',
+        note: '',
+        starts_at: '2026-09-07T08:00:00Z',
+        ends_at: '2026-09-08T08:00:00Z',
+        organization_ids: [],
+        phase: 'ended',
+        changes: 1,
+        created_at: '2026-09-01T08:00:00Z',
+        updated_at: '2026-09-01T08:00:00Z',
+      },
+    ]);
+    fixture.detectChanges();
+    httpMock.expectOne(DETAIL_URL).flush(CHANGE);
+    httpMock.expectOne(OUTAGE_URL).flush(outageDetail());
+    await settle();
+    httpMock
+      .expectOne(`/api/v1/organizations/${ORGANIZATION_ID}/change-groups/cg5`)
+      .flush(summary('cg5', '2026-09-07T08:00:00Z', 'none', { title: 'WLAN updated · Guest' }));
+    await settle();
+
+    expect(text('.facts dt')).toContain('Freeze');
+    expect(text('.facts dd')).toContain('Made during Quarter close');
+  });
 
   it('shows what changed, where it applies and the impact the detection found', async () => {
     fixture.detectChanges();

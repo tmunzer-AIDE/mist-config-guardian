@@ -2,7 +2,7 @@
 
 use crate::common::StoredDocument;
 use crate::documents::{
-    alert, api_token, application, approval, challenge, git_mirror, guardian, monitoring,
+    alert, api_token, application, approval, challenge, freeze, git_mirror, guardian, monitoring,
     notification, organization, outage, restore, session, side_content, snapshot, user, webhook,
 };
 use bson::{Document, doc};
@@ -111,6 +111,10 @@ pub fn rust_only_indexes() -> Vec<(&'static str, Vec<IndexModel>)> {
         (
             git_mirror::GitMirrorFile::COLLECTION,
             git_mirror::GitMirrorFile::indexes(),
+        ),
+        (
+            freeze::FreezeWindow::COLLECTION,
+            freeze::FreezeWindow::indexes(),
         ),
     ]
 }

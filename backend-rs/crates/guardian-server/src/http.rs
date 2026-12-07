@@ -42,7 +42,7 @@ pub fn router(state: AppState) -> Router {
         .trim_end_matches('/')
         .to_string();
     use crate::api::{
-        account, ai, alerts, approvals, auth, bundles, change_groups, configuration, diff,
+        account, ai, alerts, approvals, auth, bundles, change_groups, configuration, diff, freeze,
         git_mirror, health, history, mcp_tokens, notifications, organizations, outages, overview,
         passkeys, point_in_time, restore_execution, restores, search, snapshots, user_admin,
     };
@@ -167,6 +167,18 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/settings/alert-channels/{channel_id}/deliveries",
             get(alerts::deliveries),
+        )
+        .route(
+            "/settings/freeze-windows",
+            get(freeze::list).post(freeze::create),
+        )
+        .route(
+            "/settings/freeze-windows/{window_id}",
+            put(freeze::update).delete(freeze::delete),
+        )
+        .route(
+            "/organizations/{organization_id}/freeze-windows",
+            get(freeze::of_organization),
         )
         .route("/settings/git-mirrors", get(git_mirror::list))
         .route(
