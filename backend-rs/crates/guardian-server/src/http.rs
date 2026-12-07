@@ -344,6 +344,7 @@ pub fn router(state: AppState) -> Router {
         .route("/auth/me", get(auth::me))
         .fallback(not_found)
         .method_not_allowed_fallback(method_not_allowed)
+        .route_layer(axum::middleware::from_fn(crate::metrics::track))
         .with_state(state.clone());
     let mut app = Router::new().nest(&prefix, api);
     if let Some(dir) = &state.settings.static_dir {
@@ -361,6 +362,8 @@ pub fn router(state: AppState) -> Router {
     // as a whole.
     let app = tower::Layer::layer(&axum::middleware::map_response(first_allowed_method), app);
     Router::new()
+        .route("/metrics", get(crate::metrics::metrics))
+        .with_state(state.clone())
         .fallback_service(app)
         .layer(axum::middleware::from_fn_with_state(
             guarded,

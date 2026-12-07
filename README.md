@@ -303,6 +303,32 @@ whatever the client wrote in the header. If the API trusts none of the hops,
 every client shares one address, and a hundred failed sign-ins from anyone lock
 everyone out for the throttle window.
 
+### Metrics
+
+Set `METRICS_TOKEN` (`secrets.metricsToken`, or a `METRICS_TOKEN` key in the
+existing Secret) and the service answers `GET /metrics` in the Prometheus text
+format to a request with `Authorization: Bearer <token>`. Without it the route
+does not exist. `metrics.serviceMonitor.enabled=true` adds a Prometheus
+Operator ServiceMonitor that reads the token from the release's Secret.
+
+Request counters and latency are per pod. Everything else is read from MongoDB
+on each scrape, so every pod reports the same value: aggregate those with
+`max`, not `sum`. Alerts worth having:
+
+```promql
+# No completed reconciliation for two days
+time() - max by (organization) (guardian_snapshot_last_finished_timestamp_seconds{kind="reconciliation"}) > 172800
+# The webhook missed changes, or its signature is wrong
+max by (organization) (guardian_reconciliation_missed_changes) > 0
+max by (organization) (guardian_webhook_signature_valid) == 0
+# The service token fails
+max by (organization) (guardian_service_token_ok) == 0
+# Jobs are waiting: no worker is taking them
+max(guardian_jobs_oldest_due_seconds) > 300
+# A change likely caused impact
+max by (organization) (guardian_impact_ongoing{grade="likely"}) > 0
+```
+
 ### Network policy
 
 `networkPolicy.enabled` (on by default) denies every connection to every pod in

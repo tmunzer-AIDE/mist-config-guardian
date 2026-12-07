@@ -41,6 +41,8 @@ pub struct Settings {
     pub credential_encryption_key: String,
     pub secret_key: String,
     pub bootstrap_admin_token: String,
+    /// The bearer token `GET /metrics` asks for; empty turns the route off.
+    pub metrics_token: String,
     pub guardian_enabled: bool,
     /// `AI_REQUEST_TIMEOUT_SECONDS`, default 45: how long a provider request may wait to connect and for each read.
     pub ai_request_timeout: Duration,
@@ -169,6 +171,7 @@ impl Settings {
                 "development-only-change-before-production-64-character-minimum-key",
             ),
             bootstrap_admin_token: get("BOOTSTRAP_ADMIN_TOKEN", ""),
+            metrics_token: get("METRICS_TOKEN", ""),
             guardian_enabled: parse_bool(&get("GUARDIAN_ENABLED", "false"))
                 .context("GUARDIAN_ENABLED")?,
             ai_request_timeout: seconds("AI_REQUEST_TIMEOUT_SECONDS", "45")?,

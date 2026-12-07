@@ -4,6 +4,8 @@ metadata:
   name: {{ include "mist-config-guardian.fullname" . }}-api
   labels:
     {{- include "mist-config-guardian.labels" . | nindent 4 }}
+    # The ServiceMonitor scrapes this service only, not the web one in front of the same pods.
+    app.kubernetes.io/component: api
 spec:
   selector:
     app.kubernetes.io/name: {{ include "mist-config-guardian.name" . }}

@@ -23,6 +23,17 @@ mongodb:
     storageClass: ""
   resources: {}
 
+# Prometheus metrics at /metrics on the API service, behind METRICS_TOKEN
+# (see secrets.metricsToken). The ServiceMonitor needs the Prometheus
+# Operator's CRDs; it reads the token from the release's Secret.
+metrics:
+  serviceMonitor:
+    enabled: false
+    interval: 60s
+    scrapeTimeout: 20s
+    # Extra labels, such as the one your Prometheus selects ServiceMonitors by.
+    labels: {}
+
 service:
   type: ClusterIP
   port: 80
@@ -36,6 +47,9 @@ secrets:
   secretKey: ""
   bootstrapAdminToken: ""
   credentialEncryptionKey: ""
+  # The bearer token GET /metrics asks for. Empty leaves the route off. With
+  # an externally managed Secret, add a METRICS_TOKEN key to it instead.
+  metricsToken: ""
   # The bundled MongoDB refuses unauthenticated connections, so these are
   # required whenever it is enabled. An externally managed Secret must carry
   # the same keys: MONGODB_ROOT_USERNAME and MONGODB_ROOT_PASSWORD.
