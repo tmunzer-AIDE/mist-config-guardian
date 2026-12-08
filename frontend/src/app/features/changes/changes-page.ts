@@ -13,6 +13,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ChangeGroupService } from '../../core/change-group.service';
 import { ClockService } from '../../core/clock.service';
 import { formatCount, formatRelative } from '../../core/format';
+import { freezeAt, FreezeService } from '../../core/freeze.service';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { OutageSummary, outageTitle } from '../../core/outage.model';
 import { OutageService } from '../../core/outage.service';
@@ -35,6 +36,8 @@ interface ChangeRow {
   appliesTo: string;
   actor: string;
   impact: ImpactBadge;
+  /** The freeze the change was made in, if any. */
+  freeze: string | null;
 }
 
 interface ChangeDay {
@@ -67,6 +70,22 @@ export class ChangesPage {
   protected readonly changeGroups = inject(ChangeGroupService);
   protected readonly clock = inject(ClockService);
   protected readonly time = inject(TimeContextService);
+  private readonly freezes = inject(FreezeService);
+
+  /** The freeze in effect now. Hidden while looking at a past instant, where "now" is not what the page shows. */
+  protected readonly freeze = computed(() => {
+    const active = this.time.isHistorical() ? null : this.freezes.active();
+    if (!active) return null;
+    return {
+      name: active.name,
+      note: active.note,
+      until: this.clock.when(active.ends_at),
+      changes:
+        active.changes === 0
+          ? 'No change has been made during it.'
+          : `${plural(active.changes, 'change')} ${active.changes === 1 ? 'has' : 'have'} been made during it.`,
+    };
+  });
 
   /** `?group=<id>`: links written before the change detail had its own page. */
   readonly group = input<string>();
@@ -121,6 +140,7 @@ export class ChangesPage {
             pill: outage.state === 'ongoing' ? 'p-red' : 'p-amber',
             incident: true,
           } satisfies ImpactBadge,
+          freeze: freezeAt(this.freezes.covering(), outage.occurred_at)?.name ?? null,
         }));
     }
     return this.changeGroups.items().map((group) => ({
@@ -131,6 +151,7 @@ export class ChangesPage {
       appliesTo: appliesTo(group.devices_label),
       actor: group.actor ?? 'Unattributed',
       impact: impactBadge(group, this.flaggedById().get(group.id)),
+      freeze: freezeAt(this.freezes.covering(), group.occurred_at)?.name ?? null,
     }));
   });
 

@@ -2,7 +2,7 @@
 
 use crate::common::StoredDocument;
 use crate::documents::{
-    alert, api_token, application, approval, challenge, git_mirror, guardian, monitoring,
+    alert, api_token, application, approval, challenge, freeze, git_mirror, guardian, monitoring,
     notification, organization, outage, policy, restore, session, side_content, snapshot, user,
     webhook,
 };
@@ -120,6 +120,10 @@ pub fn rust_only_indexes() -> Vec<(&'static str, Vec<IndexModel>)> {
         (
             policy::PolicyState::COLLECTION,
             policy::PolicyState::indexes(),
+        ),
+        (
+            freeze::FreezeWindow::COLLECTION,
+            freeze::FreezeWindow::indexes(),
         ),
     ]
 }

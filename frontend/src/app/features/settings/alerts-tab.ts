@@ -38,6 +38,7 @@ export const SEVERITY_LABELS: Record<AlertMinimumSeverity, string> = {
 export const NOTIFICATION_KIND_LABELS: Partial<Record<string, string>> = {
   impact: 'Impact after a change',
   policy: 'Configuration checks',
+  freeze: 'Changes during a freeze',
   restore: 'Restores',
   approval: 'Restore approvals',
   webhook: 'Webhook problems',

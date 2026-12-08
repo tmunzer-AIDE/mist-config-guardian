@@ -85,6 +85,30 @@ export class ClockService {
       : this.format(value, { weekday: 'short', day: 'numeric' });
   }
 
+  /** `2026-12-24T18:00`: the value a date-and-time field takes, in the account's zone. */
+  inputValue(value: Date | string): string {
+    const p = wallClock(new Date(value), this.preference().timezone);
+    const two = (n: number) => String(n).padStart(2, '0');
+    return `${String(p.year).padStart(4, '0')}-${two(p.month)}-${two(p.day)}T${two(p.hour)}:${two(p.minute)}`;
+  }
+
+  /** The instant a date-and-time field's value names in the account's zone, or null when it is not one. */
+  fromInputValue(text: string): Date | null {
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(text.trim());
+    if (!match) return null;
+    const [year, month, day, hour, minute] = match.slice(1).map(Number);
+    const wanted = Date.UTC(year, month - 1, day, hour, minute);
+    if (Number.isNaN(wanted)) return null;
+    // The zone's offset depends on the instant, so correct the guess twice: once for the offset, once more for a
+    // daylight-saving change between the guess and the answer.
+    let guess = wanted;
+    for (let round = 0; round < 2; round += 1) {
+      const p = wallClock(new Date(guess), this.preference().timezone);
+      guess += wanted - Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
+    }
+    return new Date(guess);
+  }
+
   /** Whole calendar days between `value` and `now` in the account's zone. */
   dayOffset(value: Date | string, now = new Date()): number {
     const day = (key: string) => Date.parse(`${key}T00:00:00Z`);
@@ -99,4 +123,30 @@ export class ClockService {
       ...options,
     }).format(new Date(value));
   }
+}
+
+/** The calendar date and time an instant reads as in a zone. */
+function wallClock(
+  value: Date,
+  timezone: string,
+): { year: number; month: number; day: number; hour: number; minute: number } {
+  const parts: Record<string, number> = {};
+  for (const part of new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(value)) {
+    parts[part.type] = Number(part.value);
+  }
+  return {
+    year: parts['year'],
+    month: parts['month'],
+    day: parts['day'],
+    hour: parts['hour'],
+    minute: parts['minute'],
+  };
 }

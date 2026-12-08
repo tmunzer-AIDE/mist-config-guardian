@@ -27,6 +27,7 @@ const DELIVERY_LIMIT: i64 = 50;
 pub const KINDS: &[&str] = &[
     "impact",
     "policy",
+    "freeze",
     "restore",
     "approval",
     "webhook",

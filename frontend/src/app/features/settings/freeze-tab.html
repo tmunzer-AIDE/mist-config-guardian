@@ -1,0 +1,194 @@
+<div class="stack gap-16">
+  <p class="ink2">
+    Declare a period when nothing should change, such as a holiday peak, an audit or a year-end
+    close. Guardian does not stop a change in Mist: it tells you at once when one is made during a
+    freeze, in the bell and on every alert channel, and names who made it.
+  </p>
+
+  @if (!canManage()) {
+    <div class="notice neutral" role="note">
+      <span
+        >Change freezes are declared by an administrator. A freeze that covers the organization you
+        are looking at shows on the Changes page.</span
+      >
+    </div>
+  } @else {
+    @if (notice()) {
+      <div class="notice neutral" role="status">
+        <span>{{ notice() }}</span>
+      </div>
+    }
+    @if (error()) {
+      <div class="alert error-alert failure" role="alert">{{ error() }}</div>
+    }
+
+    <section class="card" aria-labelledby="freezes-heading">
+      <div class="card-head">
+        <h2 class="h2" id="freezes-heading">Freezes</h2>
+        <button class="btn btn-sm btn-primary" type="button" (click)="openNew()">
+          Declare a freeze
+        </button>
+      </div>
+
+      @if (form(); as draft) {
+        <form class="card-body stack gap-16 freeze-form" (submit)="$event.preventDefault(); save()">
+          <h3 class="h3">{{ draft.id ? 'Edit ' + draft.name : 'New freeze' }}</h3>
+          <div class="form-grid">
+            <label class="lbl"
+              >Name
+              <input
+                id="freeze-name"
+                type="text"
+                autocomplete="off"
+                maxlength="80"
+                placeholder="Year-end close"
+                [value]="draft.name"
+                (input)="text('name', $event)"
+              />
+            </label>
+            <label class="lbl"
+              >From
+              <input
+                id="freeze-from"
+                type="datetime-local"
+                [value]="draft.from"
+                (input)="text('from', $event)"
+              />
+            </label>
+            <label class="lbl"
+              >To
+              <input
+                id="freeze-to"
+                type="datetime-local"
+                [value]="draft.to"
+                (input)="text('to', $event)"
+              />
+            </label>
+          </div>
+          <p class="small muted">{{ clock.zoneNote() }}, as set in your account.</p>
+          <label class="lbl"
+            >Reason, shown beside the freeze
+            <input
+              id="freeze-note"
+              type="text"
+              autocomplete="off"
+              maxlength="500"
+              placeholder="Stores are at their busiest"
+              [value]="draft.note"
+              (input)="text('note', $event)"
+            />
+          </label>
+
+          @if (organizations().length > 1) {
+            <fieldset class="choices">
+              <legend class="lbl">Organizations</legend>
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [checked]="draft.allOrganizations"
+                  (change)="patch({ allOrganizations: !draft.allOrganizations })"
+                />
+                <span>Every organization, including new ones</span>
+              </label>
+              @if (!draft.allOrganizations) {
+                <div class="choice-grid">
+                  @for (organization of organizations(); track organization.id) {
+                    <label class="check">
+                      <input
+                        type="checkbox"
+                        [checked]="draft.organizations.includes(organization.id)"
+                        (change)="toggleOrganization(organization.id)"
+                      />
+                      <span>{{ organization.name }}</span>
+                    </label>
+                  }
+                </div>
+              }
+            </fieldset>
+          }
+
+          @if (formProblem(); as problem) {
+            <p class="small muted" role="status">{{ problem }}</p>
+          }
+          <div class="row">
+            <button
+              class="btn btn-primary"
+              type="button"
+              [disabled]="saving() || !!formProblem()"
+              (click)="save()"
+            >
+              {{ saving() ? 'Saving…' : draft.id ? 'Save freeze' : 'Declare the freeze' }}
+            </button>
+            <button class="btn btn-ghost" type="button" (click)="closeForm()">Cancel</button>
+          </div>
+        </form>
+      }
+
+      @if (rows().length === 0) {
+        <div class="card-body">
+          <p class="muted">No freeze has been declared.</p>
+        </div>
+      } @else {
+        <div class="table-wrap" role="region" aria-labelledby="freezes-heading" tabindex="0">
+          <table class="tbl">
+            <caption class="sr-only">
+              Change freezes
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Freeze</th>
+                <th scope="col">Period</th>
+                <th scope="col" class="table-secondary">Covers</th>
+                <th scope="col">Status</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.window.id) {
+                <tr>
+                  <td>
+                    <span class="row-title">{{ row.window.name }}</span>
+                    @if (row.window.note) {
+                      <span class="sub note">{{ row.window.note }}</span>
+                    }
+                    <span class="sub table-compact-only">{{ row.covers }}</span>
+                  </td>
+                  <td class="period">{{ row.period }}</td>
+                  <td class="table-secondary covers">{{ row.covers }}</td>
+                  <td>
+                    <span class="pill" [class]="row.pill">{{ row.state }}</span>
+                    @if (row.seen) {
+                      <span class="sub" [class.seen-some]="row.window.changes > 0">{{
+                        row.seen
+                      }}</span>
+                    }
+                  </td>
+                  <td class="actions-cell">
+                    @if (row.window.phase === 'active') {
+                      <button class="text-button" type="button" (click)="requestEnd(row.window)">
+                        End now
+                      </button>
+                    }
+                    <button class="text-button" type="button" (click)="openEdit(row.window)">
+                      Edit
+                    </button>
+                    <button
+                      class="text-button red-text"
+                      type="button"
+                      (click)="requestDelete(row.window)"
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="card-body">
+          <p class="small muted">{{ clock.zoneNote() }}.</p>
+        </div>
+      }
+    </section>
+  }
+</div>

@@ -16,6 +16,7 @@ import { ChangedObject, ChangeGroupDetail } from '../../core/change-group.model'
 import { ChangeGroupService } from '../../core/change-group.service';
 import { AuthService } from '../../core/auth.service';
 import { ClockService } from '../../core/clock.service';
+import { freezeAt, FreezeService } from '../../core/freeze.service';
 import { RestoreDialogService, revertChoices } from '../restore/restore-dialog.service';
 import { formatCount, formatRelative } from '../../core/format';
 import { OrganizationContextService } from '../../core/organization-context.service';
@@ -71,6 +72,7 @@ export class ChangeDetailPage {
   private readonly outages = inject(OutageService);
   protected readonly changeGroups = inject(ChangeGroupService);
   protected readonly clock = inject(ClockService);
+  private readonly freezes = inject(FreezeService);
   protected readonly time = inject(TimeContextService);
   private readonly auth = inject(AuthService);
   private readonly restoreDialog = inject(RestoreDialogService);
@@ -144,6 +146,8 @@ export class ChangeDetailPage {
       { label: 'Time', value: this.clock.dateTime(detail.occurred_at), mono: false },
       { label: 'Captured by', value: SOURCES[detail.source] ?? detail.source, mono: false },
     ];
+    const freeze = freezeAt(this.freezes.covering(), detail.occurred_at);
+    if (freeze) facts.push({ label: 'Freeze', value: `Made during ${freeze.name}`, mono: false });
     if (detail.method) facts.push({ label: 'Method', value: detail.method, mono: false });
     facts.push(
       { label: 'Objects', value: formatCount(detail.object_count), mono: false },

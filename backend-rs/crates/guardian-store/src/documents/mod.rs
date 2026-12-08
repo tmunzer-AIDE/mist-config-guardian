@@ -5,6 +5,7 @@ pub mod api_token;
 pub mod application;
 pub mod approval;
 pub mod challenge;
+pub mod freeze;
 pub mod git_mirror;
 pub mod guardian;
 pub mod monitoring;
@@ -48,7 +49,7 @@ pub const COLLECTIONS: [&str; 24] = [
 ];
 
 /// The collections only this backend writes, which Python neither creates nor reads.
-pub const RUST_COLLECTIONS: [&str; 11] = [
+pub const RUST_COLLECTIONS: [&str; 12] = [
     "side_content_blobs",
     "side_content_captures",
     "outage_evaluations",
@@ -60,4 +61,5 @@ pub const RUST_COLLECTIONS: [&str; 11] = [
     "git_mirror_files",
     "policy_findings",
     "policy_states",
+    "freeze_windows",
 ];

@@ -23,3 +23,13 @@
 .empty-state {
   padding-block: 28px;
 }
+
+.freeze-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.freeze-mark {
+  margin-left: 8px;
+}

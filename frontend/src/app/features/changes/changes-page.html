@@ -9,6 +9,20 @@
     }}</span>
   </div>
 
+  @if (freeze(); as current) {
+    <section class="card card-pad freeze-banner" aria-labelledby="freeze-heading">
+      <div class="row">
+        <span class="pill p-amber">Change freeze</span>
+        <span class="small muted">Until {{ current.until }}</span>
+      </div>
+      <h2 class="h2" id="freeze-heading">{{ current.name }} is in effect</h2>
+      <p class="ink2">Nothing should change in this organization. {{ current.changes }}</p>
+      @if (current.note) {
+        <p class="small muted">{{ current.note }}</p>
+      }
+    </section>
+  }
+
   @if (ongoing().length; as count) {
     <section class="card attention card-pad" aria-labelledby="ongoing-heading">
       <div class="row incident-banner">
@@ -126,6 +140,13 @@
                   <td class="nowrap tabular">{{ row.time }}</td>
                   <td>
                     <a class="row-title" [routerLink]="['/changes', row.id]">{{ row.title }}</a>
+                    @if (row.freeze) {
+                      <span
+                        class="pill p-amber freeze-mark"
+                        [attr.title]="'Made during ' + row.freeze"
+                        >During a freeze</span
+                      >
+                    }
                     <span class="sub table-compact-only"
                       >{{ row.actor }} · {{ row.appliesTo }}</span
                     >

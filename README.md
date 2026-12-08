@@ -325,6 +325,8 @@ max by (organization) (guardian_webhook_signature_valid) == 0
 max by (organization) (guardian_service_token_ok) == 0
 # Jobs are waiting: no worker is taking them
 max(guardian_jobs_oldest_due_seconds) > 300
+# A change freeze is in effect (to hold deployments, or to annotate a dashboard)
+max by (organization) (guardian_change_freeze_active) == 1
 # A change likely caused impact
 max by (organization) (guardian_impact_ongoing{grade="likely"}) > 0
 # The Git mirror is failing, or has not been brought up to date for an hour
@@ -420,6 +422,32 @@ push; changes are then pushed within five minutes, or at once with Push now.
 - **When it fails.** The tab shows the error, a notification is raised once a
   day while it lasts (and sent to your alert channels), and
   `guardian_git_mirror_ok` reads 0.
+
+### Change freezes
+
+A change freeze is a period when nothing should change: a holiday peak, an
+audit, a year-end close. In Settings, Change freezes, an administrator gives
+it a name, a start, an end and the organizations it covers (or all of them).
+
+Guardian does not sit between an administrator and Mist, so a freeze is
+watched, not enforced:
+
+- **Every change made during a freeze raises a critical notification** within
+  about two minutes, naming who made it and what they changed, and linking to
+  the change. Alert channels carry it under the kind "Changes during a freeze".
+  More than three changes found in one minute are told in one notification.
+- **What counts.** A change to something Guardian backs up, whoever made it: a
+  restore made through Guardian during a freeze is announced too, and so is a
+  change the nightly reconciliation finds that no webhook told about (up to a
+  day after the freeze ends).
+- **A freeze declared after it began** is watched from the moment it is
+  declared: what changed before is listed, not announced.
+- **In the app.** The Changes page says a freeze is in effect and marks the
+  changes made during one; a change's own page says so too. Ended freezes stay
+  listed with the number of changes made during them, until deleted.
+- **Ending early.** End now on a freeze in effect, or edit its end.
+- `guardian_change_freeze_active{organization}` reads 1 while a freeze covers
+  the organization.
 
 ### Network policy
 

@@ -970,7 +970,9 @@ pub async fn notify_impact(
 }
 
 /// "the WLAN Guest", "3 objects (WLAN Guest, …)".
-fn describe_objects(group: &guardian_store::documents::webhook::AuditChangeGroup) -> String {
+pub(crate) fn describe_objects(
+    group: &guardian_store::documents::webhook::AuditChangeGroup,
+) -> String {
     let named = |o: &guardian_store::documents::webhook::ChangedObjectRef| {
         let kind = o.object_type.replace('_', " ");
         if o.object_name.is_empty() {
