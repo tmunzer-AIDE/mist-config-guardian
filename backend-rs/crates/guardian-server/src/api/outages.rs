@@ -159,6 +159,9 @@ fn joined(parts: &[String]) -> String {
     }
 }
 
+/// The most ports a reason names for one kind of event; beyond it the detail lists them.
+const MAX_NAMED_PORTS: usize = 3;
+
 /// One sentence on why a site's verdict is what it is.
 pub fn reason(verdict: &Verdict, scope: &[Document]) -> String {
     let mut sentence = match verdict.grade {
@@ -174,7 +177,23 @@ pub fn reason(verdict: &Verdict, scope: &[Document]) -> String {
                 .iter()
                 .map(|(event, macs)| {
                     let plural = if macs.len() == 1 { "" } else { "s" };
-                    format!("{event} on {} device{plural}", macs.len())
+                    // The ports the events name, when they all happened on one device and are few enough to read.
+                    let ports: BTreeSet<&str> = verdict
+                        .device_evidence
+                        .iter()
+                        .filter(|e| e.event_type == *event)
+                        .filter_map(|e| e.port.as_deref())
+                        .collect();
+                    let ports = match ports.len() {
+                        0 => String::new(),
+                        _ if macs.len() > 1 || ports.len() > MAX_NAMED_PORTS => String::new(),
+                        1 => format!(" (port {})", ports.iter().next().unwrap_or(&"")),
+                        _ => format!(
+                            " (ports {})",
+                            ports.iter().copied().collect::<Vec<_>>().join(", ")
+                        ),
+                    };
+                    format!("{event} on {} device{plural}{ports}", macs.len())
                 })
                 .collect();
             format!("{} after the push.", joined(&parts))
@@ -593,6 +612,8 @@ fn site_detail(
         "device_evidence": verdict.map_or(Vec::new(), |v| v.device_evidence.iter().map(|e| json!({
             "event_type": e.event_type,
             "device_mac": e.device_mac,
+            "device_name": e.device_name,
+            "port": e.port,
             "at": iso(at_seconds(e.at)),
         })).collect()),
         "client_evidence": verdict.map_or(Vec::new(), |v| v.client_evidence.iter().map(|(index, kind, before, after)| json!({

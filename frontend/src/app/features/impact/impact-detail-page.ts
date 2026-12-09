@@ -58,7 +58,11 @@ interface SiteCard {
   grade: string;
   reason: string;
   signals: SignalRow[];
-  devices: { name: string; event: string; at: string }[];
+  /** The ports the change touched at the site, one line per changed object, so evidence can be read against them. */
+  changed: string[];
+  devices: { name: string; event: string; port: string; at: string }[];
+  /** Some evidence names a port, so the table has the column. */
+  ports: boolean;
   clients: string[];
   expected: string[];
   error: string | null;
@@ -76,6 +80,9 @@ const OUTCOMES: Record<string, { outcome: string; icon: 'yes' | 'no' | 'unknown'
   failed: { outcome: 'failed', icon: 'no' },
   not_measured: { outcome: 'could not be measured', icon: 'unknown' },
 };
+
+/** Device events that happen on one port. */
+const PORT_EVENTS = new Set(['SW_PORT_DOWN', 'SW_POE_PORT_DISABLED']);
 
 function flaggedSite(site: OutageSite): boolean {
   return site.flagged === 'likely' || site.flagged === 'possibly';
@@ -360,12 +367,24 @@ export class ImpactDetailPage {
           : '',
       reason: site.reason ?? '',
       signals: site.signals.map((signal) => this.signalRow(signal)),
+      changed: site.scope.flatMap((item) => {
+        if (!item.ports?.length) return [];
+        const disabled = new Set(item.disabled_ports ?? []);
+        const ports = item.ports.map((port) => (disabled.has(port) ? `${port} (disabled)` : port));
+        const on = item.object?.object_name ? ` on ${item.object.object_name}` : '';
+        return [
+          `The change touched ${ports.length === 1 ? 'port' : 'ports'} ${joined(ports)}${on}${item.all_ports ? ', and settings that apply to every port' : ''}.`,
+        ];
+      }),
       devices: site.device_evidence.map((event) => ({
         name:
-          names.get(event.device_mac.toLowerCase().replace(/[^0-9a-f]/g, '')) ?? event.device_mac,
+          names.get(event.device_mac.toLowerCase().replace(/[^0-9a-f]/g, '')) ??
+          (event.device_name || event.device_mac),
         event: event.event_type,
+        port: event.port || (PORT_EVENTS.has(event.event_type) ? 'Not recorded' : ''),
         at: this.clock.time(event.at, true),
       })),
+      ports: site.device_evidence.some((event) => event.port || PORT_EVENTS.has(event.event_type)),
       clients: site.client_evidence.map(
         (client) =>
           `${clientKindLabel(client.kind)} rose from ${formatCount(client.before)} to ${formatCount(client.after)}${client.effect ? ` (${effectLabel(client.effect).toLowerCase()})` : ''}.`,

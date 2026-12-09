@@ -82,7 +82,13 @@ export interface OutageScopeItem {
   families?: string[];
   ssid?: string | null;
   ports?: string[];
+  /** The changed ports the administrator disabled. */
+  disabled_ports?: string[];
   port_profiles?: string[];
+  /** The change reaches every port of the switches, not only those listed. */
+  all_ports?: boolean;
+  /** MACs of the devices the item is limited to; absent when it reaches every device pushed to. */
+  devices?: string[];
   bands?: string[];
   expected?: string | null;
   confidence?: string;
@@ -108,7 +114,15 @@ export interface OutageSite {
   devices: OutageDevice[];
   scope: OutageScopeItem[];
   signals: OutageSignal[];
-  device_evidence: { event_type: string; device_mac: string; at: string }[];
+  device_evidence: {
+    event_type: string;
+    device_mac: string;
+    /** The device's name as its event gave it; absent from older answers. */
+    device_name?: string | null;
+    /** The port the event names, for a port event; absent from older answers. */
+    port?: string | null;
+    at: string;
+  }[];
   client_evidence: { effect: string | null; kind: string; before: number; after: number }[];
   expected: { effect: string | null; expected: string | null; ssid: string | null }[];
 }

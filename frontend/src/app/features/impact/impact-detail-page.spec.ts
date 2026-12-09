@@ -171,6 +171,68 @@ describe('ImpactDetailPage', () => {
     await settle();
   }
 
+  it('names the port of a port event and the ports the change touched', async () => {
+    await open(
+      impact({
+        overlapping_change_group_ids: [],
+        site_details: [
+          site({
+            signals: [],
+            client_evidence: [],
+            scope: [
+              {
+                effect: 'switch_ports',
+                ports: ['1/1/11', '1/1/12'],
+                disabled_ports: ['1/1/12'],
+                object: {
+                  logical_object_id: 'o1',
+                  object_type: 'devices',
+                  object_name: 'YYZ-6200',
+                },
+              },
+            ],
+            device_evidence: [
+              {
+                event_type: 'SW_PORT_DOWN',
+                device_mac: '34c515513120',
+                device_name: 'YYZ-6200',
+                port: '1/1/11',
+                at: '2026-09-07T09:13:20Z',
+              },
+              // Recorded before ports were kept.
+              {
+                event_type: 'SW_PORT_DOWN',
+                device_mac: '34c515513120',
+                at: '2026-09-07T09:14:20Z',
+              },
+              {
+                event_type: 'SW_DISCONNECTED',
+                device_mac: '34c515513120',
+                at: '2026-09-07T09:15:20Z',
+              },
+            ],
+          }),
+        ],
+      }),
+    );
+    expect(text('.card-body p.sub')).toContain(
+      'The change touched ports 1/1/11 and 1/1/12 (disabled) on YYZ-6200.',
+    );
+    const rows = Array.from(element.querySelectorAll('.tbl')[0].querySelectorAll('tbody tr')).map(
+      (row) => Array.from(row.children).map((cell) => (cell.textContent ?? '').trim()),
+    );
+    expect(rows.map((row) => row.slice(0, 3))).toEqual([
+      ['YYZ-6200', 'SW_PORT_DOWN', '1/1/11'],
+      ['34c515513120', 'SW_PORT_DOWN', 'Not recorded'],
+      ['34c515513120', 'SW_DISCONNECTED', ''],
+    ]);
+  });
+
+  it('keeps the port column away when no evidence is about a port', async () => {
+    await open();
+    expect(text('.tbl thead th')).not.toContain('Port');
+  });
+
   it('shows what happened at each flagged site, with the tests behind the verdict', async () => {
     await open();
     expect(text('h1')).toEqual(['Network template updated']);

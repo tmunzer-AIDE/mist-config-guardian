@@ -701,3 +701,45 @@ fn an_access_points_own_resolver_is_watched_through_ap_health() {
     let after = doc! { "type": "switch", "ip_config": { "dns": ["10.0.0.54"] } };
     assert_eq!(effects(&one("devices", before, after)), [Effect::Unmapped]);
 }
+
+#[test]
+fn a_device_change_is_limited_to_that_device_and_its_named_ports() {
+    let scope = |before: Document, after: Document| {
+        scope_change(&[ObjectChange {
+            object_type: "devices",
+            event: ObjectEvent::Modified,
+            before: Some(&before),
+            after: Some(&after),
+        }])
+    };
+    let items = scope(
+        doc! { "type": "switch", "mac": "34:C5:15:51:31:20", "port_config": {} },
+        doc! { "type": "switch", "mac": "34:C5:15:51:31:20", "port_config": { "1/1/11": { "usage": "ap" } } },
+    );
+    assert_eq!(items[0].devices, ["34c515513120"]);
+    assert_eq!(items[0].ports, ["1/1/11"]);
+    assert!(!items[0].all_ports);
+    // Without a MAC, the one Mist ends the device id with.
+    let items = scope(
+        doc! { "type": "switch", "id": "00000000-0000-0000-1000-34c515513120", "stp_config": { "bridge_priority": "32k" } },
+        doc! { "type": "switch", "id": "00000000-0000-0000-1000-34c515513120", "stp_config": { "bridge_priority": "4k" } },
+    );
+    assert_eq!(items[0].devices, ["34c515513120"]);
+    assert!(items[0].all_ports);
+    // A whole port map appearing still names the ports it holds.
+    let items = scope(
+        doc! { "type": "switch", "mac": "34c515513120" },
+        doc! { "type": "switch", "mac": "34c515513120", "port_config": { "1/1/11": { "usage": "ap" } } },
+    );
+    assert_eq!(items[0].ports, ["1/1/11"]);
+    assert!(!items[0].all_ports);
+    // A template reaches whatever it is pushed to.
+    let template = scope_change(&[ObjectChange {
+        object_type: "networktemplates",
+        event: ObjectEvent::Modified,
+        before: Some(&doc! { "port_usages": { "ap": { "mode": "trunk" } } }),
+        after: Some(&doc! { "port_usages": { "ap": { "mode": "access" } } }),
+    }]);
+    assert!(template[0].devices.is_empty());
+    assert!(template[0].all_ports);
+}

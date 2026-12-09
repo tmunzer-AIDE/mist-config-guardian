@@ -118,6 +118,13 @@ pub struct DeviceEvidence {
     pub event_type: String,
     pub device_mac: String,
     pub at: i64,
+    /// The port the event names, such as `ge-0/0/3` on a port-down event, when it names one. Evidence stored before
+    /// it existed reads as none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub port: Option<String>,
+    /// The device's name as the event gives it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device_name: Option<String>,
 }
 
 /// Client failures on a changed WLAN, counted over equal windows before and after the push.
@@ -423,6 +430,66 @@ fn intended(item: &ScopeItem) -> bool {
     }
 }
 
+/// Device events that happen on one port, which the event names.
+pub const PORT_EVENT_TYPES: &[&str] = &["SW_PORT_DOWN", "SW_POE_PORT_DISABLED"];
+
+/// Whether an event is hard evidence against this item: the item watches its type, it happened on a device the item
+/// changed, and, for a port event, on a port the item changed and did not disable.
+fn covers(item: &ScopeItem, event: &DeviceEvidence) -> bool {
+    if !item.device_events.contains(&event.event_type.as_str()) {
+        return false;
+    }
+    if !item.devices.is_empty() && !item.devices.contains(&event.device_mac) {
+        return false;
+    }
+    if !PORT_EVENT_TYPES.contains(&event.event_type.as_str()) {
+        return true;
+    }
+    // A change that names its ports answers only for them; one that reaches every port, or names none, for all.
+    let every_port = item.all_ports || item.ports.is_empty();
+    let Some(port) = event.port.as_deref().filter(|p| !p.is_empty()) else {
+        return every_port;
+    };
+    if item.disabled_ports.iter().any(|p| port_matches(p, port)) {
+        // Losing what was behind a disabled port is what the administrator asked for.
+        return false;
+    }
+    every_port || item.ports.iter().any(|p| port_matches(p, port))
+}
+
+/// Whether a port name as Mist writes it in configuration (`ge-0/0/1`, a range such as `ge-0/0/1-4`, or a list of
+/// either separated by commas) includes a port an event names. A logical unit (`ge-0/0/1.0`) names its port.
+pub fn port_matches(configured: &str, port: &str) -> bool {
+    let port = port.trim();
+    let port = port.split_once('.').map_or(port, |(name, _)| name);
+    configured.split(',').map(str::trim).any(|part| {
+        if part.eq_ignore_ascii_case(port) {
+            return true;
+        }
+        // A range repeats the prefix up to the last slash and gives the first and last number after it.
+        let Some((prefix, range)) = part.rsplit_once('/') else {
+            return false;
+        };
+        let Some((first, last)) = range.split_once('-') else {
+            return false;
+        };
+        let Some(number) = port
+            .strip_prefix(prefix)
+            .and_then(|rest| rest.strip_prefix('/'))
+        else {
+            return false;
+        };
+        match (
+            first.parse::<u32>(),
+            last.parse::<u32>(),
+            number.parse::<u32>(),
+        ) {
+            (Ok(first), Ok(last), Ok(number)) => (first..=last).contains(&number),
+            _ => false,
+        }
+    })
+}
+
 /// Grade a change from its scope and what was measured.
 pub fn judge(inputs: &Inputs<'_>) -> Verdict {
     let t = inputs.thresholds;
@@ -441,11 +508,7 @@ pub fn judge(inputs: &Inputs<'_>) -> Verdict {
         .device_events
         .iter()
         .filter(|e| e.at >= inputs.pushed_at)
-        .filter(|e| {
-            monitored
-                .iter()
-                .any(|(_, i)| i.device_events.contains(&e.event_type.as_str()))
-        })
+        .filter(|e| monitored.iter().any(|(_, i)| covers(i, e)))
         .cloned()
         .collect();
     let client_evidence: Vec<(usize, ClientEvidence, u64, u64)> = inputs

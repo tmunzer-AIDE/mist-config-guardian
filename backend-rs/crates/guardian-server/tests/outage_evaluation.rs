@@ -17,7 +17,7 @@ use guardian_store::documents::outage::{OutageEvaluation, OutageEvaluationStatus
 use guardian_store::documents::webhook::{
     AuditChangeGroup, DeploymentDeviceType, DeploymentOutcome, DeploymentSignal, WebhookReceipt,
 };
-use serde_json::json;
+use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -279,13 +279,44 @@ impl Lab {
         };
         let timestamp = if millis { when * 1000 } else { when };
         let payload = json!({ "type": event_type, "mac": mac, "site_id": site, "timestamp": timestamp, "audit_id": audit_id });
+        let deployment = outcome.map(|outcome| DeploymentSignal {
+            event_type: event_type.into(),
+            outcome,
+            device_type,
+            device_mac: Some(mac.into()),
+            site_id: Some(Bson::Binary(bson::Binary {
+                subtype: bson::spec::BinarySubtype::Uuid,
+                bytes: uuid::Uuid::parse_str(site).unwrap().as_bytes().to_vec(),
+            })),
+            occurred_at: Some(at(when)),
+            gaps: Vec::new(),
+        });
+        self.receipt(audit_id, payload, received, deployment).await;
+    }
+
+    /// A port going down on a switch, as Mist delivers it: with the port in `port_id`, or only in its text.
+    async fn port_down(&self, mac: &str, when: i64, port: Value) {
+        let mut payload = json!({ "type": "SW_PORT_DOWN", "mac": mac, "device_name": "YYZ-6200", "site_id": SITE, "timestamp": when });
+        payload
+            .as_object_mut()
+            .unwrap()
+            .extend(port.as_object().unwrap().clone());
+        self.receipt(None, payload, when + 2, None).await;
+    }
+
+    async fn receipt(
+        &self,
+        audit_id: Option<&str>,
+        payload: Value,
+        received: i64,
+        deployment: Option<DeploymentSignal>,
+    ) {
         let encrypted = Vault::new(KEY)
             .encrypt_for_context(
                 &payload.to_string(),
                 &webhook_payload_context(&self.organization.mist_org_id),
             )
             .unwrap();
-        let site_uuid = uuid::Uuid::parse_str(site).unwrap();
         let receipt = WebhookReceipt {
             id: ObjectId::new(),
             created_at: at(received),
@@ -304,18 +335,7 @@ impl Lab {
             processing_error: None,
             processed_at: None,
             deployment_normalized: true,
-            deployment: outcome.map(|outcome| DeploymentSignal {
-                event_type: event_type.into(),
-                outcome,
-                device_type,
-                device_mac: Some(mac.into()),
-                site_id: Some(Bson::Binary(bson::Binary {
-                    subtype: bson::spec::BinarySubtype::Uuid,
-                    bytes: site_uuid.as_bytes().to_vec(),
-                })),
-                occurred_at: Some(at(when)),
-                gaps: Vec::new(),
-            }),
+            deployment,
         };
         self.store
             .collection::<WebhookReceipt>()
@@ -703,6 +723,92 @@ async fn only_the_reached_devices_own_outages_after_the_push_count() {
             verdict.device_evidence[0].at
         ),
         (AP, PUSH + 240)
+    );
+}
+
+const SWITCH: &str = "34c515513120";
+
+impl Lab {
+    /// Port 1/1/11 of one switch is given a configuration, and the switch applies it.
+    async fn port_change(&self) {
+        self.change(
+            "audit-1",
+            PUSH - 60,
+            &[SITE],
+            (
+                "devices",
+                Some(SITE),
+                doc! { "type": "switch", "mac": SWITCH, "port_config": {} },
+                doc! { "type": "switch", "mac": SWITCH, "port_config": { "1/1/11": { "usage": "ap", "description": "lobby" } } },
+            ),
+        )
+        .await;
+        self.device_event(Some("audit-1"), "SW_CONFIGURED", SWITCH, SITE, PUSH)
+            .await;
+    }
+}
+
+#[tokio::test]
+async fn another_port_of_the_switch_going_down_is_not_held_against_a_port_change() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.port_change().await;
+    lab.port_down(SWITCH, PUSH + 73, json!({ "port_id": "1/1/12" }))
+        .await;
+    lab.port_down(
+        SWITCH,
+        PUSH + 80,
+        json!({ "text": "ifIndex 530, ifAdminStatus up(1), ifOperStatus down(2), ifName 1/1/13" }),
+    )
+    .await;
+    // No port at all: nothing ties it to the one that was changed.
+    lab.port_down(SWITCH, PUSH + 90, json!({})).await;
+    lab.sweep(PUSH).await;
+    lab.sweep(PUSH + 900).await;
+    let verdict = verdict(&lab.only().await);
+    assert!(
+        verdict.device_evidence.is_empty(),
+        "{:?}",
+        verdict.device_evidence
+    );
+    assert!(!matches!(verdict.grade, Grade::Likely | Grade::Possibly));
+}
+
+#[tokio::test]
+async fn the_changed_port_going_down_is_held_against_the_change_and_named() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.port_change().await;
+    lab.port_down(SWITCH, PUSH + 73, json!({ "port_id": "1/1/12" }))
+        .await;
+    lab.port_down(
+        SWITCH,
+        PUSH + 80,
+        json!({ "text": "ifIndex 528, ifAdminStatus up(1), ifOperStatus down(2), ifName 1/1/11" }),
+    )
+    .await;
+    lab.sweep(PUSH).await;
+    lab.sweep(PUSH + 900).await;
+    let evaluation = lab.only().await;
+    let verdict = verdict(&evaluation);
+    assert_eq!(verdict.grade, Grade::Likely);
+    assert_eq!(
+        verdict.device_evidence.len(),
+        1,
+        "{:?}",
+        verdict.device_evidence
+    );
+    let event = &verdict.device_evidence[0];
+    assert_eq!(event.port.as_deref(), Some("1/1/11"));
+    assert_eq!(event.device_name.as_deref(), Some("YYZ-6200"));
+    assert_eq!(event.at, PUSH + 80);
+    // The stored scope says which device and ports the change answers for.
+    let item = &evaluation.scope[0];
+    assert_eq!(
+        item.get_array("devices").unwrap(),
+        &vec![Bson::from(SWITCH)]
+    );
+    assert_eq!(
+        item.get_array("ports").unwrap(),
+        &vec![Bson::from("1/1/11")]
     );
 }
 
