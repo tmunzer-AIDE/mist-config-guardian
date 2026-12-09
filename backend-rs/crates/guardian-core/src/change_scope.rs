@@ -147,6 +147,14 @@ pub struct ScopeItem {
     pub disabled_ports: Vec<String>,
     /// Changed port profiles (`port_usages`); every port using one is affected.
     pub port_profiles: Vec<String>,
+    /// Some change reaches every port of the switches, not only those in [`Self::ports`]: a port profile, the
+    /// networks, STP, or a whole port map.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub all_ports: bool,
+    /// The devices the item is limited to, as MACs without separators in lower case, when the changed object is
+    /// one device; empty when it reaches every device the change was pushed to.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub devices: Vec<String>,
     /// Changed radio bands, such as `band_5`.
     pub bands: Vec<String>,
     pub signals: Vec<Signal>,
@@ -405,6 +413,35 @@ pub fn families(change: &ObjectChange<'_>) -> Vec<Family> {
     }
 }
 
+/// The MAC of the device a device object is, without separators in lower case: from its `mac`, or from the MAC
+/// Mist ends a device id with.
+fn device_of(change: &ObjectChange<'_>) -> Vec<String> {
+    if change.object_type != "devices" {
+        return Vec::new();
+    }
+    let normalized = |value: &str| -> String {
+        value
+            .chars()
+            .filter(char::is_ascii_hexdigit)
+            .collect::<String>()
+            .to_ascii_lowercase()
+    };
+    [change.after, change.before]
+        .into_iter()
+        .flatten()
+        .find_map(|d| {
+            let mac = d.get_str("mac").map(normalized).ok();
+            let from_id = d
+                .get_str("id")
+                .ok()
+                .and_then(|id| id.rsplit('-').next())
+                .map(normalized);
+            mac.or(from_id).filter(|m| m.len() == 12)
+        })
+        .into_iter()
+        .collect()
+}
+
 /// Every changed leaf of a modified object, as path segments, ignoring the fields every diff ignores.
 fn changed_paths(before: &Document, after: &Document) -> Vec<Vec<String>> {
     let mut builder = DiffBuilder::new(usize::MAX);
@@ -427,6 +464,8 @@ fn ssid_of(document: Option<&Document>) -> Option<String> {
 struct Items {
     object: usize,
     families: Vec<Family>,
+    /// The device the object is, when it is one.
+    devices: Vec<String>,
     ssid: Option<String>,
     items: Vec<ScopeItem>,
 }
@@ -445,6 +484,8 @@ impl Items {
                     ports: Vec::new(),
                     disabled_ports: Vec::new(),
                     port_profiles: Vec::new(),
+                    all_ports: false,
+                    devices: self.devices.clone(),
                     bands: Vec::new(),
                     signals: Vec::new(),
                     device_events: Vec::new(),
@@ -691,6 +732,9 @@ fn classify_settings(items: &mut Items, change: &ObjectChange<'_>, paths: &[Vec<
                     &[root.to_string(), path[1].clone(), "disabled".into()],
                 ));
             let item = items.add(Effect::SwitchPorts, path);
+            if port.is_none() {
+                item.all_ports = true;
+            }
             if let Some(port) = port {
                 if disabled {
                     insert_sorted(&mut item.disabled_ports, port.clone());
@@ -703,6 +747,7 @@ fn classify_settings(items: &mut Items, change: &ObjectChange<'_>, paths: &[Vec<
                 .then(|| path.get(1).cloned())
                 .flatten();
             let item = items.add(Effect::SwitchPorts, path);
+            item.all_ports = true;
             if let Some(profile) = profile {
                 insert_sorted(&mut item.port_profiles, profile);
             }
@@ -746,6 +791,7 @@ pub fn scope_change(objects: &[ObjectChange<'_>]) -> Vec<ScopeItem> {
         let mut items = Items {
             object: index,
             families: families(change),
+            devices: device_of(change),
             ssid: match change.event {
                 ObjectEvent::Created => ssid_of(change.after),
                 _ => ssid_of(change.before),

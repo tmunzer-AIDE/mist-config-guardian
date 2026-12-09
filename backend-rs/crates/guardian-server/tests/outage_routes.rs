@@ -765,6 +765,8 @@ async fn evidence_of_a_pushed_failure_and_expected_effects_are_listed() {
         event_type: "AP_CONFIG_FAILED".into(),
         device_mac: "5c5b35000001".into(),
         at: now - HOUR + 30,
+        port: None,
+        device_name: None,
     }];
     failed.client_evidence = vec![(0, ClientEvidence::AuthFailures, 2, 40)];
     failed.expected = vec![1];
@@ -797,7 +799,7 @@ async fn evidence_of_a_pushed_failure_and_expected_effects_are_listed() {
     let site = &detail["site_details"][0];
     assert_eq!(
         site["device_evidence"],
-        json!([{ "event_type": "AP_CONFIG_FAILED", "device_mac": "5c5b35000001", "at": iso(now - HOUR + 30) }])
+        json!([{ "event_type": "AP_CONFIG_FAILED", "device_mac": "5c5b35000001", "device_name": null, "port": null, "at": iso(now - HOUR + 30) }])
     );
     assert_eq!(
         site["client_evidence"],
@@ -1126,23 +1128,68 @@ fn each_grade_reads_as_one_sentence() {
             event_type: "AP_CONFIG_FAILED".into(),
             device_mac: mac.to_string(),
             at: 1,
+            port: None,
+            device_name: None,
         })
         .chain([
             DeviceEvidence {
                 event_type: "AP_DISCONNECTED".into(),
                 device_mac: "5c5b35000001".into(),
                 at: 2,
+                port: None,
+                device_name: None,
             },
             DeviceEvidence {
                 event_type: "AP_DISCONNECTED".into(),
                 device_mac: "5c5b35000001".into(),
                 at: 3,
+                port: None,
+                device_name: None,
             },
         ])
         .collect();
     assert_eq!(
         reason(&events, &scope),
         "AP_CONFIG_FAILED on 2 devices and AP_DISCONNECTED on 1 device after the push."
+    );
+
+    // Port events name their ports while they are on one device and few enough to read.
+    let port_down = |mac: &str, port: &str| DeviceEvidence {
+        event_type: "SW_PORT_DOWN".into(),
+        device_mac: mac.into(),
+        at: 4,
+        port: Some(port.into()),
+        device_name: Some("YYZ-6200".into()),
+    };
+    let mut ports = verdict(Grade::Likely);
+    ports.device_evidence = vec![port_down("34c515513120", "1/1/11")];
+    assert_eq!(
+        reason(&ports, &scope),
+        "SW_PORT_DOWN on 1 device (port 1/1/11) after the push."
+    );
+    ports
+        .device_evidence
+        .push(port_down("34c515513120", "1/1/12"));
+    ports
+        .device_evidence
+        .push(port_down("34c515513120", "1/1/12"));
+    assert_eq!(
+        reason(&ports, &scope),
+        "SW_PORT_DOWN on 1 device (ports 1/1/11, 1/1/12) after the push."
+    );
+    ports
+        .device_evidence
+        .push(port_down("34c515519999", "1/1/12"));
+    assert_eq!(
+        reason(&ports, &scope),
+        "SW_PORT_DOWN on 2 devices after the push."
+    );
+    ports.device_evidence = (1..=4)
+        .map(|n| port_down("34c515513120", &format!("1/1/{n}")))
+        .collect();
+    assert_eq!(
+        reason(&ports, &scope),
+        "SW_PORT_DOWN on 1 device after the push."
     );
 
     let mut clients = verdict(Grade::Possibly);

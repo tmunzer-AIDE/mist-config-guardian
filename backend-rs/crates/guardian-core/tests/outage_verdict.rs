@@ -435,6 +435,8 @@ fn hard_evidence_after_the_push_settles_the_verdict() {
         event_type: "AP_CONFIG_FAILED".into(),
         device_mac: "5c5b35000001".into(),
         at: PUSH + 60,
+        port: None,
+        device_name: None,
     });
     let verdict = case.judge(None);
     assert_eq!(verdict.grade, Grade::Likely);
@@ -445,11 +447,15 @@ fn hard_evidence_after_the_push_settles_the_verdict() {
         event_type: "AP_CONFIG_FAILED".into(),
         device_mac: "5c5b35000001".into(),
         at: PUSH - 1,
+        port: None,
+        device_name: None,
     });
     early.device_events.push(DeviceEvidence {
         event_type: "SW_PORT_DOWN".into(),
         device_mac: "5c5b35000002".into(),
         at: PUSH + 60,
+        port: None,
+        device_name: None,
     });
     let verdict = early.judge(None);
     assert_eq!(verdict.grade, Grade::NotMonitored);
@@ -465,6 +471,8 @@ fn hard_evidence_with_another_change_at_the_site_is_only_possibly() {
         event_type: "AP_CONFIG_FAILED".into(),
         device_mac: "5c5b35000001".into(),
         at: PUSH + 60,
+        port: None,
+        device_name: None,
     });
     let verdict = case.judge(None);
     assert_eq!(verdict.grade, Grade::Possibly);
@@ -675,6 +683,8 @@ fn changes_that_reach_no_device_are_not_monitored() {
         event_type: "AP_DISCONNECTED".into(),
         device_mac: "x".into(),
         at: PUSH + 10,
+        port: None,
+        device_name: None,
     });
     case.client_counts.push(ClientCounts {
         item: 0,
@@ -866,4 +876,123 @@ fn a_lone_gateway_is_enough_traffic_for_its_own_health() {
     assert_eq!(case.judge(None).grade, Grade::NotEnoughData);
     assert_eq!(Thresholds::default().min_samples_of("wan-link-health"), 3.0);
     assert_eq!(Thresholds::default().min_samples_of("switch-stc"), 30.0);
+}
+
+fn port_down(mac: &str, port: Option<&str>) -> DeviceEvidence {
+    DeviceEvidence {
+        event_type: "SW_PORT_DOWN".into(),
+        device_mac: mac.into(),
+        at: PUSH + 60,
+        port: port.map(str::to_string),
+        device_name: None,
+    }
+}
+
+/// One switch whose port 1/1/11 was configured, as a device object.
+fn switch_port() -> Vec<ScopeItem> {
+    modified(
+        "devices",
+        doc! { "type": "switch", "mac": "34c515513120", "port_config": {} },
+        doc! { "type": "switch", "mac": "34c515513120", "port_config": { "1/1/11": { "usage": "ap" } } },
+    )
+}
+
+#[test]
+fn a_port_going_down_counts_only_on_a_port_the_change_touched() {
+    let judged = |event: DeviceEvidence| {
+        let mut case = Case::new(switch_port());
+        case.device_events.push(event);
+        case.judge(None)
+    };
+    let hit = judged(port_down("34c515513120", Some("1/1/11")));
+    assert_eq!(hit.grade, Grade::Likely);
+    assert_eq!(hit.device_evidence[0].port.as_deref(), Some("1/1/11"));
+    // Another port of the same switch, a port the event does not name, or the same port of another switch.
+    for event in [
+        port_down("34c515513120", Some("1/1/12")),
+        port_down("34c515513120", None),
+        port_down("34c515519999", Some("1/1/11")),
+    ] {
+        let verdict = judged(event);
+        assert_eq!(verdict.grade, Grade::NotMonitored);
+        assert!(verdict.device_evidence.is_empty());
+    }
+    // The switch itself dropping off is still held against the change, whatever its ports.
+    let mut gone = port_down("34c515513120", None);
+    gone.event_type = "SW_DISCONNECTED".into();
+    assert_eq!(judged(gone).grade, Grade::Likely);
+}
+
+#[test]
+fn a_change_to_every_port_answers_for_any_of_them() {
+    // A port profile reaches every port that uses it, on every switch the template is pushed to.
+    let profile = modified(
+        "networktemplates",
+        doc! { "port_usages": { "ap": { "mode": "trunk" } } },
+        doc! { "port_usages": { "ap": { "mode": "access" } } },
+    );
+    for port in [Some("ge-0/0/7"), None] {
+        let mut case = Case::new(profile.clone());
+        case.device_events.push(port_down("5c5b35000002", port));
+        assert_eq!(case.judge(None).grade, Grade::Likely);
+    }
+    // Named ports next to a profile: the profile still reaches the others.
+    let both = modified(
+        "devices",
+        doc! { "type": "switch", "mac": "34c515513120", "port_usages": { "ap": { "mode": "trunk" } } },
+        doc! { "type": "switch", "mac": "34c515513120", "port_usages": { "ap": { "mode": "access" } },
+        "port_config": { "1/1/11": { "usage": "ap" } } },
+    );
+    let mut case = Case::new(both);
+    case.device_events
+        .push(port_down("34c515513120", Some("1/1/20")));
+    assert_eq!(case.judge(None).grade, Grade::Likely);
+}
+
+#[test]
+fn a_disabled_port_going_down_is_not_evidence() {
+    let scope = modified(
+        "devices",
+        doc! { "type": "switch", "mac": "34c515513120", "port_config": {
+        "ge-0/0/5": { "usage": "ap" }, "ge-0/0/6": { "usage": "ap" } } },
+        doc! { "type": "switch", "mac": "34c515513120", "port_config": {
+        "ge-0/0/5": { "usage": "ap", "disabled": true }, "ge-0/0/6": { "usage": "iot" } } },
+    );
+    let mut case = Case::new(scope.clone());
+    case.device_events
+        .push(port_down("34c515513120", Some("ge-0/0/5")));
+    assert!(case.judge(None).device_evidence.is_empty());
+    let mut case = Case::new(scope);
+    case.device_events
+        .push(port_down("34c515513120", Some("ge-0/0/6")));
+    assert_eq!(case.judge(None).grade, Grade::Likely);
+}
+
+#[test]
+fn configured_port_names_match_ranges_lists_and_units() {
+    use guardian_core::outage_verdict::port_matches;
+    assert!(port_matches("ge-0/0/3", "ge-0/0/3"));
+    assert!(port_matches("ge-0/0/3", "ge-0/0/3.0"));
+    assert!(port_matches("ge-0/0/1-4", "ge-0/0/1"));
+    assert!(port_matches("ge-0/0/1-4", "ge-0/0/4"));
+    assert!(port_matches("ge-0/0/0, ge-0/0/8-10", "ge-0/0/9"));
+    assert!(port_matches("1/1/11", "1/1/11"));
+    assert!(!port_matches("ge-0/0/1-4", "ge-0/0/5"));
+    assert!(!port_matches("ge-0/0/1-4", "ge-1/0/2"));
+    assert!(!port_matches("ge-0/0/1-4", "xe-0/0/2"));
+    assert!(!port_matches("ge-0/0/1", "ge-0/0/11"));
+    assert!(!port_matches("1/1/11", "1/1/1"));
+    assert!(!port_matches("ge-0/0/1-4", "ge-0/0/x"));
+}
+
+#[test]
+fn evidence_stored_before_ports_were_recorded_still_reads() {
+    let old: DeviceEvidence =
+        serde_json::from_str(r#"{"event_type":"SW_PORT_DOWN","device_mac":"34c515513120","at":5}"#)
+            .unwrap();
+    assert_eq!(old.port, None);
+    assert_eq!(
+        serde_json::to_string(&old).unwrap(),
+        r#"{"event_type":"SW_PORT_DOWN","device_mac":"34c515513120","at":5}"#
+    );
 }

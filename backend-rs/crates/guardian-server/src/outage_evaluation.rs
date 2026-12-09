@@ -168,6 +168,24 @@ fn site_text(site: &Bson) -> Option<String> {
     }
 }
 
+/// The port a device event names: its `port_id`, or the `ifName` of the SNMP trap text Mist relays for a port going
+/// down (`… ifOperStatus down(2), ifName ge-0/0/3`).
+pub fn event_port(event: &serde_json::Map<String, Value>) -> Option<String> {
+    let text = |key: &str| event.get(key).and_then(Value::as_str).unwrap_or_default();
+    let named = text("port_id").trim();
+    if !named.is_empty() {
+        return Some(named.to_string());
+    }
+    let (_, rest) = text("text").split_once("ifName")?;
+    let name = rest
+        .trim_start_matches([' ', ':', '='])
+        .split([' ', ',', ';'])
+        .next()
+        .unwrap_or_default()
+        .trim_matches(['"', '\'']);
+    (!name.is_empty()).then(|| name.to_string())
+}
+
 fn seconds(at: DateTime) -> i64 {
     at.timestamp_millis().div_euclid(1000)
 }
@@ -600,6 +618,8 @@ impl Evaluator {
                         event_type: signal.event_type,
                         device_mac: mac,
                         at,
+                        port: None,
+                        device_name: None,
                     });
                 }
                 DeploymentOutcome::Pending | DeploymentOutcome::Unknown => {}
@@ -702,6 +722,12 @@ impl Evaluator {
                     event_type: event_type.to_string(),
                     device_mac: mac,
                     at,
+                    port: event_port(&event),
+                    device_name: ["device_name", "ap_name"]
+                        .iter()
+                        .map(|k| text(k))
+                        .find(|n| !n.is_empty())
+                        .map(str::to_string),
                 });
             }
         }

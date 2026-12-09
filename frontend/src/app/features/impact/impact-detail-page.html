@@ -71,6 +71,10 @@
                 </p>
               }
 
+              @for (line of site.changed; track $index) {
+                <p class="sub">{{ line }}</p>
+              }
+
               @if (site.devices.length) {
                 <div class="stack gap-8">
                   <h3 class="h3">Devices that reported a problem</h3>
@@ -85,6 +89,9 @@
                         <tr>
                           <th scope="col">Device</th>
                           <th scope="col">Event</th>
+                          @if (site.ports) {
+                            <th scope="col">Port</th>
+                          }
                           <th scope="col">At</th>
                         </tr>
                       </thead>
@@ -93,6 +100,9 @@
                           <tr>
                             <th scope="row">{{ device.name }}</th>
                             <td>{{ device.event }}</td>
+                            @if (site.ports) {
+                              <td class="mono">{{ device.port }}</td>
+                            }
                             <td class="tabular">{{ device.at }}</td>
                           </tr>
                         }
@@ -151,7 +161,9 @@
                                 <span class="muted">{{ signal.verdict }}</span>
                               }
                               @if (signal.error) {
-                                <span class="sub error-text">Could not be read: {{ signal.error }}</span>
+                                <span class="sub error-text"
+                                  >Could not be read: {{ signal.error }}</span
+                                >
                               }
                             </td>
                           </tr>
