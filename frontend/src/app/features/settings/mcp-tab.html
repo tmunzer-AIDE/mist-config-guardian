@@ -1,52 +1,52 @@
 <div class="stack gap-16">
-  <p class="ink2">
+  <p class="muted">
     Let an AI client such as Claude ask Guardian what changed, what a change broke and what a
     configuration looked like. Access is read-only: a token can never restore, approve or change
     anything.
   </p>
 
   @if (!canManage()) {
-    <div class="notice neutral" role="note">
+    <div class="notice info" role="note">
       <span>Access tokens for AI clients are managed by an administrator.</span>
     </div>
   } @else {
     @if (notice()) {
-      <div class="notice neutral" role="status">
+      <div class="notice info" role="status">
         <span>{{ notice() }}</span>
       </div>
     }
     @if (error()) {
-      <div class="alert error-alert failure" role="alert">{{ error() }}</div>
+      <div class="notice bad failure" role="alert">{{ error() }}</div>
     }
 
-    <section class="card card-pad stack" aria-labelledby="mcp-connect-heading">
+    <section class="panel pad stack" aria-labelledby="mcp-connect-heading">
       <h2 class="h2" id="mcp-connect-heading">Connect a client</h2>
-      <p class="ink2">
+      <p class="muted">
         Add a remote MCP server (Streamable HTTP) with this URL, and send the token as
         <code>Authorization: Bearer …</code>.
       </p>
       <code class="secret-value endpoint">{{ endpoint() }}</code>
-      <p class="small muted">
+      <p class="cap muted">
         Whatever the client reads is sent to its AI provider, configuration contents included. Give
         a token only to a client you trust with them.
       </p>
     </section>
 
-    <section class="card" aria-labelledby="mcp-tokens-heading">
-      <div class="card-head">
+    <section class="panel" aria-labelledby="mcp-tokens-heading">
+      <div class="hd">
         <h2 class="h2" id="mcp-tokens-heading">Access tokens</h2>
-        <button class="btn btn-sm btn-primary" type="button" (click)="openNew()">
+        <button class="btn sm primary" type="button" (click)="openNew()">
           Create token
         </button>
       </div>
 
       @if (form(); as draft) {
-        <form class="card-body stack gap-16 token-form" (submit)="$event.preventDefault(); save()">
+        <form class="bd stack gap-16 token-form" (submit)="$event.preventDefault(); save()">
           <h3 class="h3">New token</h3>
-          <div class="form-grid">
-            <label class="lbl"
+          <div class="formgrid">
+            <label class="field"
               >Name
-              <input
+              <input class="input"
                 id="mcp-name"
                 type="text"
                 autocomplete="off"
@@ -55,9 +55,9 @@
                 (input)="setName($event)"
               />
             </label>
-            <label class="lbl"
+            <label class="field"
               >Expires
-              <select id="mcp-days" (change)="setDays($event)">
+              <select class="input" id="mcp-days" (change)="setDays($event)">
                 @for (option of expiryChoices; track option[0]) {
                   <option [value]="option[0]" [selected]="option[0] === draft.days">
                     {{ option[1] }}
@@ -69,7 +69,7 @@
 
           @if (organizations().length > 1) {
             <fieldset class="choices">
-              <legend class="lbl">Can read</legend>
+              <legend class="field">Can read</legend>
               <label class="check">
                 <input
                   type="checkbox"
@@ -96,30 +96,30 @@
           }
 
           @if (formProblem(); as problem) {
-            <p class="small muted" role="status">{{ problem }}</p>
+            <p class="cap muted" role="status">{{ problem }}</p>
           }
           <div class="row">
             <button
-              class="btn btn-primary"
+              class="btn primary"
               type="button"
               [disabled]="saving() || !!formProblem()"
               (click)="save()"
             >
               {{ saving() ? 'Creating…' : 'Create token' }}
             </button>
-            <button class="btn btn-ghost" type="button" (click)="closeForm()">Cancel</button>
+            <button class="btn" type="button" (click)="closeForm()">Cancel</button>
           </div>
         </form>
       }
 
       @if (rows().length === 0) {
-        <div class="card-body">
+        <div class="bd">
           <p class="muted">No tokens yet. Without one, nothing can connect to the endpoint.</p>
         </div>
       } @else {
-        <div class="table-wrap" role="region" aria-labelledby="mcp-tokens-heading" tabindex="0">
+        <div class="tbl-wrap" role="region" aria-labelledby="mcp-tokens-heading" tabindex="0">
           <table class="tbl">
-            <caption class="sr-only">
+            <caption class="sr">
               Access tokens
             </caption>
             <thead>
@@ -127,14 +127,14 @@
                 <th scope="col">Token</th>
                 <th scope="col">Can read</th>
                 <th scope="col">Status</th>
-                <th scope="col"><span class="sr-only">Actions</span></th>
+                <th scope="col"><span class="sr">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               @for (row of rows(); track row.token.id) {
                 <tr>
                   <td>
-                    <span class="row-title">{{ row.token.name }}</span>
+                    <span class="strong">{{ row.token.name }}</span>
                     <span class="sub mono">mcg_…{{ row.token.last_four }}</span>
                   </td>
                   <td>{{ row.reads }}</td>
@@ -144,7 +144,7 @@
                   </td>
                   <td class="actions-cell">
                     <button
-                      class="text-button red-text"
+                      class="linkbtn danger"
                       type="button"
                       (click)="requestRevoke(row.token)"
                     >

@@ -57,14 +57,14 @@ import { OrganizationContextService } from '../../core/organization-context.serv
   selector: 'app-guardian-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button class="btn btn-sm" type="button" (click)="load()" [disabled]="pending()">
+    <button class="btn sm" type="button" (click)="load()" [disabled]="pending()">
       Review Guardian investigation
     </button>
     @if (pending()) {
-      <p class="small muted" role="status">Loading the Guardian investigation…</p>
+      <p class="cap muted" role="status">Loading the Guardian investigation…</p>
     }
     @if (message()) {
-      <p class="small muted" role="status">{{ message() }}</p>
+      <p class="cap muted" role="status">{{ message() }}</p>
     }
     @if (investigation(); as investigation) {
       <section aria-label="Guardian investigation">
@@ -117,7 +117,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
               <p role="status">{{ run.report.header_note }}</p>
             }
 
-            <h5 class="lbl">Summary</h5>
+            <h5 class="field">Summary</h5>
             @if (run.report.summary.deterministic) {
               <p>{{ run.report.summary.deterministic }}</p>
             }
@@ -139,7 +139,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
             }
 
             @if (!compact() || fullReport()) {
-              <h5 class="lbl">Change</h5>
+              <h5 class="field">Change</h5>
               @for (atom of run.report.change.items; track atom.id) {
                 <p>
                   {{ atom.id }} · {{ atom.attribute }} on {{ atom.logical_object_id }} v{{
@@ -158,7 +158,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
                 <p>{{ note }}</p>
               }
 
-              <h5 class="lbl">Coverage</h5>
+              <h5 class="field">Coverage</h5>
               @if (run.report.coverage.coverage; as value) {
                 <p>Deterministic coverage: {{ coverage(value) }}</p>
               }
@@ -197,7 +197,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
                 <p>{{ note }}</p>
               }
 
-              <h5 class="lbl">Devices</h5>
+              <h5 class="field">Devices</h5>
               @for (device of run.report.devices.items; track device.mac) {
                 <p>
                   {{ device.name || device.mac }} · {{ device.mac }} · monitoring
@@ -212,7 +212,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
                 <p>{{ note }}</p>
               }
 
-              <h5 class="lbl">Impacted devices</h5>
+              <h5 class="field">Impacted devices</h5>
               @for (device of run.report.impacted.items; track device.mac) {
                 <p>
                   {{ device.name || device.mac }} · {{ device.mac }} · site {{ device.site_id }} ·
@@ -226,7 +226,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
                 <p>{{ note }}</p>
               }
 
-              <h5 class="lbl">Findings</h5>
+              <h5 class="field">Findings</h5>
               @for (finding of run.report.findings.items; track $index) {
                 <p>
                   <strong>{{ sourceLabel(finding.source) }}</strong> · {{ finding.severity }} ·
@@ -243,10 +243,10 @@ import { OrganizationContextService } from '../../core/organization-context.serv
                 <p>{{ note }}</p>
               }
 
-              <h5 class="lbl">Evidence</h5>
-              <div class="table-wrap">
+              <h5 class="field">Evidence</h5>
+              <div class="tbl-wrap">
                 <table class="tbl">
-                  <caption class="sr-only">
+                  <caption class="sr">
                     Evidence collected by this attempt
                   </caption>
                   <thead>
@@ -286,7 +286,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
                 <p>{{ note }}</p>
               }
 
-              <h5 class="lbl">Gaps</h5>
+              <h5 class="field">Gaps</h5>
               @for (gap of run.report.gaps.items; track $index) {
                 <p>
                   <strong>{{ sourceLabel(gap.source) }}</strong> · {{ gap.text }}
@@ -300,7 +300,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
               }
             }
             @if (compact() && !fullReport()) {
-              <button class="btn btn-sm" type="button" (click)="fullReport.set(true)">
+              <button class="btn sm" type="button" (click)="fullReport.set(true)">
                 Full investigation & sources
               </button>
             }
@@ -312,7 +312,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
           @for (attempt of investigation.attempts; track attempt.id) {
             <article class="attempt">
               <button
-                class="btn btn-sm"
+                class="btn sm"
                 type="button"
                 [attr.aria-expanded]="expandedId() === attempt.id"
                 (click)="expand(attempt.id)"

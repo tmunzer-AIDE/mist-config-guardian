@@ -1,8 +1,8 @@
 <div class="page">
   <div class="page-head">
     <div class="page-title">
-      <h1 class="h1">Settings</h1>
-      <p class="ink2 head-sub">
+      <h1 >Settings</h1>
+      <p class="muted head-sub">
         Organizations, accounts, alerts, change freezes, the Git mirror, AI clients, AI Assist,
         email delivery and service health.
       </p>
@@ -40,7 +40,7 @@
   >
     @if (loading()) {
       <!-- Loading: a card where the tab's content goes, with fake lines. -->
-      <section class="card card-pad stack" aria-busy="true">
+      <section class="panel pad stack" aria-busy="true">
         <app-skeleton-lines class="skeleton-heading" [lines]="1" />
         <app-skeleton-lines [lines]="5" [offset]="1" />
       </section>
@@ -88,7 +88,7 @@
 @if (cron(); as dialog) {
   <dialog
     #modal
-    class="dialog small"
+    class="dialog cap"
     role="dialog"
     aria-modal="true"
     aria-labelledby="cron-dialog-title"
@@ -103,9 +103,9 @@
         <strong>{{ dialog.preset }}</strong> becomes.
       </p>
       <code class="secret-value">{{ dialog.expression }}</code>
-      <p class="small muted">Next run {{ dialog.nextRun }}.</p>
+      <p class="cap muted">Next run {{ dialog.nextRun }}.</p>
       @if (copyNotice()) {
-        <p class="small muted" role="status">{{ copyNotice() }}</p>
+        <p class="cap muted" role="status">{{ copyNotice() }}</p>
       }
     </div>
     <div class="dialog-foot">
@@ -113,7 +113,7 @@
         <button class="btn" type="button" (click)="copy(dialog.expression, 'Cron expression')">
           Copy expression
         </button>
-        <button class="btn btn-primary" type="button" (click)="closeDialogs()">Close</button>
+        <button class="btn primary" type="button" (click)="closeDialogs()">Close</button>
       </div>
     </div>
   </dialog>
@@ -122,7 +122,7 @@
 @if (confirm(); as dialog) {
   <dialog
     #modal
-    class="dialog small"
+    class="dialog cap"
     role="dialog"
     aria-modal="true"
     aria-labelledby="confirm-dialog-title"
@@ -137,13 +137,13 @@
     <div class="dialog-body">
       <p>{{ dialog.body }}</p>
       @if (dialog.detail) {
-        <p class="small muted">{{ dialog.detail }}</p>
+        <p class="cap muted">{{ dialog.detail }}</p>
       }
     </div>
     <div class="dialog-foot">
       <div class="actions">
         <button
-          class="btn btn-ghost"
+          class="btn"
           type="button"
           [disabled]="confirmBusy()"
           (click)="closeDialogs()"
@@ -159,7 +159,7 @@
           (click)="runConfirmed()"
         >
           @if (confirmBusy()) {
-            <span class="spinner" aria-hidden="true"></span>
+            <span class="spin" aria-hidden="true"></span>
           }
           {{ confirmBusy() ? 'Working…' : dialog.confirmLabel }}
         </button>
@@ -185,11 +185,11 @@
       <p>{{ dialog.body }}</p>
       <code class="secret-value">{{ dialog.value }}</code>
       @if (dialog.endpoint) {
-        <p class="small muted">
+        <p class="cap muted">
           Endpoint <code>{{ dialog.endpoint }}</code>
         </p>
       }
-      <div class="notice attention">
+      <div class="notice warn">
         @if (dialog.note) {
           <span>{{ dialog.note }}</span>
         } @else {
@@ -201,13 +201,13 @@
         }
       </div>
       @if (copyNotice()) {
-        <p class="small muted" role="status">{{ copyNotice() }}</p>
+        <p class="cap muted" role="status">{{ copyNotice() }}</p>
       }
     </div>
     <div class="dialog-foot">
       <div class="actions">
         <button class="btn" type="button" (click)="closeDialogs()">I have stored it</button>
-        <button class="btn btn-primary" type="button" (click)="copy(dialog.value, 'Secret')">
+        <button class="btn primary" type="button" (click)="copy(dialog.value, 'Secret')">
           Copy secret
         </button>
       </div>

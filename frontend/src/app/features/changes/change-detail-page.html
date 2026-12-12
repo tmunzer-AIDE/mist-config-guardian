@@ -1,6 +1,6 @@
 <div class="page">
-  <div class="row spread">
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
+  <div class="row between">
+    <nav class="crumbs" aria-label="Breadcrumb">
       <ol>
         <li><a routerLink="/changes">Changes</a></li>
         <li aria-current="page">{{ detail()?.title ?? 'Change' }}</li>
@@ -9,14 +9,14 @@
     @if (neighbours(); as nav) {
       <div class="row">
         @if (nav.newer) {
-          <a class="btn btn-sm btn-ghost" [routerLink]="['/changes', nav.newer]">Newer</a>
+          <a class="btn sm" [routerLink]="['/changes', nav.newer]">Newer</a>
         } @else {
-          <button class="btn btn-sm btn-ghost" type="button" disabled>Newer</button>
+          <button class="btn sm" type="button" disabled>Newer</button>
         }
         @if (nav.older) {
-          <a class="btn btn-sm btn-ghost" [routerLink]="['/changes', nav.older]">Older</a>
+          <a class="btn sm" [routerLink]="['/changes', nav.older]">Older</a>
         } @else {
-          <button class="btn btn-sm btn-ghost" type="button" disabled>Older</button>
+          <button class="btn sm" type="button" disabled>Older</button>
         }
       </div>
     }
@@ -25,8 +25,8 @@
   @if (detail(); as change) {
     <div class="page-head">
       <div class="page-title">
-        <h1 class="h1">{{ change.title }}</h1>
-        <p class="ink2">{{ byline() }}</p>
+        <h1 >{{ change.title }}</h1>
+        <p class="muted">{{ byline() }}</p>
       </div>
       @if (canRevert()) {
         <button class="btn" type="button" (click)="revert()">Revert this change</button>
@@ -34,16 +34,16 @@
     </div>
 
     <div class="split">
-      <div class="split-main stack gap-20">
-        <section class="card" aria-labelledby="what-changed">
-          <div class="card-head">
+      <div class="stack gap-20">
+        <section class="panel" aria-labelledby="what-changed">
+          <div class="hd">
             <h2 class="h2" id="what-changed">What changed</h2>
-            <span class="small muted"
+            <span class="cap muted"
               >{{ change.changed_objects.length }}
               {{ change.changed_objects.length === 1 ? 'object' : 'objects' }}</span
             >
           </div>
-          <div class="card-body">
+          <div class="bd">
             <app-change-configuration
               [objects]="change.changed_objects"
               (compare)="compare($event)"
@@ -51,15 +51,15 @@
           </div>
         </section>
 
-        <section class="card" aria-labelledby="where-applies">
-          <div class="card-head">
+        <section class="panel" aria-labelledby="where-applies">
+          <div class="hd">
             <h2 class="h2" id="where-applies">Where it applies</h2>
-            <span class="small muted">{{
+            <span class="cap muted">{{
               change.devices_label === 'org-wide' ? 'Organization-wide' : change.devices_label
             }}</span>
           </div>
           @if (sites().length) {
-            <div class="table-wrap" role="region" aria-labelledby="where-applies" tabindex="0">
+            <div class="tbl-wrap" role="region" aria-labelledby="where-applies" tabindex="0">
               <table class="tbl">
                 <thead>
                   <tr>
@@ -72,10 +72,10 @@
                   @for (site of sites(); track site.id) {
                     <tr>
                       <th scope="row">{{ site.name }}</th>
-                      <td class="num tabular">
+                      <td class="num">
                         {{ site.devices }}
                         @if (site.unmonitored) {
-                          <span class="small muted">({{ site.unmonitored }} not monitored)</span>
+                          <span class="cap muted">({{ site.unmonitored }} not monitored)</span>
                         }
                       </td>
                       <td>
@@ -94,8 +94,8 @@
               </table>
             </div>
           } @else {
-            <div class="card-body">
-              <p class="ink2">
+            <div class="bd">
+              <p class="muted">
                 {{
                   change.impact_known === false
                     ? 'Where the change applied is not shown for a past instant.'
@@ -107,24 +107,24 @@
         </section>
 
         @if (measured()) {
-          <details class="card evidence">
-            <summary class="card-head">
+          <details class="panel evidence">
+            <summary class="hd">
               <h2 class="h2">Device measurements</h2>
-              <span class="link-more">Show before and after, per device</span>
+              <span >Show before and after, per device</span>
             </summary>
-            <div class="card-body">
+            <div class="bd">
               <app-change-impact [detail]="change" />
             </div>
           </details>
         }
 
         @if (guardian()) {
-          <section class="card" aria-labelledby="guardian-heading">
-            <div class="card-head">
+          <section class="panel" aria-labelledby="guardian-heading">
+            <div class="hd">
               <h2 class="h2" id="guardian-heading">Guardian AI</h2>
               <app-guardian-badge [summary]="change.guardian ?? null" [compact]="true" />
             </div>
-            <div class="card-body">
+            <div class="bd">
               <app-guardian-panel
                 [groupId]="change.id"
                 [compact]="true"
@@ -135,14 +135,14 @@
         }
       </div>
 
-      <aside class="split-side stack gap-20">
+      <aside class="stack gap-20">
         @if (impact(); as result) {
           <section
-            class="card card-pad stack"
+            class="panel pad stack"
             [class.attention]="result.badge.incident && outage()?.state === 'ongoing'"
             aria-labelledby="impact-heading"
           >
-            <div class="row spread">
+            <div class="row between">
               <h2 class="h2" id="impact-heading">Impact</h2>
               @if (result.badge.pill) {
                 <span class="pill" [class]="result.badge.pill">{{ result.badge.label }}</span>
@@ -151,18 +151,18 @@
             <p>
               <strong>{{ result.headline }}</strong>
             </p>
-            <p class="ink2">{{ result.explanation }}</p>
+            <p class="muted">{{ result.explanation }}</p>
             @if (outage()) {
-              <a class="link-more" [routerLink]="['/impact', change.id]"
+              <a  [routerLink]="['/impact', change.id]"
                 >See what the detection measured</a
               >
             }
           </section>
         }
 
-        <section class="card card-pad stack" aria-labelledby="details-heading">
+        <section class="panel pad stack" aria-labelledby="details-heading">
           <h2 class="h2" id="details-heading">Details</h2>
-          <dl class="facts">
+          <dl class="kv">
             @for (fact of facts(); track fact.label) {
               <dt>{{ fact.label }}</dt>
               <dd [class.mono]="fact.mono">{{ fact.value }}</dd>
@@ -174,10 +174,10 @@
         </section>
 
         @if (change.evidence.length || change.deterministic_assessment) {
-          <section class="card card-pad stack" aria-labelledby="evidence-heading">
+          <section class="panel pad stack" aria-labelledby="evidence-heading">
             <h2 class="h2" id="evidence-heading">Why it was judged this way</h2>
             @if (change.deterministic_assessment) {
-              <p class="ink2">{{ change.deterministic_assessment }}</p>
+              <p class="muted">{{ change.deterministic_assessment }}</p>
             }
             @if (change.evidence.length) {
               <ul class="plain-list">
@@ -189,10 +189,10 @@
           </section>
         }
 
-        <section class="card card-pad stack" aria-labelledby="around-heading">
+        <section class="panel pad stack" aria-labelledby="around-heading">
           <h2 class="h2" id="around-heading">Around the same time</h2>
           @if (around().length) {
-            <p class="ink2">Other changes to the same sites while this one was watched:</p>
+            <p class="muted">Other changes to the same sites while this one was watched:</p>
             <ol class="timeline">
               @for (other of around(); track other.id) {
                 <li class="is-neutral">
@@ -202,17 +202,17 @@
               }
             </ol>
           } @else {
-            <p class="ink2">No other change touched the same sites while this one was watched.</p>
+            <p class="muted">No other change touched the same sites while this one was watched.</p>
           }
         </section>
       </aside>
     </div>
   } @else if (detailError(); as error) {
-    <section class="card card-pad stack">
+    <section class="panel pad stack">
       <h1 class="h2">
         {{ error === 'missing' ? 'This change was not found' : 'This change could not be loaded' }}
       </h1>
-      <p class="ink2">
+      <p class="muted">
         {{
           error === 'missing'
             ? time.isHistorical()
@@ -237,22 +237,22 @@
       </div>
     </div>
     <div class="split" aria-hidden="true">
-      <div class="split-main stack gap-20">
-        <section class="card">
-          <div class="card-head"><h2 class="h2">What changed</h2></div>
-          <div class="card-body"><app-skeleton-lines [lines]="6" /></div>
+      <div class="stack gap-20">
+        <section class="panel">
+          <div class="hd"><h2 class="h2">What changed</h2></div>
+          <div class="bd"><app-skeleton-lines [lines]="6" /></div>
         </section>
-        <section class="card">
-          <div class="card-head"><h2 class="h2">Where it applies</h2></div>
-          <div class="card-body"><app-skeleton-lines [lines]="3" [offset]="2" /></div>
+        <section class="panel">
+          <div class="hd"><h2 class="h2">Where it applies</h2></div>
+          <div class="bd"><app-skeleton-lines [lines]="3" [offset]="2" /></div>
         </section>
       </div>
-      <aside class="split-side stack gap-20">
-        <section class="card card-pad stack">
+      <aside class="stack gap-20">
+        <section class="panel pad stack">
           <h2 class="h2">Impact</h2>
           <app-skeleton-lines [lines]="3" [offset]="4" />
         </section>
-        <section class="card card-pad stack">
+        <section class="panel pad stack">
           <h2 class="h2">Details</h2>
           <app-skeleton-lines [lines]="4" [offset]="1" />
         </section>

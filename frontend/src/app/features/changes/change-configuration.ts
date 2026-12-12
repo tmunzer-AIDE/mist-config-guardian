@@ -24,9 +24,9 @@ import { ExplainChange } from '../../shared/explain-change';
   template: `
     @if (objects().length) {
       @if (objects().length > 1) {
-        <label class="lbl object-picker">
+        <label class="field object-picker">
           Object
-          <select
+          <select class="input"
             [value]="selected()?.logical_object_id"
             (change)="chosen.set($any($event.target).value)"
           >
@@ -39,7 +39,7 @@ import { ExplainChange } from '../../shared/explain-change';
         </label>
       }
       @if (selected(); as object) {
-        <div class="row spread diff-intro">
+        <div class="row between diff-intro">
           <span>
             <strong>{{ object.object_name }}</strong>
             <span class="muted">
@@ -48,7 +48,7 @@ import { ExplainChange } from '../../shared/explain-change';
               {{ version(object.after_version) }}
             </span>
           </span>
-          <button class="text-button link-more" type="button" (click)="compare.emit(object)">
+          <button class="linkbtn" type="button" (click)="compare.emit(object)">
             Full comparison
           </button>
         </div>
@@ -57,9 +57,9 @@ import { ExplainChange } from '../../shared/explain-change';
             <app-skeleton-lines [lines]="8" />
           </div>
         } @else if (error()) {
-          <div class="alert error-alert" role="alert">
+          <div class="notice bad" role="alert">
             {{ error() }}
-            <button class="btn btn-sm" type="button" (click)="retry.update(increment)">
+            <button class="btn sm" type="button" (click)="retry.update(increment)">
               Try again
             </button>
           </div>
@@ -78,7 +78,7 @@ import { ExplainChange } from '../../shared/explain-change';
             [afterLabel]="version(object.after_version)"
           />
         } @else {
-          <p class="ink2">
+          <p class="muted">
             {{
               object.before_version_id
                 ? 'No version after the change was captured, so the values cannot be compared.'
@@ -88,14 +88,14 @@ import { ExplainChange } from '../../shared/explain-change';
           @if (object.changed_fields.length) {
             <div class="row field-tags">
               @for (field of object.changed_fields; track field) {
-                <code class="tag">{{ field }}</code>
+                <code class="pill plain">{{ field }}</code>
               }
             </div>
           }
         }
       }
     } @else {
-      <p class="ink2">The audit was received, but no configuration version is linked to it yet.</p>
+      <p class="muted">The audit was received, but no configuration version is linked to it yet.</p>
     }
   `,
   styleUrl: './change-configuration.scss',

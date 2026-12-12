@@ -1,19 +1,19 @@
 <div class="stack gap-16">
   @switch (mode()) {
     @case ('off') {
-      <section class="card" aria-labelledby="totp-heading">
-        <div class="card-head">
+      <section class="panel" aria-labelledby="totp-heading">
+        <div class="hd">
           <h2 class="h2" id="totp-heading">Authenticator app</h2>
-          <span class="pill p-amber">Not set up</span>
+          <span class="pill warn">Not set up</span>
         </div>
-        <div class="card-body stack gap-16">
-          <p class="ink2">
+        <div class="bd stack gap-16">
+          <p class="muted">
             A time-based one-time code from any authenticator app. Required before you can authorize
             an exact point-in-time restore.
           </p>
           <div class="row">
             <button
-              class="btn btn-primary"
+              class="btn primary"
               type="button"
               [disabled]="busy()"
               (click)="openPrompt('enroll')"
@@ -26,22 +26,22 @@
     }
 
     @case ('enrolling') {
-      <section class="card" aria-labelledby="totp-enroll-heading">
-        <div class="card-head">
+      <section class="panel" aria-labelledby="totp-enroll-heading">
+        <div class="hd">
           <h2 class="h2" id="totp-enroll-heading">Add this key to your authenticator app</h2>
         </div>
-        <div class="card-body stack gap-16">
+        <div class="bd stack gap-16">
           <div class="stack gap-8">
-            <span class="lbl" id="totp-secret-label">Setup key</span>
+            <span class="field" id="totp-secret-label">Setup key</span>
             <p class="secret mono" aria-labelledby="totp-secret-label">{{ secret() }}</p>
             @if (issuer()) {
-              <p class="small muted">Add it under the account name {{ issuer() }}.</p>
+              <p class="cap muted">Add it under the account name {{ issuer() }}.</p>
             }
           </div>
 
           @if (qrCode(); as qr) {
             <div class="stack gap-8">
-              <span class="lbl" id="totp-qr-label">Scan this code</span>
+              <span class="field" id="totp-qr-label">Scan this code</span>
               <div
                 class="qr"
                 role="img"
@@ -49,7 +49,7 @@
                 aria-describedby="totp-qr-note"
                 [innerHTML]="qr"
               ></div>
-              <p class="small muted" id="totp-qr-note">
+              <p class="cap muted" id="totp-qr-note">
                 Point your authenticator app at this code, or type the setup key above if you cannot
                 scan it: both carry the same secret.
               </p>
@@ -57,19 +57,19 @@
           }
 
           <div class="stack gap-8">
-            <span class="lbl" id="totp-uri-label">Setup link</span>
+            <span class="field" id="totp-uri-label">Setup link</span>
             <p class="uri mono" aria-labelledby="totp-uri-label">{{ otpauthUri() }}</p>
-            <p class="small muted">
+            <p class="cap muted">
               Open this link on the device that holds your authenticator to add the account without
               typing anything.
             </p>
           </div>
 
-          <label class="lbl code-field"
+          <label class="field code-field"
             >Enter the 6-digit code
             <input
               id="totp-code"
-              class="mono"
+              class="input mono"
               type="text"
               inputmode="numeric"
               autocomplete="one-time-code"
@@ -82,47 +82,47 @@
 
           <div class="row">
             <button
-              class="btn btn-primary"
+              class="btn primary"
               type="button"
               [disabled]="!codeValid() || busy()"
               (click)="verify()"
             >
               {{ busy() ? 'Verifying…' : 'Verify and enable' }}
             </button>
-            <button class="btn btn-ghost" type="button" (click)="cancelEnrollment()">Cancel</button>
+            <button class="btn" type="button" (click)="cancelEnrollment()">Cancel</button>
           </div>
         </div>
       </section>
     }
 
     @case ('on') {
-      <section class="card" aria-labelledby="totp-on-heading">
-        <div class="card-head">
+      <section class="panel" aria-labelledby="totp-on-heading">
+        <div class="hd">
           <div class="row">
             <h2 class="h2" id="totp-on-heading">Authenticator app</h2>
-            <span class="pill p-good">On</span>
+            <span class="pill good">On</span>
           </div>
-          <button class="btn btn-sm btn-danger" type="button" (click)="openPrompt('disable')">
+          <button class="btn sm danger" type="button" (click)="openPrompt('disable')">
             Turn off
           </button>
         </div>
-        <div class="card-body">
-          <p class="ink2">
+        <div class="bd">
+          <p class="muted">
             You will be asked for a code when signing in and when authorizing a restore.
           </p>
         </div>
       </section>
 
-      <section class="card" aria-labelledby="recovery-heading">
-        <div class="card-head">
+      <section class="panel" aria-labelledby="recovery-heading">
+        <div class="hd">
           <h2 class="h2" id="recovery-heading">Recovery codes</h2>
-          <button class="btn btn-sm" type="button" (click)="openPrompt('regenerate')">
+          <button class="btn sm" type="button" (click)="openPrompt('regenerate')">
             Generate new set
           </button>
         </div>
-        <div class="card-body stack gap-16">
+        <div class="bd stack gap-16">
           @if (hasCodes()) {
-            <div class="notice attention">
+            <div class="notice warn">
               <span
                 ><strong>Shown once.</strong> Store these somewhere safe. Each one works a single
                 time.</span
@@ -135,19 +135,19 @@
             </ul>
             <div class="row">
               @if (canCopy()) {
-                <button class="btn btn-sm" type="button" (click)="copyCodes()">
+                <button class="btn sm" type="button" (click)="copyCodes()">
                   {{ copied() ? 'Copied' : 'Copy codes' }}
                 </button>
               }
-              <button class="btn btn-sm btn-primary" type="button" (click)="downloadCodes()">
+              <button class="btn sm primary" type="button" (click)="downloadCodes()">
                 Download codes
               </button>
-              <button class="btn btn-sm btn-ghost" type="button" (click)="dismissCodes()">
+              <button class="btn sm" type="button" (click)="dismissCodes()">
                 I have stored them
               </button>
             </div>
           } @else {
-            <p class="ink2">
+            <p class="muted">
               Recovery codes are shown once, when they are issued. Generating a new set invalidates
               the old one immediately.
             </p>
@@ -158,8 +158,8 @@
   }
 
   @if (prompt() !== 'none') {
-    <section class="card card--prompt" aria-labelledby="totp-prompt-heading">
-      <div class="card-head">
+    <section class="panel card--prompt" aria-labelledby="totp-prompt-heading">
+      <div class="hd">
         <h2 class="h2" id="totp-prompt-heading">
           @switch (prompt()) {
             @case ('enroll') {
@@ -174,8 +174,8 @@
           }
         </h2>
       </div>
-      <div class="card-body stack gap-16">
-        <p class="ink2">
+      <div class="bd stack gap-16">
+        <p class="muted">
           @switch (prompt()) {
             @case ('enroll') {
               Re-enter your password to confirm. An authenticator is a durable second factor, so
@@ -190,9 +190,9 @@
             }
           }
         </p>
-        <label class="lbl password-field-narrow"
+        <label class="field password-field-narrow"
           >Current password
-          <input
+          <input class="input"
             id="totp-password"
             type="password"
             autocomplete="current-password"
@@ -221,18 +221,18 @@
               }
             }
           </button>
-          <button class="btn btn-ghost" type="button" (click)="closePrompt()">Cancel</button>
+          <button class="btn" type="button" (click)="closePrompt()">Cancel</button>
         </div>
       </div>
     </section>
   }
 
-  <p class="small" role="status" aria-live="polite">
+  <p class="cap" role="status" aria-live="polite">
     @if (notice()) {
-      <span class="pill p-good">{{ notice() }}</span>
+      <span class="pill good">{{ notice() }}</span>
     }
   </p>
-  <p class="small red-text" role="alert">
+  <p class="cap danger" role="alert">
     @if (error()) {
       {{ error() }}
     }

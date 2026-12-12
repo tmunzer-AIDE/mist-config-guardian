@@ -23,22 +23,22 @@ import { StepUpService } from '../core/step-up.service';
   selector: 'app-step-up-prompt',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="dialog small" aria-labelledby="step-up-title" (cancel)="cancel($event)">
+    <dialog #dialog class="dialog cap" aria-labelledby="step-up-title" (cancel)="cancel($event)">
       <form class="contents" (submit)="$event.preventDefault(); submit()">
         <div class="dialog-head">
           <h2 class="dialog-title" id="step-up-title">Confirm it is still you</h2>
-          <p class="small muted">
+          <p class="cap muted">
             This action needs a recent authenticator code. Enter the current one, or a recovery code
             if you cannot reach your authenticator.
           </p>
         </div>
         <div class="dialog-body">
-          <label class="lbl">
+          <label class="field">
             Authenticator code
             <input
               #codeInput
               id="step-up-code"
-              class="code-input"
+              class="input code-input"
               type="text"
               inputmode="numeric"
               autocomplete="one-time-code"
@@ -47,7 +47,7 @@ import { StepUpService } from '../core/step-up.service';
             />
           </label>
           @if (stepUp.error(); as message) {
-            <p class="notice failed" role="alert">
+            <p class="notice bad" role="alert">
               <span>{{ message }}</span>
             </p>
           }
@@ -55,7 +55,7 @@ import { StepUpService } from '../core/step-up.service';
         <div class="dialog-foot">
           <div class="actions">
             <button class="btn" type="button" (click)="dismiss()">Cancel</button>
-            <button class="btn btn-primary" type="submit" [disabled]="!code() || stepUp.busy()">
+            <button class="btn primary" type="submit" [disabled]="!code() || stepUp.busy()">
               {{ stepUp.busy() ? 'Confirming…' : 'Confirm' }}
             </button>
           </div>

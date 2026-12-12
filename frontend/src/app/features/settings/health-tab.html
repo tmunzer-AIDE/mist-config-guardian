@@ -1,21 +1,21 @@
-<section class="card" aria-labelledby="health-heading">
-  <div class="card-head">
+<section class="panel" aria-labelledby="health-heading">
+  <div class="hd">
     <h2 class="h2" id="health-heading">Service health</h2>
-    <button class="btn btn-sm" type="button" [disabled]="refreshing()" (click)="refresh()">
+    <button class="btn sm" type="button" [disabled]="refreshing()" (click)="refresh()">
       @if (refreshing()) {
-        <span class="spinner" aria-hidden="true"></span>
+        <span class="spin" aria-hidden="true"></span>
       }
       {{ refreshing() ? 'Checking…' : 'Refresh' }}
     </button>
   </div>
 
   @if (aggregate(); as summary) {
-    <div class="card-body row">
+    <div class="bd row">
       <span class="pill" [class]="summary.pill">{{ summary.statusLabel }}</span>
       <span>{{ summary.summary }}</span>
     </div>
 
-    <div class="table-wrap" role="region" aria-labelledby="health-heading" tabindex="0">
+    <div class="tbl-wrap" role="region" aria-labelledby="health-heading" tabindex="0">
       <table class="tbl">
         <thead>
           <tr>
@@ -28,27 +28,27 @@
         <tbody>
           @for (row of rows(); track row.key) {
             <tr class="health-row">
-              <th scope="row" class="row-title">{{ row.label }}</th>
+              <th scope="row" class="strong">{{ row.label }}</th>
               <td>
                 <span class="pill" [class]="row.pill">{{ row.statusLabel }}</span>
               </td>
-              <td class="ink2">{{ row.detail }}</td>
-              <td class="num tabular">{{ row.latency }}</td>
+              <td class="muted">{{ row.detail }}</td>
+              <td class="num">{{ row.latency }}</td>
             </tr>
           }
         </tbody>
       </table>
     </div>
 
-    <div class="card-body">
-      <p class="small muted">
+    <div class="bd">
+      <p class="cap muted">
         Checked {{ summary.checkedAt }}. Readiness and liveness endpoints back this panel, so it can
         be scraped by an external monitor.
       </p>
     </div>
   } @else {
-    <div class="card-body">
-      <p class="small muted">
+    <div class="bd">
+      <p class="cap muted">
         Health has not been read yet. Refresh to query the API, database, queue, workers, time
         series and Mist reachability.
       </p>

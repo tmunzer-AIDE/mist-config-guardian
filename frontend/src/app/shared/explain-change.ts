@@ -45,20 +45,20 @@ const CARD_PILL: Record<AiAssistCard['level'], string> = {
         @switch (state().kind) {
           @case ('idle') {
             <div class="row">
-              <button class="btn btn-sm" type="button" (click)="explain(false)">
+              <button class="btn sm" type="button" (click)="explain(false)">
                 <span aria-hidden="true">✦</span> Explain this change
               </button>
             </div>
           }
           @case ('busy') {
-            <p class="small muted row" role="status">
-              <span class="spinner" aria-hidden="true"></span>Reading the change…
+            <p class="cap muted row" role="status">
+              <span class="spin" aria-hidden="true"></span>Reading the change…
             </p>
           }
           @case ('error') {
             <div class="row">
-              <span class="small muted" role="status">{{ errorMessage() }}</span>
-              <button class="text-button" type="button" (click)="explain(false)">Try again</button>
+              <span class="cap muted" role="status">{{ errorMessage() }}</span>
+              <button class="linkbtn" type="button" (click)="explain(false)">Try again</button>
             </div>
           }
           @case ('done') {
@@ -74,7 +74,7 @@ const CARD_PILL: Record<AiAssistCard['level'], string> = {
                         }}</span>
                         <span>{{ card.text }}</span>
                         @if (card.field) {
-                          <code class="tag">{{ card.field }}</code>
+                          <code class="pill plain">{{ card.field }}</code>
                         }
                       </li>
                     }
@@ -82,14 +82,14 @@ const CARD_PILL: Record<AiAssistCard['level'], string> = {
                 }
                 @for (entry of answers(); track $index) {
                   <div class="explain-answer">
-                    <p class="small">
+                    <p class="cap">
                       <strong>{{ entry.question }}</strong>
                     </p>
                     <p>{{ entry.answer }}</p>
                   </div>
                 }
                 <form class="row explain-ask" (submit)="$event.preventDefault(); ask()">
-                  <input
+                  <input class="input"
                     type="text"
                     aria-label="Ask about this change"
                     placeholder="Ask about this change"
@@ -99,7 +99,7 @@ const CARD_PILL: Record<AiAssistCard['level'], string> = {
                     (input)="question.set($any($event.target).value)"
                   />
                   <button
-                    class="btn btn-sm"
+                    class="btn sm"
                     type="submit"
                     [disabled]="asking() || question().trim().length < 3"
                   >
@@ -107,11 +107,11 @@ const CARD_PILL: Record<AiAssistCard['level'], string> = {
                   </button>
                 </form>
                 @if (askError()) {
-                  <p class="small muted" role="status">{{ askError() }}</p>
+                  <p class="cap muted" role="status">{{ askError() }}</p>
                 }
-                <p class="small muted row spread">
+                <p class="cap muted row between">
                   <span>{{ result.disclaimer }} · {{ result.model }}</span>
-                  <button class="text-button" type="button" (click)="explain(true)">
+                  <button class="linkbtn" type="button" (click)="explain(true)">
                     Regenerate
                   </button>
                 </p>

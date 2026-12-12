@@ -50,6 +50,13 @@ export class ClockService {
     return `${day} at ${this.time(value)}`;
   }
 
+  /** "14:05" today, otherwise "27 Nov 14:05": short enough for a timeline's time column. */
+  stamp(value: Date | string, now = new Date()): string {
+    return this.dayOffset(value, now) === 0
+      ? this.time(value)
+      : `${this.format(value, { day: 'numeric', month: 'short' })} ${this.time(value)}`;
+  }
+
   /** "Today · Friday 27 November", "Yesterday · …" or "Wednesday 25 November". */
   dayHeading(value: Date | string, now = new Date()): string {
     const long = this.format(value, { weekday: 'long', day: 'numeric', month: 'long' });

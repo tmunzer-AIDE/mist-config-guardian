@@ -1,16 +1,16 @@
 <div class="page">
   <div class="page-head">
     <div class="page-title">
-      <h1 class="h1">Checks</h1>
-      <p class="ink2">
+      <h1 >Checks</h1>
+      <p class="muted">
         Built-in rules read against the configuration Guardian holds. A finding that a change causes
         is announced, with who made the change.
       </p>
     </div>
     <div class="head-actions">
-      <span class="small muted" role="status">{{ subtitle() }}</span>
+      <span class="cap muted" role="status">{{ subtitle() }}</span>
       @if (canAccept() && state()) {
-        <button class="btn btn-sm" type="button" [disabled]="!!busy()" (click)="run()">
+        <button class="btn sm" type="button" [disabled]="!!busy()" (click)="run()">
           {{ busy() === 'run' ? 'Reading…' : 'Run now' }}
         </button>
       }
@@ -18,27 +18,27 @@
   </div>
 
   @if (error()) {
-    <div class="alert error-alert failure" role="alert">{{ error() }}</div>
+    <div class="notice bad failure" role="alert">{{ error() }}</div>
   }
 
   @if (failed()) {
-    <section class="card card-pad">
-      <div class="alert error-alert" role="alert">
+    <section class="panel pad">
+      <div class="notice bad" role="alert">
         The checks could not be loaded.
-        <button class="btn btn-sm" type="button" (click)="reload.set(reload() + 1)">
+        <button class="btn sm" type="button" (click)="reload.set(reload() + 1)">
           Try again
         </button>
       </div>
     </section>
   } @else if (state() === null) {
-    <section class="card card-pad stack gap-12" aria-busy="true" aria-label="Loading the checks">
+    <section class="panel pad stack gap-12" aria-busy="true" aria-label="Loading the checks">
       @for (row of [0, 1, 2]; track row) {
         <app-skeleton-lines [lines]="2" [offset]="row" />
       }
     </section>
   } @else {
-    <section class="card" aria-labelledby="checks-findings-heading">
-      <div class="card-head">
+    <section class="panel" aria-labelledby="checks-findings-heading">
+      <div class="hd">
         <h2 class="h2" id="checks-findings-heading">Findings</h2>
         <div class="row summary">
           @for (item of summary(); track item.text) {
@@ -48,16 +48,16 @@
       </div>
 
       @if (open().length === 0) {
-        <div class="card-body empty-state stack">
+        <div class="bd blank stack">
           @if (state()!.evaluated_at) {
             <h3 class="h3">Nothing found</h3>
-            <p class="ink2">
+            <p class="muted">
               {{ rulesOn() }} of {{ rules().length }} rules are on, and the configuration passes
               them all.
             </p>
           } @else {
             <h3 class="h3">Not read yet</h3>
-            <p class="ink2">
+            <p class="muted">
               Guardian reads the configuration against the rules within five minutes of the first
               backup. What it finds then is where this organization starts, and is not announced.
             </p>
@@ -70,7 +70,7 @@
               <div class="finding-main">
                 <span class="pill" [class]="row.severity.pill">{{ row.severity.label }}</span>
                 <div class="finding-text">
-                  <span class="row-title">{{ row.rule?.title ?? row.finding.rule_id }}</span>
+                  <span class="strong">{{ row.rule?.title ?? row.finding.rule_id }}</span>
                   <span class="sub">
                     {{ row.object.kind }} ·
                     <a
@@ -83,7 +83,7 @@
                 </div>
                 <div class="finding-actions">
                   <button
-                    class="text-button"
+                    class="linkbtn"
                     type="button"
                     [attr.aria-expanded]="opened() === row.finding.id"
                     (click)="toggle(row.finding.id)"
@@ -91,7 +91,7 @@
                     {{ opened() === row.finding.id ? 'Hide' : 'Why and how to fix' }}
                   </button>
                   @if (canAccept()) {
-                    <button class="text-button" type="button" (click)="startAccepting(row.finding)">
+                    <button class="linkbtn" type="button" (click)="startAccepting(row.finding)">
                       Accept
                     </button>
                   }
@@ -106,9 +106,9 @@
                       class="accept-form"
                       (submit)="$event.preventDefault(); accept(row.finding)"
                     >
-                      <label class="lbl"
+                      <label class="field"
                         >Why you accept it (optional)
-                        <input
+                        <input class="input"
                           type="text"
                           maxlength="500"
                           autocomplete="off"
@@ -118,18 +118,18 @@
                         />
                       </label>
                       <div class="row">
-                        <button class="btn btn-sm btn-primary" type="submit" [disabled]="!!busy()">
+                        <button class="btn sm primary" type="submit" [disabled]="!!busy()">
                           {{ busy() === row.finding.id ? 'Saving…' : 'Accept this finding' }}
                         </button>
                         <button
-                          class="btn btn-sm btn-ghost"
+                          class="btn sm"
                           type="button"
                           (click)="accepting.set('')"
                         >
                           Cancel
                         </button>
                       </div>
-                      <p class="small muted">
+                      <p class="cap muted">
                         An accepted finding is listed apart and no longer counted. If it is fixed
                         and comes back, it is announced again.
                       </p>
@@ -144,18 +144,18 @@
     </section>
 
     @if (accepted().length) {
-      <section class="card" aria-labelledby="checks-accepted-heading">
-        <div class="card-head">
+      <section class="panel" aria-labelledby="checks-accepted-heading">
+        <div class="hd">
           <h2 class="h2" id="checks-accepted-heading">Accepted</h2>
-          <span class="small muted">{{ accepted().length }}</span>
+          <span class="cap muted">{{ accepted().length }}</span>
         </div>
         <ul class="findings">
           @for (row of accepted(); track row.finding.id) {
             <li class="finding">
               <div class="finding-main">
-                <span class="pill p-stop">{{ row.severity.label }}</span>
+                <span class="pill off">{{ row.severity.label }}</span>
                 <div class="finding-text">
-                  <span class="row-title">{{ row.rule?.title ?? row.finding.rule_id }}</span>
+                  <span class="strong">{{ row.rule?.title ?? row.finding.rule_id }}</span>
                   <span class="sub">
                     {{ row.object.kind }} ·
                     <a
@@ -174,7 +174,7 @@
                 @if (canAccept()) {
                   <div class="finding-actions">
                     <button
-                      class="text-button"
+                      class="linkbtn"
                       type="button"
                       [disabled]="!!busy()"
                       (click)="reopen(row.finding)"
@@ -190,14 +190,14 @@
       </section>
     }
 
-    <section class="card" aria-labelledby="checks-rules-heading">
-      <div class="card-head">
+    <section class="panel" aria-labelledby="checks-rules-heading">
+      <div class="hd">
         <h2 class="h2" id="checks-rules-heading">Rules</h2>
-        <span class="small muted">{{ rulesOn() }} of {{ rules().length }} on</span>
+        <span class="cap muted">{{ rulesOn() }} of {{ rules().length }} on</span>
       </div>
-      <div class="table-wrap" role="region" aria-labelledby="checks-rules-heading" tabindex="0">
+      <div class="tbl-wrap" role="region" aria-labelledby="checks-rules-heading" tabindex="0">
         <table class="tbl">
-          <caption class="sr-only">
+          <caption class="sr">
             Rules
           </caption>
           <thead>
@@ -212,7 +212,7 @@
             @for (row of rules(); track row.rule.id) {
               <tr [class.rule-off]="!row.rule.enabled">
                 <td>
-                  <span class="row-title">{{ row.rule.title }}</span>
+                  <span class="strong">{{ row.rule.title }}</span>
                   <span class="sub rule-why">{{ row.rule.why }}</span>
                 </td>
                 <td>
@@ -238,8 +238,8 @@
         </table>
       </div>
       @if (!canSwitch()) {
-        <div class="card-body">
-          <p class="small muted">An administrator switches rules on and off.</p>
+        <div class="bd">
+          <p class="cap muted">An administrator switches rules on and off.</p>
         </div>
       }
     </section>

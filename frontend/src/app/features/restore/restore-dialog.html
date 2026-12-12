@@ -6,9 +6,9 @@
   (cancel)="onCancel($event)"
 >
   @if (request()) {
-    <div class="dialog-head has-close">
+    <div class="dialog-head">
       <button
-        class="btn btn-ghost icon-btn dialog-close"
+        class="btn"
         type="button"
         aria-label="Close restore"
         [disabled]="busy()"
@@ -18,7 +18,7 @@
       </button>
       <h2 class="dialog-title" id="restore-title">{{ title() }}</h2>
       @if (subtitle()) {
-        <p class="small muted">{{ subtitle() }}</p>
+        <p class="cap muted">{{ subtitle() }}</p>
       }
       <ol class="steps" aria-label="Restore steps">
         <li
@@ -55,9 +55,9 @@
       @switch (step()) {
         @case ('review') {
           @if (choices().length > 1) {
-            <label class="lbl choice-picker">
+            <label class="field choice-picker">
               Object to restore
-              <select [value]="choiceIndex()" (change)="chooseObject($event)">
+              <select class="input" [value]="choiceIndex()" (change)="chooseObject($event)">
                 @for (option of choices(); track option.logical_object_id; let index = $index) {
                   <option [value]="index">
                     {{ option.name }}{{ option.unavailable ? ' (cannot be restored here)' : '' }}
@@ -68,11 +68,11 @@
           }
 
           @if (choice()?.unavailable; as reason) {
-            <p class="notice attention">
+            <p class="notice warn">
               <span>{{ reason }}</span>
             </p>
           } @else {
-            <p class="notice neutral">
+            <p class="notice info">
               <span
                 >Nothing else in the organization is touched. Objects created since then stay as
                 they are.</span
@@ -81,7 +81,7 @@
 
             @if (preview(); as plan) {
               @if (targetMatches()) {
-                <p class="notice neutral" role="status">
+                <p class="notice info" role="status">
                   <span
                     ><strong>Already in place.</strong> It holds what it held then, so there is
                     nothing to restore.</span
@@ -91,9 +91,9 @@
 
               @if (rows().length) {
                 <div class="stack">
-                  <div class="row spread">
+                  <div class="row between">
                     <h3 class="h2">What will be restored</h3>
-                    <span class="small muted">{{ selectionNote() }}</span>
+                    <span class="cap muted">{{ selectionNote() }}</span>
                   </div>
                   <div class="stack gap-8" [attr.aria-busy]="previewing()">
                     @for (row of rows(); track row.item.logical_object_id) {
@@ -115,9 +115,9 @@
                           }
                         </span>
                         @if (row.skipped) {
-                          <span class="pill p-stop">Not restorable</span>
+                          <span class="pill off">Not restorable</span>
                         } @else if (row.tag) {
-                          <span class="tag">{{ row.tag }}</span>
+                          <span class="pill plain">{{ row.tag }}</span>
                         }
                       </label>
                     }
@@ -139,14 +139,14 @@
               @if (secretFields().length) {
                 <div class="stack">
                   <h3 class="h2">Values Mist hid</h3>
-                  <p class="small muted">
+                  <p class="cap muted">
                     Mist masked these values when it backed them up, so they cannot be replayed.
                     Type them to restore them. They are kept encrypted for this restore only.
                   </p>
                   @for (field of secretFields(); track field.key) {
-                    <label class="lbl">
+                    <label class="field">
                       {{ field.name }} · {{ field.path }}
-                      <input
+                      <input class="input"
                         type="password"
                         autocomplete="off"
                         [value]="secretValue(field.key)"
@@ -183,12 +183,12 @@
               }
 
               @for (note of plan.notes; track $index) {
-                <p class="notice neutral">
+                <p class="notice info">
                   <span>{{ note }}</span>
                 </p>
               }
               @if (plan.preflight_errors.length) {
-                <div class="notice failed" role="alert">
+                <div class="notice bad" role="alert">
                   <span>
                     <strong>This restore cannot run yet.</strong>
                     <ul class="plain-list">
@@ -200,7 +200,7 @@
                 </div>
               }
               @if (plan.warnings.length) {
-                <div class="notice attention">
+                <div class="notice warn">
                   <span>
                     <ul class="plain-list">
                       @for (message of plan.warnings; track $index) {
@@ -211,7 +211,7 @@
                 </div>
               }
               @if (plan.approval_required) {
-                <p class="notice neutral">
+                <p class="notice info">
                   <span
                     ><strong>A second administrator must approve this restore</strong> before it
                     runs, under your approval policy.</span
@@ -238,7 +238,7 @@
             </div>
           } @else if (operation(); as plan) {
             @if (planChanged()) {
-              <p class="notice attention" role="status">
+              <p class="notice warn" role="status">
                 <span
                   ><strong>Mist changed since your review.</strong> The plan below was built again
                   over a fresh backup. Check it, then restore.</span
@@ -274,7 +274,7 @@
             </div>
 
             @if (planChanged() || compensating()) {
-              <div class="table-wrap result-table" role="region" aria-label="Planned actions">
+              <div class="tbl-wrap result-table" role="region" aria-label="Planned actions">
                 <table class="tbl">
                   <thead>
                     <tr>
@@ -295,7 +295,7 @@
             }
 
             @if (plan.preflight_errors.length) {
-              <div class="notice failed" role="alert">
+              <div class="notice bad" role="alert">
                 <span>
                   <strong>This restore cannot run.</strong>
                   <ul class="plain-list">
@@ -308,14 +308,14 @@
             }
 
             @if (!isAdministrator()) {
-              <p class="notice neutral">
+              <p class="notice info">
                 <span
                   ><strong>Only an administrator can run a restore.</strong> The plan is saved in
                   Restores, where an administrator can continue it.</span
                 >
               </p>
             } @else if (prepared()) {
-              <p class="notice neutral">
+              <p class="notice info">
                 <span
                   ><strong>Backed up and ready.</strong> The credential given for the backup runs
                   the restore.</span
@@ -353,7 +353,7 @@
                 </div>
                 @switch (method()) {
                   @case ('saved') {
-                    <dl class="facts">
+                    <dl class="kv">
                       <dt>Token</dt>
                       <dd>
                         <span class="mono">…{{ organization()?.service_token_last_four }}</span>
@@ -364,47 +364,47 @@
                         Shown under the token. Config Guardian records that you ran this restore.
                       </dd>
                     </dl>
-                    <p class="ink2">
+                    <p class="muted">
                       There is nothing to type. You may be asked for your authenticator code to
                       confirm.
                     </p>
                   }
                   @case ('mist') {
-                    <p class="ink2">
+                    <p class="muted">
                       Your Mist administrator access is used for this restore only and is not
                       stored.
                     </p>
-                    <label class="lbl">
+                    <label class="field">
                       Mist email
-                      <input
+                      <input class="input"
                         type="email"
                         autocomplete="username"
                         [value]="mistEmail()"
                         (input)="setText('email', $event)"
                       />
                     </label>
-                    <label class="lbl">
+                    <label class="field">
                       Mist password
-                      <input
+                      <input class="input"
                         type="password"
                         autocomplete="current-password"
                         [value]="mistPassword()"
                         (input)="setText('password', $event)"
                       />
                     </label>
-                    <p class="small muted">
+                    <p class="cap muted">
                       If your Mist account uses two-factor authentication, you are asked for the
                       code next.
                     </p>
                   }
                   @case ('token') {
-                    <p class="ink2">
+                    <p class="muted">
                       An API token of a Mist administrator who can write to this organization. It is
                       used for this restore only and is not stored.
                     </p>
-                    <label class="lbl">
+                    <label class="field">
                       Mist API token
-                      <input
+                      <input class="input"
                         type="password"
                         autocomplete="off"
                         [value]="apiToken()"
@@ -419,14 +419,14 @@
             @if (approvalRequired()) {
               @switch (approval()?.status) {
                 @case ('approved') {
-                  <p class="notice neutral">
+                  <p class="notice info">
                     <span
                       ><strong>Approved by {{ approval()?.decided_by_email }}.</strong></span
                     >
                   </p>
                 }
                 @case ('pending') {
-                  <p class="notice attention" role="status">
+                  <p class="notice warn" role="status">
                     <span>
                       <strong>Waiting for a second administrator.</strong> You can close this
                       window. The restore waits in Restores, where you continue it once it is
@@ -435,7 +435,7 @@
                   </p>
                 }
                 @case ('rejected') {
-                  <p class="notice failed">
+                  <p class="notice bad">
                     <span>
                       <strong>Rejected by {{ approval()?.decided_by_email }}.</strong>
                       {{ approval()?.decision_reason }}
@@ -443,7 +443,7 @@
                   </p>
                 }
                 @default {
-                  <div class="notice attention">
+                  <div class="notice warn">
                     <span>
                       <strong>A second administrator must approve this restore.</strong>
                       @for (rule of approval()?.triggered_rules ?? []; track $index) {
@@ -457,7 +457,7 @@
                 }
               }
             } @else if (!compensating()) {
-              <p class="notice neutral">
+              <p class="notice info">
                 <span
                   ><strong>A second administrator is not required</strong> under your approval
                   policy.</span
@@ -471,12 +471,12 @@
           @if (operation(); as run) {
             @if (outcome(); as result) {
               <div class="tile" aria-live="polite">
-                <div class="row spread">
+                <div class="row between">
                   <span class="row">
                     <span class="pill" [class]="result.tone">{{ result.label }}</span>
                     <strong>{{ progress().done }} of {{ progress().total }} actions applied</strong>
                   </span>
-                  <span class="small muted tabular">{{ progress().percent }}%</span>
+                  <span class="cap muted num">{{ progress().percent }}%</span>
                 </div>
                 <div
                   class="bar result-bar"
@@ -499,7 +499,7 @@
 
             <div class="stack">
               <h3 class="h2" id="done-heading">{{ inFlight() ? 'Progress' : 'What was done' }}</h3>
-              <div class="table-wrap result-table" role="region" aria-label="Restore actions">
+              <div class="tbl-wrap result-table" role="region" aria-label="Restore actions">
                 <table class="tbl" aria-labelledby="done-heading">
                   <thead>
                     <tr>
@@ -530,7 +530,7 @@
               </div>
               @if (resultRows().length > visibleResultRows().length) {
                 <div class="row">
-                  <button class="text-button" type="button" (click)="allActions.set(true)">
+                  <button class="linkbtn" type="button" (click)="allActions.set(true)">
                     Show all {{ resultRows().length }} actions
                   </button>
                 </div>
@@ -576,7 +576,7 @@
             }
 
             @for (message of run.warnings; track $index) {
-              <p class="notice attention">
+              <p class="notice warn">
                 <span>{{ message }}</span>
               </p>
             }
@@ -585,7 +585,7 @@
       }
 
       @if (error(); as message) {
-        <p class="notice failed" role="alert">
+        <p class="notice bad" role="alert">
           <span>{{ message }}</span>
         </p>
       }
@@ -594,11 +594,11 @@
     <div class="dialog-foot">
       @switch (step()) {
         @case ('review') {
-          <span class="small muted">{{ preview() ? counts() : '' }}</span>
+          <span class="cap muted">{{ preview() ? counts() : '' }}</span>
           <div class="actions">
             <button class="btn" type="button" (click)="close()">Cancel</button>
             <button
-              class="btn btn-primary"
+              class="btn primary"
               type="button"
               [disabled]="!canContinue()"
               (click)="continueToConfirm()"
@@ -608,16 +608,16 @@
           </div>
         }
         @case ('confirm') {
-          <span class="small muted">Writes to organization {{ organization()?.name }}</span>
+          <span class="cap muted">Writes to organization {{ organization()?.name }}</span>
           <div class="actions">
-            <button class="btn btn-ghost" type="button" [disabled]="busy()" (click)="close()">
+            <button class="btn" type="button" [disabled]="busy()" (click)="close()">
               {{ awaitingApproval() && approval()?.status === 'pending' ? 'Close' : 'Cancel' }}
             </button>
             @if (request()?.kind === 'restore') {
               <button class="btn" type="button" [disabled]="busy()" (click)="back()">Back</button>
             }
             <button
-              class="btn btn-primary"
+              class="btn primary"
               type="button"
               [disabled]="!canRestore()"
               (click)="restore()"
@@ -632,7 +632,7 @@
           }
           <div class="actions">
             <button class="btn" type="button" (click)="openInLog()">Open in Restores</button>
-            <button class="btn btn-primary" type="button" (click)="close()">
+            <button class="btn primary" type="button" (click)="close()">
               {{ inFlight() ? 'Close' : 'Done' }}
             </button>
           </div>

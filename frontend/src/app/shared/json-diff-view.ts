@@ -11,15 +11,15 @@ import { foldJsonDiff, jsonDiffLines, JsonDiffLine, JsonDiffRow } from './json-d
   selector: 'app-json-diff-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="row spread json-diff-head">
-      <span class="row legend small">
+    <div class="row between json-diff-head">
+      <span class="row legend cap">
         <span class="legend-removed">− {{ beforeLabel() }}</span>
         <span class="legend-added">+ {{ afterLabel() }}</span>
       </span>
       <span class="row">
-        <span class="small muted">{{ summary() }}</span>
+        <span class="cap muted">{{ summary() }}</span>
         @if (foldable()) {
-          <button class="text-button link-more" type="button" (click)="whole.set(!whole())">
+          <button class="linkbtn" type="button" (click)="whole.set(!whole())">
             {{ whole() ? 'Only the changes' : 'Whole document' }}
           </button>
         }

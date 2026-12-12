@@ -1,10 +1,10 @@
 <div class="stack gap-16">
-  <p class="ink2">
+  <p class="muted">
     Local application accounts. Mist super-user authentication is separate and unaffected.
   </p>
 
   @if (!canManage()) {
-    <div class="notice neutral" role="note">
+    <div class="notice info" role="note">
       <span
         >Account administration is administrator-only. Ask an administrator to invite a colleague,
         change a role, or deactivate an account.</span
@@ -12,77 +12,77 @@
     </div>
   } @else {
     @if (notice()) {
-      <div class="notice neutral" role="status">
+      <div class="notice info" role="status">
         <span>{{ notice() }}</span>
       </div>
     }
     @if (error()) {
-      <div class="alert error-alert failure" role="alert">{{ error() }}</div>
+      <div class="notice bad failure" role="alert">{{ error() }}</div>
     }
     @if (invitationLink(); as invitation) {
-      <div class="notice attention token">
+      <div class="notice warn token">
         <span class="stack gap-8">
           <strong>Shown once</strong>
           <span>Activation link for {{ invitation.email }}:</span>
           <a class="mono token-value" [href]="invitation.url">{{ invitation.url }}</a>
         </span>
         @if (canCopyLink()) {
-          <button class="btn btn-sm" type="button" (click)="copyLink(invitation.url)">
+          <button class="btn sm" type="button" (click)="copyLink(invitation.url)">
             {{ linkCopied() ? 'Copied' : 'Copy link' }}
           </button>
         }
       </div>
     }
 
-    <section class="card" aria-labelledby="users-heading">
-      <div class="card-head">
+    <section class="panel" aria-labelledby="users-heading">
+      <div class="hd">
         <h2 class="h2" id="users-heading">Users</h2>
-        <button class="btn btn-sm btn-primary" type="button" (click)="openInvite()">
+        <button class="btn sm primary" type="button" (click)="openInvite()">
           Invite user
         </button>
       </div>
 
       @if (inviteOpen()) {
-        <form class="card-body stack gap-16 invite" [formGroup]="inviteForm" (ngSubmit)="invite()">
-          <div class="form-grid">
-            <label class="lbl"
+        <form class="bd stack gap-16 invite" [formGroup]="inviteForm" (ngSubmit)="invite()">
+          <div class="formgrid">
+            <label class="field"
               >Email
-              <input id="invite-email" type="email" autocomplete="off" formControlName="email" />
+              <input class="input" id="invite-email" type="email" autocomplete="off" formControlName="email" />
             </label>
-            <label class="lbl"
+            <label class="field"
               >Display name
-              <input
+              <input class="input"
                 id="invite-name"
                 type="text"
                 autocomplete="off"
                 formControlName="display_name"
               />
             </label>
-            <label class="lbl"
+            <label class="field"
               >Role
-              <select id="invite-role" formControlName="role">
+              <select class="input" id="invite-role" formControlName="role">
                 @for (role of roles; track role) {
                   <option [value]="role">{{ role }}</option>
                 }
               </select>
             </label>
           </div>
-          <p class="small muted">
+          <p class="cap muted">
             Viewers browse history. Operators build restore plans. Administrators authorize restores
             and manage this page.
           </p>
           <div class="row">
-            <button class="btn btn-primary" type="submit" [disabled]="isBusy('invite')">
+            <button class="btn primary" type="submit" [disabled]="isBusy('invite')">
               {{ isBusy('invite') ? 'Inviting…' : 'Invite user' }}
             </button>
-            <button class="btn btn-ghost" type="button" (click)="closeInvite()">Cancel</button>
+            <button class="btn" type="button" (click)="closeInvite()">Cancel</button>
           </div>
         </form>
       }
 
-      <div class="table-wrap" role="region" aria-labelledby="users-heading" tabindex="0">
+      <div class="tbl-wrap" role="region" aria-labelledby="users-heading" tabindex="0">
         <table class="tbl">
-          <caption class="sr-only">
+          <caption class="sr">
             Local application accounts
           </caption>
           <thead>
@@ -92,14 +92,14 @@
               <th scope="col">Status</th>
               <th scope="col">Two-step sign-in</th>
               <th scope="col">Last sign-in</th>
-              <th scope="col"><span class="sr-only">Actions</span></th>
+              <th scope="col"><span class="sr">Actions</span></th>
             </tr>
           </thead>
           <tbody>
             @for (row of rows(); track row.id) {
               <tr>
                 <td>
-                  <span class="row-title">{{ row.name }}</span>
+                  <span class="strong">{{ row.name }}</span>
                   <span class="sub">{{ row.email }}</span>
                 </td>
                 <td>
@@ -109,7 +109,7 @@
                     </span>
                   } @else {
                     <select
-                      class="role-select"
+                      class="input role-select"
                       [attr.aria-label]="'Role for ' + row.name"
                       [value]="row.role"
                       [disabled]="isBusy(row.id)"
@@ -131,7 +131,7 @@
                 <td class="actions-cell">
                   @if (row.canResend) {
                     <button
-                      class="text-button"
+                      class="linkbtn"
                       type="button"
                       [disabled]="isBusy(row.id)"
                       (click)="resend(row.user)"
@@ -141,7 +141,7 @@
                   }
                   @if (row.canActivate) {
                     <button
-                      class="text-button"
+                      class="linkbtn"
                       type="button"
                       [disabled]="isBusy(row.id)"
                       (click)="activate(row.user)"
@@ -150,7 +150,7 @@
                     </button>
                   } @else if (row.canRevoke) {
                     <button
-                      class="text-button red-text"
+                      class="linkbtn danger"
                       type="button"
                       [disabled]="isBusy(row.id)"
                       (click)="requestRevoke(row.user)"
@@ -159,7 +159,7 @@
                     </button>
                   } @else {
                     <button
-                      class="text-button red-text"
+                      class="linkbtn danger"
                       type="button"
                       [disabled]="!row.canDeactivate || isBusy(row.id)"
                       [title]="row.guard"
@@ -175,8 +175,8 @@
         </table>
       </div>
 
-      <div class="card-body">
-        <p class="small muted">
+      <div class="bd">
+        <p class="cap muted">
           Operators can browse history and build plans. Administrators can authorize restores and
           approve exact point-in-time operations. At least one active administrator must always
           remain.

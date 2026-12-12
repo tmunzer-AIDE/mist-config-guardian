@@ -10,28 +10,28 @@
   <section class="login-card" aria-labelledby="invitation-title">
     <div class="page-title">
       <p class="eyebrow">Invitation</p>
-      <h1 class="h1" id="invitation-title">Accept your invitation<span class="stop">.</span></h1>
+      <h1  id="invitation-title">Accept your invitation<span class="stop">.</span></h1>
       @if (hasToken()) {
-        <p class="small muted">Choose a password to activate your account.</p>
+        <p class="cap muted">Choose a password to activate your account.</p>
       }
     </div>
 
     @if (!hasToken()) {
-      <p class="alert error-alert" role="alert">{{ failureMessage }}</p>
+      <p class="notice bad" role="alert">{{ failureMessage }}</p>
     } @else {
       @if (error()) {
-        <p class="alert error-alert" role="alert">{{ error() }}</p>
+        <p class="notice bad" role="alert">{{ error() }}</p>
       }
 
       <form [formGroup]="acceptForm" [attr.aria-busy]="busy()" (ngSubmit)="accept()">
-        <label class="lbl">
+        <label class="field">
           Password
-          <input type="password" formControlName="password" autocomplete="new-password" aria-describedby="invite-password-help" required />
-          <span class="field-help" id="invite-password-help">At least 12 characters.</span>
+          <input class="input" type="password" formControlName="password" autocomplete="new-password" aria-describedby="invite-password-help" required />
+          <span class="help" id="invite-password-help">At least 12 characters.</span>
         </label>
-        <label class="lbl">
+        <label class="field">
           Confirm password
-          <input
+          <input class="input"
             type="password"
             formControlName="confirm"
             autocomplete="new-password"
@@ -40,10 +40,10 @@
             required
           />
           @if (acceptForm.hasError('mismatch') && acceptForm.controls.confirm.touched) {
-            <span class="field-error" id="invite-confirm-error">Passwords do not match.</span>
+            <span class="error" id="invite-confirm-error">Passwords do not match.</span>
           }
         </label>
-        <button class="btn btn-primary" type="submit" [disabled]="busy()">
+        <button class="btn primary" type="submit" [disabled]="busy()">
           {{ busy() ? 'Activating…' : 'Activate account' }}
         </button>
       </form>

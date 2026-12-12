@@ -1,12 +1,12 @@
 <div class="stack gap-16">
-  <p class="ink2">
+  <p class="muted">
     Declare a period when nothing should change, such as a holiday peak, an audit or a year-end
     close. Guardian does not stop a change in Mist: it tells you at once when one is made during a
     freeze, in the bell and on every alert channel, and names who made it.
   </p>
 
   @if (!canManage()) {
-    <div class="notice neutral" role="note">
+    <div class="notice info" role="note">
       <span
         >Change freezes are declared by an administrator. A freeze that covers the organization you
         are looking at shows on the Changes page.</span
@@ -14,29 +14,29 @@
     </div>
   } @else {
     @if (notice()) {
-      <div class="notice neutral" role="status">
+      <div class="notice info" role="status">
         <span>{{ notice() }}</span>
       </div>
     }
     @if (error()) {
-      <div class="alert error-alert failure" role="alert">{{ error() }}</div>
+      <div class="notice bad failure" role="alert">{{ error() }}</div>
     }
 
-    <section class="card" aria-labelledby="freezes-heading">
-      <div class="card-head">
+    <section class="panel" aria-labelledby="freezes-heading">
+      <div class="hd">
         <h2 class="h2" id="freezes-heading">Freezes</h2>
-        <button class="btn btn-sm btn-primary" type="button" (click)="openNew()">
+        <button class="btn sm primary" type="button" (click)="openNew()">
           Declare a freeze
         </button>
       </div>
 
       @if (form(); as draft) {
-        <form class="card-body stack gap-16 freeze-form" (submit)="$event.preventDefault(); save()">
+        <form class="bd stack gap-16 freeze-form" (submit)="$event.preventDefault(); save()">
           <h3 class="h3">{{ draft.id ? 'Edit ' + draft.name : 'New freeze' }}</h3>
-          <div class="form-grid">
-            <label class="lbl"
+          <div class="formgrid">
+            <label class="field"
               >Name
-              <input
+              <input class="input"
                 id="freeze-name"
                 type="text"
                 autocomplete="off"
@@ -46,18 +46,18 @@
                 (input)="text('name', $event)"
               />
             </label>
-            <label class="lbl"
+            <label class="field"
               >From
-              <input
+              <input class="input"
                 id="freeze-from"
                 type="datetime-local"
                 [value]="draft.from"
                 (input)="text('from', $event)"
               />
             </label>
-            <label class="lbl"
+            <label class="field"
               >To
-              <input
+              <input class="input"
                 id="freeze-to"
                 type="datetime-local"
                 [value]="draft.to"
@@ -65,10 +65,10 @@
               />
             </label>
           </div>
-          <p class="small muted">{{ clock.zoneNote() }}, as set in your account.</p>
-          <label class="lbl"
+          <p class="cap muted">{{ clock.zoneNote() }}, as set in your account.</p>
+          <label class="field"
             >Reason, shown beside the freeze
-            <input
+            <input class="input"
               id="freeze-note"
               type="text"
               autocomplete="off"
@@ -81,7 +81,7 @@
 
           @if (organizations().length > 1) {
             <fieldset class="choices">
-              <legend class="lbl">Organizations</legend>
+              <legend class="field">Organizations</legend>
               <label class="check">
                 <input
                   type="checkbox"
@@ -108,53 +108,53 @@
           }
 
           @if (formProblem(); as problem) {
-            <p class="small muted" role="status">{{ problem }}</p>
+            <p class="cap muted" role="status">{{ problem }}</p>
           }
           <div class="row">
             <button
-              class="btn btn-primary"
+              class="btn primary"
               type="button"
               [disabled]="saving() || !!formProblem()"
               (click)="save()"
             >
               {{ saving() ? 'Saving…' : draft.id ? 'Save freeze' : 'Declare the freeze' }}
             </button>
-            <button class="btn btn-ghost" type="button" (click)="closeForm()">Cancel</button>
+            <button class="btn" type="button" (click)="closeForm()">Cancel</button>
           </div>
         </form>
       }
 
       @if (rows().length === 0) {
-        <div class="card-body">
+        <div class="bd">
           <p class="muted">No freeze has been declared.</p>
         </div>
       } @else {
-        <div class="table-wrap" role="region" aria-labelledby="freezes-heading" tabindex="0">
+        <div class="tbl-wrap" role="region" aria-labelledby="freezes-heading" tabindex="0">
           <table class="tbl">
-            <caption class="sr-only">
+            <caption class="sr">
               Change freezes
             </caption>
             <thead>
               <tr>
                 <th scope="col">Freeze</th>
                 <th scope="col">Period</th>
-                <th scope="col" class="table-secondary">Covers</th>
+                <th scope="col" >Covers</th>
                 <th scope="col">Status</th>
-                <th scope="col"><span class="sr-only">Actions</span></th>
+                <th scope="col"><span class="sr">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               @for (row of rows(); track row.window.id) {
                 <tr>
                   <td>
-                    <span class="row-title">{{ row.window.name }}</span>
+                    <span class="strong">{{ row.window.name }}</span>
                     @if (row.window.note) {
                       <span class="sub note">{{ row.window.note }}</span>
                     }
                     <span class="sub table-compact-only">{{ row.covers }}</span>
                   </td>
                   <td class="period">{{ row.period }}</td>
-                  <td class="table-secondary covers">{{ row.covers }}</td>
+                  <td class="covers">{{ row.covers }}</td>
                   <td>
                     <span class="pill" [class]="row.pill">{{ row.state }}</span>
                     @if (row.seen) {
@@ -165,15 +165,15 @@
                   </td>
                   <td class="actions-cell">
                     @if (row.window.phase === 'active') {
-                      <button class="text-button" type="button" (click)="requestEnd(row.window)">
+                      <button class="linkbtn" type="button" (click)="requestEnd(row.window)">
                         End now
                       </button>
                     }
-                    <button class="text-button" type="button" (click)="openEdit(row.window)">
+                    <button class="linkbtn" type="button" (click)="openEdit(row.window)">
                       Edit
                     </button>
                     <button
-                      class="text-button red-text"
+                      class="linkbtn danger"
                       type="button"
                       (click)="requestDelete(row.window)"
                     >
@@ -185,8 +185,8 @@
             </tbody>
           </table>
         </div>
-        <div class="card-body">
-          <p class="small muted">{{ clock.zoneNote() }}.</p>
+        <div class="bd">
+          <p class="cap muted">{{ clock.zoneNote() }}.</p>
         </div>
       }
     </section>

@@ -1,6 +1,6 @@
 <div class="stack gap-16">
   @if (!canManage()) {
-    <div class="notice neutral" role="note">
+    <div class="notice info" role="note">
       <span
         >AI Assist is configured by an administrator. Every count, field value and SLE figure in
         this application is computed without a model, so the deterministic analysis you see is
@@ -9,15 +9,15 @@
     </div>
   } @else {
     @if (notice()) {
-      <div class="notice neutral" role="status">
+      <div class="notice info" role="status">
         <span>{{ notice() }}</span>
       </div>
     }
     @if (error()) {
-      <div class="alert error-alert failure" role="alert">{{ error() }}</div>
+      <div class="notice bad failure" role="alert">{{ error() }}</div>
     }
 
-    <section class="card card-pad" aria-label="AI Assist">
+    <section class="panel pad" aria-label="AI Assist">
       <div class="settings-row">
         <div class="settings-copy">
           <h3 id="ai-enabled-title">AI Assist</h3>
@@ -27,7 +27,7 @@
             only ever adds a narrative layer on top of them.
           </p>
         </div>
-        <span class="small muted">{{ enabled() ? 'On' : 'Off' }}</span>
+        <span class="cap muted">{{ enabled() ? 'On' : 'Off' }}</span>
         <button
           class="switch"
           type="button"
@@ -39,15 +39,15 @@
       </div>
     </section>
 
-    <section class="card" aria-labelledby="ai-provider-title">
-      <div class="card-head">
+    <section class="panel" aria-labelledby="ai-provider-title">
+      <div class="hd">
         <h2 class="h2" id="ai-provider-title">Provider</h2>
       </div>
-      <div class="card-body stack gap-16">
-        <label class="lbl"
+      <div class="bd stack gap-16">
+        <label class="field"
           >OpenAI-compatible base URL
           <input
-            class="mono"
+            class="input mono"
             id="ai-base-url"
             type="url"
             autocomplete="off"
@@ -57,18 +57,18 @@
             [value]="baseUrl()"
             (input)="setBaseUrl($event)"
           />
-          <span class="field-help" id="ai-base-url-help"
+          <span class="help" id="ai-base-url-help"
             >Any endpoint that implements the OpenAI chat-completions and models APIs, including a
             self-hosted gateway inside your own network.</span
           >
         </label>
 
         <div class="stack gap-8">
-          <span class="lbl" id="ai-key-label">API key</span>
+          <span class="field" id="ai-key-label">API key</span>
           @if (keyEditing()) {
             <div class="row">
               <input
-                class="mono grow"
+                class="input mono grow"
                 type="password"
                 autocomplete="off"
                 spellcheck="false"
@@ -78,26 +78,26 @@
                 (input)="setKeyDraft($event)"
               />
               <button
-                class="btn btn-sm btn-primary"
+                class="btn sm primary"
                 type="button"
                 [disabled]="!keyDraft().trim() || isSaving('key')"
                 (click)="saveKey()"
               >
                 {{ isSaving('key') ? 'Saving…' : 'Save key' }}
               </button>
-              <button class="btn btn-sm btn-ghost" type="button" (click)="cancelKey()">
+              <button class="btn sm" type="button" (click)="cancelKey()">
                 Cancel
               </button>
             </div>
           } @else {
             <div class="row">
               <output class="mono" aria-labelledby="ai-key-label">{{ keyMasked() }}</output>
-              <button class="btn btn-sm" type="button" (click)="editKey()">
+              <button class="btn sm" type="button" (click)="editKey()">
                 {{ settings()?.api_key_set ? 'Replace key' : 'Add key' }}
               </button>
               @if (settings()?.api_key_set) {
                 <button
-                  class="btn btn-sm btn-ghost"
+                  class="btn sm"
                   type="button"
                   [disabled]="isSaving('key')"
                   (click)="clearKey()"
@@ -107,7 +107,7 @@
               }
             </div>
           }
-          <p class="small muted">
+          <p class="cap muted">
             Optional for endpoints that do not require authentication. Stored encrypted and never
             returned by the API. Only the last four characters are ever displayed, and leaving this
             field untouched keeps the stored key when you save other settings.
@@ -125,36 +125,36 @@
           </button>
           @switch (testState()) {
             @case ('testing') {
-              <span class="small muted row" role="status">
-                <span class="spinner" aria-hidden="true"></span>Contacting the endpoint…
+              <span class="cap muted row" role="status">
+                <span class="spin" aria-hidden="true"></span>Contacting the endpoint…
               </span>
             }
             @case ('ok') {
-              <span class="pill p-good" role="status">Reachable · {{ testDetail() }}</span>
+              <span class="pill good" role="status">Reachable · {{ testDetail() }}</span>
             }
             @case ('failed') {
-              <span class="pill p-red" role="status">Failed · {{ testDetail() }}</span>
+              <span class="pill bad" role="status">Failed · {{ testDetail() }}</span>
             }
           }
         </div>
-        <p class="small muted">
+        <p class="cap muted">
           Test connection and Fetch models use the values above without saving them. A stored key is
           used only at its saved URL; enter a key to test a different endpoint that requires one.
           Save your settings after choosing a model.
         </p>
         @if (lastTest()) {
-          <p class="small muted">{{ lastTest() }}</p>
+          <p class="cap muted">{{ lastTest() }}</p>
         }
       </div>
     </section>
 
-    <section class="card" aria-labelledby="ai-model-title">
-      <div class="card-head">
+    <section class="panel" aria-labelledby="ai-model-title">
+      <div class="hd">
         <h2 class="h2" id="ai-model-title">Model</h2>
         <div class="row">
-          <span class="small muted">Current: {{ model() || 'none selected' }}</span>
+          <span class="cap muted">Current: {{ model() || 'none selected' }}</span>
           <button
-            class="btn btn-sm"
+            class="btn sm"
             type="button"
             [disabled]="fetching() || !baseUrl().trim()"
             (click)="fetchModels()"
@@ -163,20 +163,20 @@
           </button>
         </div>
       </div>
-      <div class="card-body stack gap-16">
+      <div class="bd stack gap-16">
         @switch (modelState()) {
           @case ('loading') {
             <div class="stack gap-8">
               <div class="skeleton" style="height: 40px"></div>
-              <span class="small muted row" role="status">
-                <span class="spinner" aria-hidden="true"></span>Reading the provider's model list…
+              <span class="cap muted row" role="status">
+                <span class="spin" aria-hidden="true"></span>Reading the provider's model list…
               </span>
             </div>
           }
           @case ('fetched') {
-            <label class="lbl"
+            <label class="field"
               >Model
-              <select id="ai-model" (change)="setModel($event)">
+              <select class="input" id="ai-model" (change)="setModel($event)">
                 <option value="" [selected]="model() === ''">Select a model</option>
                 @for (option of modelOptions(); track option.id) {
                   <option [value]="option.id" [selected]="option.id === model()">
@@ -187,19 +187,19 @@
             </label>
           }
           @default {
-            <p class="small ink2">
+            <p class="cap muted">
               Models are read from the endpoint rather than hard-coded, so a self-hosted gateway
               lists whatever it actually serves. Fetch to see what this key can reach.
             </p>
           }
         }
         @if (fetchError()) {
-          <div class="alert error-alert failure">{{ fetchError() }}</div>
+          <div class="notice bad failure">{{ fetchError() }}</div>
         }
 
-        <label class="lbl budget"
+        <label class="field budget"
           >Response budget, in tokens
-          <input
+          <input class="input"
             id="ai-max-tokens"
             type="number"
             min="256"
@@ -208,14 +208,14 @@
             [value]="maxTokens()"
             (change)="setMaxTokens($event)"
           />
-          <span class="field-help" id="ai-max-tokens-help"
+          <span class="help" id="ai-max-tokens-help"
             >Per summary. Large gateway templates need more.</span
           >
         </label>
       </div>
     </section>
 
-    <section class="card card-pad" aria-label="Behaviour">
+    <section class="panel pad" aria-label="Behaviour">
       <div class="settings-row">
         <div class="settings-copy">
           <h3 id="ai-auto-title">Summarise automatically when a diff opens</h3>
@@ -236,7 +236,7 @@
       </div>
     </section>
 
-    <section class="card card-pad stack gap-16" aria-label="Guardian second opinion">
+    <section class="panel pad stack gap-16" aria-label="Guardian second opinion">
       <div class="settings-row">
         <div class="settings-copy">
           <h3 id="ai-decision-title">Second opinion on Guardian reports</h3>
@@ -259,10 +259,10 @@
         ></button>
       </div>
       @if (decisionEnabled()) {
-        <label class="lbl"
+        <label class="field"
           >Decision server base URL
           <input
-            class="mono"
+            class="input mono"
             id="ai-decision-url"
             type="url"
             autocomplete="off"
@@ -272,7 +272,7 @@
             [value]="decisionUrl()"
             (input)="setDecisionUrl($event)"
           />
-          <span class="field-help" id="ai-decision-url-help"
+          <span class="help" id="ai-decision-url-help"
             >Empty uses the provider's base URL; <span class="mono">/decision</span> is added. The
             provider's model and key are sent with each request.</span
           >
@@ -282,13 +282,13 @@
 
     <div class="stack gap-8">
       @if (incomplete()) {
-        <div class="notice attention">
+        <div class="notice warn">
           <span>A base URL and a model are required while AI Assist is on.</span>
         </div>
       }
       <div class="row">
         <button
-          class="btn btn-primary"
+          class="btn primary"
           type="button"
           [disabled]="!dirty() || incomplete() || isSaving('settings')"
           (click)="saveSettings()"
@@ -296,7 +296,7 @@
           {{ isSaving('settings') ? 'Saving…' : 'Save provider settings' }}
         </button>
       </div>
-      <p class="small muted">
+      <p class="cap muted">
         Deterministic analysis (diffs, change groups, impact and restore) works with AI Assist
         switched off. Nothing on this page affects it.
       </p>

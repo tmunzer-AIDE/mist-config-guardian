@@ -27,6 +27,8 @@ import { TimeContextService, TimeRange } from '../../core/time-context.service';
 import { typeLabel } from '../../shared/change-impact';
 import { confidence, statusPill } from './impact-labels';
 import { SkeletonLines } from '../../shared/skeleton-lines';
+import { PageHead } from '../../shared/page-head';
+import { Pill } from '../../shared/status';
 
 export type ImpactFilter = 'ongoing' | 'recovered' | 'not_related' | 'all';
 
@@ -77,9 +79,8 @@ function filterOf(outage: OutageSummary): Exclude<ImpactFilter, 'all'> {
  */
 @Component({
   selector: 'app-impact-list-page',
-  imports: [RouterLink, SkeletonLines],
+  imports: [RouterLink, SkeletonLines, PageHead, Pill],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'page-flow' },
   templateUrl: './impact-list-page.html',
 })
 export class ImpactListPage {

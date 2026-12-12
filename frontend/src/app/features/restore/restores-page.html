@@ -1,14 +1,14 @@
 <div class="page">
   <div class="page-head">
     <div class="page-title">
-      <h1 class="h1">Restores</h1>
-      <p class="ink2">Every restore planned or run for this organization, newest first.</p>
+      <h1 >Restores</h1>
+      <p class="muted">Every restore planned or run for this organization, newest first.</p>
     </div>
-    <span class="small muted">{{ clock.zoneNote() }}</span>
+    <span class="cap muted">{{ clock.zoneNote() }}</span>
   </div>
 
   @if (waiting(); as count) {
-    <p class="notice attention" role="status">
+    <p class="notice warn" role="status">
       <span>
         <strong
           >{{ count }} {{ count === 1 ? 'restore waits' : 'restores wait' }} for a second
@@ -19,11 +19,11 @@
     </p>
   }
 
-  <section class="card" aria-labelledby="restores-heading">
-    <div class="card-head">
+  <section class="panel" aria-labelledby="restores-heading">
+    <div class="hd">
       <h2 class="h2" id="restores-heading">Restore log</h2>
       @if (replaced()) {
-        <label class="switch-row small">
+        <label class="switch-row cap">
           <input
             type="checkbox"
             [checked]="showReplaced()"
@@ -35,23 +35,23 @@
     </div>
 
     @if (failed()) {
-      <div class="card-body">
-        <div class="alert error-alert" role="alert">
+      <div class="bd">
+        <div class="notice bad" role="alert">
           The restores could not be loaded.
-          <button class="btn btn-sm" type="button" (click)="reload.set(reload() + 1)">
+          <button class="btn sm" type="button" (click)="reload.set(reload() + 1)">
             Try again
           </button>
         </div>
       </div>
     } @else if (items() === null) {
-      <div class="card-body stack gap-8" aria-busy="true" aria-label="Loading restores">
+      <div class="bd stack gap-8" aria-busy="true" aria-label="Loading restores">
         @for (row of [0, 1, 2, 3]; track row) {
           <app-skeleton-lines [lines]="2" [offset]="row" />
         }
       </div>
     } @else if (rows().length) {
       <div
-        class="table-wrap table-wrap-compact"
+        class="tbl-wrap"
         role="region"
         aria-labelledby="restores-heading"
         tabindex="0"
@@ -61,16 +61,16 @@
             <tr>
               <th scope="col">Restore</th>
               <th scope="col">Status</th>
-              <th scope="col" class="table-secondary">Objects</th>
-              <th scope="col" class="table-secondary">Planned</th>
-              <th scope="col" class="table-secondary">Run with</th>
+              <th scope="col" >Objects</th>
+              <th scope="col" >Planned</th>
+              <th scope="col" >Run with</th>
             </tr>
           </thead>
           <tbody>
             @for (row of rows(); track row.id) {
               <tr [attr.data-restore-id]="row.id">
                 <td>
-                  <a class="row-title" [routerLink]="['/restores', row.id]">{{ row.title }}</a>
+                  <a class="strong" [routerLink]="['/restores', row.id]">{{ row.title }}</a>
                   <span class="sub"
                     >{{ row.sub }}<span class="table-compact-only"> · {{ row.when }}</span></span
                   >
@@ -78,23 +78,23 @@
                 <td>
                   <span class="pill" [class]="row.pill.tone">{{ row.pill.label }}</span>
                 </td>
-                <td class="table-secondary nowrap">{{ row.objects }}</td>
-                <td class="table-secondary nowrap">{{ row.when }}</td>
-                <td class="table-secondary">{{ row.by || '–' }}</td>
+                <td class="nowrap">{{ row.objects }}</td>
+                <td class="nowrap">{{ row.when }}</td>
+                <td >{{ row.by || '–' }}</td>
               </tr>
             }
           </tbody>
         </table>
       </div>
-      <nav class="card-body pagination" aria-label="Restore pages">
-        <span class="small muted">{{ footer() }}</span>
+      <nav class="bd pagination" aria-label="Restore pages">
+        <span class="cap muted">{{ footer() }}</span>
         @if (total() > pageSize) {
           <div class="row">
-            <button class="btn btn-sm" type="button" [disabled]="skip() === 0" (click)="page(-1)">
+            <button class="btn sm" type="button" [disabled]="skip() === 0" (click)="page(-1)">
               Newer
             </button>
             <button
-              class="btn btn-sm"
+              class="btn sm"
               type="button"
               [disabled]="skip() + pageSize >= total()"
               (click)="page(1)"
@@ -105,9 +105,9 @@
         }
       </nav>
     } @else {
-      <div class="card-body empty-state stack">
+      <div class="bd blank stack">
         <h3 class="h3">No restores yet</h3>
-        <p class="ink2">
+        <p class="muted">
           Start one from a change with <strong>Revert this change</strong>, or from an object's
           versions in <a routerLink="/history">Configuration</a>.
         </p>

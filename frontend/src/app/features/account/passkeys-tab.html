@@ -1,18 +1,18 @@
 <div class="stack gap-16">
-  <section class="card" aria-labelledby="passkeys-heading">
-    <div class="card-head">
+  <section class="panel" aria-labelledby="passkeys-heading">
+    <div class="hd">
       <h2 class="h2" id="passkeys-heading">Passkeys</h2>
     </div>
-    <div class="card-body stack gap-16">
-      <p class="ink2">
+    <div class="bd stack gap-16">
+      <p class="muted">
         Sign in with the device you already unlock: Touch ID, Windows Hello, or a hardware security
         key. A passkey satisfies both factors, so it replaces password plus code rather than adding
         to it.
       </p>
 
-      <label class="lbl password-field-narrow"
+      <label class="field password-field-narrow"
         >Current password
-        <input
+        <input class="input"
           id="passkey-password"
           type="password"
           autocomplete="current-password"
@@ -20,7 +20,7 @@
           [value]="passwordValue()"
           (input)="setPassword($event)"
         />
-        <span class="field-help" id="passkey-password-help"
+        <span class="help" id="passkey-password-help"
           >Adding or removing a passkey re-checks your password, because a passkey outlives this
           session.</span
         >
@@ -29,7 +29,7 @@
       @if (supported()) {
         <div class="row">
           <button
-            class="btn btn-primary"
+            class="btn primary"
             type="button"
             [disabled]="adding() || !passwordValue()"
             (click)="add()"
@@ -37,14 +37,14 @@
             Add a passkey
           </button>
           @if (adding()) {
-            <span class="small muted row">
-              <span class="spinner" aria-hidden="true"></span>
+            <span class="cap muted row">
+              <span class="spin" aria-hidden="true"></span>
               Waiting for your device…
             </span>
           }
         </div>
       } @else {
-        <div class="notice attention unsupported">
+        <div class="notice warn unsupported">
           <span
             >This browser cannot register a passkey. Passkeys need WebAuthn, which needs a secure
             connection (HTTPS or localhost) and a browser that exposes it. Your password and
@@ -56,8 +56,8 @@
     </div>
   </section>
 
-  <section class="card" aria-labelledby="passkeys-list-heading">
-    <div class="card-head">
+  <section class="panel" aria-labelledby="passkeys-list-heading">
+    <div class="hd">
       <h2 class="h2" id="passkeys-list-heading">Registered</h2>
     </div>
     <ul class="entries">
@@ -65,9 +65,9 @@
         <li class="entry">
           @if (renaming() === passkey.id) {
             <div class="row grow rename">
-              <label class="lbl grow"
+              <label class="field grow"
                 >Passkey name
-                <input
+                <input class="input"
                   type="text"
                   maxlength="80"
                   [id]="'passkey-name-' + passkey.id"
@@ -76,31 +76,31 @@
                 />
               </label>
               <button
-                class="btn btn-sm btn-primary"
+                class="btn sm primary"
                 type="button"
                 [disabled]="!draft().trim() || busyId() === passkey.id"
                 (click)="saveRename(passkey.id)"
               >
                 Save
               </button>
-              <button class="btn btn-sm btn-ghost" type="button" (click)="cancelRename()">
+              <button class="btn sm" type="button" (click)="cancelRename()">
                 Cancel
               </button>
             </div>
           } @else {
             <div class="grow">
               <div class="row">
-                <span class="row-title entry-name">{{ passkey.name }}</span>
-                <span class="tag">{{ passkey.kind }}</span>
+                <span class="strong entry-name">{{ passkey.name }}</span>
+                <span class="pill plain">{{ passkey.kind }}</span>
               </div>
               <span class="sub entry-meta">{{ passkey.meta }}</span>
             </div>
             <div class="row">
-              <button class="text-button" type="button" (click)="startRename(passkey)">
+              <button class="linkbtn" type="button" (click)="startRename(passkey)">
                 Rename
               </button>
               <button
-                class="text-button red-text"
+                class="linkbtn danger"
                 type="button"
                 [disabled]="busyId() === passkey.id"
                 (click)="remove(passkey.id, passkey.name)"
@@ -113,20 +113,20 @@
       }
     </ul>
     @if (empty()) {
-      <div class="card-body">
-        <p class="small muted entry-empty">
+      <div class="bd">
+        <p class="cap muted entry-empty">
           No passkeys registered. With none registered, a password remains required.
         </p>
       </div>
     }
   </section>
 
-  <p class="small" role="status" aria-live="polite">
+  <p class="cap" role="status" aria-live="polite">
     @if (notice()) {
-      <span class="pill p-blue">{{ notice() }}</span>
+      <span class="pill run">{{ notice() }}</span>
     }
   </p>
-  <p class="small red-text" role="alert">
+  <p class="cap danger" role="alert">
     @if (error()) {
       {{ error() }}
     }

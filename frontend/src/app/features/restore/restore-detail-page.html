@@ -1,5 +1,5 @@
 <div class="page">
-  <nav class="breadcrumbs" aria-label="Breadcrumb">
+  <nav class="crumbs" aria-label="Breadcrumb">
     <ol>
       <li><a routerLink="/restores">Restores</a></li>
       <li aria-current="page">{{ operation() ? title() : 'Restore' }}</li>
@@ -10,12 +10,12 @@
     <div class="page-head">
       <div class="page-title">
         <div class="row">
-          <h1 class="h1">{{ title() }}</h1>
+          <h1 >{{ title() }}</h1>
           @if (pill(); as status) {
             <span class="pill" [class]="status.tone">{{ status.label }}</span>
           }
         </div>
-        <p class="ink2">{{ byline() }}</p>
+        <p class="muted">{{ byline() }}</p>
       </div>
       <div class="row">
         @if (canUndo()) {
@@ -25,7 +25,7 @@
           <button class="btn" type="button" (click)="continueRestore()">Follow progress</button>
         }
         @if (canContinue()) {
-          <button class="btn btn-primary" type="button" (click)="continueRestore()">
+          <button class="btn primary" type="button" (click)="continueRestore()">
             {{ continueLabel() }}
           </button>
         }
@@ -38,9 +38,9 @@
     </div>
 
     <div class="split">
-      <div class="split-main stack gap-20">
+      <div class="stack gap-20">
         @if (run.preflight_errors.length) {
-          <div class="notice failed" role="alert">
+          <div class="notice bad" role="alert">
             <span>
               <strong>This restore cannot run.</strong>
               <ul class="plain-list">
@@ -52,20 +52,20 @@
           </div>
         }
         @for (message of run.warnings; track $index) {
-          <p class="notice attention">
+          <p class="notice warn">
             <span>{{ message }}</span>
           </p>
         }
 
-        <section class="card" aria-labelledby="restore-actions">
-          <div class="card-head">
+        <section class="panel" aria-labelledby="restore-actions">
+          <div class="hd">
             <h2 class="h2" id="restore-actions">What it writes</h2>
-            <span class="small muted"
+            <span class="cap muted"
               >{{ rows().length }} {{ rows().length === 1 ? 'action' : 'actions' }}, in order</span
             >
           </div>
           @if (rows().length) {
-            <div class="table-wrap" role="region" aria-labelledby="restore-actions" tabindex="0">
+            <div class="tbl-wrap" role="region" aria-labelledby="restore-actions" tabindex="0">
               <table class="tbl">
                 <thead>
                   <tr>
@@ -100,20 +100,20 @@
               </table>
             </div>
           } @else {
-            <div class="card-body"><p class="ink2">This restore writes nothing.</p></div>
+            <div class="bd"><p class="muted">This restore writes nothing.</p></div>
           }
         </section>
 
         @if (verification(); as checks) {
           @if (checks.checks.length) {
-            <section class="card" aria-labelledby="restore-checks">
-              <div class="card-head">
+            <section class="panel" aria-labelledby="restore-checks">
+              <div class="hd">
                 <h2 class="h2" id="restore-checks">Checks after the restore</h2>
                 <span class="pill" [class]="checks.verified ? 'p-good' : 'p-amber'">
                   {{ checks.verified ? 'Verified' : 'Not verified' }}
                 </span>
               </div>
-              <div class="card-body">
+              <div class="bd">
                 <ul class="plain-list check-results">
                   @for (check of checks.checks; track $index) {
                     <li class="row">
@@ -150,14 +150,14 @@
         }
       </div>
 
-      <aside class="split-side stack gap-20">
+      <aside class="stack gap-20">
         @if (approval(); as request) {
-          <section class="card" aria-labelledby="restore-approval">
-            <div class="card-head">
+          <section class="panel" aria-labelledby="restore-approval">
+            <div class="hd">
               <h2 class="h2" id="restore-approval">Approval</h2>
             </div>
-            <div class="card-body stack">
-              <dl class="facts">
+            <div class="bd stack">
+              <dl class="kv">
                 <dt>Asked by</dt>
                 <dd>{{ request.requested_by_email }}, {{ clock.when(request.created_at) }}</dd>
                 <dt>Status</dt>
@@ -191,7 +191,7 @@
               </dl>
               @if (approvalRules().length) {
                 <div class="stack gap-8">
-                  <span class="small muted">Why your policy asks for it</span>
+                  <span class="cap muted">Why your policy asks for it</span>
                   <ul class="plain-list">
                     @for (rule of approvalRules(); track $index) {
                       <li>{{ rule }}</li>
@@ -200,13 +200,13 @@
                 </div>
               }
               @if (canDecide()) {
-                <label class="lbl">
+                <label class="field">
                   Reason (optional)
-                  <textarea rows="2" [value]="reason()" (input)="setReason($event)"></textarea>
+                  <textarea class="input" rows="2" [value]="reason()" (input)="setReason($event)"></textarea>
                 </label>
                 <div class="row">
                   <button
-                    class="btn btn-primary"
+                    class="btn primary"
                     type="button"
                     [disabled]="deciding()"
                     (click)="decide(true)"
@@ -214,7 +214,7 @@
                     Approve
                   </button>
                   <button
-                    class="btn btn-danger"
+                    class="btn danger"
                     type="button"
                     [disabled]="deciding()"
                     (click)="decide(false)"
@@ -223,30 +223,30 @@
                   </button>
                 </div>
               } @else if (request.status === 'pending' && isAdministrator()) {
-                <p class="small muted">
+                <p class="cap muted">
                   Another administrator decides. You asked for this approval.
                 </p>
               }
               @if (decisionError(); as message) {
-                <p class="notice failed" role="alert">
+                <p class="notice bad" role="alert">
                   <span>{{ message }}</span>
                 </p>
               }
             </div>
           </section>
         } @else if (run.approval_required && run.status === 'planned') {
-          <section class="card card-pad stack" aria-label="Approval">
+          <section class="panel pad stack" aria-label="Approval">
             <h2 class="h2">Approval</h2>
-            <p class="ink2">
+            <p class="muted">
               A second administrator must approve this restore. Continue it to ask for approval.
             </p>
           </section>
         }
 
-        <section class="card" aria-labelledby="restore-details">
-          <div class="card-head"><h2 class="h2" id="restore-details">Details</h2></div>
-          <div class="card-body">
-            <dl class="facts">
+        <section class="panel" aria-labelledby="restore-details">
+          <div class="hd"><h2 class="h2" id="restore-details">Details</h2></div>
+          <div class="bd">
+            <dl class="kv">
               @for (fact of facts(); track fact.label) {
                 <dt>{{ fact.label }}</dt>
                 <dd>{{ fact.value }}</dd>
@@ -257,26 +257,26 @@
       </aside>
     </div>
   } @else if (missing()) {
-    <section class="card card-pad stack empty-state">
+    <section class="panel pad stack blank">
       <h1 class="h2">This restore was not found</h1>
-      <p class="ink2">
+      <p class="muted">
         It may belong to another organization. <a routerLink="/restores">Back to Restores</a>
       </p>
     </section>
   } @else if (failed()) {
-    <div class="alert error-alert" role="alert">
+    <div class="notice bad" role="alert">
       The restore could not be loaded.
-      <button class="btn btn-sm" type="button" (click)="reload.set(reload() + 1)">Try again</button>
+      <button class="btn sm" type="button" (click)="reload.set(reload() + 1)">Try again</button>
     </div>
   } @else {
     <div class="stack gap-20" aria-busy="true" aria-label="Loading the restore">
       <app-skeleton-lines [lines]="2" />
       <div class="split">
-        <div class="split-main">
-          <section class="card card-pad"><app-skeleton-lines [lines]="8" /></section>
+        <div >
+          <section class="panel pad"><app-skeleton-lines [lines]="8" /></section>
         </div>
-        <div class="split-side">
-          <section class="card card-pad"><app-skeleton-lines [lines]="5" [offset]="2" /></section>
+        <div >
+          <section class="panel pad"><app-skeleton-lines [lines]="5" [offset]="2" /></section>
         </div>
       </div>
     </div>

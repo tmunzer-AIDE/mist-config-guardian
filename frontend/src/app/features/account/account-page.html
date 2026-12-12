@@ -1,8 +1,8 @@
 <div class="page">
   <div class="page-head">
     <div class="page-title">
-      <h1 class="h1">Your account</h1>
-      <p class="ink2 head-sub">
+      <h1 >Your account</h1>
+      <p class="muted head-sub">
         This is a local application account. Your Mist credentials are separate.
       </p>
     </div>
@@ -39,7 +39,7 @@
   >
     @if (loading()) {
       <!-- Loading: a card where the tab's content goes, with fake lines. -->
-      <section class="card card-pad stack" aria-busy="true">
+      <section class="panel pad stack" aria-busy="true">
         <app-skeleton-lines class="skeleton-heading" [lines]="1" />
         <app-skeleton-lines [lines]="5" [offset]="1" />
       </section>

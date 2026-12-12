@@ -1,39 +1,39 @@
 <div class="stack gap-16">
-  <p class="ink2">
+  <p class="muted">
     Keep each organization's configuration in a Git repository: one file per object and one commit
     per Mist change, authored by the administrator who made it. The repository is a second copy you
     can read, diff and search with your own tools. Restores still come from Guardian.
   </p>
 
   @if (!canManage()) {
-    <div class="notice neutral" role="note">
+    <div class="notice info" role="note">
       <span>Git mirrors are managed by an administrator.</span>
     </div>
   } @else {
     @if (notice()) {
-      <div class="notice neutral" role="status">
+      <div class="notice info" role="status">
         <span>{{ notice() }}</span>
       </div>
     }
     @if (error()) {
-      <div class="alert error-alert failure" role="alert">{{ error() }}</div>
+      <div class="notice bad failure" role="alert">{{ error() }}</div>
     }
 
-    <section class="card" aria-labelledby="git-mirrors-heading">
-      <div class="card-head">
+    <section class="panel" aria-labelledby="git-mirrors-heading">
+      <div class="hd">
         <h2 class="h2" id="git-mirrors-heading">Mirrors</h2>
       </div>
 
       @if (form(); as draft) {
-        <form class="card-body stack gap-16 mirror-form" (submit)="$event.preventDefault(); save()">
+        <form class="bd stack gap-16 mirror-form" (submit)="$event.preventDefault(); save()">
           <h3 class="h3">
             {{ draft.existing ? 'Mirror of ' : 'Set up a mirror of ' }}{{ draft.organizationName }}
           </h3>
-          <label class="lbl"
+          <label class="field"
             >Repository URL
             <input
               id="git-url"
-              class="mono"
+              class="input mono"
               type="url"
               autocomplete="off"
               spellcheck="false"
@@ -42,12 +42,12 @@
               (input)="setText('url', $event)"
             />
           </label>
-          <div class="form-grid">
-            <label class="lbl"
+          <div class="formgrid">
+            <label class="field"
               >Branch
               <input
                 id="git-branch"
-                class="mono"
+                class="input mono"
                 type="text"
                 autocomplete="off"
                 spellcheck="false"
@@ -55,9 +55,9 @@
                 (input)="setText('branch', $event)"
               />
             </label>
-            <label class="lbl"
+            <label class="field"
               >Username
-              <input
+              <input class="input"
                 id="git-username"
                 type="text"
                 autocomplete="off"
@@ -66,11 +66,11 @@
                 (input)="setText('username', $event)"
               />
             </label>
-            <label class="lbl"
+            <label class="field"
               >Access token
               <input
                 id="git-token"
-                class="mono"
+                class="input mono"
                 type="password"
                 autocomplete="new-password"
                 spellcheck="false"
@@ -88,7 +88,7 @@
             />
             <span>Push changes as they happen</span>
           </label>
-          <ul class="small muted facts">
+          <ul class="cap muted kv">
             <li>
               Use a token that can write to this one repository only, such as a GitHub fine-grained
               token with Contents: read and write, or a GitLab project access token with
@@ -105,30 +105,30 @@
           </ul>
 
           @if (formProblem(); as problem) {
-            <p class="small muted" role="status">{{ problem }}</p>
+            <p class="cap muted" role="status">{{ problem }}</p>
           }
           <div class="row">
             <button
-              class="btn btn-primary"
+              class="btn primary"
               type="button"
               [disabled]="saving() || !!formProblem()"
               (click)="save()"
             >
               {{ saving() ? 'Saving…' : 'Save' }}
             </button>
-            <button class="btn btn-ghost" type="button" (click)="closeForm()">Cancel</button>
+            <button class="btn" type="button" (click)="closeForm()">Cancel</button>
           </div>
         </form>
       }
 
       @if (rows().length === 0) {
-        <div class="card-body">
+        <div class="bd">
           <p class="muted">Onboard an organization first: a mirror belongs to one.</p>
         </div>
       } @else {
-        <div class="table-wrap" role="region" aria-labelledby="git-mirrors-heading" tabindex="0">
+        <div class="tbl-wrap" role="region" aria-labelledby="git-mirrors-heading" tabindex="0">
           <table class="tbl">
-            <caption class="sr-only">
+            <caption class="sr">
               Git mirrors
             </caption>
             <thead>
@@ -136,14 +136,14 @@
                 <th scope="col">Organization</th>
                 <th scope="col">Repository</th>
                 <th scope="col">Status</th>
-                <th scope="col"><span class="sr-only">Actions</span></th>
+                <th scope="col"><span class="sr">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               @for (row of rows(); track row.mirror.organization_id) {
                 <tr>
                   <td>
-                    <span class="row-title">{{ row.mirror.organization_name }}</span>
+                    <span class="strong">{{ row.mirror.organization_name }}</span>
                   </td>
                   <td>
                     @if (row.mirror.configured) {
@@ -165,25 +165,25 @@
                   <td class="actions-cell">
                     @if (row.mirror.configured) {
                       <button
-                        class="text-button"
+                        class="linkbtn"
                         type="button"
                         [disabled]="!!pushing()"
                         (click)="push(row.mirror)"
                       >
                         {{ pushing() === row.mirror.organization_id ? 'Pushing…' : 'Push now' }}
                       </button>
-                      <button class="text-button" type="button" (click)="open(row.mirror)">
+                      <button class="linkbtn" type="button" (click)="open(row.mirror)">
                         Edit
                       </button>
                       <button
-                        class="text-button red-text"
+                        class="linkbtn danger"
                         type="button"
                         (click)="requestRemove(row.mirror)"
                       >
                         Remove
                       </button>
                     } @else {
-                      <button class="text-button" type="button" (click)="open(row.mirror)">
+                      <button class="linkbtn" type="button" (click)="open(row.mirror)">
                         Set up
                       </button>
                     }

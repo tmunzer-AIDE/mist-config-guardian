@@ -1,8 +1,8 @@
 <div class="page">
   <div class="page-head">
     <div class="page-title">
-      <h1 class="h1">Configuration</h1>
-      <p class="ink2">
+      <h1 >Configuration</h1>
+      <p class="muted">
         Browse the backup the way Mist is organized. Open an object to compare its versions or
         restore one.
       </p>
@@ -10,8 +10,8 @@
   </div>
 
   <div class="split config-split">
-    <section class="card card-pad stack config-tree" aria-label="Backup tree">
-      <input
+    <section class="panel pad stack config-tree" aria-label="Backup tree">
+      <input class="input"
         type="search"
         placeholder="Find an object"
         aria-label="Find an object"
@@ -22,7 +22,7 @@
 
       @if (results(); as found) {
         <nav class="tree-browser stack gap-4" aria-label="Objects found">
-          <span class="small muted" role="status">
+          <span class="cap muted" role="status">
             {{ resultsTotal() }} {{ resultsTotal() === 1 ? 'object' : 'objects' }} found{{
               resultsTotal() > found.length ? ', first ' + found.length + ' shown' : ''
             }}
@@ -48,7 +48,7 @@
           }
         </nav>
       } @else if (treeFailed()) {
-        <div class="alert error-alert" role="alert">The backup could not be read.</div>
+        <div class="notice bad" role="alert">The backup could not be read.</div>
       } @else if (facets() === null) {
         <div class="stack gap-8" aria-busy="true" aria-label="Loading the backup">
           @for (width of [60, 80, 70, 50, 75, 65]; track $index) {
@@ -82,7 +82,7 @@
                       >
                         {{ object.name }}
                         @if (object.is_deleted) {
-                          <span class="pill p-red">Deleted</span>
+                          <span class="pill bad">Deleted</span>
                         }
                       </button>
                     }
@@ -90,7 +90,7 @@
                 </details>
               }
               @if (orgCapped()) {
-                <p class="small muted">
+                <p class="cap muted">
                   The first {{ orgCount() }} are shown. Find an object to reach the others.
                 </p>
               }
@@ -110,7 +110,7 @@
                     [attr.aria-pressed]="isOpen(object)"
                     (click)="open(object)"
                   >
-                    {{ site.name }} <span class="pill p-red">Deleted</span>
+                    {{ site.name }} <span class="pill bad">Deleted</span>
                   </button>
                 } @else {
                   <details (toggle)="openSite(site, $event)">
@@ -138,7 +138,7 @@
                             ></div>
                           }
                           @case ('failed') {
-                            <button class="text-button" type="button" (click)="retrySite(site.id)">
+                            <button class="linkbtn" type="button" (click)="retrySite(site.id)">
                               Could not be read. Try again
                             </button>
                           }
@@ -159,7 +159,7 @@
                                     >
                                       {{ object.name }}
                                       @if (object.is_deleted) {
-                                        <span class="pill p-red">Deleted</span>
+                                        <span class="pill bad">Deleted</span>
                                       }
                                     </button>
                                   }
@@ -167,7 +167,7 @@
                               </details>
                             }
                             @if (branch.total > branch.shown) {
-                              <p class="small muted">
+                              <p class="cap muted">
                                 The first {{ branch.shown }} of {{ branch.total }} are shown. Find
                                 an object to reach the others.
                               </p>
@@ -184,8 +184,8 @@
         </nav>
       }
 
-      <div class="row spread tree-option">
-        <span class="ink2" id="show-deleted">Show deleted objects</span>
+      <div class="row between tree-option">
+        <span class="muted" id="show-deleted">Show deleted objects</span>
         <button
           class="switch"
           type="button"
@@ -197,12 +197,12 @@
       </div>
     </section>
 
-    <div class="split-main stack gap-20">
+    <div class="stack gap-20">
       @if (selected(); as current) {
-        <section class="card object-card" aria-labelledby="object-title">
-          <div class="card-head object-head">
+        <section class="panel object-card" aria-labelledby="object-title">
+          <div class="hd object-head">
             <div class="page-title">
-              <nav class="breadcrumbs" aria-label="Object location">
+              <nav class="crumbs" aria-label="Object location">
                 <ol>
                   @for (part of location(); track $index) {
                     <li>{{ part }}</li>
@@ -212,21 +212,21 @@
               <div class="row">
                 <h2 class="dialog-title" id="object-title">{{ current.name }}</h2>
                 @if (deleted()) {
-                  <span class="pill p-red">Deleted</span>
+                  <span class="pill bad">Deleted</span>
                 }
               </div>
-              <p class="small muted">{{ meta() }}</p>
+              <p class="cap muted">{{ meta() }}</p>
             </div>
             @if (canRestore() && restoreLabel()) {
               <div class="page-tools">
-                <button class="btn btn-primary" type="button" (click)="restore()">
+                <button class="btn primary" type="button" (click)="restore()">
                   {{ restoreLabel() }}
                 </button>
               </div>
             }
           </div>
 
-          <div class="card-body object-body">
+          <div class="bd object-body">
             @if (versions(); as list) {
               @if (list.length) {
                 <div class="split object-split">
@@ -254,7 +254,7 @@
                     </div>
                     @if (versionRows().length > visibleVersionRows().length) {
                       <div class="row">
-                        <button class="text-button" type="button" (click)="allVersions.set(true)">
+                        <button class="linkbtn" type="button" (click)="allVersions.set(true)">
                           {{ versionRows().length - visibleVersionRows().length }} older versions
                         </button>
                       </div>
@@ -263,11 +263,11 @@
 
                   <div class="version-diff stack">
                     @if (left() && right()) {
-                      <div class="row spread">
+                      <div class="row between">
                         <span class="row compare-row">
                           <strong>{{ label(left()) }}</strong>
                           <span class="muted">compared with</span>
-                          <select
+                          <select class="input"
                             aria-label="Compare with"
                             [value]="right()?.id"
                             (change)="pickCompare($event)"
@@ -279,16 +279,16 @@
                         </span>
                       </div>
                       @if (diffNote()) {
-                        <p class="small muted diff-note">{{ diffNote() }}</p>
+                        <p class="cap muted diff-note">{{ diffNote() }}</p>
                       }
                       @if (diffBusy()) {
                         <div class="stack gap-8" role="status" aria-label="Loading the comparison">
                           <app-skeleton-lines [lines]="8" />
                         </div>
                       } @else if (diffFailed()) {
-                        <div class="alert error-alert" role="alert">
+                        <div class="notice bad" role="alert">
                           The comparison could not be loaded.
-                          <button class="btn btn-sm" type="button" (click)="retry.set(retry() + 1)">
+                          <button class="btn sm" type="button" (click)="retry.set(retry() + 1)">
                             Try again
                           </button>
                         </div>
@@ -309,22 +309,22 @@
                         />
                       }
                     } @else if (deleted()) {
-                      <p class="ink2">
+                      <p class="muted">
                         {{ label(left()) }} is the last version captured before it was deleted.
                         Restore brings it back as it was then.
                       </p>
                     } @else {
-                      <p class="ink2">
+                      <p class="muted">
                         Only one version was captured, so there is nothing to compare yet.
                       </p>
                     }
                   </div>
                 </div>
               } @else {
-                <p class="ink2">No version of this object was captured.</p>
+                <p class="muted">No version of this object was captured.</p>
               }
             } @else if (objectFailed()) {
-              <div class="alert error-alert" role="alert">This object could not be read.</div>
+              <div class="notice bad" role="alert">This object could not be read.</div>
             } @else {
               <div class="stack gap-8" aria-busy="true" aria-label="Loading versions">
                 <app-skeleton-lines [lines]="6" />
@@ -333,26 +333,26 @@
           </div>
         </section>
       } @else if (objectFailed()) {
-        <section class="card card-pad stack empty-state">
+        <section class="panel pad stack blank">
           <h2 class="h2">This object was not found</h2>
-          <p class="ink2">It may belong to another organization. Choose one in the tree.</p>
+          <p class="muted">It may belong to another organization. Choose one in the tree.</p>
         </section>
       } @else if (object()) {
-        <section class="card card-pad" aria-busy="true" aria-label="Loading the object">
+        <section class="panel pad" aria-busy="true" aria-label="Loading the object">
           <app-skeleton-lines [lines]="8" />
         </section>
       } @else if (empty()) {
-        <section class="card card-pad stack empty-state">
+        <section class="panel pad stack blank">
           <h2 class="h2">Nothing is backed up yet</h2>
-          <p class="ink2">
+          <p class="muted">
             The first backup runs when the organization is added. Objects appear here once it
             finishes.
           </p>
         </section>
       } @else {
-        <section class="card card-pad stack empty-state">
+        <section class="panel pad stack blank">
           <h2 class="h2">Choose an object</h2>
-          <p class="ink2">
+          <p class="muted">
             Open a branch of the tree, or find an object by name, type or Mist ID. Its versions,
             what changed between them and how to restore one show here.
           </p>

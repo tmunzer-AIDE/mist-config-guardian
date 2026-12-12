@@ -1,8 +1,8 @@
 <div class="page">
   <div class="page-head">
     <div class="page-title">
-      <h1 class="h1">Search</h1>
-      <p class="ink2 head-sub">{{ subtitle() }}</p>
+      <h1 >Search</h1>
+      <p class="muted head-sub">{{ subtitle() }}</p>
     </div>
   </div>
 
@@ -24,24 +24,24 @@
   }
 
   @if (results().length > 0) {
-    <section class="card" aria-label="Results">
+    <section class="panel" aria-label="Results">
       <ul class="results">
         @for (result of results(); track result.kind + result.id) {
           <li>
             <button class="result" type="button" (click)="open(result)">
-              <span class="tag">{{ result.kindLabel }}</span>
+              <span class="pill plain">{{ result.kindLabel }}</span>
               <span class="grow">
-                <span class="row-title">{{ result.title }}</span>
+                <span class="strong">{{ result.title }}</span>
                 <span class="sub">{{ result.subtitle }}</span>
               </span>
-              <span class="small muted nowrap">{{ result.meta }}</span>
+              <span class="cap muted nowrap">{{ result.meta }}</span>
             </button>
           </li>
         }
       </ul>
     </section>
   } @else if (loading()) {
-    <section class="card" aria-label="Results" aria-busy="true">
+    <section class="panel" aria-label="Results" aria-busy="true">
       <ul class="results">
         @for (row of [0, 1, 2, 3, 4]; track row) {
           <li>
@@ -53,9 +53,9 @@
       </ul>
     </section>
   } @else if (query().trim().length >= 2) {
-    <section class="card card-pad stack empty-state">
+    <section class="panel pad stack blank">
       <h2 class="h2">Nothing matched</h2>
-      <p class="ink2">
+      <p class="muted">
         Search covers configuration object names and types, change-group actors and audit IDs,
         sites, and restore operations in the selected organization.
       </p>
