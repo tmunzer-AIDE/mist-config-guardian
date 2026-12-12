@@ -67,7 +67,7 @@ export class AppTopbar {
       name: item.name,
       verified: item.status === 'verified',
       meta: [
-        regionLabel(item.cloud_region),
+        item.cloud_region ? regionLabel(item.cloud_region) : null,
         item.status === 'verified' ? null : 'Token needs attention',
         item.initial_snapshot_completed_at ? null : 'First backup pending',
       ]

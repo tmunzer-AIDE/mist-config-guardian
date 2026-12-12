@@ -167,18 +167,18 @@ describe('OverviewPage', () => {
     });
     await settle();
 
-    expect(text('.attention-list .row-title')).toEqual([
+    expect(text('[data-need] b')).toEqual([
       'AP disconnected on 3 devices after the push.',
       'Restore of WLAN Corp to version 6',
       'Webhook not configured',
     ]);
-    expect(text('.attention-list .pill')[0]).toContain('Impact · ongoing');
+    expect(text('[data-need] app-pill')[0]).toContain('Impact · ongoing');
     // The suspected change is named by its own title from the feed.
-    expect(text('.attention-list .sub')[0]).toContain('Network template updated · Campus access');
-    expect(element.querySelector('.attention-card')?.classList).toContain('attention');
-    // Backup health is one line under the title.
-    expect(text('.health-line')[0]).toContain('Backup needs attention');
-    expect(text('.health-line')[0]).toContain('Webhook not configured');
+    expect(text('[data-need] [data-need-text]')[0]).toContain('Network template updated · Campus access');
+    expect(element.querySelector('[data-need]')?.classList).toContain('bad');
+    // Backup health is the first summary tile.
+    expect(text('[data-tile=health]')[0]).toContain('Backup needs attention');
+    expect(text('[data-tile=health]')[0]).toContain('Webhook not configured');
   });
 
   it('folds failed restores into one row that an operator can dismiss', async () => {
@@ -198,11 +198,11 @@ describe('OverviewPage', () => {
     });
     await settle();
 
-    expect(text('.attention-list .pill')).toEqual(['3 restores failed']);
-    expect(text('.attention-list .row-title')).toEqual([
+    expect(text('[data-need] app-pill')).toEqual(['3 restores failed']);
+    expect(text('[data-need] b')).toEqual([
       '2 non-destructive and 1 exact point-in-time restores stopped part way',
     ]);
-    const dismiss = Array.from(element.querySelectorAll('.attention-list button')).find((b) =>
+    const dismiss = Array.from(element.querySelectorAll('[data-need] button')).find((b) =>
       b.textContent?.includes('Dismiss all 3'),
     ) as HTMLButtonElement;
     dismiss.click();
@@ -220,7 +220,7 @@ describe('OverviewPage', () => {
       .expectOne((r) => r.url === OVERVIEW_URL)
       .flush(overview({ pending_approvals: [], safety_net: [], failed_restores: [] }));
     await settle();
-    expect(text('.attention-card .card-head .muted')).toEqual(['Nothing waiting']);
+    expect(text('[data-attention-count]')).toEqual(['nothing waiting']);
   });
 
   it('sums up outcomes: the trend, what was watched and what was followed by impact', async () => {
@@ -236,9 +236,10 @@ describe('OverviewPage', () => {
     answer({ changes });
     await settle();
 
-    const tiles = text('.outcome');
+    const tiles = text('[data-tile=""]');
     expect(tiles[0]).toContain('3');
-    expect(tiles[0]).toContain('▲ 2 vs the 24 hours before');
+    expect(tiles[0]).toContain('▲ 2');
+    expect(tiles[0]).toContain('vs the 24 hours before');
     expect(tiles[1]).toContain('2 of 3');
     expect(tiles[1]).toContain('1 not monitored: Webhook settings');
     expect(tiles[2]).toContain('Followed by impact1');
@@ -251,14 +252,11 @@ describe('OverviewPage', () => {
     answer();
     await settle();
 
-    expect(text('.timeline .lane-label')).toEqual(['Network templates', 'WLANs']);
-    const dots = Array.from(element.querySelectorAll('.timeline .dots circle'));
-    expect(dots.map((dot) => dot.getAttribute('class'))).toEqual(['none', 'likely']);
-    expect(element.querySelector('.timeline .dots a')?.getAttribute('href')).toBe('/changes/cg2');
-    expect(text('.timeline .callout')).toEqual([
-      'Network template updated · Campus access · likely impact',
-    ]);
-    expect(text('.ranked-name')[0]).toBe('j.mercer');
+    // The lanes are drawn by the shipped kit; the label carries the same facts.
+    expect(element.querySelector('[data-activity]')?.getAttribute('aria-label')).toBe(
+      '2 changes in the last 24 hours by kind of object: Network templates 1, WLANs 1. 1 followed by likely impact.',
+    );
+    expect(text('[data-who] tbody td:first-child')[0]).toBe('j.mercer');
     expect(element.textContent).not.toContain('Counts the first ten objects');
   });
 
@@ -279,7 +277,7 @@ describe('OverviewPage', () => {
       ],
     });
     await settle();
-    expect(text('.ranked-name')).toContain('WLAN 0 WLAN');
+    expect(text('[data-most] tbody td:first-child')).toContain('WLAN 0');
     expect(element.textContent).toContain('Counts the first ten objects of larger changes.');
   });
 
@@ -288,27 +286,26 @@ describe('OverviewPage', () => {
     answer();
     await settle();
 
-    expect(text('.tbl tbody tr .row-title')).toEqual([
+    expect(text('[data-latest] tbody tr a')).toEqual([
       'Network template updated · Campus access',
       'WLAN updated · Corp',
     ]);
-    expect(element.querySelector('.tbl tbody tr a.row-title')?.getAttribute('href')).toBe(
+    expect(element.querySelector('[data-latest] tbody tr a')?.getAttribute('href')).toBe(
       '/changes/cg1',
     );
-    expect(text('.tbl tbody tr td:last-child')).toEqual(['Likely impact · ongoing', 'No impact']);
+    expect(text('[data-latest] tbody tr td:last-child')).toEqual(['Likely impact · ongoing', 'No impact']);
   });
 
   it('says impact is unavailable rather than none when the detection does not answer', async () => {
     fixture.detectChanges();
     answer({ outages: 'fail' });
     await settle();
-    expect(text('.outcome')[2]).toContain('Outage detection unavailable');
+    expect(text('[data-tile=""]')[2]).toContain('Outage detection unavailable');
     // The table falls back to what the change summary knows.
-    expect(text('.tbl tbody tr td:last-child')).toEqual([
+    expect(text('[data-latest] tbody tr td:last-child')).toEqual([
       'No impact detected',
       'Critical impact · −29',
     ]);
-    expect(element.querySelector('.legend')).toBeNull();
   });
 
   it('asks the server for the past and shows nothing that only has a present', async () => {
@@ -324,9 +321,10 @@ describe('OverviewPage', () => {
     httpMock.expectNone((r) => r.url === OUTAGES_URL);
     await settle();
 
-    expect(element.querySelector('.attention-card')).toBeNull();
-    expect(text('.health-line')).toEqual(['Backup health is not shown for a past instant']);
-    expect(text('.outcome')[1]).toContain('Not shown for a past instant');
+    expect(element.querySelector('[data-need]')).toBeNull();
+    expect(element.querySelector('#attention-heading')).toBeNull();
+    expect(text('[data-tile=health]')[0]).toContain('Not shown for a past instant');
+    expect(text('[data-tile=""]')[1]).toContain('Not shown for a past instant');
   });
 
   it('asks for onboarding rather than describing an organization that does not exist', async () => {
@@ -334,7 +332,7 @@ describe('OverviewPage', () => {
     organizationStub.isEmpty.set(true);
     fixture.detectChanges();
     await settle();
-    expect(text('.empty-state h2')).toEqual(['No organization onboarded yet']);
+    expect(text('#overview-empty')).toEqual(['No organization onboarded yet']);
     expect(element.textContent).toContain('Open organization setup');
   });
 
@@ -351,11 +349,11 @@ describe('OverviewPage', () => {
       (a.getAttribute('href') ?? '').startsWith('/restores'),
     );
     expect(restoreLinks).toEqual([]);
-    const list = text('.attention-list li').join(' ');
+    const list = text('[data-need]').join(' ');
     expect(list).toContain('Non-destructive restore');
     expect(list).toContain(
       'You are signed in as a viewer. An operator or administrator can review or dismiss it.',
     );
-    expect(element.querySelectorAll('.attention-list button').length).toBe(0);
+    expect(element.querySelectorAll('[data-need] button').length).toBe(0);
   });
 });

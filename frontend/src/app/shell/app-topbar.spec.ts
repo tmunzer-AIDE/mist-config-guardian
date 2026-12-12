@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 
 import { AccountService } from '../features/account/account.service';
 import { AuthService, CurrentUser } from '../core/auth.service';
@@ -32,12 +32,11 @@ describe('AppTopbar sign-out', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        {
-          provide: Router,
-          useValue: { url: '/changes', navigate: () => Promise.resolve(true) },
-        },
+        provideRouter([]),
       ],
     }).compileComponents();
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AppTopbar);
     fixture.detectChanges();

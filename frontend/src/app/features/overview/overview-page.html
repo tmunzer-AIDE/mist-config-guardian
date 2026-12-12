@@ -15,12 +15,12 @@
     <section class="stack" style="--g: 6px" aria-labelledby="attention-heading">
       <h2 class="h2" id="attention-heading">
         Needs you
-        <span>{{ attention().length ? attention().length : 'nothing waiting' }}</span>
+        <span data-attention-count>{{ attention().length ? attention().length : 'nothing waiting' }}</span>
       </h2>
       @for (item of attention(); track item.key) {
-        <div class="need" [class.bad]="item.tone === 'bad'">
+        <div class="need" data-need [class.bad]="item.tone === 'bad'">
           <app-pill [label]="item.pill" [kind]="item.tone" />
-          <span>
+          <span data-need-text>
             <b>{{ item.title }}</b>. {{ item.detail }}
             @if (item.dismiss) {
               <button class="linkbtn" type="button" [disabled]="busy(item)" (click)="dismiss(item)">
@@ -42,26 +42,26 @@
   <section class="panel" aria-label="Summary">
     <div class="cells" style="--n: 5">
       @if (health(); as backup) {
-        <a class="tile" routerLink="/settings/health">
+        <a class="tile" data-tile="health" routerLink="/settings/health">
           <span class="state strong"><i [class]="'mk ' + toneKind(backup.tone)"></i>{{ backup.label }}</span>
           <span class="cap mono">{{ overview.latest_snapshot_objects ?? '—' }} objects</span>
           <span class="cap">{{ backup.facts }}</span>
         </a>
       } @else {
-        <div class="tile">
+        <div class="tile" data-tile="health">
           <span class="state strong"><i class="mk off"></i>Backup</span>
           <span class="cap">Not shown for a past instant</span>
         </div>
       }
       @for (item of outcomes(); track item.key) {
         @if (item.link) {
-          <a class="tile" [routerLink]="item.link">
+          <a class="tile" data-tile [routerLink]="item.link">
             <span class="strong">{{ item.label }}</span>
             <span class="mono">{{ item.value }} {{ item.small }} {{ item.trend }}</span>
             <span class="cap">{{ item.note }}</span>
           </a>
         } @else {
-          <div class="tile">
+          <div class="tile" data-tile>
             <span class="strong">{{ item.label }}</span>
             <span class="mono">{{ item.value }} {{ item.small }}</span>
             <span class="cap">{{ item.note }}</span>
@@ -76,7 +76,7 @@
       <h2 class="h2" id="timeline-heading">Activity <span>changes by kind of object, likely impact in red</span></h2>
       @if (activity(); as plot) {
         @if (plot.count) {
-          <div role="img" [attr.aria-label]="plot.summary" [kitHtml]="plot.html"></div>
+          <div data-activity role="img" [attr.aria-label]="plot.summary" [kitHtml]="plot.html"></div>
           <p class="cap">
             Each change sits in the lane of its most changed kind of object.
             @if (plot.capped) {
@@ -104,7 +104,7 @@
       <div class="bd">
         @if (latest().length) {
           <div class="tbl-wrap">
-            <table class="tbl" aria-labelledby="latest-heading">
+            <table class="tbl" data-latest aria-labelledby="latest-heading">
               <thead>
                 <tr>
                   <th scope="col">Time</th>
@@ -143,7 +143,7 @@
         @if (changes() === null) {
           <app-skeleton-lines [lines]="3" />
         } @else if (who().length) {
-          <table class="tbl" aria-labelledby="who-heading">
+          <table class="tbl" data-who aria-labelledby="who-heading">
             <thead><tr><th scope="col">Admin</th><th scope="col" class="r">Changes</th></tr></thead>
             <tbody>
               @for (row of who(); track row.key) {
@@ -165,7 +165,7 @@
         @if (changes() === null) {
           <app-skeleton-lines [lines]="3" [offset]="2" />
         } @else if (most().length) {
-          <table class="tbl" aria-labelledby="most-heading">
+          <table class="tbl" data-most aria-labelledby="most-heading">
             <thead><tr><th scope="col">Object</th><th scope="col">Kind</th><th scope="col" class="r">Changes</th></tr></thead>
             <tbody>
               @for (row of most(); track row.key) {

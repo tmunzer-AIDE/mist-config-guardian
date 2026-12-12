@@ -208,8 +208,8 @@ describe('App shell', () => {
       // the failure has to be visible and recoverable without a reload.
       const ui = TestBed.inject(UiStateService);
       expect(ui.error()?.title).toBe('Loading organizations failed');
-      const retry = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.shell-error button')]
-        .find((button) => (button.textContent ?? '').trim() === 'Retry');
+      const retry = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.banner button')]
+        .find((button) => (button.textContent ?? '').trim() === 'Try again');
       expect(retry).toBeDefined();
 
       retry!.click();
