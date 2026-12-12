@@ -4,11 +4,9 @@ import {
   computed,
   DestroyRef,
   effect,
-  ElementRef,
   inject,
   signal,
   untracked,
-  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -29,7 +27,11 @@ import {
 import { TimeContextService, TimeRange } from '../../core/time-context.service';
 import { UiStateService } from '../../core/ui-state.service';
 import { appliesTo, impactBadge, typeLabel } from '../../shared/change-impact';
+import { kit, KitHtml, OTHER_TYPE } from '../../core/instrument';
+import { Entity } from '../../shared/entity';
+import { PageHead } from '../../shared/page-head';
 import { SkeletonLines } from '../../shared/skeleton-lines';
+import { Pill, State } from '../../shared/status';
 import {
   ChangeOutcome,
   changedMost,
@@ -45,7 +47,7 @@ import {
 export interface AttentionItem {
   key: string;
   pill: string;
-  tone: 'p-red' | 'p-amber';
+  tone: 'bad' | 'warn';
   context: string;
   title: string;
   detail: string;
@@ -74,29 +76,11 @@ const PREVIOUS_WORDS: Record<TimeRange, string> = {
 /** The outage list serves at most this many changes at once. */
 const OUTAGE_CAP = 200;
 
-/**
- * The timeline's drawing. The viewBox is as wide as the drawing on screen, so
- * one unit is one CSS pixel and its text keeps the page's 12px however wide the
- * card is (a fixed viewBox scaled the labels up to about 20px on a wide screen).
- */
-const PLOT = {
-  minWidth: 680,
-  width: 760,
-  left: 150,
-  countGap: 36,
-  top: 24,
-  lane: 34,
-  axis: 24,
-} as const;
-const DOT = 5;
-
 @Component({
   selector: 'app-overview-page',
-  imports: [RouterLink, SkeletonLines],
+  imports: [RouterLink, SkeletonLines, PageHead, Pill, State, Entity, KitHtml],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'page-flow' },
   templateUrl: './overview-page.html',
-  styleUrl: './overview-page.scss',
 })
 export class OverviewPage {
   private readonly ui = inject(UiStateService);
@@ -138,9 +122,7 @@ export class OverviewPage {
   protected readonly dismissing = signal<ReadonlySet<string>>(new Set());
 
   /** The timeline's box, measured so its drawing is laid out at 1:1. */
-  private readonly plotBox = viewChild<ElementRef<HTMLElement>>('plotBox');
   /** How wide the timeline's box is on screen, in CSS pixels. */
-  protected readonly plotWidth = signal<number>(PLOT.width);
 
   protected readonly subtitle = computed(() => {
     const name = this.organization()?.name;
@@ -162,6 +144,10 @@ export class OverviewPage {
 
   // ------------------------------------------------------------------ health
 
+  protected toneKind(tone: SafetyNetStatus): string {
+    return tone === 'crit' ? 'bad' : tone === 'warn' ? 'warn' : 'good';
+  }
+
   /** The backup's state in one line, under the page title. */
   protected readonly health = computed(() => {
     const model = this.model();
@@ -171,13 +157,14 @@ export class OverviewPage {
       : model.safety_net.some((i) => i.status === 'warn')
         ? 'warn'
         : 'ok';
+    // When all is well the tile says when the last snapshot ran; otherwise what is wrong.
     const facts = model.safety_net
-      .filter((item) => worst === 'ok' || item.status !== 'ok')
+      .filter((item) => worst !== 'ok' && item.status !== 'ok')
       .map((item) =>
         item.detail && item.detail !== '—' ? `${item.label} ${item.detail}` : item.label,
       );
     if (worst === 'ok' && model.latest_snapshot_at) {
-      facts.push(`last full snapshot ${this.clock.when(model.latest_snapshot_at)}`);
+      facts.push(`Last full snapshot ${this.clock.when(model.latest_snapshot_at)}`);
     }
     return {
       tone: worst,
@@ -215,7 +202,7 @@ export class OverviewPage {
       items.push({
         key: `incident-${outage.change_group_id}`,
         pill: `Impact · ongoing${since}`,
-        tone: 'p-red',
+        tone: 'bad',
         context: plural(outage.affected_sites || outage.sites, 'site'),
         title: outage.reason ?? 'The outage detection flagged an effect after this change.',
         detail: `Suspected change: ${titles.get(outage.change_group_id) ?? outageTitle(outage, typeLabel)}${outage.actor ? ` by ${outage.actor}` : ''}, ${this.clock.when(outage.occurred_at)}.`,
@@ -227,7 +214,7 @@ export class OverviewPage {
       items.push({
         key: 'incidents',
         pill: `${ongoing.length} changes with ongoing impact`,
-        tone: 'p-red',
+        tone: 'bad',
         context: plural(sites, 'site'),
         title: names(
           ongoing.map((row) => titles.get(row.change_group_id) ?? outageTitle(row, typeLabel)),
@@ -246,7 +233,7 @@ export class OverviewPage {
       items.push({
         key: `safety-${item.key}`,
         pill: item.status === 'crit' ? 'Backup failing' : 'Backup needs attention',
-        tone: item.status === 'crit' ? 'p-red' : 'p-amber',
+        tone: item.status === 'crit' ? 'bad' : 'warn',
         context: item.detail === '—' ? '' : item.detail,
         title: item.label,
         detail: SAFETY_HELP[item.key],
@@ -272,7 +259,7 @@ export class OverviewPage {
         {
           key: `restore-${restore.id}`,
           pill: 'Restore failed',
-          tone: 'p-red',
+          tone: 'bad',
           context: formatRelative(new Date(restore.failed_at)),
           title: restore.title,
           detail: restore.compensation_available
@@ -297,7 +284,7 @@ export class OverviewPage {
       {
         key: 'restores',
         pill: `${failures.length} restores failed`,
-        tone: 'p-red',
+        tone: 'bad',
         context: `${span} · oldest ${formatRelative(first)}`,
         title: `${names(modes.map(([mode, count]) => `${formatCount(count)} ${mode}`))} restores stopped part way`,
         detail: reversible
@@ -322,7 +309,7 @@ export class OverviewPage {
         {
           key: `approval-${approval.id}`,
           pill: 'Approval needed',
-          tone: 'p-amber',
+          tone: 'warn',
           context: `Requested ${formatRelative(new Date(approval.requested_at))}`,
           title: approval.title,
           detail: `Requested by ${approval.requested_by_email}. ${approval.detail}`,
@@ -339,7 +326,7 @@ export class OverviewPage {
       {
         key: 'approvals',
         pill: `${approvals.length} approvals needed`,
-        tone: 'p-amber',
+        tone: 'warn',
         context: `Oldest requested ${formatRelative(new Date(oldest))}`,
         title: names(approvals.map((a) => a.title)),
         detail: `Requested by ${names(people)}.`,
@@ -352,7 +339,7 @@ export class OverviewPage {
 
   /** Something red is waiting: an ongoing impact, a failed restore or a failing backup. */
   protected readonly urgent = computed(() =>
-    this.attention().some((item) => item.tone === 'p-red'),
+    this.attention().some((item) => item.tone === 'bad'),
   );
 
   protected async dismiss(item: AttentionItem): Promise<void> {
@@ -469,7 +456,11 @@ export class OverviewPage {
 
   // ---------------------------------------------------------------- timeline
 
-  protected readonly timeline = computed(() => {
+  /**
+   * The activity panel: one lane per kind of object (the coloured entity), one
+   * tick per change, tall red ticks for changes followed by likely impact.
+   */
+  protected readonly activity = computed(() => {
     const model = this.model();
     const changes = this.changes();
     if (!model || changes === null) return null;
@@ -477,89 +468,43 @@ export class OverviewPage {
     const end = Date.parse(model.range_end);
     if (!(end > start)) return null;
     const { lanes, laneOf } = lanesOf(changes);
-    const width = Math.max(this.plotWidth(), PLOT.minWidth);
-    const right = width - PLOT.countGap;
-    const span = right - PLOT.left;
-    const x = (at: string) =>
-      PLOT.left +
-      (span * Math.min(Math.max(Date.parse(at) - start, 0), end - start)) / (end - start);
-    const y = (lane: number) => PLOT.top + lane * PLOT.lane;
-    const height = PLOT.top + Math.max(lanes.length - 1, 0) * PLOT.lane + PLOT.axis + 18;
     const live = this.detection();
-    const dots = changes
-      .map((change) => {
-        const result = this.outcome(change);
-        const pill = outcomePill(result);
-        const lane = laneOf.get(change.id) ?? 0;
-        return {
-          id: change.id,
-          x: x(change.occurred_at),
-          y: y(lane),
-          tone: live ? DOT_TONES[result.outcome] : 'plain',
-          outcome: result.outcome,
-          tip: `${change.title} · ${change.actor ?? 'Unattributed'} · ${this.clock.when(change.occurred_at)}${pill ? ` · ${pill.label}` : ''}`,
-          title: change.title,
-        };
-      })
-      // Flagged changes drawn last, so nothing hides them.
-      .sort((a, b) => DOT_ORDER[a.outcome] - DOT_ORDER[b.outcome]);
-    const notable = [...dots]
-      .reverse()
-      .find((dot) => dot.outcome === 'likely' || dot.outcome === 'possible');
-    const callout = notable
-      ? {
-          x: notable.x,
-          y: notable.y,
-          right: notable.x < PLOT.left + span * 0.55,
-          text: `${notable.title} · ${notable.outcome === 'likely' ? 'likely' : 'possible'} impact`,
-          tone: notable.tone,
-        }
-      : null;
-    const ticks = this.ticks(start, end).map((tick) => ({
-      ...tick,
-      x: x(new Date(tick.at).toISOString()),
-    }));
+    const rows = lanes.map((lane) => ({ entity: lane.type ?? OTHER_TYPE, ticks: [] as { x: number; fail: boolean }[] }));
+    let likely = 0;
+    for (const change of changes) {
+      const fail = live && this.outcome(change).outcome === 'likely';
+      if (fail) likely++;
+      const x = Math.min(Math.max(Date.parse(change.occurred_at) - start, 0), end - start) / (end - start);
+      rows[laneOf.get(change.id) ?? 0]?.ticks.push({ x, fail });
+    }
+    const k = kit();
     const tally = lanes.map((lane) => `${lane.label} ${lane.count}`).join(', ');
     return {
-      viewBox: `0 0 ${width} ${height}`,
-      width,
-      height,
-      axisY: height - 6,
-      lanes: lanes.map((lane, index) => ({ ...lane, y: y(index) })),
-      dots,
-      callout,
-      ticks,
-      left: PLOT.left,
-      right,
-      countX: width - 4,
-      radius: DOT,
+      html: k && rows.length ? k.lanes({ rows, times: this.axis(start, end), counts: ['changes', 'likely'] }) : '',
       summary: changes.length
-        ? `${formatCount(changes.length)} changes in ${this.rangeWords()} by kind of object: ${tally}`
+        ? `${formatCount(changes.length)} changes in ${this.rangeWords()} by kind of object: ${tally}. ${formatCount(likely)} followed by likely impact.`
         : `No changes in ${this.rangeWords()}`,
+      count: changes.length,
       capped: this.changesTotal() > changes.length,
       shown: changes.length,
       total: this.changesTotal(),
     };
   });
 
-  /** Axis labels: every four hours over a day, days over a week or a month. */
-  private ticks(start: number, end: number): { at: number; label: string; anchor: string }[] {
+  /** Axis labels, oldest first: every four hours over a day, days over a week or a month. */
+  private axis(start: number, end: number): string[] {
     const range = this.time.range();
     const step = range === '24h' ? 4 * 3_600_000 : range === '7d' ? 86_400_000 : 5 * 86_400_000;
     const count = range === '24h' ? 6 : range === '7d' ? 7 : 6;
-    const ticks = [];
+    const labels: string[] = [];
     for (let i = 0; i < count; i++) {
       const at = end - i * step;
       if (at < start) break;
-      const label =
-        range === '24h'
-          ? i === 0
-            ? 'Now'
-            : this.clock.time(new Date(at))
-          : this.clock.shortDay(new Date(at));
-      ticks.push({ at, label, anchor: i === 0 ? 'end' : 'middle' });
+      labels.push(
+        range === '24h' ? (i === 0 ? 'now' : this.clock.time(new Date(at))) : this.clock.shortDay(new Date(at)),
+      );
     }
-    return ticks.reverse();
+    return labels.reverse();
   }
 
   protected readonly who = computed(() => whoChanged(this.changes() ?? []));
@@ -670,29 +615,14 @@ export class OverviewPage {
       });
     });
 
-    // Follow the timeline box's width, so the drawing never scales its text.
-    const resize =
-      typeof ResizeObserver === 'undefined'
-        ? null
-        : new ResizeObserver((entries) => {
-            const width = Math.round(entries[0]?.contentRect.width ?? 0);
-            if (width > 0 && width !== this.plotWidth()) this.plotWidth.set(width);
-          });
-    effect((onCleanup) => {
-      const box = this.plotBox()?.nativeElement;
-      if (!box || !resize) return;
-      resize.observe(box);
-      onCleanup(() => resize.unobserve(box));
-    });
-
     inject(DestroyRef).onDestroy(() => {
       this.scope.abort();
-      resize?.disconnect();
     });
   }
 
   /** The outcome strip's labels, drawn while their values load. */
   protected readonly outcomeLabels = [
+    'Backup',
     'Changes',
     'Watched for impact',
     'Followed by impact',
@@ -701,26 +631,6 @@ export class OverviewPage {
   protected readonly changeCap = CHANGE_CAP;
 }
 
-/** How each outcome is drawn on the timeline. */
-const DOT_TONES: Record<Outcome, string> = {
-  likely: 'likely',
-  possible: 'possible',
-  none: 'none',
-  watching: 'watching',
-  unmonitored: 'unmon',
-  no_data: 'unmon',
-  unknown: 'plain',
-};
-
-const DOT_ORDER: Record<Outcome, number> = {
-  unknown: 0,
-  unmonitored: 1,
-  no_data: 1,
-  none: 2,
-  watching: 3,
-  possible: 4,
-  likely: 5,
-};
 
 const SAFETY_HELP: Record<string, string> = {
   backup: 'Without a recent snapshot, a restore may miss recent objects.',

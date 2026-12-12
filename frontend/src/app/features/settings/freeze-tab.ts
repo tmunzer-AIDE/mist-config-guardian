@@ -230,16 +230,16 @@ export function describe(window: FreezeWindow): { pill: string; state: string; s
   const changes = `${window.changes} change${window.changes === 1 ? '' : 's'}`;
   switch (window.phase) {
     case 'scheduled':
-      return { pill: 'p-blue', state: 'Scheduled', seen: '' };
+      return { pill: 'run', state: 'Scheduled', seen: '' };
     case 'active':
       return {
-        pill: 'p-amber',
+        pill: 'warn',
         state: 'In effect',
         seen: window.changes === 0 ? 'No change so far' : `${changes} so far`,
       };
     default:
       return {
-        pill: 'p-unknown',
+        pill: 'off',
         state: 'Ended',
         seen: window.changes === 0 ? 'No change was made' : `${changes} made during it`,
       };

@@ -88,7 +88,7 @@ export class McpTab {
           : token.expires_at
             ? `Expires ${formatInstant(new Date(token.expires_at))}`
             : 'Does not expire',
-        pill: expired ? 'p-red' : token.last_used_at ? 'p-good' : 'p-blue',
+        pill: expired ? 'bad' : token.last_used_at ? 'good' : 'run',
         state: expired ? 'Expired' : token.last_used_at ? 'In use' : 'Not used yet',
       };
     });

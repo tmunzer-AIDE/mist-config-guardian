@@ -1,21 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-import { Tone } from '../core/tone';
+import { StatusKind } from '../core/tone';
 
-/**
- * Instrument status kinds. Each has a shape as well as a colour: good square,
- * warn diamond, bad filled circle, run accent circle, off hollow.
- */
-export type StatusKind = 'good' | 'warn' | 'bad' | 'run' | 'off';
-
-/** The kind each semantic tone of the app shows as. */
-export const TONE_KIND: Record<Tone, StatusKind> = {
-  ok: 'good',
-  warn: 'warn',
-  crit: 'bad',
-  info: 'run',
-  none: 'off',
-};
+export type { StatusKind } from '../core/tone';
+export { TONE_PILL as TONE_KIND } from '../core/tone';
 
 /**
  * A state heading a record or a queue row: `Kit.pill` markup. Without a kind
@@ -31,7 +19,7 @@ export const TONE_KIND: Record<Tone, StatusKind> = {
 })
 export class Pill {
   readonly label = input.required<string>();
-  readonly kind = input<StatusKind | null>(null);
+  readonly kind = input<StatusKind | string | null>(null);
   protected readonly cls = computed(() => (this.kind() ? `pill ${this.kind()}` : 'pill plain'));
   protected readonly mark = computed(() => !!this.kind() && this.kind() !== 'run');
 }
@@ -45,6 +33,6 @@ export class Pill {
 })
 export class State {
   readonly label = input.required<string>();
-  readonly kind = input.required<StatusKind>();
+  readonly kind = input.required<StatusKind | string>();
   readonly strong = input(false);
 }

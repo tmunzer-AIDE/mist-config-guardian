@@ -18,9 +18,9 @@ import { SkeletonLines } from '../../shared/skeleton-lines';
 import { CheckFinding, CheckRule, Checks, CheckSeverity, ChecksService } from './checks.service';
 
 const SEVERITY: Record<CheckSeverity, { label: string; pill: string }> = {
-  critical: { label: 'Critical', pill: 'p-attn' },
-  warning: { label: 'Warning', pill: 'p-amber' },
-  info: { label: 'Note', pill: 'p-blue' },
+  critical: { label: 'Critical', pill: 'bad' },
+  warning: { label: 'Warning', pill: 'warn' },
+  info: { label: 'Note', pill: 'run' },
 };
 
 /** What an object is called in a row: its kind, its name and its site. */

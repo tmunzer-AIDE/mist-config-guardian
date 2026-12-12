@@ -40,11 +40,11 @@ const ACTION_WORDS: Record<string, string> = {
   delete: 'Delete',
 };
 const STATUS_WORDS: Record<string, { label: string; tone: string }> = {
-  completed: { label: 'Applied', tone: 'p-good' },
-  executing: { label: 'Running', tone: 'p-blue' },
-  failed: { label: 'Failed', tone: 'p-red' },
-  skipped: { label: 'Skipped', tone: 'p-stop' },
-  pending: { label: 'Waiting', tone: 'p-unknown' },
+  completed: { label: 'Applied', tone: 'good' },
+  executing: { label: 'Running', tone: 'run' },
+  failed: { label: 'Failed', tone: 'bad' },
+  skipped: { label: 'Skipped', tone: 'off' },
+  pending: { label: 'Waiting', tone: 'off' },
 };
 
 /** One restore: what it writes, how it went, its approval, and what can be done next. */
@@ -105,7 +105,7 @@ export class RestoreDetailPage {
     return orderedActions(operation).map((action) => {
       const status =
         action.status === 'failed' && action.outcome_unknown
-          ? { label: 'Not confirmed', tone: 'p-amber' }
+          ? { label: 'Not confirmed', tone: 'warn' }
           : (STATUS_WORDS[action.status] ?? STATUS_WORDS['pending']);
       return {
         key: `${action.order}`,

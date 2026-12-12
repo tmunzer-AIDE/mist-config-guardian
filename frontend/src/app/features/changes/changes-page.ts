@@ -137,7 +137,7 @@ export class ChangesPage {
           actor: outage.actor ?? 'Unattributed',
           impact: {
             label: outage.state === 'ongoing' ? 'Impact · ongoing' : 'Impact · recovered',
-            pill: outage.state === 'ongoing' ? 'p-red' : 'p-amber',
+            pill: outage.state === 'ongoing' ? 'bad' : 'warn',
             incident: true,
           } satisfies ImpactBadge,
           freeze: freezeAt(this.freezes.covering(), outage.occurred_at)?.name ?? null,

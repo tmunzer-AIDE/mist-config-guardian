@@ -185,7 +185,7 @@ export class ImpactListPage {
     now: Date,
   ): ImpactRow {
     const result = outcomeOf(change, outage, true, now.getTime(), this.detectionSince());
-    const pill = outcomePill(result) ?? { label: 'Unknown', pill: 'p-unknown' };
+    const pill = outcomePill(result) ?? { label: 'Unknown', pill: 'off' };
     return {
       id: change.id,
       link: outage ? ['/impact', change.id] : ['/changes', change.id],
@@ -211,7 +211,7 @@ export class ImpactListPage {
     return {
       ...this.flaggedRow(outage, now),
       reason: quietReason(result.outcome, result.reason, outage),
-      status: outcomePill(result) ?? { label: 'Unknown', pill: 'p-unknown' },
+      status: outcomePill(result) ?? { label: 'Unknown', pill: 'off' },
       now: '–',
       confidence: '–',
     };

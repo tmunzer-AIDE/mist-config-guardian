@@ -91,7 +91,7 @@ export function statusPill(outage: Pick<OutageSummary, 'state' | 'feedback'>): {
   label: string;
   pill: string;
 } {
-  if (dismissed(outage)) return { label: 'Not related', pill: 'p-stop' };
-  if (outage.state === 'ongoing') return { label: 'Ongoing', pill: 'p-red' };
-  return { label: 'Recovered', pill: 'p-amber' };
+  if (dismissed(outage)) return { label: 'Not related', pill: 'off' };
+  if (outage.state === 'ongoing') return { label: 'Ongoing', pill: 'bad' };
+  return { label: 'Recovered', pill: 'warn' };
 }

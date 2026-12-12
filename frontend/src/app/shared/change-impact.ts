@@ -5,7 +5,7 @@ import { OutageSummary } from '../core/outage.model';
 export interface ImpactBadge {
   label: string;
   /** A Homelab pill class, or null for plain muted text. */
-  pill: 'p-red' | 'p-amber' | 'p-blue' | 'p-good' | 'p-stop' | null;
+  pill: 'bad' | 'warn' | 'run' | 'good' | 'off' | null;
   incident: boolean;
 }
 
@@ -17,22 +17,22 @@ export interface ImpactBadge {
  */
 export function impactBadge(group: ChangeGroupSummary, outage?: OutageSummary | null): ImpactBadge {
   if (outage?.state === 'ongoing')
-    return { label: 'Impact · ongoing', pill: 'p-red', incident: true };
+    return { label: 'Impact · ongoing', pill: 'bad', incident: true };
   if (outage?.state === 'recovered')
-    return { label: 'Impact · recovered', pill: 'p-amber', incident: true };
+    return { label: 'Impact · recovered', pill: 'warn', incident: true };
   if (group.impact_known === false)
     return { label: 'Not shown for a past instant', pill: null, incident: false };
   if (group.recovery_state === 'monitoring')
-    return { label: 'Monitoring', pill: 'p-blue', incident: false };
+    return { label: 'Monitoring', pill: 'run', incident: false };
   if (group.recovery_state === 'recovered')
-    return { label: 'Recovered', pill: 'p-amber', incident: false };
+    return { label: 'Recovered', pill: 'warn', incident: false };
   // `CRITICAL −29`: the severity and the worst metric movement.
   const delta = group.impact_label.split(' ').slice(1).join(' ');
   const suffix = delta ? ` · ${delta}` : '';
   if (group.impact_severity === 'critical')
-    return { label: `Critical impact${suffix}`, pill: 'p-red', incident: false };
+    return { label: `Critical impact${suffix}`, pill: 'bad', incident: false };
   if (group.impact_severity === 'warning')
-    return { label: `Warning${suffix}`, pill: 'p-amber', incident: false };
+    return { label: `Warning${suffix}`, pill: 'warn', incident: false };
   if (group.impact_validation === 'excluded')
     return { label: 'Not monitored', pill: null, incident: false };
   if (group.impact_severity === 'info')

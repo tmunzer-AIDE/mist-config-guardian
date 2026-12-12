@@ -72,7 +72,7 @@ describe('overview insights', () => {
   it('words outcomes as pills', () => {
     expect(outcomePill({ outcome: 'likely', reason: null, state: 'ongoing' })).toEqual({
       label: 'Likely impact · ongoing',
-      pill: 'p-red',
+      pill: 'bad',
     });
     expect(outcomePill({ outcome: 'none', reason: null, state: null })?.label).toBe('No impact');
     expect(outcomePill({ outcome: 'unknown', reason: null, state: null })).toBeNull();

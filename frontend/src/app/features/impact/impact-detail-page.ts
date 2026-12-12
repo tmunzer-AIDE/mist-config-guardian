@@ -357,8 +357,8 @@ export class ImpactDetailPage {
       name: site.site_name,
       pill: flaggedSite(site)
         ? site.recovered_at
-          ? { label: 'Recovered', pill: 'p-amber' }
-          : { label: 'Ongoing', pill: 'p-red' }
+          ? { label: 'Recovered', pill: 'warn' }
+          : { label: 'Ongoing', pill: 'bad' }
         : null,
       grade: site.flagged
         ? `${GRADE_LABELS[site.flagged]}${site.recovered_at ? ', then recovered' : ''}`

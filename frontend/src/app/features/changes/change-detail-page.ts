@@ -287,14 +287,14 @@ export class ChangeDetailPage {
       if (verdict.flagged) {
         return {
           result: ongoing ? 'Impact · ongoing' : 'Impact · recovered',
-          pill: ongoing ? 'p-red' : 'p-amber',
+          pill: ongoing ? 'bad' : 'warn',
           note: verdict.reason ?? '',
         };
       }
       if (verdict.status !== 'final' && !verdict.grade) {
         return {
           result: 'Checking',
-          pill: 'p-blue',
+          pill: 'run',
           note: verdict.next_check_at
             ? `Next check ${formatRelative(new Date(verdict.next_check_at)).replace(' ago', '')}`
             : '',
@@ -309,8 +309,8 @@ export class ChangeDetailPage {
     if (this.detail()?.impact_known === false)
       return { result: 'Not shown for a past instant', pill: null, note: '' };
     if (severities.includes('critical'))
-      return { result: 'Critical impact', pill: 'p-red', note: '' };
-    if (severities.includes('warning')) return { result: 'Warning', pill: 'p-amber', note: '' };
+      return { result: 'Critical impact', pill: 'bad', note: '' };
+    if (severities.includes('warning')) return { result: 'Warning', pill: 'warn', note: '' };
     if (!severities.length) return { result: 'Not monitored', pill: null, note: '' };
     return { result: 'No impact detected', pill: null, note: '' };
   }

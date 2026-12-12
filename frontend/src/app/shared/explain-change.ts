@@ -23,9 +23,9 @@ type State =
   | { kind: 'error'; message: string };
 
 const CARD_PILL: Record<AiAssistCard['level'], string> = {
-  info: 'p-blue',
-  warn: 'p-amber',
-  crit: 'p-red',
+  info: 'run',
+  warn: 'warn',
+  crit: 'bad',
 };
 
 /**

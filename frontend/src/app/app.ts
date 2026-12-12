@@ -31,6 +31,7 @@ import { AppTopbar } from './shell/app-topbar';
 import { NotificationDrawer } from './shell/notification-drawer';
 import { StepUpPrompt } from './shell/step-up-prompt';
 import { RestoreDialog } from './features/restore/restore-dialog';
+import { defineEntities } from './core/instrument';
 
 /**
  * Pages that participate in point-in-time navigation.
@@ -108,6 +109,8 @@ export class App {
   });
 
   constructor() {
+    // The coloured entity kind, registered once so Kit's charts share its slots.
+    defineEntities();
     this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe((event) => {
