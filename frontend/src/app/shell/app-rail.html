@@ -10,9 +10,8 @@
         [routerLink]="item.path"
         [attr.data-nav]="item.path"
         routerLinkActive
-        #link="routerLinkActive"
         [routerLinkActiveOptions]="{ exact: item.exact }"
-        [attr.aria-current]="link.isActive ? 'page' : null"
+        ariaCurrentWhenActive="page"
       >
         {{ item.label }}
         @if (item.path === '/impact' && ongoing() > 0) {

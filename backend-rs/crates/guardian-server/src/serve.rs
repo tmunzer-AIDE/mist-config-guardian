@@ -131,11 +131,12 @@ pub async fn serve(settings: Settings, role: Role, selftest_jobs: bool) -> Resul
             reconciliation::SCHEDULE_JOB.to_string(),
         ]);
         if settings.outage_detection {
-            let evaluator = crate::outage_evaluation::Evaluator::new(
+            let mut evaluator = crate::outage_evaluation::Evaluator::new(
                 store.clone(),
                 Vault::new(&settings.credential_encryption_key),
                 MistEndpoint::default(),
             );
+            evaluator.evidence_days = settings.outage_evidence_days;
             runner.handle(
                 crate::outage_evaluation::EVALUATE_JOB,
                 crate::outage_evaluation::evaluate_handler(Arc::new(evaluator)),

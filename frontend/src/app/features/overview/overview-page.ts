@@ -1,3 +1,4 @@
+import { LiveService } from '../../core/live.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -111,6 +112,8 @@ export class OverviewPage {
    * not apply.
    */
   protected readonly outageRows = signal<OutageSummary[] | null>([]);
+  /** The API returned only the first page of evaluations. */
+  private readonly partial = signal(false);
   /** When the detection evaluated its first change, as the list says. */
   private readonly detectionSince = signal<string | null | undefined>(undefined);
   private readonly outageByChange = computed(
@@ -133,16 +136,44 @@ export class OverviewPage {
   });
 
   private outcome(group: ChangeGroupSummary): ChangeOutcome {
+    const outage = this.outageByChange().get(group.id);
     return outcomeOf(
       group,
-      this.outageByChange().get(group.id),
-      this.detection(),
+      outage,
+      this.detection() && (!!outage || !this.partial()),
       Date.now(),
       this.detectionSince(),
     );
   }
 
   // ------------------------------------------------------------------ health
+
+  private readonly hiddenRun = signal('');
+  protected readonly reconciliationNote = computed(() => {
+    const run = this.model()?.reconciliation_note;
+    const org = this.organization();
+    const user = this.auth.user();
+    if (!run || !org || !user || this.historical()) return null;
+    const key = `guardian.reconciliation.${user.id}.${org.id}`;
+    if (this.hiddenRun() === key + ':' + run.id) return null;
+    try {
+      if (localStorage.getItem(key) === run.id) return null;
+    } catch { /* Storage is optional. */ }
+    const counts = [
+      run.created_versions && plural(run.created_versions, 'new version'),
+      run.deleted_objects && plural(run.deleted_objects, 'deletion'),
+    ].filter(Boolean);
+    return { key, id: run.id, at: run.at, counts: counts.join(' and ') };
+  });
+
+  protected dismissReconciliation(): void {
+    const note = this.reconciliationNote();
+    if (!note) return;
+    this.hiddenRun.set(note.key + ':' + note.id);
+    try {
+      localStorage.setItem(note.key, note.id);
+    } catch { /* The in-memory dismissal still works. */ }
+  }
 
   protected toneKind(tone: SafetyNetStatus): string {
     return tone === 'crit' ? 'bad' : tone === 'warn' ? 'warn' : 'good';
@@ -219,12 +250,26 @@ export class OverviewPage {
         title: names(
           ongoing.map((row) => titles.get(row.change_group_id) ?? outageTitle(row, typeLabel)),
         ),
-        detail: 'Sites still show an effect the outage detection connects to these changes.',
+        detail: 'These changes have open flags. Check the latest evidence at each site.',
         action: 'Review impact',
         link: ['/impact'],
       });
     }
 
+    const unresolved = (this.outageRows() ?? []).filter((row) => row.state === 'unresolved' && !dismissed(row));
+    if (unresolved.length) {
+      items.push({
+        key: 'unresolved',
+        pill: 'Impact · unresolved',
+        tone: 'warn',
+        context: plural(unresolved.length, 'change'),
+        title: 'Recovery unconfirmed',
+        detail: 'Monitoring ended with incomplete evidence. Check current site health.',
+        action: 'Review impact',
+        link: ['/impact'],
+        query: { status: 'unresolved' },
+      });
+    }
     items.push(...this.restoreItems(model.failed_restores, operator, restoreNote));
     items.push(...this.approvalItems(model.pending_approvals, operator, restoreNote));
 
@@ -385,6 +430,9 @@ export class OverviewPage {
       if (past) return { value: '–', small: '', note: 'Not shown for a past instant' };
       if (rows === null) return { value: '–', small: '', note: 'Outage detection unavailable' };
       if (changes === null) return { value: '…', small: '', note: '' };
+      if (this.partial()) {
+        return { value: '–', small: '', note: 'Open Impact to load older evaluations' };
+      }
       const results = changes.map((change) => this.outcome(change));
       const unwatched = results.filter((r) => r.outcome === 'unmonitored');
       const count = changes.length - unwatched.length;
@@ -400,6 +448,7 @@ export class OverviewPage {
     })();
 
     const flagged = (rows ?? []).filter((row) => row.flagged);
+    const unresolved = flagged.filter((row) => row.state === 'unresolved').length;
     const ongoing = flagged.filter((row) => row.state === 'ongoing').length;
     const open = model.counts.failed_restores + model.counts.pending_approvals;
     return [
@@ -426,16 +475,18 @@ export class OverviewPage {
       {
         key: 'impact',
         label: 'Followed by impact',
-        value: past || rows === null ? '–' : formatCount(flagged.length),
+        value: past || rows === null || this.partial() ? '–' : formatCount(flagged.length),
         small: '',
         trend: '',
         note: past
           ? 'Not shown for a past instant'
           : rows === null
             ? 'Outage detection unavailable'
-            : flagged.length
-              ? `${formatCount(ongoing)} ongoing · ${formatCount(flagged.length - ongoing)} recovered`
-              : 'None flagged likely or possible',
+            : this.partial()
+              ? `${formatCount(flagged.length)} flags in the latest ${formatCount(rows.length)} evaluations`
+              : flagged.length
+                ? `${formatCount(ongoing)} ongoing · ${formatCount(flagged.length - ongoing - unresolved)} recovered${unresolved ? ' · ' + formatCount(unresolved) + ' unresolved' : ''}`
+                : 'None flagged likely or possible',
         link: past ? null : ['/impact'],
       },
       {
@@ -521,7 +572,9 @@ export class OverviewPage {
   protected readonly latest = computed(() =>
     (this.model()?.change_groups ?? []).slice(0, 6).map((group) => {
       const result = this.outcome(group);
-      const pill = outcomePill(result);
+      const pill = result.outcome === 'unknown' && this.partial()
+        ? { label: 'Not loaded', pill: 'off' }
+        : outcomePill(result);
       const fallback = impactBadge(group, this.outageByChange().get(group.id));
       return {
         id: group.id,
@@ -570,7 +623,22 @@ export class OverviewPage {
     return organization ? organization.status !== 'verified' : this.organizations.isEmpty();
   });
 
+  protected readonly live = inject(LiveService);
+
   constructor() {
+    let revision = this.live.overview();
+    effect(() => {
+      const next = this.live.overview();
+      if (revision === next) return;
+      revision = next;
+      untracked(() => {
+        const org = this.organizations.selected()?.id;
+        if (!org || this.time.isHistorical()) return;
+        // A notification or backup transition only needs the header and safety net.
+        void this.overview.load(org, this.time.range(), null).catch(() => undefined);
+      });
+    });
+    let previous = '';
     // The as-of instant is an input to the read, not only to the banner: the
     // server ends the window there and leaves out what has no past.
     effect(() => {
@@ -578,6 +646,12 @@ export class OverviewPage {
       const range = this.time.range();
       const asOf = this.time.asOf();
       if (!organizationId) return;
+      if (!asOf) {
+        this.live.activity();
+      }
+      const key = JSON.stringify([organizationId, range, asOf]);
+      const reset = previous !== key;
+      previous = key;
       untracked(() => {
         // A read the page has moved on from must not hold the skeleton up or
         // raise a banner about a window nobody is looking at.
@@ -589,7 +663,7 @@ export class OverviewPage {
           () => this.overview.load(organizationId, range, asOf),
           signal,
         );
-        this.changes.set(null);
+        if (reset) this.changes.set(null);
         this.overview.changes(organizationId, range, asOf).then(
           (page) => {
             if (signal.aborted) return;
@@ -602,11 +676,15 @@ export class OverviewPage {
             this.changesTotal.set(0);
           },
         );
-        this.outageRows.set([]);
+        if (reset) {
+          this.partial.set(false);
+          this.outageRows.set([]);
+        }
         if (asOf) return;
         this.outages.list(organizationId, { range, grade: 'all', limit: OUTAGE_CAP }).then(
           (page) => {
             if (signal.aborted) return;
+            this.partial.set(page.total > page.items.length);
             this.outageRows.set(page.items);
             this.detectionSince.set(page.detection_since);
           },
@@ -635,8 +713,8 @@ export class OverviewPage {
 const SAFETY_HELP: Record<string, string> = {
   backup: 'Without a recent snapshot, a restore may miss recent objects.',
   webhook:
-    'Changes are captured from the Mist audit webhook. Check that it is configured and reaching this service.',
-  reconciliation: 'The periodic full check catches changes the webhook missed.',
+    'Check the audit webhook and its signing secret in the organization settings.',
+  reconciliation: 'The periodic full check compares the backup with the current configuration.',
   credential: 'The Mist token is how this service reads your configuration.',
 };
 

@@ -91,7 +91,8 @@
     </button>
     <div class="menu" id="account-menu" [hidden]="menu() !== 'account'" style="width: 260px" (keydown)="onMenuKey($event)">
       <span class="cap">Signed in as {{ auth.user()?.email }}, {{ auth.role() }}</span>
-      <a role="menuitem" routerLink="/account" (click)="menu.set(null)">Your account and appearance</a>
+      <a role="menuitem" routerLink="/account" (click)="menu.set(null)">Your account</a>
+      <app-theme-picker />
       <a role="menuitem" routerLink="/settings/health" (click)="menu.set(null)">
         {{ serviceHealthy() === false ? 'Service degraded' : 'Service health' }}
         @if (buildLabel()) {

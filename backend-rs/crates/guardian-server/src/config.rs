@@ -62,6 +62,7 @@ pub struct Settings {
     /// `OUTAGE_DETECTION`, default off: evaluate each change with the redesigned outage detection
     /// (`outage_evaluation`) and keep its verdicts in this backend's own collection. Python's monitoring is unchanged.
     pub outage_detection: bool,
+    pub outage_evidence_days: u32,
     /// `MIST_MCP_URL`, default `https://mcp.ai.juniper.net/mcp/mist`: the Mist MCP endpoint Guardian's agent reads
     /// through; empty skips the agent.
     pub mist_mcp_url: String,
@@ -187,6 +188,7 @@ impl Settings {
                 .filter(|h| !h.is_empty())
                 .map(str::to_string)
                 .collect(),
+            outage_evidence_days: integer(&get, "OUTAGE_EVIDENCE_RETENTION_DAYS", "0")?,
             outage_detection: parse_bool(&get("OUTAGE_DETECTION", "false"))
                 .context("OUTAGE_DETECTION")?,
             mist_mcp_url: get("MIST_MCP_URL", "https://mcp.ai.juniper.net/mcp/mist"),
@@ -273,6 +275,9 @@ impl Settings {
 
     /// The production checks of `config.py`.
     fn validate(&self) -> Result<()> {
+        if self.outage_evidence_days != 0 && !(31..=36500).contains(&self.outage_evidence_days) {
+            bail!("OUTAGE_EVIDENCE_RETENTION_DAYS must be 0 (disabled) or 31–36500");
+        }
         if self.environment == Environment::Production {
             if self.secret_key.starts_with("development-only") {
                 bail!("SECRET_KEY must be replaced in production");

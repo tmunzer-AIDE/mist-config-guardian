@@ -996,3 +996,48 @@ fn evidence_stored_before_ports_were_recorded_still_reads() {
         r#"{"event_type":"SW_PORT_DOWN","device_mac":"34c515513120","at":5}"#
     );
 }
+
+#[test]
+fn a_quiet_signal_cannot_mask_a_failed_read_but_hard_evidence_still_wins() {
+    let mut case = Case::new(wlan_access());
+    case.measurements.push(measurement(
+        0,
+        "time-to-connect",
+        buckets(2.0, 2.0, case.now),
+    ));
+    case.measurements.push(SignalMeasurement {
+        metric: "failed-to-connect".into(),
+        error: Some("unavailable".into()),
+        ..Default::default()
+    });
+    assert_eq!(case.judge(None).grade, Grade::NotEnoughData);
+    case.device_events.push(DeviceEvidence {
+        event_type: "AP_CONFIG_FAILED".into(),
+        device_mac: "5c5b35000001".into(),
+        at: case.now + 1,
+        port: None,
+        device_name: None,
+    });
+    assert_eq!(case.judge(None).grade, Grade::NotEnoughData);
+    case.now += 1;
+    assert_eq!(case.judge(None).grade, Grade::Likely);
+}
+
+#[test]
+fn recurring_busy_hour_is_not_an_outage_but_an_unusual_jump_is() {
+    let mut case = likely_case();
+    case.measurements[0].history = vec![0.31, 0.30, 0.29];
+    assert_eq!(case.judge(None).grade, Grade::NoImpact);
+    case.measurements[0].history = vec![0.04, 0.05, 0.03];
+    assert_eq!(case.judge_twice().grade, Grade::Likely);
+}
+
+#[test]
+fn invalid_historical_rates_do_not_count_towards_coverage() {
+    let mut case = likely_case();
+    case.measurements[0].history = vec![0.02, 0.03, f64::NAN, -0.1, 1.1];
+    assert_eq!(
+        outcome(&case.judge(None), Test::NormalBand),
+        Outcome::NotMeasured
+    );
+}

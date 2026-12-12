@@ -1,6 +1,6 @@
 <app-seg label="Window" [options]="ranges" [value]="time.range()" (changed)="setRange($event)" />
 
-<span class="menu-anchor" id="view-at">
+<span class="menu-anchor" id="view-at" (keydown.escape)="pickerOpen() && closePicker($event)">
   <button
     id="view-at-button"
     class="btn sm"
@@ -15,7 +15,7 @@
       <span class="state"><i class="mk good"></i>Live</span>
     }
   </button>
-  <div class="menu" [hidden]="!pickerOpen()" style="width: 300px" (keydown.escape)="closePicker(); $event.stopPropagation()">
+  <div class="menu" [hidden]="!pickerOpen()" style="width: 300px">
     <form class="stack" style="padding: 6px" (submit)="apply($event)">
       <label class="field">
         View configuration at, in UTC

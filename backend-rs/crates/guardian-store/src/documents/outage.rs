@@ -83,6 +83,15 @@ impl StoredDocument for OutageEvaluation {
                 Some("outage_evaluation_due"),
             )
             .build(),
+            index(
+                &[
+                    ("status", 1),
+                    ("verdict.evidence_pruned_at", 1),
+                    ("updated_at", 1),
+                ],
+                Some("outage_retention"),
+            )
+            .build(),
             // The outage list: an organization's evaluations in a window.
             index(&[("organization_id", 1), ("created_at", -1)], None).build(),
         ]

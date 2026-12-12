@@ -820,7 +820,8 @@ async fn evidence_of_a_pushed_failure_and_expected_effects_are_listed() {
         detail["reason"],
         "AP_CONFIG_FAILED on 1 device after the push. Other changes at the site overlap."
     );
-    assert_eq!(detail["state"], "ongoing");
+    // The failed final read leaves the previous evidence intact, but cannot prove it persists.
+    assert_eq!(detail["state"], "unresolved");
     assert_eq!(detail["since"], iso(now - HOUR + 30));
 }
 
@@ -935,6 +936,8 @@ async fn operators_say_whether_a_change_caused_it() {
             .unwrap()
             .clone()
     };
+    assert_eq!(page["quality"]["unrelated"], 1);
+    assert_eq!(page["quality"]["confirmed"], 0);
     assert_eq!(
         row(c.likely)["feedback"],
         json!({ "related": 0, "not_related": 2, "mine": "not_related" })
@@ -1420,4 +1423,124 @@ async fn a_site_says_why_it_is_not_monitored_and_overlaps_include_changes_named_
         )
         .await;
     assert_eq!(detail["site_details"][0]["unmonitored"], Value::Null);
+}
+
+#[tokio::test]
+async fn lost_coverage_does_not_close_an_incident_even_with_a_healthy_peer_site() {
+    let Some(world) = world("lost_coverage").await else {
+        return;
+    };
+    let org = world.organization;
+    let group = world.group(org, "gap", HOUR, &[SITE_A, SITE_B]).await;
+    let flagged = world.now - 1800;
+    world
+        .evaluation(
+            org,
+            group,
+            SITE_A,
+            HOUR,
+            doc! {
+                "flagged": "likely", "flagged_at": at(flagged),
+                "verdict": stored(&verdict(Grade::NotEnoughData)),
+            },
+        )
+        .await;
+    world
+        .evaluation(
+            org,
+            group,
+            SITE_B,
+            HOUR,
+            doc! {
+                "verdict": stored(&verdict(Grade::NoImpact)),
+            },
+        )
+        .await;
+    let (status, page) = world
+        .call("GET", "/outages", Some(&world.token(VIEWER)), None)
+        .await;
+    assert_eq!(status, 200);
+    let row = &page["items"][0];
+    assert_eq!(row["state"], "unresolved");
+    assert_eq!(page["quality"]["unresolved"], 1);
+    assert_eq!(row["since"], iso(flagged));
+    assert_eq!(row["grade"], "not_enough_data");
+    assert_eq!(row["affected_sites"], 1);
+    let evals = world.store.raw("outage_evaluations");
+    for (status, error, expected) in [
+        ("active", false, "ongoing"),
+        ("final", false, "ongoing"),
+        ("final", true, "unresolved"),
+    ] {
+        evals
+            .update_one(
+                doc! {"change_group_id":group,"site_id":SITE_B},
+                doc! {"$set":{
+                    "status":status,"flagged":"possibly","flagged_at":at(flagged),
+                    "verdict":stored(&verdict(Grade::Possibly)),
+                    "last_error": error.then_some("timeout")
+                }},
+            )
+            .await
+            .unwrap();
+        let (_, page) = world
+            .call("GET", "/outages", Some(&world.token(VIEWER)), None)
+            .await;
+        assert_eq!(page["items"][0]["state"], expected);
+    }
+}
+
+/// Opt-in local load test. Use a disposable test database, as for the other route tests.
+#[tokio::test]
+#[ignore = "synthetic list benchmark"]
+async fn impact_list_benchmark() {
+    let world = world("list_bench")
+        .await
+        .expect("set GUARDIAN_TEST_MONGODB_URL");
+    let org = world.organization;
+    let viewer = world.token(VIEWER);
+    let groups: i64 = std::env::var("BENCH_GROUPS")
+        .unwrap_or_else(|_| "500".into())
+        .parse()
+        .unwrap();
+    assert!((10..=10000).contains(&groups));
+    for n in 0..groups {
+        let group = world
+            .group(org, &format!("audit-{n}"), HOUR + n, &[SITE_A, SITE_B])
+            .await;
+        for site in [SITE_A, SITE_B] {
+            let mut fields = if n % 5 == 0 && site == SITE_A {
+                doc! {"flagged":"likely","flagged_at":at(world.now-HOUR), "verdict":stored(&verdict(Grade::Likely))}
+            } else {
+                doc! {"verdict":stored(&verdict(Grade::NoImpact))}
+            };
+            fields.insert("scope", vec![wlan_scope(); 10]);
+            world.evaluation(org, group, site, HOUR + n, fields).await;
+        }
+    }
+    for (grade, total) in [("attention", (groups + 4) / 5), ("all", groups)] {
+        let mut times = Vec::new();
+        for _ in 0..11 {
+            let start = std::time::Instant::now();
+            let (status, page) = world
+                .call(
+                    "GET",
+                    &format!("/outages?grade={grade}&limit=10"),
+                    Some(&viewer),
+                    None,
+                )
+                .await;
+            times.push(start.elapsed().as_micros());
+            assert_eq!(status, 200);
+            assert_eq!(page["total"], total);
+            assert_eq!(ids(&page).len(), total.min(10) as usize);
+        }
+        times.remove(0);
+        times.sort_unstable();
+        println!(
+            "groups={groups} grade={grade} median_us={} max_us={}",
+            (times[4] + times[5]) / 2,
+            times[9]
+        );
+    }
 }

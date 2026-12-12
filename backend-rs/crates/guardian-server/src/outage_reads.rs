@@ -162,6 +162,7 @@ pub fn parse_impact(payload: &Value, field: ImpactField) -> Result<Vec<ImpactRow
 
 /// The site-level SLE reads.
 pub struct SleReads {
+    organization: Option<bson::oid::ObjectId>,
     http: reqwest::Client,
     base_url: String,
 }
@@ -173,12 +174,24 @@ impl SleReads {
         endpoint: &MistEndpoint,
     ) -> anyhow::Result<Self> {
         let (http, base_url) = stats_http(token, region, endpoint)?;
-        Ok(Self { http, base_url })
+        Ok(Self {
+            http,
+            base_url,
+            organization: None,
+        })
+    }
+
+    pub(crate) fn for_org(mut self, id: bson::oid::ObjectId) -> Self {
+        self.organization = Some(id);
+        self
     }
 
     async fn get(&self, path: &str, query: &[(String, String)]) -> Result<Value, String> {
         let url = format!("{}{path}", self.base_url);
         let query = (!query.is_empty()).then_some(query);
+        if let Some(org) = self.organization {
+            crate::metrics::mist_request(org, true);
+        }
         match get_json(&self.http, &url, query).await {
             Read::Json(payload, _) => Ok(payload),
             Read::Status(status) => Err(format!("HTTP {status} from {path}")),

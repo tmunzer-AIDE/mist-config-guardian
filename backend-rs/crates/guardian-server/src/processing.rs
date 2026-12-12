@@ -165,7 +165,12 @@ impl Processor {
         // not matter.
         let projected = self.project(receipt, &payload).await?;
         self.ensure_investigation(receipt, &payload, organization, projected.as_ref())
-            .await
+            .await?;
+        if receipt.topic == "audits" || projected.is_some() {
+            crate::api::diagnostics::record(&self.store, organization.id, doc! {"changes":1_i64})
+                .await;
+        }
+        Ok(())
     }
 
     /// Open the audit's Guardian investigation when Guardian is on and the audit can affect the network: an audit

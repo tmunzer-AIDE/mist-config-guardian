@@ -44,6 +44,36 @@ fn requests() -> &'static Mutex<HashMap<Key, Series>> {
     REQUESTS.get_or_init(Default::default)
 }
 
+#[derive(Clone, Copy, Default)]
+struct Usage {
+    configuration: u64,
+    impact: u64,
+    checks: u64,
+    seconds: f64,
+}
+
+fn usage() -> &'static Mutex<HashMap<ObjectId, Usage>> {
+    static DATA: OnceLock<Mutex<HashMap<ObjectId, Usage>>> = OnceLock::new();
+    DATA.get_or_init(Default::default)
+}
+
+pub(crate) fn mist_request(org: ObjectId, impact: bool) {
+    let mut counters = usage().lock().unwrap_or_else(|e| e.into_inner());
+    let item = counters.entry(org).or_default();
+    if impact {
+        item.impact += 1;
+    } else {
+        item.configuration += 1;
+    }
+}
+
+pub(crate) fn evaluation(org: ObjectId, seconds: f64) {
+    let mut counters = usage().lock().unwrap_or_else(|e| e.into_inner());
+    let item = counters.entry(org).or_default();
+    item.checks += 1;
+    item.seconds += seconds;
+}
+
 fn status_class(status: StatusCode) -> &'static str {
     match status.as_u16() {
         100..=199 => "1xx",
@@ -294,6 +324,71 @@ pub async fn write_database(
             .map_or_else(|| "unknown".to_string(), |o| o.name.clone())
     };
     out.family(
+        "guardian_mist_reads_total",
+        "counter",
+        "Mist configuration HTTP attempts and impact SLE reads on this worker.",
+    );
+    out.family(
+        "guardian_evaluation_seconds_total",
+        "counter",
+        "Wall time spent checking site changes on this worker.",
+    );
+    out.family(
+        "guardian_evaluations_total",
+        "counter",
+        "Site checks attempted on this worker.",
+    );
+    out.family(
+        "guardian_records_created_24h",
+        "gauge",
+        "Records added over the last day, including recovered evaluations.",
+    );
+    let usage = usage().lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let cutoff = DateTime::from_millis(now.timestamp_millis() - 86_400_000);
+    for o in &organizations {
+        let id = o.id.to_hex();
+        let data = usage.get(&o.id).copied().unwrap_or_default();
+        let labels = [("organization_id", id.as_str())];
+        out.sample("guardian_evaluation_seconds_total", &labels, data.seconds);
+        out.sample("guardian_evaluations_total", &labels, data.checks as f64);
+        for (kind, count) in [
+            ("configuration", data.configuration),
+            ("impact", data.impact),
+        ] {
+            out.sample(
+                "guardian_mist_reads_total",
+                &[labels[0], ("kind", kind)],
+                count as f64,
+            );
+        }
+    }
+    // One indexed window per collection, independent of organization count.
+    let ids: Vec<_> = organizations.iter().map(|o| o.id).collect();
+    for (name, key) in [
+        ("object_versions", "observed_at"),
+        ("outage_evaluations", "created_at"),
+        ("webhook_receipts", "created_at"),
+    ] {
+        let rows = counts(
+            store,
+            name,
+            doc! {"organization_id":{"$in":ids.clone()},key:{"$gte":cutoff,"$lte":now}},
+            doc! {"organization_id":"$organization_id"},
+        )
+        .await?;
+        let by_org: HashMap<_, _> = rows
+            .iter()
+            .filter_map(|row| Some((id_org(row)?, count_of(row))))
+            .collect();
+        for org in &ids {
+            out.sample(
+                "guardian_records_created_24h",
+                &[("organization_id", &org.to_hex()), ("collection", name)],
+                by_org.get(org).copied().unwrap_or_default(),
+            );
+        }
+    }
+    out.family(
         "guardian_organization_info",
         "gauge",
         "One series per managed organization, with its status.",
@@ -412,7 +507,7 @@ pub async fn write_database(
     out.family(
         "guardian_reconciliation_missed_changes",
         "gauge",
-        "Versions created and deletions found by the newest reconciliation: changes the webhook did not bring.",
+        "Versions created plus objects marked deleted in the latest reconciliation. This does not measure webhook delivery.",
     );
     for row in newest
         .iter()
@@ -499,7 +594,15 @@ pub async fn write_database(
         store,
         "outage_evaluations",
         doc! { "flagged": { "$type": "string" }, "recovered_at": null },
-        doc! { "organization_id": "$organization_id", "grade": "$flagged" },
+        doc! { "organization_id": "$organization_id", "grade": "$flagged",
+            "unresolved": { "$and": [
+                {"$eq": ["$status", "final"]},
+                {"$or": [
+                    {"$ne": [{"$ifNull":["$last_error",null]}, null]},
+                    {"$not": [{"$in":["$verdict.grade",["likely","possibly"]]}]}
+                ]}
+            ]}
+        },
     )
     .await?;
     out.family(
@@ -507,9 +610,20 @@ pub async fn write_database(
         "gauge",
         "Changes at sites flagged by the outage detection that have not recovered, by grade (likely, possibly).",
     );
+    out.family("guardian_impact_unresolved","gauge",
+        "Site flags whose checks ended without conclusive evidence of recovery or continuing impact.");
     for row in &ongoing {
+        let unresolved = row
+            .get_document("_id")
+            .ok()
+            .and_then(|id| id.get_bool("unresolved").ok())
+            .unwrap_or_default();
         out.sample(
-            "guardian_impact_ongoing",
+            if unresolved {
+                "guardian_impact_unresolved"
+            } else {
+                "guardian_impact_ongoing"
+            },
             &[
                 ("organization", &name(id_org(row))),
                 ("grade", id_str(row, "grade")),

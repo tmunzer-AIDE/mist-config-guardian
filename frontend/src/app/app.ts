@@ -21,6 +21,11 @@ import { OverviewService } from './core/overview.service';
 import { SystemHealthService } from './core/system-health.service';
 import { TimeContextService } from './core/time-context.service';
 import { ThemeService } from './core/theme.service';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { orgPath } from './core/api';
+import { LiveService, Workspace } from './core/live.service';
+import { SessionResetService } from './core/session-reset.service';
 import { TimelineService } from './core/timeline.service';
 import { UiStateService } from './core/ui-state.service';
 import { AppMobileNav } from './shell/app-mobile-nav';
@@ -30,6 +35,7 @@ import { AppStatusbar } from './shell/app-statusbar';
 import { AppTopbar } from './shell/app-topbar';
 import { NotificationDrawer } from './shell/notification-drawer';
 import { StepUpPrompt } from './shell/step-up-prompt';
+import { RestoreDialogService } from './features/restore/restore-dialog.service';
 import { RestoreDialog } from './features/restore/restore-dialog';
 import { defineEntities } from './core/instrument';
 
@@ -59,6 +65,7 @@ const TIME_BAR_ROUTES = ['/', '/changes', '/impact'];
   templateUrl: './app.html',
 })
 export class App {
+  protected readonly restore = inject(RestoreDialogService);
   protected readonly auth = inject(AuthService);
   protected readonly ui = inject(UiStateService);
   protected readonly time = inject(TimeContextService);
@@ -68,6 +75,9 @@ export class App {
   protected readonly health = inject(SystemHealthService);
   // Created with the app so a theme saved before the rewrite is carried over.
   private readonly theme = inject(ThemeService);
+  private readonly http = inject(HttpClient);
+  private readonly live = inject(LiveService);
+  private readonly resetSession = inject(SessionResetService);
   private readonly timeline = inject(TimelineService);
   private readonly router = inject(Router);
   private readonly workspace = viewChild<ElementRef<HTMLElement>>('workspace');
@@ -119,6 +129,17 @@ export class App {
 
     void this.health.loadVersion();
 
+    effect((onCleanup) => {
+      if (!this.auth.isAuthenticated()) return;
+      const session = this.auth.session();
+      onCleanup(this.live.connect(() => {
+        if (session !== this.auth.session()) return;
+        const next = this.router.url;
+        this.resetSession.clear();
+        void this.router.navigate(['/login'], { queryParams: { next } });
+      }));
+    });
+
     // Load the organization list once the user is known, then keep the shell's
     // scope-derived data (badges, notifications, timeline) in step with it.
     effect(() => {
@@ -160,19 +181,40 @@ export class App {
           this.health.load(),
         ]);
       });
-      if (!asOf) {
-        let refreshing = false;
-        const timer = setInterval(async () => {
-          if (document.visibilityState !== 'visible' || refreshing) return;
-          refreshing = true;
-          try {
-            await this.timeline.load(organizationId, range);
-          } finally {
-            refreshing = false;
-          }
-        }, 60_000);
-        onCleanup(() => clearInterval(timer));
-      }
+      if (!asOf) onCleanup(this.timeline.watch(organizationId, range));
+    });
+
+    effect((onCleanup) => {
+      const org = this.organizations.selected()?.id;
+      if (!org || this.time.isHistorical() || !this.auth.isAuthenticated()) return;
+      let last: Workspace | undefined;
+      const stop = this.live.watch<Workspace>('workspace', { org }, (next) => {
+        if (this.organizations.selected()?.id !== org || this.time.isHistorical()) return;
+        if (!last || next.unread !== last.unread || next.notification !== last.notification) {
+          this.notifications.applyUnread(org, next.unread);
+          if (this.drawerOpen()) void this.notifications.load(org);
+        }
+        if (!last || next.backup_id !== last.backup_id || next.backup_status !== last.backup_status) {
+          this.live.backup.set({ org, status: next.backup_status, kind: next.backup_kind });
+        }
+        if (last && (
+          last.overview !== next.overview || last.notification !== next.notification ||
+          last.backup_id !== next.backup_id || last.backup_status !== next.backup_status
+        )) {
+          this.live.overview.update(n => n + 1);
+        }
+        if (last && last.checked_at !== next.checked_at) this.live.checked.update(n => n + 1);
+        if (last && (next.impact !== last.impact || next.changes !== last.changes)) {
+          this.live.activity.update(n => n + 1);
+          const range = this.time.range();
+          void Promise.allSettled([
+            this.timeline.load(org, range),
+            this.overview.loadBadges(org, range, null),
+          ]);
+        }
+        last = next;
+      }, () => firstValueFrom(this.http.get<Workspace>(orgPath(org, '/workspace'))), 60000);
+      onCleanup(() => { stop(); this.live.backup.set(null); });
     });
   }
 

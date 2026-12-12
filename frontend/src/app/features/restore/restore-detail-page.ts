@@ -13,6 +13,7 @@ import {
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
+import { LiveService } from '../../core/live.service';
 import { ClockService } from '../../core/clock.service';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { extractDetail } from '../../core/ui-state.service';
@@ -36,7 +37,7 @@ import { PageActions } from '../../shared/page-head';
 import { Pill } from '../../shared/status';
 import { State } from '../../shared/status';
 
-const POLL_MS = 3000;
+const FALLBACK_MS = 3000;
 
 const ACTION_WORDS: Record<string, string> = {
   create: 'Create',
@@ -76,7 +77,8 @@ export class RestoreDetailPage {
   protected readonly decisionError = signal('');
   protected readonly reload = signal(0);
   private request = 0;
-  private timer: ReturnType<typeof setTimeout> | null = null;
+  private readonly live = inject(LiveService);
+  private unwatch?: () => void;
 
   protected readonly isAdministrator = computed(() => this.auth.can('administrator'));
   protected readonly isOperator = computed(() => this.auth.can('operator'));
@@ -186,43 +188,48 @@ export class RestoreDetailPage {
       this.dialog.changed();
       untracked(() => {
         if (org && id) void this.load(org, id);
+        else this.stop();
       });
     });
     inject(DestroyRef).onDestroy(() => this.stop());
   }
 
   private stop(): void {
-    if (this.timer !== null) clearTimeout(this.timer);
-    this.timer = null;
+    ++this.request;
+    this.unwatch?.();
+    this.unwatch = undefined;
   }
 
-  private async load(org: string, id: string, quiet = false): Promise<void> {
-    const request = ++this.request;
+  private async load(org: string, id: string): Promise<void> {
     this.stop();
-    if (!quiet) {
-      this.missing.set(false);
-      this.failed.set(false);
-      if (this.operation()?.id !== id) {
-        this.operation.set(null);
-        this.verification.set(null);
-      }
+    const request = this.request;
+    this.missing.set(false);
+    this.failed.set(false);
+    if (this.operation()?.id !== id) {
+      this.operation.set(null);
+      this.verification.set(null);
     }
+    const show = (operation: BundleOperation) => {
+      if (request !== this.request || operation.id !== id) return;
+      this.operation.set(operation);
+      if (isRestoreInFlight(operation.status)) return;
+      this.unwatch?.();
+      this.unwatch = undefined;
+      if (operation.status === 'completed' && !this.verification()) {
+        void this.api.verification(org, id).then((verification) => {
+          if (request === this.request) this.verification.set(verification);
+        }).catch(() => {});
+      }
+    };
     try {
       const operation = await this.api.get(org, id);
       if (request !== this.request) return;
-      this.operation.set(operation);
+      show(operation);
       if (isRestoreInFlight(operation.status)) {
-        this.timer = setTimeout(() => void this.load(org, id, true), POLL_MS);
-      } else if (operation.status === 'completed' && !this.verification()) {
-        const verification = await this.api.verification(org, id).catch(() => null);
-        if (request === this.request) this.verification.set(verification);
+        this.unwatch = this.live.watch('restore', { org, id }, show, () => this.api.get(org, id), FALLBACK_MS);
       }
     } catch (cause) {
       if (request !== this.request) return;
-      if (quiet) {
-        this.timer = setTimeout(() => void this.load(org, id, true), POLL_MS);
-        return;
-      }
       if (cause instanceof HttpErrorResponse && (cause.status === 404 || cause.status === 422))
         this.missing.set(true);
       else this.failed.set(true);

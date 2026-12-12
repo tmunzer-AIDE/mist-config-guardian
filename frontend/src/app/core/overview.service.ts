@@ -56,6 +56,12 @@ export interface OrganizationOverview {
   counts: OverviewCounts;
   change_groups: ChangeGroupSummary[];
   safety_net: SafetyNetItem[];
+  reconciliation_note?: {
+    id: string;
+    at: string;
+    created_versions: number;
+    deleted_objects: number;
+  };
   pending_approvals: PendingApproval[];
   failed_restores: FailedRestore[];
   latest_snapshot_at: string | null;

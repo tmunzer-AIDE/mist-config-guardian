@@ -8,7 +8,7 @@ import { AuthService } from '../../core/auth.service';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { ChangeGroupSummary } from '../../core/change-group.model';
 import { OutageSummary } from '../../core/outage.model';
-import { OrganizationOverview } from '../../core/overview.service';
+import { OrganizationOverview, OverviewService } from '../../core/overview.service';
 import { TimeContextService } from '../../core/time-context.service';
 import { outage, summary } from '../changes/change-fixtures.testing';
 import { OverviewPage } from './overview-page';
@@ -76,6 +76,7 @@ describe('OverviewPage', () => {
   let time: TimeContextService;
   let element: HTMLElement;
 
+  const signedIn = signal<{ id: string } | null>(null);
   beforeEach(async () => {
     localStorage.clear();
     canOperate = true;
@@ -95,7 +96,7 @@ describe('OverviewPage', () => {
           provide: OrganizationContextService,
           useValue: organizationStub as unknown as OrganizationContextService,
         },
-        { provide: AuthService, useValue: { can: () => canOperate, user: signal(null) } },
+        { provide: AuthService, useValue: { can: () => canOperate, user: signedIn } },
       ],
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
@@ -127,6 +128,7 @@ describe('OverviewPage', () => {
       model?: OrganizationOverview;
       changes?: ChangeGroupSummary[];
       outages?: OutageSummary[] | 'fail';
+      evaluationTotal?: number;
     } = {},
   ): void {
     const model = options.model ?? overview();
@@ -148,9 +150,38 @@ describe('OverviewPage', () => {
         outage('cg1'),
         outage('cg2', { flagged: null, grade: 'no_impact', state: null }),
       ];
-      outages.flush({ items, total: items.length });
+      outages.flush({ items, total: options.evaluationTotal ?? items.length });
     }
   }
+
+  it('dismisses only the current reconciliation note and keeps genuine warnings', async () => {
+    const key = `guardian.reconciliation.u1.${ORGANIZATION_ID}`;
+    localStorage.removeItem(key);
+    signedIn.set({ id: 'u1' });
+    const note = { id: 'one', at: '2026-09-08T08:00:00Z', created_versions: 2, deleted_objects: 1 };
+    fixture.detectChanges();
+    answer({model: overview({reconciliation_note: note})});
+    await settle();
+    expect(text('[data-reconciliation]')[0]).toContain('2 new versions and 1 deletion');
+    element.querySelector<HTMLButtonElement>('[data-reconciliation] button')!.click();
+    await settle();
+    expect(localStorage.getItem(key)).toBe('one');
+    expect(text('[data-reconciliation]')).toEqual([]);
+    expect(text('[data-tile=health]')[0]).toContain('Webhook not configured');
+    TestBed.inject(OverviewService).overview.set(overview({reconciliation_note: {...note, id:'two'}}));
+    await settle();
+    expect(text('[data-reconciliation]').length).toBe(1);
+    localStorage.removeItem(key);
+    signedIn.set(null);
+  });
+
+  it('does not count missing pages as unmonitored changes', async () => {
+    fixture.detectChanges();
+    answer({ outages: [outage('cg1')], evaluationTotal: 210 });
+    await settle();
+    expect(text('[data-tile=""]')[1]).toContain('Open Impact to load older evaluations');
+    expect(text('[data-latest] tbody tr td:last-child')[1]).toBe('Not loaded');
+  });
 
   const failure = (id: string, failedAt: string, title = 'Non-destructive restore') => ({
     id,

@@ -73,6 +73,12 @@ export class NotificationService {
     return this.owner === organizationId;
   }
 
+  applyUnread(org: string, count: number): void {
+    if (!this.owns(org)) return;
+    this.countRequest++;
+    this.unread.set(count);
+  }
+
   async load(organizationId: string, unreadOnly = false): Promise<void> {
     this.claim(organizationId);
     const request = ++this.listRequest;

@@ -13,9 +13,9 @@
 //! Classifiers come from the summary of the same scope. A read that fails becomes that signal's error, so the verdict
 //! reports not enough data instead of no impact.
 
-use crate::outage_reads::{ImpactField, ImpactRow, Series, SleSource, SleTarget};
+use crate::outage_reads::{ImpactField, Series, SleSource, SleTarget};
 use guardian_core::change_scope::{Effect, Family, ScopeItem};
-use guardian_core::outage_verdict::{Bucket, ClassifierShare, SignalMeasurement};
+use guardian_core::outage_verdict::{Bucket, ClassifierShare, SignalMeasurement, intended};
 use std::collections::{BTreeMap, BTreeSet};
 
 const DAY: i64 = 86_400;
@@ -159,39 +159,14 @@ fn rate((total, degraded): (f64, f64)) -> Option<f64> {
     (total > 0.0).then(|| degraded / total)
 }
 
-/// Which rows of an impact summary are the changed scope.
-enum Matcher {
-    Ssid(String),
-    Macs(BTreeSet<String>),
-}
-
-impl Matcher {
-    fn field(&self) -> ImpactField {
-        match self {
-            Self::Ssid(_) => ImpactField::Wlan,
-            Self::Macs(_) => ImpactField::Ap,
-        }
-    }
-
-    fn matches(&self, row: &ImpactRow) -> bool {
-        match self {
-            Self::Ssid(ssid) => row.name == *ssid,
-            Self::Macs(macs) => macs.contains(&row.id.replace([':', '-'], "").to_lowercase()),
-        }
-    }
-
-    fn key(&self) -> String {
-        match self {
-            Self::Ssid(ssid) => format!("wlan:{ssid}"),
-            Self::Macs(macs) => {
-                format!("ap:{}", macs.iter().cloned().collect::<Vec<_>>().join(","))
-            }
-        }
-    }
+/// A single impact-summary read supplies every changed WLAN, or the set of reached APs.
+enum Split<'a> {
+    Wlans(BTreeSet<&'a str>),
+    Aps(BTreeSet<&'a str>),
 }
 
 /// What one read strategy gave for one metric, before it is attached to a scope item.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 struct Reading {
     affected: Vec<Bucket>,
     control: Option<Vec<Bucket>>,
@@ -220,59 +195,77 @@ struct Collector<'a, S> {
 }
 
 impl<S: SleSource> Collector<'_, S> {
-    /// Split the site's metric slice by slice, by WLAN or by AP.
-    async fn by_impact(&self, metric: &str, matcher: &Matcher) -> Reading {
-        let field = matcher.field();
-        let mut affected = Vec::new();
-        let mut control = Vec::new();
-        for (from, to) in self.windows.slices(self.plan.slice) {
-            let rows = match self
-                .source
-                .impact(self.site_id, metric, field, from, to)
-                .await
-            {
-                Ok(rows) => rows,
-                Err(error) => return Reading::failed(error),
-            };
-            let (mut mine, mut others) = ((0.0, 0.0), (0.0, 0.0));
-            for row in &rows {
-                let side = if matcher.matches(row) {
-                    &mut mine
-                } else {
-                    &mut others
-                };
-                side.0 += row.total;
-                side.1 += row.degraded;
+    /// Keep a separate reading for each changed SSID. Only untouched rows contribute to
+    /// the shared control. Consume one slice at a time, without retaining raw site responses.
+    async fn by_impact<'a>(
+        &self,
+        metric: &str,
+        split: &Split<'a>,
+    ) -> Result<BTreeMap<Option<&'a str>, Reading>, String> {
+        let mut readings = BTreeMap::new();
+        let field = match split {
+            Split::Wlans(names) => {
+                for &name in names {
+                    readings.insert(Some(name), Reading::default());
+                }
+                ImpactField::Wlan
             }
-            affected.push(Bucket {
-                start: from,
-                total: mine.0,
-                degraded: mine.1,
-            });
-            control.push(Bucket {
-                start: from,
-                total: others.0,
-                degraded: others.1,
-            });
-        }
-        let mut history = Vec::new();
-        for days in 1..=self.plan.history_days {
-            let (from, to) = Windows::shifted(self.windows.after, days);
-            let rows = match self
+            Split::Aps(_) => {
+                readings.insert(None, Reading::default());
+                ImpactField::Ap
+            }
+        };
+        let mut control = Vec::new();
+        let current = self
+            .windows
+            .slices(self.plan.slice)
+            .into_iter()
+            .map(|w| (w, false));
+        let history =
+            (1..=self.plan.history_days).map(|d| (Windows::shifted(self.windows.after, d), true));
+        for ((from, to), historical) in current.chain(history) {
+            let rows = self
                 .source
                 .impact(self.site_id, metric, field, from, to)
-                .await
-            {
-                Ok(rows) => rows,
-                Err(error) => return Reading::failed(error),
+                .await?;
+            let empty = Bucket {
+                start: from,
+                total: 0.0,
+                degraded: 0.0,
             };
-            let mine = rows
-                .iter()
-                .filter(|r| matcher.matches(r))
-                .fold((0.0, 0.0), |(t, d), r| (t + r.total, d + r.degraded));
-            history.extend(rate(mine));
+            let mut peers = empty;
+            let mut buckets: BTreeMap<_, _> = readings.keys().map(|&key| (key, empty)).collect();
+            for row in rows {
+                let bucket = match split {
+                    Split::Wlans(names) => names
+                        .get(row.name.as_str())
+                        .and_then(|&name| buckets.get_mut(&Some(name))),
+                    Split::Aps(macs) => {
+                        let mac = row.id.replace([':', '-'], "").to_ascii_lowercase();
+                        if macs.contains(mac.as_str()) {
+                            buckets.get_mut(&None)
+                        } else {
+                            None
+                        }
+                    }
+                }
+                .unwrap_or(&mut peers);
+                bucket.total += row.total;
+                bucket.degraded += row.degraded;
+            }
+            if !historical {
+                control.push(peers);
+            }
+            for (key, bucket) in buckets {
+                let read = readings.get_mut(&key).expect("one reading per bucket");
+                if historical {
+                    read.history.extend(rate((bucket.total, bucket.degraded)));
+                } else {
+                    read.affected.push(bucket);
+                }
+            }
         }
-        let classifiers = match self
+        let series = self
             .source
             .summary(
                 self.site_id,
@@ -281,18 +274,13 @@ impl<S: SleSource> Collector<'_, S> {
                 self.windows.before.0,
                 self.windows.after.1,
             )
-            .await
-        {
-            Ok(series) => classifier_shares(&series, &self.windows),
-            Err(error) => return Reading::failed(error),
-        };
-        Reading {
-            affected,
-            control: Some(control),
-            history,
-            classifiers,
-            error: None,
+            .await?;
+        let classifiers = classifier_shares(&series, &self.windows);
+        for read in readings.values_mut() {
+            read.control = Some(control.clone());
+            read.classifiers.clone_from(&classifiers);
         }
+        Ok(readings)
     }
 
     /// Read each device, and the site minus them as the control group; past the device limit, the whole site.
@@ -432,6 +420,7 @@ pub async fn collect<S: SleSource>(
     let watched: Vec<(usize, &ScopeItem, &'static str)> = scope
         .iter()
         .enumerate()
+        .filter(|(_, item)| !intended(item))
         .flat_map(|(at, item)| item.signals.iter().map(move |s| (at, item, s.metric)))
         .collect();
     if watched.is_empty() {
@@ -461,7 +450,17 @@ pub async fn collect<S: SleSource>(
         windows,
         plan: *plan,
     };
-    let mut readings: BTreeMap<String, Reading> = BTreeMap::new();
+    let ssids: BTreeSet<&str> = scope
+        .iter()
+        .filter(|item| {
+            matches!(
+                item.effect,
+                Effect::WlanAccess | Effect::WlanNetwork | Effect::WlanAdded | Effect::WlanRemoved
+            )
+        })
+        .filter_map(|item| item.ssid.as_deref())
+        .collect();
+    let mut readings = BTreeMap::new();
     let mut measurements = Vec::new();
     for (at, item, metric) in watched {
         // Some sites list a metric with underscores; the request uses the spelling the site lists.
@@ -473,22 +472,39 @@ pub async fn collect<S: SleSource>(
         };
         let family = metric_family(metric);
         let wlan = matches!(item.effect, Effect::WlanAccess | Effect::WlanNetwork);
-        let reached: Vec<&Device> = devices.iter().filter(|d| d.family == family).collect();
-        let (key, matcher) = if wlan && let Some(ssid) = &item.ssid {
-            let matcher = Matcher::Ssid(ssid.clone());
-            (format!("{metric}|{}", matcher.key()), Some(matcher))
-        } else if family == Family::Ap && !reached.is_empty() && reached.len() <= plan.max_devices {
-            let matcher = Matcher::Macs(reached.iter().map(|d| d.mac.clone()).collect());
-            (format!("{metric}|{}", matcher.key()), Some(matcher))
-        } else {
-            (format!("{metric}|devices:{family:?}"), None)
-        };
+        let ssid = if wlan { item.ssid.as_deref() } else { None };
+        let key = (metric, ssid);
         if !readings.contains_key(&key) {
-            let read = match &matcher {
-                Some(matcher) => collector.by_impact(&spelling, matcher).await,
-                None => collector.by_devices(&spelling, &reached).await,
+            let reached: Vec<&Device> = devices.iter().filter(|d| d.family == family).collect();
+            let split = if ssid.is_some() {
+                Some(Split::Wlans(ssids.clone()))
+            } else if family == Family::Ap
+                && !reached.is_empty()
+                && reached.len() <= plan.max_devices
+            {
+                Some(Split::Aps(reached.iter().map(|d| d.mac.as_str()).collect()))
+            } else {
+                None
             };
-            readings.insert(key.clone(), read);
+            if let Some(split) = split {
+                match collector.by_impact(&spelling, &split).await {
+                    Ok(batch) => readings
+                        .extend(batch.into_iter().map(|(name, read)| ((metric, name), read))),
+                    Err(error) => {
+                        // A shared read failure applies to every item in that split.
+                        if ssid.is_some() {
+                            for &name in &ssids {
+                                readings
+                                    .insert((metric, Some(name)), Reading::failed(error.clone()));
+                            }
+                        } else {
+                            readings.insert(key, Reading::failed(error));
+                        }
+                    }
+                }
+            } else {
+                readings.insert(key, collector.by_devices(&spelling, &reached).await);
+            }
         }
         let read = readings[&key].clone();
         measurements.push(SignalMeasurement {

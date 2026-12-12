@@ -11,7 +11,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 
 import { AuthService, ClockFormat, LandingPage } from '../../core/auth.service';
 import { formatInstant } from '../../core/format';
-import { ThemePreference, ThemeService } from '../../core/theme.service';
+import { ThemePicker } from '../../shared/theme-picker';
 import { AccountService, detailOf } from './account.service';
 
 interface Option {
@@ -29,7 +29,7 @@ const LANDING_OPTIONS: { value: LandingPage; label: string }[] = [
 
 @Component({
   selector: 'app-profile-tab',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ThemePicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-tab.html',
 })
@@ -37,12 +37,6 @@ export class ProfileTab {
   private readonly auth = inject(AuthService);
   private readonly account = inject(AccountService);
 
-  protected readonly theme = inject(ThemeService);
-  protected readonly themeChoices: { value: ThemePreference; label: string }[] = [
-    { value: 'system', label: 'System' },
-    { value: 'light', label: 'Light' },
-    { value: 'dark', label: 'Dark' },
-  ];
   protected readonly landingOptions = LANDING_OPTIONS;
   protected readonly timezones = timezoneOptions();
 

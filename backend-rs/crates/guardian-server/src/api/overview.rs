@@ -347,14 +347,9 @@ fn backup_row(snapshot: Option<&SnapshotManifest>, now: i64) -> Value {
     }
 }
 
-/// Mist sends an audit event only when someone changes the configuration, so a quiet organization goes hours
-/// without one: time since the last event is not a fault. The webhook is judged by what the last reconciliation
-/// found instead: a version it had to create, or an object it found gone, is a change the webhook did not bring.
-fn webhook_row(
-    organization: &Organization,
-    reconciliation: Option<&SnapshotManifest>,
-    now: i64,
-) -> Value {
+/// Only direct evidence about webhook configuration and receipts belongs here.
+/// Snapshot counters include first observations and cascaded deletions.
+fn webhook_row(organization: &Organization, now: i64) -> Value {
     if organization
         .encrypted_webhook_secret
         .as_deref()
@@ -372,26 +367,6 @@ fn webhook_row(
             "warn",
             detail,
         );
-    }
-    let read = reconciliation.filter(|run| {
-        matches!(
-            run.status,
-            SnapshotStatus::Completed | SnapshotStatus::Partial
-        )
-    });
-    if let Some(run) = read {
-        let missed = run.created_versions + run.deleted_objects;
-        if missed > 0 {
-            return row(
-                "webhook",
-                format!(
-                    "Reconciliation found {missed} change{} the webhook missed",
-                    plural(usize::try_from(missed).unwrap_or(usize::MAX))
-                ),
-                "warn",
-                format_clock(snapshot_instant(run)),
-            );
-        }
     }
     let Some(received) = organization.webhook_last_received_at else {
         return row("webhook", "No webhook events received yet", "ok", "—");
@@ -460,10 +435,7 @@ pub(crate) fn safety_net(
     reconciliation: Option<&SnapshotManifest>,
     now: i64,
 ) -> Vec<Value> {
-    let mut items = vec![
-        backup_row(snapshot, now),
-        webhook_row(organization, reconciliation, now),
-    ];
+    let mut items = vec![backup_row(snapshot, now), webhook_row(organization, now)];
     if snapshot.is_some() {
         // With no reconciliation, the clock starts where the organization did: a manual snapshot is not one.
         let start = organization
@@ -634,6 +606,17 @@ pub async fn overview(
                 reconciliation.as_ref(),
                 now,
             ));
+            if let Some(run) = reconciliation.filter(|run| {
+                run.status == SnapshotStatus::Completed
+                    && (run.created_versions > 0 || run.deleted_objects > 0)
+            }) {
+                response["reconciliation_note"] = json!({
+                    "id": run.id.to_hex(),
+                    "at": iso(snapshot_instant(&run)),
+                    "created_versions": run.created_versions,
+                    "deleted_objects": run.deleted_objects,
+                });
+            }
             response["pending_approvals"] = approvals.iter().map(pending_approval).collect();
             response["failed_restores"] = failures.iter().map(failed_restore).collect();
             response["latest_snapshot_at"] =

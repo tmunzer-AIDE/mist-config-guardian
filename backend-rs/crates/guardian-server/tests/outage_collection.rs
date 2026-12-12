@@ -1083,3 +1083,57 @@ async fn a_collected_change_feeds_the_verdict() {
     let verdict = judge(&inputs(&scope, &second, NOW, Some(&earlier)));
     assert_eq!(verdict.grade, Grade::Likely, "{:?}", verdict.signals);
 }
+
+#[tokio::test]
+async fn changed_wlans_share_requests_and_never_serve_as_each_others_control() {
+    let mut scope = wlan_change();
+    let mut guest = scope[0].clone();
+    guest.ssid = Some("Guest".into());
+    guest.object = 1;
+    scope.push(guest);
+    let source = Script::new(&["failed-to-connect"]);
+    let got = collect(&source, SITE, &scope, &[], PUSH, NOW, &Plan::default()).await;
+    assert_eq!(
+        source.calls().len(),
+        15,
+        "discovery, ten slices, three history reads and one summary"
+    );
+    assert_eq!(got.len(), 2);
+    assert_eq!(got[0].affected[5].degraded, 30.0);
+    assert_eq!(got[1].affected[5].degraded, 2.0);
+    assert_eq!(got[1].history, [0.02; 3]);
+    for signal in &got {
+        assert!(
+            signal
+                .control
+                .as_ref()
+                .unwrap()
+                .iter()
+                .all(|b| b.total == 0.0)
+        );
+    }
+    let failed = Script::new(&["failed-to-connect"]).failing("Wlan");
+    let got = collect(&failed, SITE, &scope, &[], PUSH, NOW, &Plan::default()).await;
+    assert_eq!(failed.calls().len(), 2);
+    assert!(
+        got.iter()
+            .all(|m| m.error.is_some() && m.affected.is_empty())
+    );
+}
+
+#[tokio::test]
+async fn fully_disabled_ports_do_not_spend_sle_reads() {
+    let scope = modified(
+        "networktemplates",
+        doc! { "port_config": { "ge-0/0/1": { "disabled": false } } },
+        doc! { "port_config": { "ge-0/0/1": { "disabled": true } } },
+    );
+    assert!(!scope[0].signals.is_empty());
+    let source = Script::new(&["switch-stc"]);
+    assert!(
+        collect(&source, SITE, &scope, &[], PUSH, NOW, &Plan::default())
+            .await
+            .is_empty()
+    );
+    assert!(source.calls().is_empty());
+}

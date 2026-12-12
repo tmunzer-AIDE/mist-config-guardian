@@ -626,7 +626,7 @@ fn check_version(
 }
 
 /// Whether the stored hash was taken under the policy from before type-specific ignored fields.
-fn matches_older_policy(
+pub(crate) fn matches_older_policy(
     hash_key: &HashKey,
     stored: &str,
     plaintext: &Document,

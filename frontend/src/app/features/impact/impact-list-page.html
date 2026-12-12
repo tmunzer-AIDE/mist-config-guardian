@@ -8,25 +8,69 @@
     </div>
   </section>
 } @else {
+  @if (quality(); as q) {
+    <section class="panel" aria-labelledby="quality-title">
+      <div class="hd">
+        <h2 class="h2" id="quality-title">Operator feedback</h2>
+        <span class="cap">{{ q.confirmed + q.unrelated + q.disputed }} of {{ q.flagged }} flagged changes reviewed across this period</span>
+      </div>
+      <div class="cells" style="--n: 5">
+        <div class="kpi"><span class="v">{{ confirmation() === null ? '—' : confirmation() + '%' }}</span><span class="cap">Confirmed share</span></div>
+        <div class="kpi"><span class="v">{{ q.confirmed }}</span><span class="cap">Confirmed</span></div>
+        <div class="kpi"><span class="v">{{ q.unrelated }}</span><span class="cap">Marked unrelated</span></div>
+        <div class="kpi"><span class="v">{{ q.disputed }}</span><span class="cap">Disputed</span></div>
+        <div class="kpi"><span class="v">{{ q.unresolved }}</span><span class="cap">Unresolved</span></div>
+      </div>
+      <p class="bd cap">The share counts each reviewed change once and excludes conflicting feedback. Unresolved flags lack current evidence and may also have feedback.</p>
+    </section>
+  }
   <div class="toolbar">
-    <div class="seg" role="group" aria-label="Status">
-      @for (option of filters; track option) {
-        <button type="button" [id]="'impact-filter-' + option" [attr.aria-pressed]="filter() === option" (click)="show(option)">
-          {{ filterLabels[option] }}
-          @if (items() !== null) {
-            {{ counts()[option] }}
-          }
-        </button>
-      }
+    <label class="field">
+      Find a change
+      <input class="input" type="search" id="impact-search" placeholder="Object, actor, audit ID or evidence"
+        [value]="q() ?? ''" (input)="show(filter(), $any($event.target).value)" />
+    </label>
+    <div class="tbl-wrap">
+      <div class="seg" role="group" aria-label="Status">
+        @for (option of filters; track option) {
+          <button type="button" [id]="'impact-filter-' + option" [attr.aria-pressed]="filter() === option" (click)="show(option)">
+            {{ filterLabels[option] }}
+            @if (items() !== null) {
+              {{ counts()[option] }}
+            }
+          </button>
+        }
+      </div>
     </div>
-    <span class="cap push">Changes followed by a drop in service at the sites they reached. {{ clock.zoneNote() }}</span>
   </div>
 
   <section class="panel" aria-labelledby="impact-heading">
     <div class="hd">
-      <h2 class="h2" id="impact-heading">{{ filter() === 'all' ? 'Changes' : 'Flagged changes' }}</h2>
+      <h2 class="h2" id="impact-heading" tabindex="-1">{{ filter() === 'all' ? 'Changes' : 'Flagged changes' }}</h2>
+      <span class="cap push">{{ clock.zoneNote() }}</span>
     </div>
-    <div class="bd">
+    <div class="bd stack">
+      @if (items(); as loaded) {
+        @if (totalChanges() === null) {
+          <div class="notice warn row" role="alert">
+            Change history is unavailable. Only evaluated changes are shown.
+            <button type="button" class="btn sm" (click)="reload.set(reload() + 1)">Try again</button>
+          </div>
+        } @else if (changeCount() < (totalChanges() ?? 0)) {
+          <div class="notice info">History includes the latest {{ changeCount() }} of {{ totalChanges() }} changes.
+            <a routerLink="/changes">Browse all changes</a>
+          </div>
+        }
+        @if (incomplete()) {
+          <div class="notice warn row" role="status">
+            {{ loaded.length }} of {{ totalEvaluated() }} evaluations loaded. Filters and counts cover loaded rows.
+            @if (moreFailed()) { Older evaluations could not be loaded. }
+            <button type="button" class="btn sm" [disabled]="loadingMore()" (click)="loadMore()">
+              {{ loadingMore() ? 'Loading…' : moreFailed() ? 'Try again' : 'Load more evaluations' }}
+            </button>
+          </div>
+        }
+      }
       @if (failed()) {
         <div class="blank bad" role="alert">
           <span class="h3">The changes could not be loaded</span>
@@ -74,7 +118,21 @@
             </tbody>
           </table>
         </div>
+        @if (resultCount() > pageSize) {
+          <nav class="pager" aria-label="Impact pages">
+            <span aria-live="polite">{{ offset() + 1 }} to {{ offset() + rows().length }} of {{ resultCount() }}</span>
+            <button type="button" class="btn sm" [disabled]="offset() === 0" (click)="turn(-1)">Previous</button>
+            <button type="button" class="btn sm" [disabled]="offset() + pageSize >= resultCount()" (click)="turn(1)">Next</button>
+          </nav>
+        }
         <p class="cap dim">A dash means not measured. {{ feedbackNote() }}</p>
+      } @else if (q() || incomplete() || totalChanges() === null) {
+        <div class="blank">
+          <span class="h3">No matching changes in the loaded results</span>
+          @if (q()) {
+            <button class="btn sm" type="button" (click)="show(filter(), '')">Clear search</button>
+          }
+        </div>
       } @else {
         <div class="blank">
           <span class="h3">{{ emptyTitle() }}</span>

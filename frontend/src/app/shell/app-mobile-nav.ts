@@ -15,9 +15,8 @@ import { NAV } from './nav';
       <a
         [routerLink]="item.path"
         routerLinkActive
-        #link="routerLinkActive"
         [routerLinkActiveOptions]="{ exact: item.exact }"
-        [attr.aria-current]="link.isActive ? 'page' : null"
+        ariaCurrentWhenActive="page"
         >{{ item.label }}</a
       >
     }

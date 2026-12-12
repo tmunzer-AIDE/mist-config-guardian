@@ -794,8 +794,6 @@ pub fn safety_alerts(
                                 .webhook_last_received_at
                                 .map_or(0, |at| at.timestamp_millis())
                         )
-                    } else if label.contains("missed") {
-                        format!("missed:{}", id(reconciliation))
                     } else {
                         "unconfigured".into()
                     };
@@ -1222,7 +1220,7 @@ mod tests {
         let recon = ObjectId::new();
         let rows = vec![
             json!({ "key": "backup", "label": "Backup 2 d behind", "status": "warn", "detail": "Dec 5, 02:00" }),
-            json!({ "key": "webhook", "label": "Reconciliation found 3 changes the webhook missed", "status": "warn", "detail": "x" }),
+            json!({ "key": "webhook", "label": "Webhook not configured", "status": "warn", "detail": "x" }),
             json!({ "key": "reconciliation", "label": "Reconciliation on schedule", "status": "ok", "detail": "daily" }),
             json!({ "key": "credential", "label": "Token not verified", "status": "crit", "detail": "—" }),
         ];
@@ -1236,7 +1234,7 @@ mod tests {
         assert_eq!(alerts[0].body, "Backup 2 d behind in Lab (Dec 5, 02:00).");
         assert_eq!(
             alerts[1].dedupe_key,
-            format!("safety:webhook:missed:{}:", recon.to_hex())
+            "safety:webhook:unconfigured:Webhook not configured"
         );
         assert_eq!(alerts[2].severity, NotificationSeverity::Critical);
         assert_eq!(

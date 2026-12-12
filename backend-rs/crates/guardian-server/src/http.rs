@@ -48,6 +48,11 @@ pub fn router(state: AppState) -> Router {
         user_admin,
     };
     let api = Router::new()
+        .route("/organizations/{organization_id}/workspace", get(crate::api::live::current))
+        .route("/organizations/{organization_id}/diagnostics", get(crate::api::diagnostics::read))
+        .route("/organizations/{organization_id}/diagnostics/restore-check", post(crate::api::diagnostics::check))
+        .route("/organizations/{organization_id}/diagnostics/audits/{audit_id}", get(crate::api::diagnostics::audit))
+        .route("/live", get(crate::api::live::connect))
         .route("/health", get(health))
         .route("/ready", get(ready))
         .route(

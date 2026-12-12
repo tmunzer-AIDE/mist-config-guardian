@@ -53,7 +53,13 @@
 
   <app-more-dialog #more [unread]="notifications.unread()" (openNotifications)="toggleDrawer()" />
 
-  <app-restore-dialog />
+  @defer (when restore.request()) {
+    <app-restore-dialog />
+  } @loading (after 150ms) {
+    <div class="banner" role="status">Opening restore review…</div>
+  } @error {
+    <div class="banner bad" role="alert">Restore review could not load. Reload the page and try again.</div>
+  }
   <app-step-up-prompt />
 } @else {
   <router-outlet />

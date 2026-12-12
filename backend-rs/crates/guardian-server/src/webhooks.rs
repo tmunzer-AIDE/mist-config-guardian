@@ -181,7 +181,10 @@ pub async fn ingest(
         .map_err(|e| anyhow::anyhow!("webhook secret does not decrypt: {e}"))?;
     match signature {
         Some(signature) if verify_signature(body, signature, &secret, version) => {}
-        _ => return Err(IngestError::Signature),
+        _ => {
+            crate::api::diagnostics::record(store, organization_id, doc! {"rejected":1_i64}).await;
+            return Err(IngestError::Signature);
+        }
     }
 
     let payload = decode_payload(body)?;
@@ -198,6 +201,7 @@ pub async fn ingest(
     let receipts = store.collection::<WebhookReceipt>();
     let payload_context = webhook_payload_context(&organization.mist_org_id);
     let mut result = Ingested::default();
+    let (mut delayed, mut unmapped) = (0_i64, 0_i64);
     for (index, raw) in events.into_iter().enumerate() {
         let Value::Object(raw) = raw else {
             return Err(IngestError::Payload(format!(
@@ -250,7 +254,21 @@ pub async fn ingest(
             deployment: normalize_deployment(&topic, &event).map(stored_signal),
         };
         match receipts.insert_one(&receipt).await {
-            Ok(_) => result.receipt_ids.push(receipt.id),
+            Ok(_) => {
+                result.receipt_ids.push(receipt.id);
+                if topic == "audits" {
+                    if guardian_core::audits::resolve_audit_target(&event).is_none() {
+                        unmapped += 1;
+                    }
+                    if guardian_core::capture::event_time(&event)
+                        .ok()
+                        .flatten()
+                        .is_some_and(|t| at.timestamp_millis().saturating_sub(t) > 300_000)
+                    {
+                        delayed += 1;
+                    }
+                }
+            }
             Err(error) if is_duplicate(&error) => result.duplicates += 1,
             Err(error) => return Err(anyhow::Error::from(error).into()),
         }
@@ -267,6 +285,17 @@ pub async fn ingest(
         )
         .await
         .map_err(anyhow::Error::from)?;
+    if topic == "audits" {
+        crate::api::diagnostics::record(
+            store,
+            organization_id,
+            doc! {
+                "audits":result.receipt_ids.len() as i64,"duplicates":result.duplicates as i64,
+                "ignored":result.ignored as i64,"delayed":delayed,"unmapped":unmapped
+            },
+        )
+        .await;
+    }
     Ok(result)
 }
 

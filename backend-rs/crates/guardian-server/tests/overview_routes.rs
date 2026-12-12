@@ -339,3 +339,230 @@ async fn each_change_names_its_object_types_and_the_previous_period_is_counted()
         .await;
     assert_eq!(counts["counts"]["previous_change_groups"], 2);
 }
+
+#[tokio::test]
+async fn reconciliation_counts_are_not_delivery_evidence() {
+    let Some(world) = world("reconciliation_note").await else {
+        return;
+    };
+    let org = world.organization;
+    let runs = world.store.raw("snapshot_manifests");
+    let organizations = world.store.raw("organizations");
+    organizations
+        .update_one(
+            doc! {"_id": org},
+            doc! {"$set":{
+                "encrypted_webhook_secret":"configured", "webhook_last_signature_valid":true,
+                "webhook_last_received_at": at(world.now)
+            }},
+        )
+        .await
+        .unwrap();
+    let id = ObjectId::new();
+    runs.insert_one(
+        doc! {"_id":id,"organization_id":org,"kind":"reconciliation","status":"completed",
+        "active":false,"created_at":at(world.now),"created_versions":2,"deleted_objects":1},
+    )
+    .await
+    .unwrap();
+    let page = world.overview().await;
+    assert_eq!(page["safety_net"][1]["status"], "ok");
+    assert_eq!(page["reconciliation_note"]["id"], id.to_hex());
+    assert_eq!(page["reconciliation_note"]["created_versions"], 2);
+    assert_eq!(page["reconciliation_note"]["deleted_objects"], 1);
+    organizations
+        .update_one(
+            doc! {"_id":org},
+            doc! {"$set":{"webhook_last_signature_valid":false}},
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        world.overview().await["safety_net"][1]["label"],
+        "Last webhook event had a bad signature"
+    );
+    runs.update_one(doc! {"_id":id}, doc! {"$set":{"status":"partial"}})
+        .await
+        .unwrap();
+    let partial = world.overview().await;
+    assert!(partial.get("reconciliation_note").is_none());
+    assert_eq!(partial["safety_net"][2]["status"], "warn");
+}
+
+#[tokio::test]
+async fn live_snapshots_require_a_trusted_origin_and_a_live_browser_session() {
+    use futures_util::{SinkExt, StreamExt};
+    use guardian_server::api::sessions::SessionService;
+    use guardian_store::documents::user::User;
+    use tokio_tungstenite::{
+        connect_async,
+        tungstenite::{Message, client::IntoClientRequest},
+    };
+    let Some(world) = world("live").await else {
+        return;
+    };
+    let user = world
+        .store
+        .collection::<User>()
+        .find_one(doc! {"_id": ObjectId::parse_str(VIEWER).unwrap()})
+        .await
+        .unwrap()
+        .unwrap();
+    let sessions = SessionService::new(&world.store, &world.settings);
+    let (session, cookies) = sessions.start(&user, None, None, false).await.unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("ws://{}/api/v1/live", listener.local_addr().unwrap());
+    let app = world.app.clone();
+    let task = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let request = |origin: &str| {
+        let mut req = url.clone().into_client_request().unwrap();
+        req.headers_mut().insert("origin", origin.parse().unwrap());
+        req.headers_mut().insert(
+            "cookie",
+            cookies[0]
+                .to_str()
+                .unwrap()
+                .split(';')
+                .next()
+                .unwrap()
+                .parse()
+                .unwrap(),
+        );
+        req
+    };
+    assert!(
+        connect_async(request("https://invalid.example"))
+            .await
+            .is_err()
+    );
+    let (mut client, _) = connect_async(request(&world.settings.cors_origins[0]))
+        .await
+        .unwrap();
+    let org = world.organization.to_hex();
+    let sub = |topic: &str, params: Value| {
+        Message::Text(
+            serde_json::json!({"op":"sub","id":"t1","topic":topic,"params":params})
+                .to_string()
+                .into(),
+        )
+    };
+    let timeline = sub("timeline", serde_json::json!({"org":org,"range":"24h"}));
+    client.send(timeline.clone()).await.unwrap();
+    macro_rules! receive {
+        () => {
+            serde_json::from_str::<Value>(
+                tokio::time::timeout(Duration::from_secs(8), client.next())
+                    .await
+                    .unwrap()
+                    .unwrap()
+                    .unwrap()
+                    .to_text()
+                    .unwrap(),
+            )
+            .unwrap()
+        };
+    }
+    let snap = receive!();
+    assert_eq!(snap["op"], "snap", "{snap}");
+    assert!(snap["data"]["items"].is_array());
+    world
+        .store
+        .raw("organization_diagnostics")
+        .insert_one(doc! {"_id":world.organization,"impact":5_i64,"rejected":9_i64})
+        .await
+        .unwrap();
+    client
+        .send(sub("workspace", serde_json::json!({"org":org})))
+        .await
+        .unwrap();
+    let revision = receive!();
+    assert_eq!(revision["data"]["impact"], 5, "{revision}");
+    assert!(revision["data"].get("rejected").is_none());
+    let restore = world.restore(world.organization, "running").await;
+    client
+        .send(sub(
+            "restore",
+            serde_json::json!({"org":org,"id":restore.to_hex()}),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(
+        receive!()["op"],
+        "err",
+        "a viewer cannot read restore operations"
+    );
+    sessions.revoke(user.id, session.id).await.unwrap();
+    client.send(timeline).await.unwrap();
+    let closed = tokio::time::timeout(Duration::from_secs(8), client.next())
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
+    assert!(matches!(closed,Message::Close(Some(frame)) if u16::from(frame.code)==4401));
+    task.abort();
+}
+
+#[tokio::test]
+async fn read_only_restore_sample_and_receipts_stay_in_the_organization() {
+    use guardian_core::canonical::{HashKey, canonical_json_bson};
+    use guardian_core::registry::get_definition;
+    let Some(world) = world("diagnostics").await else {
+        return;
+    };
+    let org = world.organization;
+    let run = ObjectId::new();
+    let now = at(world.now);
+    let path = "/diagnostics/restore-check";
+    assert_eq!(world.call(org, "GET", "/diagnostics", VIEWER).await.0, 403);
+    assert_eq!(world.call(org, "POST", path, VIEWER).await.0, 403);
+    assert_eq!(world.call(org, "POST", path, OPERATOR).await.0, 409);
+    world.store.raw("snapshot_manifests").insert_one(doc!{
+        "_id":run,"organization_id":org,"kind":"manual","status":"completed","completed_at":now,"created_at":now,"active":false
+    }).await.unwrap();
+    let hash = HashKey::derive(&world.settings.credential_encryption_key);
+    let def = get_definition("org", "wlans").unwrap();
+    for name in ["valid", "changed"] {
+        let id = ObjectId::new();
+        let data = doc! {"ssid":name};
+        let digest = hash.hash(&canonical_json_bson(&data, &def.ignored_fields).unwrap());
+        world.store.raw("logical_objects").insert_one(doc!{
+            "_id":id,"organization_id":org,"object_type":"wlans","scope":"org","name":name,
+            "source_key":name,"current_mist_id":name,"current_version":1,"created_at":now,"updated_at":now,"is_deleted":false
+        }).await.unwrap();
+        world.store.raw("object_versions").insert_one(doc!{
+            "_id":ObjectId::new(),"organization_id":org,"logical_object_id":id,"incarnation_id":ObjectId::new(),
+            "observed_at":now,"version":1,"event":"initial","configuration":data,
+            "configuration_hash":if name=="valid"{digest}else{"wrong".to_owned()}
+        }).await.unwrap();
+    }
+    let (status, result) = world.call(org, "POST", path, OPERATOR).await;
+    assert_eq!(status, 200, "{result}");
+    assert_eq!(result["planned"], 1, "{result}");
+    assert_eq!(result["issues"][0]["reason"], "Hash mismatch");
+    assert_eq!(
+        world
+            .store
+            .raw("restore_operations")
+            .count_documents(doc! {})
+            .await
+            .unwrap(),
+        0
+    );
+    let (_, body) = world.call(org, "GET", "/diagnostics", OPERATOR).await;
+    assert_eq!(body["restore"], result);
+    assert_eq!(body["latest"], run.to_hex());
+    world.store.raw("webhook_receipts").insert_one(doc!{"organization_id":org,"audit_id":"abc","topic":"audits","status":"processed","created_at":now}).await.unwrap();
+    let path = "/diagnostics/audits/abc";
+    assert_eq!(
+        world.call(org, "GET", path, OPERATOR).await.1["status"],
+        "processed"
+    );
+    assert_eq!(
+        world
+            .call(world.other_organization, "GET", path, OPERATOR)
+            .await
+            .1["status"],
+        "no_receipt"
+    );
+    world.store.database().drop().await.unwrap();
+}

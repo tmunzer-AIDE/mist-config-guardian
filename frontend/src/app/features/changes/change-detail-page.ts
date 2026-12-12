@@ -20,7 +20,7 @@ import { freezeAt, FreezeService } from '../../core/freeze.service';
 import { RestoreDialogService, revertChoices } from '../restore/restore-dialog.service';
 import { formatCount, formatRelative } from '../../core/format';
 import { OrganizationContextService } from '../../core/organization-context.service';
-import { GRADE_LABELS, OutageDetail, OutageSite } from '../../core/outage.model';
+import { GRADE_LABELS, OutageDetail, OutageSite, unresolvedSite } from '../../core/outage.model';
 import { OutageService } from '../../core/outage.service';
 import { TimeContextService } from '../../core/time-context.service';
 import { UiStateService } from '../../core/ui-state.service';
@@ -123,6 +123,7 @@ export class ChangeDetailPage {
       explanation =
         outage.state === 'ongoing'
           ? `Ongoing at ${plural(outage.affected_sites || outage.sites, 'site')}${outage.since ? `, since ${this.clock.when(outage.since)}` : ''}.`
+          : outage.state === 'unresolved' ? 'Monitoring ended without enough evidence to confirm recovery.'
           : `Recovered${outage.since ? ` ${this.clock.when(outage.since)}` : ''}. Every check has cleared.`;
     } else if (detail.impact_known === false) {
       headline = 'Impact is not shown for a past instant.';
@@ -284,6 +285,7 @@ export class ChangeDetailPage {
     severities: string[],
   ): Pick<SiteRow, 'result' | 'pill' | 'note'> {
     if (verdict) {
+      if (unresolvedSite(verdict)) return { result: 'Impact · unresolved', pill: 'warn', note: 'Recovery unconfirmed' };
       const ongoing = verdict.flagged && !verdict.recovered_at;
       if (verdict.flagged) {
         return {

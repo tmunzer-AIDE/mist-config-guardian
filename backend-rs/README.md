@@ -41,6 +41,7 @@ variables (`MONGODB_URL`, `MONGODB_DB_NAME`, `CREDENTIAL_ENCRYPTION_KEY`, `SECRE
 | `SIDE_CONTENT` | `false` | Snapshots also back up what objects keep behind a URL: floorplans, portal templates and images, device photos (below) |
 | `SIDE_CONTENT_HOSTS` | empty | Comma-separated hosts side content may be read from, each with its subdomains; empty allows any public host |
 | `METRICS_TOKEN` | empty | The bearer token `GET /metrics` asks for; empty turns the route off (404) |
+| `OUTAGE_EVIDENCE_RETENTION_DAYS` | `0` | Permanently compact closed evaluation evidence after 31–36500 days when detection is enabled. Zero keeps all evidence. |
 | `OUTAGE_DETECTION` | `false` | Evaluate each change with the redesigned outage detection and keep its verdicts in `outage_evaluations` (below) |
 
 Under the API prefix it serves `/health`, `/ready` and the Mist webhook receiver
@@ -220,8 +221,9 @@ such as NAC rules and PSKs, are not monitored.
 `guardian-core/src/outage_verdict.rs` grades a change from its scope and what was measured. Each watched signal
 compares equal windows before and after the push, skipping five minutes of settling, with degraded samples over total
 samples rather than a mean of percentages. It then goes through the tests that each remove one source of false
-positives: enough samples on both sides, a rise of at least five points and beyond three standard deviations of the
-same hours on previous days, two degraded checks ten minutes apart, an onset within fifteen minutes and not before the
+positives. Both sides need enough samples. The degraded rate must rise at least five points and exceed the higher of
+the pre-change rate and the previous days’ same-hour mean by more than three historical standard deviations.
+The remaining tests require two degraded checks ten minutes apart, an onset within fifteen minutes and not before the
 push, untouched peers that do not share the rise, a failing classifier the change can explain, and no other change in
 the window. A signal that passes all of them is likely; one held back by an inconclusive test is possibly related; a
 drop the peers share, that was already there, or that another classifier explains is unrelated. Hard evidence on a
@@ -231,14 +233,14 @@ keeps the list of tests it passed, failed or could not measure, so the reason is
 starting values, to be calibrated by replaying stored measurements.
 
 `src/outage_reads.rs` and `src/outage_collection.rs` gather what the verdict judges, with reads at the site rather than
-on every device. A WLAN change splits the site's metric by WLAN, ten minutes at a time, so the changed SSID is the
-affected group and the site's other WLANs are the control group; an access point change splits it by access point,
-the APs that received the change against the others. A switch or gateway change reads each device that received it
+on every device. Each ten-minute WLAN slice is fetched once per site, metric and check. Changed SSIDs have
+separate readings and share a control group of untouched WLANs. If all WLANs changed, the control is unmeasured.
+An access point change compares the APs that received the change with the others. A switch or gateway change reads each device that received it
 and takes the site minus those devices as the control group; past ten devices it reads the whole site and claims no
 control group. The windows are equal, at most an hour on each side and a whole number of slices, and the normal band
-is the same window on each of the three previous days. Classifiers come from the summary of the same scope, metrics
-the site does not support or has not enabled are left out, and one reading serves every scope item that needs it. A
-read that fails becomes that signal's error, so the verdict reports not enough data rather than no impact.
+is the same window on each of the three previous days. WLAN and AP splits use site-wide classifiers.
+The collector skips unsupported metrics and intentional effects such as disabling every changed port.
+A read failure blocks a clean verdict even when another signal is quiet. Stronger evidence still takes priority.
 
 `OUTAGE_DETECTION=true` runs that detection for each change (`src/outage_evaluation.rs`). Every five minutes a sweep
 opens one evaluation per site a recent change reached: the sites it named, and those of the device events that carry
@@ -249,7 +251,11 @@ else the first event, else the change itself), adds failed or reverted pushes an
 report after the push, counts the other changes at the site meanwhile, then collects the measurements and grades them,
 keeping the previous check's verdict for the persistence test. The latest scope, devices and verdict are kept in
 `outage_evaluations`, a collection Python neither creates nor reads, with whether the change was ever flagged likely or
-possibly and when it recovered (the first later check that no longer flagged it). A check that cannot run,
+possibly and when it recovered. A later inconclusive check (`not_enough_data` or `not_monitored`) leaves the
+flag unchanged. An open flag becomes `unresolved` when the last check fails or ends without conclusive evidence.
+An ongoing site takes precedence over an unresolved site. Recovery requires every flagged site to clear.
+The separate gauge `guardian_impact_unresolved` counts these sites by their peak grade. The monitoring window
+stays the same. A check that cannot run,
 such as one whose service token cannot be read, records why and is tried again, and an evaluation whose devices never
 apply the change ends after six hours. Python's monitoring is unchanged either way. A check sees only what had been
 received by its instant.
@@ -264,9 +270,15 @@ re-sealing it and Mist is only read. `--cache <file>` keeps the measurements, so
 whose missing fields keep their defaults) can try other values without reading Mist again; `--json` writes the full
 report.
 
+When the database also contains operator feedback, the replay scores the default and candidate thresholds on
+the same measurements. Each change contributes at most one answer, even after recovery or across several sites.
+Conflicting votes, unreviewed changes and inconclusive readings are reported separately. These counts describe the
+reviewed sample only. Validate candidates on a separate, later window before changing defaults. Cache misses
+can still query Mist. Keep cache files private and separate for each source database.
+
 The outage routes (`src/api/outages.rs`) read those evaluations; Python has no equivalent.
 `GET /organizations/{id}/outages` lists one row per change, never per device, newest first: what changed, who and
-when, the most alarming of its sites' latest grades, whether it is ongoing (since its onset) or recovered (since its
+when, the most alarming of its sites' latest grades, whether it is ongoing, unresolved or recovered (since its
 last site cleared), how many sites, affected sites and devices, and one sentence of reason. By default it shows only
 the changes flagged likely or possibly in the last 7 days, recovered ones included (`grade=all`, a single grade or
 `pending`, `range=24h|7d|30d`, `skip`, `limit`). `GET .../outages/{change_group_id}` adds each site's verdict with its
@@ -274,7 +286,20 @@ signals and the tests behind them (passed, failed or not measured), the device a
 the scope with the object each item came from, and the other changes at those sites from an hour before the push to
 the latest check. Operators answer "related" or "not related" with `PUT .../outages/{change_group_id}/feedback`
 (`DELETE` withdraws it), kept in `outage_feedback` with the grade the change had then; each row counts the answers,
-and the list sums them per grade over its window, the false positive rate to tune against.
+and the list sums them per grade over its window. For `all` and `attention`, MongoDB groups evaluations and orders
+the changes before the server loads site evidence for the requested page. Other grades use bounded batches to
+preserve the multi-site verdict.
+
+To benchmark the list with synthetic changes, set `GUARDIAN_TEST_MONGODB_URL` to a disposable database server.
+The test recreates the `guardian_outage_routes_list_bench` test database. From `backend-rs`, run
+
+```sh
+BENCH_GROUPS=500 cargo test --locked -p guardian-server --test outage_routes impact_list_benchmark -- --ignored --nocapture
+```
+
+Each change reaches two sites and every fifth change is flagged. One warm-up precedes ten reads of ten rows per
+filter. Compare the same build profile, machine and database version. Process memory and CPU measurements include
+fixture setup when running the test executable under a resource monitor.
 
 Guardian AI (phase 7) calls an OpenAI-compatible provider. `src/ai_provider.rs` (`integrations/ai_provider.py`)
 sends chat completions at temperature 0 with a token bound, optionally asking for a JSON object or a named JSON
@@ -478,7 +503,7 @@ Notifications reach people outside the application through alert channels (Setti
 
 - **What is announced.** Besides restores and approvals, which Python already announced, `alerts.watch` turns the
   Overview's safety net into notifications every five minutes: a failed, incomplete or stale backup, a webhook with a
-  bad signature or one reconciliation had to make up for, a failed or overdue reconciliation, a service token that
+  bad signature, a failed or overdue reconciliation, a service token that
   failed its check. Each is announced once per cause (the snapshot, the run, the token check). With
   `OUTAGE_DETECTION` on, the outage evaluation announces a change the first time a site flags it, again if it rises
   from possibly to likely, and once when it recovers (kind `impact`).
@@ -658,6 +683,10 @@ The routes ported so far (`crates/guardian-server/src/api/`):
 | `GET /organizations/{organization_id}/search` | global search: a literal, case-insensitive term (at least two characters, trimmed) over object names and types, change groups (audit id, actor, object names), the actors among them, sites (name or Mist id) and restore identifiers, ten of each at most, with the page shared one result per kind at a time |
 | `GET /organizations/{organization_id}/point-in-time/markers`, `/mode` | the time bar: the newest 200 confirmed change groups in the window (`24h`, `7d`, `30d`) ending at the `X-Config-Guardian-As-Of` instant or now, oldest first, their severity withheld at a past instant; and whether the request browses the past, the instant echoed with the caller's offset and microseconds as Pydantic writes it |
 | `GET /organizations/{organization_id}/point-in-time/state`, `/objects/{logical_object_id}` | an organization or one site reconstructed at `at` from the version history (the newest version observed by then, tombstones left out, an object deleted since flagged), and one object's version at `at`, the as-of instant or now |
+| `GET /organizations/{organization_id}/workspace` | Viewer fallback for the live workspace subscription. Returns revisions, backup status and the member’s notification count. |
+| `GET /organizations/{organization_id}/diagnostics` | Operator view of the latest sample report, delivery counters, processing backlog and retention setting. |
+| `POST /organizations/{organization_id}/diagnostics/restore-check` | Operators can repeat the latest completed backup simulation without writing a restore plan or contacting Mist. |
+| `GET /organizations/{organization_id}/diagnostics/audits/{audit_id}` | Operator lookup of the first matching audit receipt and status. An absent receipt returns `no_receipt`. |
 | `GET /organizations/{organization_id}/overview` | the Overview: the badge counts from one facet (impact, recovery, approvals and failed restores withheld at a past instant) plus this backend's own `previous_change_groups`, the changes in the window of the same length just before, the newest 50 change summaries, and outside a past view the safety net (backup, webhook, reconciliation cadence, credential), pending approvals and failed restores no operator dismissed; `counts_only` stops after the counts |
 | `GET`/`POST /organizations/{organization_id}/snapshots` | the snapshot history newest first, and a manual (or chosen kind of) snapshot queued as a `snapshots.collect` job unless one is in progress (409), a stale one released first; the answer's `task_id` is the job's id |
 | `GET`/`POST /organizations/{organization_id}/approvals`, `GET /organizations/{organization_id}/approvals/{approval_id}` | two-person restore approvals: asking a second administrator to review one plan (the organization's policy rules it triggers, bound to digests of the reviewed plan, what was asked for and which objects change; an expired or invalidated request reopened for whoever asks, a rejected one refused), and the queue newest first, each status brought up to date (a plan whose digest moved invalidates, a lapsed window expires) |
