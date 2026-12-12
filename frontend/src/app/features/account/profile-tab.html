@@ -1,10 +1,10 @@
-<form class="stack gap-16" [formGroup]="form" (input)="touched()" (ngSubmit)="save()">
+<form class="stack" style="--g: 16px" [formGroup]="form" (input)="touched()" (ngSubmit)="save()">
   <section class="panel" aria-labelledby="profile-heading">
     <div class="hd">
       <h2 class="h2" id="profile-heading">Profile</h2>
     </div>
-    <div class="bd stack gap-16">
-      <label class="field name-field"
+    <div class="bd stack" style="--g: 16px">
+      <label class="field" data-name-field
         >Display name
         <input class="input"
           id="account-display-name"
@@ -14,19 +14,19 @@
         />
       </label>
 
-      <div class="stack gap-8">
+      <div class="stack" style="--g: 8px">
         <span class="field" id="account-email-label">Email</span>
         <div class="row">
-          <output class="email-value" aria-labelledby="account-email-label">{{ email() }}</output>
+          <output data-email-value aria-labelledby="account-email-label">{{ email() }}</output>
           <button class="btn sm" type="button" (click)="openEmailForm()">Change email</button>
         </div>
-        <p class="cap muted">
+        <p class="cap">
           A confirmation link has to be used before the new address takes effect.
         </p>
       </div>
 
       @if (emailFormOpen()) {
-        <div class="stack gap-16 inset">
+        <div class="stack" style="--g: 16px" data-inset>
           <div class="formgrid">
             <label class="field"
               >New email
@@ -64,8 +64,8 @@
       }
 
       @if (pendingEmail()) {
-        <div class="notice warn pending">
-          <span class="stack gap-8">
+        <div class="notice warn" data-pending>
+          <span class="stack" style="--g: 8px">
             <span
               ><strong>Pending:</strong> <span class="mono">{{ pendingEmail() }}</span></span
             >
@@ -128,10 +128,10 @@
     <div class="hd">
       <h2 class="h2" id="preferences-heading">Preferences</h2>
     </div>
-    <div class="bd stack gap-16">
-      <div class="stack gap-8">
+    <div class="bd stack" style="--g: 16px">
+      <div class="stack" style="--g: 8px">
         <span class="field" id="account-theme-label">Theme</span>
-        <div class="theme-switch account-theme" role="group" aria-labelledby="account-theme-label">
+        <div class="seg" style="align-self: flex-start" data-theme-switch role="group" aria-labelledby="account-theme-label">
           @for (choice of themeChoices; track choice.value) {
             <button
               type="button"
@@ -142,7 +142,7 @@
             </button>
           }
         </div>
-        <p class="cap muted">
+        <p class="cap">
           Applies at once and is remembered in this browser. System follows your device.
         </p>
       </div>
@@ -170,9 +170,9 @@
         </label>
       </div>
 
-      <div class="stack gap-8">
+      <div class="stack" style="--g: 8px">
         <span class="field" id="account-clock-label">Clock</span>
-        <div class="seg" role="group" aria-labelledby="account-clock-label">
+        <div class="seg" style="align-self: flex-start" role="group" aria-labelledby="account-clock-label">
           <button
             type="button"
             [attr.aria-pressed]="form.controls.clock.value === '24h'"

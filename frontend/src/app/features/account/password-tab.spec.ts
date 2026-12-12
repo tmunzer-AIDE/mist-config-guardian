@@ -61,7 +61,7 @@ describe('PasswordTab', () => {
   }
 
   function submitButton(): HTMLButtonElement {
-    return element().querySelector<HTMLButtonElement>('button.btn-primary')!;
+    return element().querySelector<HTMLButtonElement>('button.primary')!;
   }
 
   function type(id: string, value: string): void {
@@ -84,8 +84,8 @@ describe('PasswordTab', () => {
 
   it('marks each rule as it is met', () => {
     type('account-new-password', GOOD);
-    const met = Array.from(element().querySelectorAll('.rule--ok')).map((rule) =>
-      rule.querySelector('.rule-label')?.textContent?.trim(),
+    const met = Array.from(element().querySelectorAll('[data-ok]')).map((rule) =>
+      rule.querySelector('[data-rule-label]')?.textContent?.trim(),
     );
     expect(met).toContain('At least 12 characters');
     expect(met).not.toContain('Both new fields match');

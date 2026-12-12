@@ -61,7 +61,7 @@
         </div>
         <div class="stack" style="--g: 8px">
           <span class="field" id="add-schedule">Check for changes</span>
-          <div class="seg" role="group" aria-labelledby="add-schedule">
+          <div class="seg" style="align-self: flex-start" role="group" aria-labelledby="add-schedule">
             @for (preset of presets; track preset.minutes) {
               <button
                 type="button"
@@ -213,7 +213,7 @@
 
             <div class="stack" style="--g: 8px">
               <span class="field" [id]="'schedule-' + card.id">Check for changes</span>
-              <div class="seg" role="group" [attr.aria-labelledby]="'schedule-' + card.id">
+              <div class="seg" style="align-self: flex-start" role="group" [attr.aria-labelledby]="'schedule-' + card.id">
                 @for (preset of presets; track preset.minutes) {
                   <button
                     type="button"

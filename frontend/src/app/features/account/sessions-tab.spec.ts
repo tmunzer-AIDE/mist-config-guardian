@@ -68,7 +68,7 @@ describe('SessionsTab', () => {
   }
 
   function rows(): HTMLElement[] {
-    return Array.from(element().querySelectorAll<HTMLElement>('.entry'));
+    return Array.from(element().querySelectorAll<HTMLElement>('[data-entry]'));
   }
 
   it('marks the current session and offers it no revoke control', () => {
@@ -83,7 +83,7 @@ describe('SessionsTab', () => {
   });
 
   it('shows where and when each session was last seen, falling back to the address', () => {
-    const meta = rows().map((row) => row.querySelector('.entry-meta')?.textContent?.trim());
+    const meta = rows().map((row) => row.querySelector('[data-entry-meta]')?.textContent?.trim());
     expect(meta[0]).toBe('Seattle, US · active now');
     expect(meta[1]).toBe('Portland, US · last seen 6 Sept at 18:02');
     expect(meta[2]).toBe('10.10.4.22 · last seen 6 Sept at 18:02');

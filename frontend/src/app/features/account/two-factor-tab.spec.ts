@@ -52,7 +52,7 @@ describe('TwoFactorTab', () => {
 
   /** The confirm control inside the password prompt, not the link that opened it. */
   function promptButton(text: string): HTMLButtonElement {
-    return button(text, '.card--prompt');
+    return button(text, '[data-prompt]');
   }
 
   function typePassword(value: string): void {
@@ -110,9 +110,9 @@ describe('TwoFactorTab', () => {
 
     // Asking opens the prompt and nothing else: no secret exists yet to leak to
     // whoever is sitting at an unlocked session.
-    expect(element().querySelector('.card--prompt')).not.toBeNull();
+    expect(element().querySelector('[data-prompt]')).not.toBeNull();
     expect(promptButton('Continue').disabled).toBe(true);
-    expect(element().querySelector('.secret')).toBeNull();
+    expect(element().querySelector('[data-secret]')).toBeNull();
     http.expectNone('/api/v1/account/totp/enroll');
   });
 
@@ -121,21 +121,21 @@ describe('TwoFactorTab', () => {
 
     // The API renders the code with a tested encoder, so the panel offers all
     // three routes an authenticator can take: scan, type, or follow the link.
-    const qr = element().querySelector('.qr');
+    const qr = element().querySelector('[data-qr]');
     expect(qr?.querySelector('svg')).not.toBeNull();
     expect(qr?.getAttribute('role')).toBe('img');
-    expect(element().querySelector('.secret')?.textContent?.trim()).toBe(
+    expect(element().querySelector('[data-secret]')?.textContent?.trim()).toBe(
       'JBSW Y3DP EHPK 3PXP KLMN 2QRS',
     );
-    expect(element().querySelector('.uri')?.textContent).toContain('otpauth://totp/');
+    expect(element().querySelector('[data-uri]')?.textContent).toContain('otpauth://totp/');
     expect(groupSecret('ABCDEFG')).toBe('ABCD EFG');
   });
 
   it('falls back to the key alone when the API sends no code', async () => {
     await enrol('');
 
-    expect(element().querySelector('.qr')).toBeNull();
-    expect(element().querySelector('.secret')?.textContent?.trim()).toBe(
+    expect(element().querySelector('[data-qr]')).toBeNull();
+    expect(element().querySelector('[data-secret]')?.textContent?.trim()).toBe(
       'JBSW Y3DP EHPK 3PXP KLMN 2QRS',
     );
   });
@@ -160,8 +160,8 @@ describe('TwoFactorTab', () => {
   it('drops the enrolment secret as soon as the code is confirmed', async () => {
     await enrol();
     await confirm();
-    expect(element().querySelector('.secret')).toBeNull();
-    expect(element().querySelector('.uri')).toBeNull();
+    expect(element().querySelector('[data-secret]')).toBeNull();
+    expect(element().querySelector('[data-uri]')).toBeNull();
     expect(element().textContent).not.toContain('JBSW Y3DP');
   });
 

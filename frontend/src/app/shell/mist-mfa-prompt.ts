@@ -12,13 +12,15 @@ import { MistMfaService } from '../core/mist-mfa.service';
   selector: 'app-mist-mfa-prompt',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="dialog cap" aria-labelledby="mist-mfa-title" (cancel)="cancel()">
-      <form class="contents" (submit)="$event.preventDefault(); verify(code.value)">
-        <div class="dialog-head">
-          <h2 class="dialog-title" id="mist-mfa-title">Verify your Mist account</h2>
-          <p class="cap muted">{{ mfa.prompt()?.message }}</p>
+    <dialog #dialog class="dlg" aria-labelledby="mist-mfa-title" (cancel)="cancel()">
+      <form (submit)="$event.preventDefault(); verify(code.value)">
+        <div class="dhd">
+          <div class="stack" style="--g: 4px">
+          <h2 id="mist-mfa-title">Verify your Mist account</h2>
+          <p class="cap">{{ mfa.prompt()?.message }}</p>
+          </div>
         </div>
-        <div class="dialog-body">
+        <div class="dbd">
           <label class="field">
             Mist verification code
             <input class="input"
@@ -33,19 +35,12 @@ import { MistMfaService } from '../core/mist-mfa.service';
             />
           </label>
         </div>
-        <div class="dialog-foot">
-          <div class="actions">
+        <div class="dft">
             <button class="btn" type="button" (click)="cancel()">Cancel</button>
             <button class="btn primary" type="submit">Verify</button>
-          </div>
         </div>
       </form>
     </dialog>
-  `,
-  styles: `
-    .contents {
-      display: contents;
-    }
   `,
 })
 export class MistMfaPrompt {

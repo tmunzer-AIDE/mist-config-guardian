@@ -1,4 +1,4 @@
-<div class="stack gap-16">
+<div class="stack" style="--g: 16px">
   @switch (mode()) {
     @case ('off') {
       <section class="panel" aria-labelledby="totp-heading">
@@ -6,7 +6,7 @@
           <h2 class="h2" id="totp-heading">Authenticator app</h2>
           <span class="pill warn">Not set up</span>
         </div>
-        <div class="bd stack gap-16">
+        <div class="bd stack" style="--g: 16px">
           <p class="muted">
             A time-based one-time code from any authenticator app. Required before you can authorize
             an exact point-in-time restore.
@@ -30,42 +30,44 @@
         <div class="hd">
           <h2 class="h2" id="totp-enroll-heading">Add this key to your authenticator app</h2>
         </div>
-        <div class="bd stack gap-16">
-          <div class="stack gap-8">
+        <div class="bd stack" style="--g: 16px">
+          <div class="stack" style="--g: 8px">
             <span class="field" id="totp-secret-label">Setup key</span>
-            <p class="secret mono" aria-labelledby="totp-secret-label">{{ secret() }}</p>
+            <p class="well num mono" data-secret aria-labelledby="totp-secret-label">{{ secret() }}</p>
             @if (issuer()) {
-              <p class="cap muted">Add it under the account name {{ issuer() }}.</p>
+              <p class="cap">Add it under the account name {{ issuer() }}.</p>
             }
           </div>
 
           @if (qrCode(); as qr) {
-            <div class="stack gap-8">
+            <div class="stack" style="--g: 8px">
               <span class="field" id="totp-qr-label">Scan this code</span>
+              <!-- A QR code scans only as dark modules on a light ground, in either theme. -->
               <div
-                class="qr"
+                data-qr
+                style="width: 192px; padding: 12px; line-height: 0; color-scheme: light; background: Canvas"
                 role="img"
                 aria-labelledby="totp-qr-label"
                 aria-describedby="totp-qr-note"
                 [innerHTML]="qr"
               ></div>
-              <p class="cap muted" id="totp-qr-note">
+              <p class="cap" id="totp-qr-note">
                 Point your authenticator app at this code, or type the setup key above if you cannot
                 scan it: both carry the same secret.
               </p>
             </div>
           }
 
-          <div class="stack gap-8">
+          <div class="stack" style="--g: 8px">
             <span class="field" id="totp-uri-label">Setup link</span>
-            <p class="uri mono" aria-labelledby="totp-uri-label">{{ otpauthUri() }}</p>
-            <p class="cap muted">
+            <p class="well num mono" data-uri aria-labelledby="totp-uri-label">{{ otpauthUri() }}</p>
+            <p class="cap">
               Open this link on the device that holds your authenticator to add the account without
               typing anything.
             </p>
           </div>
 
-          <label class="field code-field"
+          <label class="field" data-code-field
             >Enter the 6-digit code
             <input
               id="totp-code"
@@ -120,7 +122,7 @@
             Generate new set
           </button>
         </div>
-        <div class="bd stack gap-16">
+        <div class="bd stack" style="--g: 16px">
           @if (hasCodes()) {
             <div class="notice warn">
               <span
@@ -128,7 +130,7 @@
                 time.</span
               >
             </div>
-            <ul class="codes-grid">
+            <ul class="codes" data-codes>
               @for (code of recoveryCodes(); track code) {
                 <li class="code mono">{{ code }}</li>
               }
@@ -158,7 +160,7 @@
   }
 
   @if (prompt() !== 'none') {
-    <section class="panel card--prompt" aria-labelledby="totp-prompt-heading">
+    <section class="panel" data-prompt aria-labelledby="totp-prompt-heading">
       <div class="hd">
         <h2 class="h2" id="totp-prompt-heading">
           @switch (prompt()) {
@@ -174,7 +176,7 @@
           }
         </h2>
       </div>
-      <div class="bd stack gap-16">
+      <div class="bd stack" style="--g: 16px">
         <p class="muted">
           @switch (prompt()) {
             @case ('enroll') {
@@ -190,7 +192,7 @@
             }
           }
         </p>
-        <label class="field password-field-narrow"
+        <label class="field" data-password-field-narrow
           >Current password
           <input class="input"
             id="totp-password"
@@ -204,8 +206,8 @@
           <button
             class="btn"
             type="button"
-            [class.btn-danger]="prompt() === 'disable'"
-            [class.btn-primary]="prompt() !== 'disable'"
+            [class.danger-fill]="prompt() === 'disable'"
+            [class.primary]="prompt() !== 'disable'"
             [disabled]="!passwordValue() || busy()"
             (click)="confirmPrompt()"
           >

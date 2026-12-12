@@ -1,4 +1,4 @@
-<div class="stack gap-16">
+<div class="stack" style="--g: 16px">
   <section class="panel" aria-labelledby="sessions-heading">
     <div class="hd">
       <h2 class="h2" id="sessions-heading">Active sessions</h2>
@@ -14,9 +14,9 @@
       }
     </div>
 
-    <ul class="entries">
+    <ul class="bd">
       @for (session of rows(); track session.id) {
-        <li class="entry">
+        <li class="method" data-entry>
           <div class="grow">
             <div class="row">
               <span class="strong">{{ session.label }}</span>
@@ -24,7 +24,7 @@
                 <span class="pill run">This session</span>
               }
             </div>
-            <span class="sub entry-meta">{{ session.meta }}</span>
+            <span class="sub" data-entry-meta>{{ session.meta }}</span>
           </div>
           @if (!session.current) {
             <button
@@ -41,7 +41,7 @@
     </ul>
 
     <div class="bd">
-      <p class="cap muted">
+      <p class="cap">
         Every session here expires on its own. Revoking one ends it immediately, wherever it is
         signed in.
       </p>

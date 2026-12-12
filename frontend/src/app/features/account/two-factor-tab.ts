@@ -27,7 +27,8 @@ export function groupSecret(secret: string): string {
   imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './two-factor-tab.html',
-  styleUrl: './two-factor-tab.scss',
+  // The server's QR code fills its frame.
+  styles: ':host ::ng-deep [data-qr] svg { width: 100%; height: auto; }',
 })
 export class TwoFactorTab {
   private readonly account = inject(AccountService);

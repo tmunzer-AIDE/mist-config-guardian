@@ -1,16 +1,16 @@
-<div class="stack gap-16">
+<div class="stack" style="--g: 16px">
   <section class="panel" aria-labelledby="passkeys-heading">
     <div class="hd">
       <h2 class="h2" id="passkeys-heading">Passkeys</h2>
     </div>
-    <div class="bd stack gap-16">
+    <div class="bd stack" style="--g: 16px">
       <p class="muted">
         Sign in with the device you already unlock: Touch ID, Windows Hello, or a hardware security
         key. A passkey satisfies both factors, so it replaces password plus code rather than adding
         to it.
       </p>
 
-      <label class="field password-field-narrow"
+      <label class="field" data-password-field-narrow
         >Current password
         <input class="input"
           id="passkey-password"
@@ -44,7 +44,7 @@
           }
         </div>
       } @else {
-        <div class="notice warn unsupported">
+        <div class="notice warn" data-unsupported>
           <span
             >This browser cannot register a passkey. Passkeys need WebAuthn, which needs a secure
             connection (HTTPS or localhost) and a browser that exposes it. Your password and
@@ -60,11 +60,11 @@
     <div class="hd">
       <h2 class="h2" id="passkeys-list-heading">Registered</h2>
     </div>
-    <ul class="entries">
+    <ul class="bd">
       @for (passkey of credentials(); track passkey.id) {
-        <li class="entry">
+        <li class="method" data-entry>
           @if (renaming() === passkey.id) {
-            <div class="row grow rename">
+            <div class="row grow" data-rename>
               <label class="field grow"
                 >Passkey name
                 <input class="input"
@@ -90,10 +90,10 @@
           } @else {
             <div class="grow">
               <div class="row">
-                <span class="strong entry-name">{{ passkey.name }}</span>
+                <span class="strong" data-entry-name>{{ passkey.name }}</span>
                 <span class="pill plain">{{ passkey.kind }}</span>
               </div>
-              <span class="sub entry-meta">{{ passkey.meta }}</span>
+              <span class="sub" data-entry-meta>{{ passkey.meta }}</span>
             </div>
             <div class="row">
               <button class="linkbtn" type="button" (click)="startRename(passkey)">
@@ -114,7 +114,7 @@
     </ul>
     @if (empty()) {
       <div class="bd">
-        <p class="cap muted entry-empty">
+        <p class="cap" data-entry-empty>
           No passkeys registered. With none registered, a password remains required.
         </p>
       </div>

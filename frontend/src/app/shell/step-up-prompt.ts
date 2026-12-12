@@ -23,22 +23,24 @@ import { StepUpService } from '../core/step-up.service';
   selector: 'app-step-up-prompt',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="dialog cap" aria-labelledby="step-up-title" (cancel)="cancel($event)">
-      <form class="contents" (submit)="$event.preventDefault(); submit()">
-        <div class="dialog-head">
-          <h2 class="dialog-title" id="step-up-title">Confirm it is still you</h2>
-          <p class="cap muted">
+    <dialog #dialog class="dlg" aria-labelledby="step-up-title" (cancel)="cancel($event)">
+      <form (submit)="$event.preventDefault(); submit()">
+        <div class="dhd">
+          <div class="stack" style="--g: 4px">
+          <h2 id="step-up-title">Confirm it is still you</h2>
+          <p class="cap">
             This action needs a recent authenticator code. Enter the current one, or a recovery code
             if you cannot reach your authenticator.
           </p>
+          </div>
         </div>
-        <div class="dialog-body">
+        <div class="dbd">
           <label class="field">
             Authenticator code
             <input
               #codeInput
               id="step-up-code"
-              class="input code-input"
+              class="input"
               type="text"
               inputmode="numeric"
               autocomplete="one-time-code"
@@ -47,30 +49,17 @@ import { StepUpService } from '../core/step-up.service';
             />
           </label>
           @if (stepUp.error(); as message) {
-            <p class="notice bad" role="alert">
-              <span>{{ message }}</span>
-            </p>
+            <p class="notice bad" role="alert">{{ message }}</p>
           }
         </div>
-        <div class="dialog-foot">
-          <div class="actions">
+        <div class="dft">
             <button class="btn" type="button" (click)="dismiss()">Cancel</button>
             <button class="btn primary" type="submit" [disabled]="!code() || stepUp.busy()">
               {{ stepUp.busy() ? 'Confirming…' : 'Confirm' }}
             </button>
-          </div>
         </div>
       </form>
     </dialog>
-  `,
-  styles: `
-    .contents {
-      display: contents;
-    }
-    .code-input {
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.18em;
-    }
   `,
 })
 export class StepUpPrompt {

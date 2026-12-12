@@ -27,7 +27,6 @@ type Mode = 'login' | 'bootstrap' | 'mfa';
   imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login-page.html',
-  styleUrl: './login-page.scss',
 })
 export class LoginPage {
   private readonly auth = inject(AuthService);
@@ -61,7 +60,7 @@ export class LoginPage {
       case 'bootstrap':
         return 'Create the first administrator';
       case 'mfa':
-        return 'Confirm your second factor';
+        return 'Verify it is you';
       default:
         return 'Sign in';
     }
