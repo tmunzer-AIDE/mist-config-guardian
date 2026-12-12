@@ -34,7 +34,6 @@ type TestState = 'idle' | 'testing' | 'ok' | 'failed';
   imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ai-tab.html',
-  styleUrl: './ai-tab.scss',
 })
 export class AiTab {
   private readonly ai = inject(AiSettingsService);

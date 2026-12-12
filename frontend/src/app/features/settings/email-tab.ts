@@ -26,7 +26,6 @@ type TestState = 'idle' | 'testing' | 'ok' | 'failed';
   imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './email-tab.html',
-  styleUrl: './email-tab.scss',
 })
 export class EmailTab {
   private readonly smtp = inject(SmtpService);

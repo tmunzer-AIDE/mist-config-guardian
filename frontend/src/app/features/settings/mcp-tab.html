@@ -1,4 +1,4 @@
-<div class="stack gap-16">
+<div class="stack" style="--g: 16px">
   <p class="muted">
     Let an AI client such as Claude ask Guardian what changed, what a change broke and what a
     configuration looked like. Access is read-only: a token can never restore, approve or change
@@ -16,7 +16,7 @@
       </div>
     }
     @if (error()) {
-      <div class="notice bad failure" role="alert">{{ error() }}</div>
+      <div class="notice bad" role="alert">{{ error() }}</div>
     }
 
     <section class="panel pad stack" aria-labelledby="mcp-connect-heading">
@@ -25,8 +25,8 @@
         Add a remote MCP server (Streamable HTTP) with this URL, and send the token as
         <code>Authorization: Bearer …</code>.
       </p>
-      <code class="secret-value endpoint">{{ endpoint() }}</code>
-      <p class="cap muted">
+      <code class="code">{{ endpoint() }}</code>
+      <p class="cap">
         Whatever the client reads is sent to its AI provider, configuration contents included. Give
         a token only to a client you trust with them.
       </p>
@@ -41,7 +41,7 @@
       </div>
 
       @if (form(); as draft) {
-        <form class="bd stack gap-16 token-form" (submit)="$event.preventDefault(); save()">
+        <form class="bd stack" style="--g: 16px" (submit)="$event.preventDefault(); save()">
           <h3 class="h3">New token</h3>
           <div class="formgrid">
             <label class="field"
@@ -79,7 +79,7 @@
                 <span>Every organization, including new ones</span>
               </label>
               @if (!draft.allOrganizations) {
-                <div class="choice-grid">
+                <div class="formgrid">
                   @for (organization of organizations(); track organization.id) {
                     <label class="check">
                       <input
@@ -96,7 +96,7 @@
           }
 
           @if (formProblem(); as problem) {
-            <p class="cap muted" role="status">{{ problem }}</p>
+            <p class="cap" role="status">{{ problem }}</p>
           }
           <div class="row">
             <button
@@ -139,10 +139,10 @@
                   </td>
                   <td>{{ row.reads }}</td>
                   <td>
-                    <span class="pill" [class]="row.pill">{{ row.state }}</span>
+                    <app-pill [label]="row.state" [kind]="row.pill" />
                     <span class="sub">{{ row.used }} · {{ row.expiry }}</span>
                   </td>
-                  <td class="actions-cell">
+                  <td><div class="rowact">
                     <button
                       class="linkbtn danger"
                       type="button"
@@ -150,7 +150,7 @@
                     >
                       Revoke
                     </button>
-                  </td>
+                  </div></td>
                 </tr>
               }
             </tbody>

@@ -35,6 +35,7 @@ import { UsersService } from './users.service';
 import { UsersTab } from './users-tab';
 import { ConfirmRequest, CronReveal, SecretReveal, copyToClipboard } from './settings-dialogs';
 import { SkeletonLines } from '../../shared/skeleton-lines';
+import { PageHead } from '../../shared/page-head';
 
 export type { ConfirmRequest, CronReveal, SecretReveal } from './settings-dialogs';
 
@@ -139,7 +140,6 @@ export function resolveSettingsTab(param: string | undefined, url: string): Sett
  */
 @Component({
   selector: 'app-settings-page',
-  host: { class: 'page-flow' },
   imports: [
     OrganizationsTab,
     UsersTab,
@@ -150,11 +150,9 @@ export function resolveSettingsTab(param: string | undefined, url: string): Sett
     AiTab,
     EmailTab,
     HealthTab,
-    SkeletonLines,
-  ],
+    SkeletonLines, PageHead],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-page.html',
-  styleUrl: './settings-page.scss',
 })
 export class SettingsPage {
   private readonly router = inject(Router);
@@ -200,6 +198,9 @@ export class SettingsPage {
       key,
       label: LABELS[key],
       hint: this.hintFor(key),
+      // Instrument marks a tab's note in the attention colour, so only a hint
+      // that needs someone shows there; the rest stay in each tab.
+      attention: /^(Failing|In effect|\d+ degraded)$/.test(this.hintFor(key)),
       current: this.selected() === key,
     })),
   );

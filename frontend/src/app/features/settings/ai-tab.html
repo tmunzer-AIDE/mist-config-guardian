@@ -1,4 +1,4 @@
-<div class="stack gap-16">
+<div class="stack" style="--g: 16px">
   @if (!canManage()) {
     <div class="notice info" role="note">
       <span
@@ -14,20 +14,11 @@
       </div>
     }
     @if (error()) {
-      <div class="notice bad failure" role="alert">{{ error() }}</div>
+      <div class="notice bad" role="alert">{{ error() }}</div>
     }
 
     <section class="panel pad" aria-label="AI Assist">
-      <div class="settings-row">
-        <div class="settings-copy">
-          <h3 id="ai-enabled-title">AI Assist</h3>
-          <p>
-            When on, change groups and diffs gain an advisory summary. Every deterministic count,
-            field value and SLE figure in this application is computed without a model: AI Assist
-            only ever adds a narrative layer on top of them.
-          </p>
-        </div>
-        <span class="cap muted">{{ enabled() ? 'On' : 'Off' }}</span>
+      <div class="switchrow">
         <button
           class="switch"
           type="button"
@@ -36,6 +27,14 @@
           [attr.aria-checked]="enabled()"
           (click)="toggleEnabled()"
         ></button>
+        <div class="stack" style="--g: 4px">
+          <h3 id="ai-enabled-title">AI Assist</h3>
+          <p>
+            When on, change groups and diffs gain an advisory summary. Every deterministic count,
+            field value and SLE figure in this application is computed without a model: AI Assist
+            only ever adds a narrative layer on top of them.
+          </p>
+        </div>
       </div>
     </section>
 
@@ -43,7 +42,7 @@
       <div class="hd">
         <h2 class="h2" id="ai-provider-title">Provider</h2>
       </div>
-      <div class="bd stack gap-16">
+      <div class="bd stack" style="--g: 16px">
         <label class="field"
           >OpenAI-compatible base URL
           <input
@@ -63,7 +62,7 @@
           >
         </label>
 
-        <div class="stack gap-8">
+        <div class="stack" style="--g: 8px">
           <span class="field" id="ai-key-label">API key</span>
           @if (keyEditing()) {
             <div class="row">
@@ -107,7 +106,7 @@
               }
             </div>
           }
-          <p class="cap muted">
+          <p class="cap">
             Optional for endpoints that do not require authentication. Stored encrypted and never
             returned by the API. Only the last four characters are ever displayed, and leaving this
             field untouched keeps the stored key when you save other settings.
@@ -137,13 +136,13 @@
             }
           }
         </div>
-        <p class="cap muted">
+        <p class="cap">
           Test connection and Fetch models use the values above without saving them. A stored key is
           used only at its saved URL; enter a key to test a different endpoint that requires one.
           Save your settings after choosing a model.
         </p>
         @if (lastTest()) {
-          <p class="cap muted">{{ lastTest() }}</p>
+          <p class="cap">{{ lastTest() }}</p>
         }
       </div>
     </section>
@@ -152,7 +151,7 @@
       <div class="hd">
         <h2 class="h2" id="ai-model-title">Model</h2>
         <div class="row">
-          <span class="cap muted">Current: {{ model() || 'none selected' }}</span>
+          <span class="cap">Current: {{ model() || 'none selected' }}</span>
           <button
             class="btn sm"
             type="button"
@@ -163,11 +162,11 @@
           </button>
         </div>
       </div>
-      <div class="bd stack gap-16">
+      <div class="bd stack" style="--g: 16px">
         @switch (modelState()) {
           @case ('loading') {
-            <div class="stack gap-8">
-              <div class="skeleton" style="height: 40px"></div>
+            <div class="stack" style="--g: 8px">
+              <div class="skel" style="height: 40px"></div>
               <span class="cap muted row" role="status">
                 <span class="spin" aria-hidden="true"></span>Reading the provider's model list…
               </span>
@@ -187,17 +186,17 @@
             </label>
           }
           @default {
-            <p class="cap muted">
+            <p class="cap">
               Models are read from the endpoint rather than hard-coded, so a self-hosted gateway
               lists whatever it actually serves. Fetch to see what this key can reach.
             </p>
           }
         }
         @if (fetchError()) {
-          <div class="notice bad failure">{{ fetchError() }}</div>
+          <div class="notice bad">{{ fetchError() }}</div>
         }
 
-        <label class="field budget"
+        <label class="field"
           >Response budget, in tokens
           <input class="input"
             id="ai-max-tokens"
@@ -216,14 +215,7 @@
     </section>
 
     <section class="panel pad" aria-label="Behaviour">
-      <div class="settings-row">
-        <div class="settings-copy">
-          <h3 id="ai-auto-title">Summarise automatically when a diff opens</h3>
-          <p id="ai-auto-note">
-            Off by default. Leaving it off means no diff ever leaves your network unless someone
-            asks for a summary, which is the defensible default for a read-only tool.
-          </p>
-        </div>
+      <div class="switchrow">
         <button
           class="switch"
           type="button"
@@ -233,21 +225,18 @@
           [attr.aria-checked]="automaticSummaries()"
           (click)="toggleAutomatic()"
         ></button>
+        <div class="stack" style="--g: 4px">
+          <h3 id="ai-auto-title">Summarise automatically when a diff opens</h3>
+          <p id="ai-auto-note">
+            Off by default. Leaving it off means no diff ever leaves your network unless someone
+            asks for a summary, which is the defensible default for a read-only tool.
+          </p>
+        </div>
       </div>
     </section>
 
-    <section class="panel pad stack gap-16" aria-label="Guardian second opinion">
-      <div class="settings-row">
-        <div class="settings-copy">
-          <h3 id="ai-decision-title">Second opinion on Guardian reports</h3>
-          <p id="ai-decision-note">
-            After each Guardian investigation, a decision model (a JEV-style
-            <span class="mono">/decision</span> endpoint, such as llama.cpp's) rates the same
-            impacts from the same evidence. It never changes the verdict: when it disagrees with the
-            agent, the report is marked for review. Its scores are shown but not trusted on their
-            own.
-          </p>
-        </div>
+    <section class="panel pad stack" style="--g: 16px" aria-label="Guardian second opinion">
+      <div class="switchrow">
         <button
           class="switch"
           type="button"
@@ -257,6 +246,16 @@
           [attr.aria-checked]="decisionEnabled()"
           (click)="toggleDecision()"
         ></button>
+        <div class="stack" style="--g: 4px">
+          <h3 id="ai-decision-title">Second opinion on Guardian reports</h3>
+          <p id="ai-decision-note">
+            After each Guardian investigation, a decision model (a JEV-style
+            <span class="mono">/decision</span> endpoint, such as llama.cpp's) rates the same
+            impacts from the same evidence. It never changes the verdict: when it disagrees with the
+            agent, the report is marked for review. Its scores are shown but not trusted on their
+            own.
+          </p>
+        </div>
       </div>
       @if (decisionEnabled()) {
         <label class="field"
@@ -280,7 +279,7 @@
       }
     </section>
 
-    <div class="stack gap-8">
+    <div class="stack" style="--g: 8px">
       @if (incomplete()) {
         <div class="notice warn">
           <span>A base URL and a model are required while AI Assist is on.</span>
@@ -296,7 +295,7 @@
           {{ isSaving('settings') ? 'Saving…' : 'Save provider settings' }}
         </button>
       </div>
-      <p class="cap muted">
+      <p class="cap">
         Deterministic analysis (diffs, change groups, impact and restore) works with AI Assist
         switched off. Nothing on this page affects it.
       </p>

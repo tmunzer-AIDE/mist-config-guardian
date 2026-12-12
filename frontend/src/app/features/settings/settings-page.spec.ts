@@ -112,7 +112,7 @@ describe('SettingsPage', () => {
 
     expect(element.querySelectorAll('[role="tab"]')).toHaveLength(9);
     expect(
-      element.querySelector('[role="tabpanel"] [aria-busy="true"] .skeleton-line'),
+      element.querySelector('[role="tabpanel"] [aria-busy="true"] .skel'),
     ).not.toBeNull();
   });
 

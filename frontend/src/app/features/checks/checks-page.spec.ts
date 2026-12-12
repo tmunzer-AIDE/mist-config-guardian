@@ -10,6 +10,7 @@ import { NAV } from '../../shell/nav';
 import { notificationLink } from '../../shell/notification-drawer';
 import { ChecksPage, objectLabel } from './checks-page';
 import { CheckFinding, CheckRule, Checks } from './checks.service';
+import { pageAction, pageSub } from '../../shared/page-head.testing';
 
 const ROOT = '/api/v1/organizations/org-1/policy';
 const ROLES: UserRole[] = ['viewer', 'operator', 'administrator'];
@@ -146,13 +147,13 @@ describe('ChecksPage', () => {
   it('lists open findings, the accepted ones apart, and every rule', async () => {
     await render('viewer');
     const page = text();
-    expect(page).toContain('Last read');
+    expect(pageSub()).toContain('Last read');
     expect(page).toContain('1 critical');
     expect(page).toContain('1 warning');
     expect(page).not.toContain('1 warnings');
     const rows = Array.from(element.querySelectorAll('#checks-findings-heading'))
       .map((heading) => heading.closest('section')!)
-      .flatMap((section) => Array.from(section.querySelectorAll('.finding')));
+      .flatMap((section) => Array.from(section.querySelectorAll('[data-finding], [data-accepted]')));
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain('Title of wlan-legacy-encryption');
     expect(rows[0].textContent).toContain('Security is WEP.');
@@ -210,7 +211,7 @@ describe('ChecksPage', () => {
 
   it('lets an operator run the checks, accept a finding with a note, and reopen one', async () => {
     await render('operator');
-    button('Run now')!.click();
+    (pageAction('Run now') as HTMLButtonElement).click();
     await settle();
     const run = http.expectOne(`${ROOT}/evaluate`);
     expect(run.request.method).toBe('POST');
@@ -219,7 +220,7 @@ describe('ChecksPage', () => {
 
     button('Accept')!.click();
     await settle();
-    const input = element.querySelector<HTMLInputElement>('.accept-form input')!;
+    const input = element.querySelector<HTMLInputElement>('[data-accept-form] input')!;
     input.value = ' Lab only ';
     input.dispatchEvent(new Event('input'));
     button('Accept this finding')!.click();
@@ -240,7 +241,7 @@ describe('ChecksPage', () => {
       ],
     });
     await settle();
-    expect(element.querySelector('.accept-form')).toBeNull();
+    expect(element.querySelector('[data-accept-form]')).toBeNull();
     expect(text()).toContain('“Lab only”');
     expect(text()).not.toContain('1 critical');
 
@@ -276,7 +277,7 @@ describe('ChecksPage', () => {
     });
     await settle();
     expect(text()).toContain('1 of 3 on');
-    expect(element.querySelectorAll('.finding')).toHaveLength(1);
+    expect(element.querySelectorAll('[data-finding], [data-accepted]')).toHaveLength(1);
 
     Array.from(element.querySelectorAll<HTMLButtonElement>('[role="switch"]'))[2].click();
     await settle();
@@ -293,11 +294,11 @@ describe('ChecksPage', () => {
     await render('viewer', null);
     http.expectOne(ROOT).flush(null, { status: 500, statusText: 'Server Error' });
     await settle();
-    expect(text()).toContain('The checks could not be loaded.');
+    expect(text()).toContain('The checks could not be loaded');
     button('Try again')!.click();
     await settle();
     http.expectOne(ROOT).flush(STATE);
     await settle();
-    expect(element.querySelectorAll('.finding')).toHaveLength(3);
+    expect(element.querySelectorAll('[data-finding], [data-accepted]')).toHaveLength(3);
   });
 });

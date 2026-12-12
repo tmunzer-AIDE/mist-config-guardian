@@ -1,4 +1,4 @@
-<div class="stack gap-16">
+<div class="stack" style="--g: 16px">
   <p class="muted">
     Declare a period when nothing should change, such as a holiday peak, an audit or a year-end
     close. Guardian does not stop a change in Mist: it tells you at once when one is made during a
@@ -19,7 +19,7 @@
       </div>
     }
     @if (error()) {
-      <div class="notice bad failure" role="alert">{{ error() }}</div>
+      <div class="notice bad" role="alert">{{ error() }}</div>
     }
 
     <section class="panel" aria-labelledby="freezes-heading">
@@ -31,7 +31,7 @@
       </div>
 
       @if (form(); as draft) {
-        <form class="bd stack gap-16 freeze-form" (submit)="$event.preventDefault(); save()">
+        <form class="bd stack" style="--g: 16px" (submit)="$event.preventDefault(); save()">
           <h3 class="h3">{{ draft.id ? 'Edit ' + draft.name : 'New freeze' }}</h3>
           <div class="formgrid">
             <label class="field"
@@ -65,7 +65,7 @@
               />
             </label>
           </div>
-          <p class="cap muted">{{ clock.zoneNote() }}, as set in your account.</p>
+          <p class="cap">{{ clock.zoneNote() }}, as set in your account.</p>
           <label class="field"
             >Reason, shown beside the freeze
             <input class="input"
@@ -91,7 +91,7 @@
                 <span>Every organization, including new ones</span>
               </label>
               @if (!draft.allOrganizations) {
-                <div class="choice-grid">
+                <div class="formgrid">
                   @for (organization of organizations(); track organization.id) {
                     <label class="check">
                       <input
@@ -108,7 +108,7 @@
           }
 
           @if (formProblem(); as problem) {
-            <p class="cap muted" role="status">{{ problem }}</p>
+            <p class="cap" role="status">{{ problem }}</p>
           }
           <div class="row">
             <button
@@ -151,19 +151,19 @@
                     @if (row.window.note) {
                       <span class="sub note">{{ row.window.note }}</span>
                     }
-                    <span class="sub table-compact-only">{{ row.covers }}</span>
+                    <span class="sub">{{ row.covers }}</span>
                   </td>
-                  <td class="period">{{ row.period }}</td>
-                  <td class="covers">{{ row.covers }}</td>
+                  <td >{{ row.period }}</td>
+                  <td >{{ row.covers }}</td>
                   <td>
-                    <span class="pill" [class]="row.pill">{{ row.state }}</span>
+                    <app-pill [label]="row.state" [kind]="row.pill" />
                     @if (row.seen) {
-                      <span class="sub" [class.seen-some]="row.window.changes > 0">{{
+                      <span class="sub" [class.bad-t]="row.window.changes > 0">{{
                         row.seen
                       }}</span>
                     }
                   </td>
-                  <td class="actions-cell">
+                  <td><div class="rowact">
                     @if (row.window.phase === 'active') {
                       <button class="linkbtn" type="button" (click)="requestEnd(row.window)">
                         End now
@@ -179,14 +179,14 @@
                     >
                       Delete
                     </button>
-                  </td>
+                  </div></td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
         <div class="bd">
-          <p class="cap muted">{{ clock.zoneNote() }}.</p>
+          <p class="cap">{{ clock.zoneNote() }}.</p>
         </div>
       }
     </section>

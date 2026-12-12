@@ -1,4 +1,4 @@
-<div class="stack gap-16">
+<div class="stack" style="--g: 16px">
   @if (!canManage()) {
     <div class="notice info" role="note">
       <span
@@ -14,20 +14,11 @@
       </div>
     }
     @if (error()) {
-      <div class="notice bad failure" role="alert">{{ error() }}</div>
+      <div class="notice bad" role="alert">{{ error() }}</div>
     }
 
     <section class="panel pad" aria-label="Email delivery">
-      <div class="settings-row">
-        <div class="settings-copy">
-          <h3 id="smtp-enabled-title">Email delivery</h3>
-          <p>
-            When on, invitation and notification mail is sent through the SMTP server configured
-            below. Off, or unconfigured, an administrator still gets a direct invitation link to
-            share by hand.
-          </p>
-        </div>
-        <span class="cap muted">{{ enabled() ? 'On' : 'Off' }}</span>
+      <div class="switchrow">
         <button
           class="switch"
           type="button"
@@ -36,6 +27,14 @@
           [attr.aria-checked]="enabled()"
           (click)="toggleEnabled()"
         ></button>
+        <div class="stack" style="--g: 4px">
+          <h3 id="smtp-enabled-title">Email delivery</h3>
+          <p>
+            When on, invitation and notification mail is sent through the SMTP server configured
+            below. Off, or unconfigured, an administrator still gets a direct invitation link to
+            share by hand.
+          </p>
+        </div>
       </div>
     </section>
 
@@ -43,7 +42,7 @@
       <div class="hd">
         <h2 class="h2" id="smtp-server-title">SMTP server</h2>
       </div>
-      <div class="bd stack gap-16">
+      <div class="bd stack" style="--g: 16px">
         <div class="formgrid">
           <label class="field"
             >Host
@@ -78,7 +77,7 @@
             </select>
           </label>
         </div>
-        <p class="cap muted">
+        <p class="cap">
           STARTTLS upgrades a plain connection before authenticating; implicit TLS connects
           encrypted from the start. None sends unencrypted and cannot carry a username or password.
         </p>
@@ -89,7 +88,7 @@
       <div class="hd">
         <h2 class="h2" id="smtp-auth-title">Authentication</h2>
       </div>
-      <div class="bd stack gap-16">
+      <div class="bd stack" style="--g: 16px">
         <div class="formgrid">
           <label class="field"
             >Username
@@ -116,7 +115,7 @@
             />
           </label>
         </div>
-        <p class="cap muted">
+        <p class="cap">
           {{ passwordHint() }} Stored encrypted and never returned by the API: leaving this field
           blank when you save keeps the stored password.
         </p>
@@ -164,7 +163,7 @@
       </div>
     </section>
 
-    <section class="panel pad stack gap-8" aria-label="Test the connection">
+    <section class="panel pad stack" style="--g: 8px" aria-label="Test the connection">
       <div class="row">
         <button
           class="btn"
@@ -188,16 +187,16 @@
           }
         }
       </div>
-      <p class="cap muted">
+      <p class="cap">
         Test connection always checks the saved settings, not unsaved changes above: save first if
         you just edited the server, port, security, username or password.
       </p>
       @if (lastTest()) {
-        <p class="cap muted">{{ lastTest() }}</p>
+        <p class="cap">{{ lastTest() }}</p>
       }
     </section>
 
-    <div class="stack gap-8">
+    <div class="stack" style="--g: 8px">
       @if (incomplete()) {
         <div class="notice warn">
           <span>A host and a from address are required while email delivery is on.</span>

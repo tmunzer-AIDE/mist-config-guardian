@@ -1,4 +1,4 @@
-<div class="stack gap-16">
+<div class="stack" style="--g: 16px">
   <p class="muted">
     Send alerts outside the app: impact after a change, failed restores, approvals waiting, and
     problems with backups, the webhook, reconciliation or the service token.
@@ -18,7 +18,7 @@
       </div>
     }
     @if (error()) {
-      <div class="notice bad failure" role="alert">{{ error() }}</div>
+      <div class="notice bad" role="alert">{{ error() }}</div>
     }
     @if (list(); as current) {
       @if (!current.links_enabled) {
@@ -41,7 +41,7 @@
 
       @if (form(); as draft) {
         <form
-          class="bd stack gap-16 channel-form"
+          class="bd stack" style="--g: 16px"
           (submit)="$event.preventDefault(); save()"
         >
           <h3 class="h3">{{ draft.id ? 'Edit ' + draft.name : 'New channel' }}</h3>
@@ -114,7 +114,7 @@
                 (input)="text('url', $event)"
               />
             </label>
-            <p class="cap muted">
+            <p class="cap">
               @switch (draft.kind) {
                 @case ('slack') {
                   In Slack, add an Incoming Webhook to the channel and paste its URL.
@@ -169,7 +169,7 @@
               <span>All kinds, including new ones</span>
             </label>
             @if (!draft.allKinds) {
-              <div class="choice-grid">
+              <div class="formgrid">
                 @for (kind of kindOptions(); track kind) {
                   <label class="check">
                     <input
@@ -196,7 +196,7 @@
                 <span>Every organization, including new ones</span>
               </label>
               @if (!draft.allOrganizations) {
-                <div class="choice-grid">
+                <div class="formgrid">
                   @for (organization of organizations(); track organization.id) {
                     <label class="check">
                       <input
@@ -213,7 +213,7 @@
           }
 
           @if (formProblem(); as problem) {
-            <p class="cap muted" role="status">{{ problem }}</p>
+            <p class="cap" role="status">{{ problem }}</p>
           }
           <div class="row">
             <button
@@ -254,14 +254,14 @@
                     <span class="strong">{{ row.channel.name }}</span>
                     <span class="sub">{{ row.kindLabel }} · {{ row.destination }}</span>
                   </td>
-                  <td class="filters">{{ row.filters }}</td>
+                  <td >{{ row.filters }}</td>
                   <td>
-                    <span class="pill" [class]="row.status.pill">{{ row.status.label }}</span>
+                    <app-pill [label]="row.status.label" [kind]="row.status.pill" />
                     @if (row.status.detail) {
                       <span class="sub">{{ row.status.detail }}</span>
                     }
                   </td>
-                  <td class="actions-cell">
+                  <td><div class="rowact">
                     <button
                       class="linkbtn"
                       type="button"
@@ -291,29 +291,27 @@
                     >
                       Delete
                     </button>
-                  </td>
+                  </div></td>
                 </tr>
                 @if (history(); as open) {
                   @if (open.id === row.channel.id) {
-                    <tr class="history-row">
+                    <tr >
                       <td colspan="4">
                         @if (open.rows.length === 0) {
-                          <p class="cap muted">
+                          <p class="cap">
                             Nothing sent to this channel in the last 30 days.
                           </p>
                         } @else {
-                          <ul class="history">
+                          <ul class="stack" style="--g: 6px">
                             @for (delivery of open.rows; track delivery.id) {
                               <li>
-                                <span class="pill" [class]="deliveryPill(delivery)">{{
-                                  delivery.status
-                                }}</span>
-                                <span class="history-title">{{
+                                <app-pill [label]="delivery.status" [kind]="deliveryPill(delivery)" />
+                                <span >{{
                                   delivery.title ?? 'Removed alert'
                                 }}</span>
                                 <span class="cap muted nowrap">{{ deliveryWhen(delivery) }}</span>
                                 @if (delivery.last_error) {
-                                  <span class="cap muted history-error">{{
+                                  <span class="cap">{{
                                     delivery.last_error
                                   }}</span>
                                 }

@@ -12,6 +12,7 @@ import { AuthService } from '../../core/auth.service';
 import { formatInstant } from '../../core/format';
 import { GitMirror, GitMirrorsService } from './git-mirrors.service';
 import { ConfirmRequest } from './settings-dialogs';
+import { Pill } from '../../shared/status';
 
 interface Form {
   organizationId: string;
@@ -33,10 +34,10 @@ interface Form {
  * is dropped with the form; nothing the API returns contains it.
  */
 @Component({
+  imports: [Pill],
   selector: 'app-git-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './git-tab.html',
-  styleUrl: './git-tab.scss',
 })
 export class GitTab {
   private readonly mirrors = inject(GitMirrorsService);

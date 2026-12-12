@@ -20,6 +20,7 @@ import {
   AlertsService,
 } from './alerts.service';
 import { ConfirmRequest } from './settings-dialogs';
+import { Pill } from '../../shared/status';
 
 export const KIND_LABELS: Record<AlertChannelKind, string> = {
   email: 'Email',
@@ -110,10 +111,10 @@ function blankForm(): Form {
  * only through interpolation: it is whatever a remote server chose to send.
  */
 @Component({
+  imports: [Pill],
   selector: 'app-alerts-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './alerts-tab.html',
-  styleUrl: './alerts-tab.scss',
 })
 export class AlertsTab {
   private readonly alerts = inject(AlertsService);

@@ -16,11 +16,14 @@ import { formatInstant } from '../../core/format';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { SkeletonLines } from '../../shared/skeleton-lines';
 import { CheckFinding, CheckRule, Checks, CheckSeverity, ChecksService } from './checks.service';
+import { PageHead } from '../../shared/page-head';
+import { PageActions } from '../../shared/page-head';
+import { Pill } from '../../shared/status';
 
 const SEVERITY: Record<CheckSeverity, { label: string; pill: string }> = {
   critical: { label: 'Critical', pill: 'bad' },
   warning: { label: 'Warning', pill: 'warn' },
-  info: { label: 'Note', pill: 'run' },
+  info: { label: 'Note', pill: 'off' },
 };
 
 /** What an object is called in a row: its kind, its name and its site. */
@@ -63,11 +66,9 @@ interface FindingRow {
  */
 @Component({
   selector: 'app-checks-page',
-  imports: [RouterLink, SkeletonLines],
+  imports: [RouterLink, SkeletonLines, PageHead, PageActions, Pill],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'page-flow' },
   templateUrl: './checks-page.html',
-  styleUrl: './checks-page.scss',
 })
 export class ChecksPage {
   private readonly organizations = inject(OrganizationContextService);

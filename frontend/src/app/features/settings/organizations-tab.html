@@ -1,4 +1,4 @@
-<div class="stack gap-16">
+<div class="stack" style="--g: 16px">
   <div class="row between">
     <p class="muted">
       Service tokens must be read-only. Write-capable tokens are refused at onboarding.
@@ -13,8 +13,8 @@
       <div class="hd">
         <h2 class="h2" id="add-org-title">Onboard a Mist organization</h2>
       </div>
-      <div class="bd stack gap-16">
-        <p class="cap muted">
+      <div class="bd stack" style="--g: 16px">
+        <p class="cap">
           The organization's name and identifier are read from Mist with the token, so nothing here
           can disagree with the cloud.
         </p>
@@ -59,7 +59,7 @@
             />
           </label>
         </div>
-        <div class="stack gap-8">
+        <div class="stack" style="--g: 8px">
           <span class="field" id="add-schedule">Check for changes</span>
           <div class="seg" role="group" aria-labelledby="add-schedule">
             @for (preset of presets; track preset.minutes) {
@@ -72,7 +72,7 @@
               </button>
             }
           </div>
-          <p class="cap muted">
+          <p class="cap">
             Checks for changes {{ addCronLabel() }}. A write-capable token is refused: onboarding
             reads the token's privileges from Mist before storing it.
           </p>
@@ -102,7 +102,7 @@
     </div>
   }
   @if (error()) {
-    <div class="notice bad failure" role="alert">{{ error() }}</div>
+    <div class="notice bad" role="alert">{{ error() }}</div>
   }
 
   @if (cards().length === 0) {
@@ -116,29 +116,30 @@
   }
 
   @for (card of cards(); track card.id) {
-    <section class="panel org-card" [attr.aria-label]="card.name">
-      <button
-        class="org-summary"
-        type="button"
-        [attr.aria-expanded]="card.expanded"
-        [attr.aria-controls]="'org-detail-' + card.id"
-        (click)="toggle(card.organization)"
-      >
-        <svg class="org-caret" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m9 6 6 6-6 6" />
-        </svg>
-        <span class="org-name">{{ card.name }}</span>
-        <span class="pill" [class]="card.statusPill">{{ card.status }}</span>
-        @if (card.isCurrent) {
-          <span class="pill plain">Current organization</span>
-        }
-        <span class="cap muted">{{ card.region }}</span>
-        <span class="cap muted org-snapshot">{{ card.snapshotLabel }}</span>
-      </button>
+    <section class="panel" [attr.aria-label]="card.name">
+      <div class="hd">
+        <div class="row">
+          <button
+            class="linkbtn strong"
+            type="button"
+            data-org-toggle
+            [attr.aria-expanded]="card.expanded"
+            [attr.aria-controls]="'org-detail-' + card.id"
+            (click)="toggle(card.organization)"
+          >
+            {{ card.name }}
+          </button>
+          <app-pill [label]="card.status" [kind]="card.statusPill" />
+          @if (card.isCurrent) {
+            <span class="pill plain">Current organization</span>
+          }
+        </div>
+        <span class="cap">{{ card.region }} · {{ card.snapshotLabel }}</span>
+      </div>
 
       @if (card.expanded) {
-        <div class="org-detail" [id]="'org-detail-' + card.id">
-          <div class="stack gap-16">
+        <div class="bd cols" [id]="'org-detail-' + card.id">
+          <div class="col stack" style="--g: 16px">
             <h3 class="h3">Credentials and schedule</h3>
             <dl class="kv">
               <dt>Mist organization ID</dt>
@@ -173,7 +174,7 @@
             </dl>
 
             @if (card.tokenEditing) {
-              <div class="stack gap-8 inset">
+              <div class="stack" style="--g: 8px">
                 <label class="field"
                   >New read-only service token
                   <input
@@ -187,7 +188,7 @@
                     (input)="onTokenInput($event)"
                   />
                 </label>
-                <p class="cap muted">
+                <p class="cap">
                   The token is verified against the Mist cloud before it is stored, and a
                   write-capable token is refused.
                 </p>
@@ -207,10 +208,10 @@
               </div>
             }
             @if (card.credentialError) {
-              <div class="notice bad failure">{{ card.credentialError }}</div>
+              <div class="notice bad">{{ card.credentialError }}</div>
             }
 
-            <div class="stack gap-8 org-section">
+            <div class="stack" style="--g: 8px">
               <span class="field" [id]="'schedule-' + card.id">Check for changes</span>
               <div class="seg" role="group" [attr.aria-labelledby]="'schedule-' + card.id">
                 @for (preset of presets; track preset.minutes) {
@@ -225,7 +226,7 @@
                 }
               </div>
               <p class="cap">{{ card.reconSummary }}</p>
-              <p class="cap muted">
+              <p class="cap">
                 Webhooks deliver changes within seconds; this schedule is the safety net that
                 catches anything a webhook missed.
               </p>
@@ -241,7 +242,7 @@
               </div>
             </div>
 
-            <div class="formgrid org-section">
+            <div class="formgrid">
               <label class="field"
                 >Configuration retention, in days
                 <input class="input"
@@ -290,12 +291,12 @@
             }
           </div>
 
-          <div class="stack gap-16">
+          <div class="col stack" style="--g: 16px">
             <h3 class="h3">Webhook</h3>
-            <div class="stack gap-8">
+            <div class="stack" style="--g: 8px">
               <p class="cap">{{ card.webhookLabel }}</p>
-              <code class="endpoint">{{ card.endpoint }}</code>
-              <p class="cap muted">Last delivery received {{ card.webhookLastReceived }}.</p>
+              <code >{{ card.endpoint }}</code>
+              <p class="cap">Last delivery received {{ card.webhookLastReceived }}.</p>
             </div>
             <div class="row">
               <button class="btn sm" type="button" (click)="copyEndpoint(card.endpoint)">
@@ -307,16 +308,16 @@
                 </button>
               }
             </div>
-            <p class="cap muted">
+            <p class="cap">
               A rotated secret is shown once, immediately after generation, and never again.
             </p>
 
             @if (canManage()) {
-              <div class="stack gap-8 org-section">
+              <div class="stack" style="--g: 8px">
                 <h3 class="h3">Snapshot history</h3>
                 @if (card.historyError) {
                   <div class="notice bad" role="alert">
-                    <span class="notice-text">Snapshot history could not be loaded.</span>
+                    <span >Snapshot history could not be loaded.</span>
                     <button
                       class="btn sm"
                       type="button"
@@ -327,7 +328,7 @@
                   </div>
                 }
                 @if (card.history.length > 0) {
-                  <div class="tbl-wrap result-table">
+                  <div class="tbl-wrap">
                     <table class="tbl">
                       <caption class="sr">
                         Snapshots for
@@ -352,7 +353,7 @@
                             <td class="num">{{ row.objects }}</td>
                             <td class="num muted">{{ row.duration }}</td>
                             <td>
-                              <span class="pill" [class]="row.pill">{{ row.status }}</span>
+                              <app-pill [label]="row.status" [kind]="row.pill" />
                             </td>
                           </tr>
                         }
@@ -360,7 +361,7 @@
                     </table>
                   </div>
                 } @else if (!card.historyError) {
-                  <p class="cap muted">
+                  <p class="cap">
                     {{
                       card.historyLoaded
                         ? 'No snapshots recorded yet.'
@@ -372,7 +373,7 @@
             }
 
             @if (!card.isCurrent) {
-              <div class="org-section">
+              <div >
                 <button class="btn" type="button" (click)="switchScope(card.organization)">
                   Switch to {{ card.name }}
                 </button>

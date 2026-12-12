@@ -1,4 +1,4 @@
-<div class="stack gap-16">
+<div class="stack" style="--g: 16px">
   <p class="muted">
     Local application accounts. Mist super-user authentication is separate and unaffected.
   </p>
@@ -17,14 +17,14 @@
       </div>
     }
     @if (error()) {
-      <div class="notice bad failure" role="alert">{{ error() }}</div>
+      <div class="notice bad" role="alert">{{ error() }}</div>
     }
     @if (invitationLink(); as invitation) {
-      <div class="notice warn token">
-        <span class="stack gap-8">
+      <div class="notice warn">
+        <span class="stack" style="--g: 8px">
           <strong>Shown once</strong>
           <span>Activation link for {{ invitation.email }}:</span>
-          <a class="mono token-value" [href]="invitation.url">{{ invitation.url }}</a>
+          <a class="mono" data-invitation-link [href]="invitation.url">{{ invitation.url }}</a>
         </span>
         @if (canCopyLink()) {
           <button class="btn sm" type="button" (click)="copyLink(invitation.url)">
@@ -43,7 +43,7 @@
       </div>
 
       @if (inviteOpen()) {
-        <form class="bd stack gap-16 invite" [formGroup]="inviteForm" (ngSubmit)="invite()">
+        <form class="bd stack" style="--g: 16px" [formGroup]="inviteForm" (ngSubmit)="invite()">
           <div class="formgrid">
             <label class="field"
               >Email
@@ -67,7 +67,7 @@
               </select>
             </label>
           </div>
-          <p class="cap muted">
+          <p class="cap">
             Viewers browse history. Operators build restore plans. Administrators authorize restores
             and manage this page.
           </p>
@@ -104,12 +104,10 @@
                 </td>
                 <td>
                   @if (row.guard) {
-                    <span class="pill" [class]="row.rolePill" [title]="row.guard">
-                      {{ row.roleLabel }}
-                    </span>
+                    <app-pill [label]="row.roleLabel" [kind]="row.rolePill" [attr.title]="row.guard" />
                   } @else {
                     <select
-                      class="input role-select"
+                      class="input"
                       [attr.aria-label]="'Role for ' + row.name"
                       [value]="row.role"
                       [disabled]="isBusy(row.id)"
@@ -122,13 +120,13 @@
                   }
                 </td>
                 <td>
-                  <span class="pill" [class]="row.statusPill">{{ row.status }}</span>
+                  <app-pill [label]="row.status" [kind]="row.statusPill" />
                 </td>
                 <td>
-                  <span class="pill" [class]="row.mfaPill">{{ row.mfa }}</span>
+                  <app-pill [label]="row.mfa" [kind]="row.mfaPill" />
                 </td>
                 <td class="nowrap">{{ row.lastSignIn }}</td>
-                <td class="actions-cell">
+                <td><div class="rowact">
                   @if (row.canResend) {
                     <button
                       class="linkbtn"
@@ -168,7 +166,7 @@
                       Deactivate
                     </button>
                   }
-                </td>
+                </div></td>
               </tr>
             }
           </tbody>
@@ -176,7 +174,7 @@
       </div>
 
       <div class="bd">
-        <p class="cap muted">
+        <p class="cap">
           Operators can browse history and build plans. Administrators can authorize restores and
           approve exact point-in-time operations. At least one active administrator must always
           remain.

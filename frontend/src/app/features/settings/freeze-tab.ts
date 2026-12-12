@@ -13,6 +13,7 @@ import { ClockService } from '../../core/clock.service';
 import { FreezeService, FreezeWindow } from '../../core/freeze.service';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { ConfirmRequest } from './settings-dialogs';
+import { Pill } from '../../shared/status';
 
 interface Form {
   /** Null for a freeze that is being declared. */
@@ -35,10 +36,10 @@ const HOUR = 3_600_000;
  * administrator and Mist, so it tells who changed what, and cannot stop it.
  */
 @Component({
+  imports: [Pill],
   selector: 'app-freeze-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './freeze-tab.html',
-  styleUrl: './freeze-tab.scss',
 })
 export class FreezeTab {
   private readonly freezes = inject(FreezeService);

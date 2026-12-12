@@ -14,6 +14,7 @@ import { ClockService } from '../../core/clock.service';
 import { Tone, TONE_PILL } from '../../core/tone';
 import { ManagedUser, UserInviteResult, UsersService } from './users.service';
 import { type ConfirmRequest } from './settings-dialogs';
+import { Pill } from '../../shared/status';
 
 const ROLES: readonly UserRole[] = ['viewer', 'operator', 'administrator'];
 
@@ -27,10 +28,9 @@ const ROLES: readonly UserRole[] = ['viewer', 'operator', 'administrator'];
  */
 @Component({
   selector: 'app-users-tab',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Pill],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './users-tab.html',
-  styleUrl: './users-tab.scss',
 })
 export class UsersTab {
   private readonly users = inject(UsersService);

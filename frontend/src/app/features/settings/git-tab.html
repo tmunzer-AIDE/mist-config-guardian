@@ -1,4 +1,4 @@
-<div class="stack gap-16">
+<div class="stack" style="--g: 16px">
   <p class="muted">
     Keep each organization's configuration in a Git repository: one file per object and one commit
     per Mist change, authored by the administrator who made it. The repository is a second copy you
@@ -16,7 +16,7 @@
       </div>
     }
     @if (error()) {
-      <div class="notice bad failure" role="alert">{{ error() }}</div>
+      <div class="notice bad" role="alert">{{ error() }}</div>
     }
 
     <section class="panel" aria-labelledby="git-mirrors-heading">
@@ -25,7 +25,7 @@
       </div>
 
       @if (form(); as draft) {
-        <form class="bd stack gap-16 mirror-form" (submit)="$event.preventDefault(); save()">
+        <form class="bd stack" style="--g: 16px" (submit)="$event.preventDefault(); save()">
           <h3 class="h3">
             {{ draft.existing ? 'Mirror of ' : 'Set up a mirror of ' }}{{ draft.organizationName }}
           </h3>
@@ -105,7 +105,7 @@
           </ul>
 
           @if (formProblem(); as problem) {
-            <p class="cap muted" role="status">{{ problem }}</p>
+            <p class="cap" role="status">{{ problem }}</p>
           }
           <div class="row">
             <button
@@ -147,22 +147,22 @@
                   </td>
                   <td>
                     @if (row.mirror.configured) {
-                      <span class="mono repository">{{ row.mirror.url }}</span>
+                      <span class="mono">{{ row.mirror.url }}</span>
                       <span class="sub">Branch {{ row.mirror.branch }}</span>
                     } @else {
                       <span class="muted">None</span>
                     }
                   </td>
                   <td>
-                    <span class="pill" [class]="row.pill">{{ row.state }}</span>
+                    <app-pill [label]="row.state" [kind]="row.pill" />
                     @for (line of row.lines; track line) {
                       <span class="sub">{{ line }}</span>
                     }
                     @if (row.failure) {
-                      <span class="sub failure-line">{{ row.failure }}</span>
+                      <span class="sub"><span class="bad-t">Failed:</span> {{ row.failure }}</span>
                     }
                   </td>
-                  <td class="actions-cell">
+                  <td><div class="rowact">
                     @if (row.mirror.configured) {
                       <button
                         class="linkbtn"
@@ -187,7 +187,7 @@
                         Set up
                       </button>
                     }
-                  </td>
+                  </div></td>
                 </tr>
               }
             </tbody>

@@ -11,7 +11,7 @@
 
   @if (aggregate(); as summary) {
     <div class="bd row">
-      <span class="pill" [class]="summary.pill">{{ summary.statusLabel }}</span>
+      <app-pill [label]="summary.statusLabel" [kind]="summary.pill" />
       <span>{{ summary.summary }}</span>
     </div>
 
@@ -27,10 +27,10 @@
         </thead>
         <tbody>
           @for (row of rows(); track row.key) {
-            <tr class="health-row">
+            <tr >
               <th scope="row" class="strong">{{ row.label }}</th>
               <td>
-                <span class="pill" [class]="row.pill">{{ row.statusLabel }}</span>
+                <app-pill [label]="row.statusLabel" [kind]="row.pill" />
               </td>
               <td class="muted">{{ row.detail }}</td>
               <td class="num">{{ row.latency }}</td>
@@ -41,14 +41,14 @@
     </div>
 
     <div class="bd">
-      <p class="cap muted">
+      <p class="cap">
         Checked {{ summary.checkedAt }}. Readiness and liveness endpoints back this panel, so it can
         be scraped by an external monitor.
       </p>
     </div>
   } @else {
     <div class="bd">
-      <p class="cap muted">
+      <p class="cap">
         Health has not been read yet. Refresh to query the API, database, queue, workers, time
         series and Mist reachability.
       </p>
