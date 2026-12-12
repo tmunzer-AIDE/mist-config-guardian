@@ -1392,7 +1392,7 @@ dependencies = [
 
 [[package]]
 name = "guardian-core"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "aes-gcm",
  "base64 0.22.1",
@@ -1417,7 +1417,7 @@ dependencies = [
 
 [[package]]
 name = "guardian-jobs"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "bson",
  "chrono",
@@ -1433,7 +1433,7 @@ dependencies = [
 
 [[package]]
 name = "guardian-server"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "anyhow",
  "argon2",
@@ -1485,7 +1485,7 @@ dependencies = [
 
 [[package]]
 name = "guardian-store"
-version = "0.10.5"
+version = "0.10.6"
 dependencies = [
  "bson",
  "futures-util",

@@ -2,7 +2,7 @@
 # serves the API and the web application and runs the jobs and the scheduler; MongoDB is its only datastore.
 image:
   repository: docker.io/tmunzer/mist-config-guardian-rs
-  tag: "0.10.5"
+  tag: "0.10.6"
   pullPolicy: IfNotPresent
 
 # Replicas share the job queue and the scheduler through MongoDB, so each scheduled run happens once.
