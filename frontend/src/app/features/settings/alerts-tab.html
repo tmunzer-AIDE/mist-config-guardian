@@ -1,11 +1,11 @@
-<div class="stack gap-16">
-  <p class="ink2">
+<div class="stack" style="--g: 16px">
+  <p class="muted">
     Send alerts outside the app: impact after a change, failed restores, approvals waiting, and
     problems with backups, the webhook, reconciliation or the service token.
   </p>
 
   @if (!canManage()) {
-    <div class="notice neutral" role="note">
+    <div class="notice info" role="note">
       <span
         >Alert channels are managed by an administrator. You still see every alert in the
         bell.</span
@@ -13,16 +13,16 @@
     </div>
   } @else {
     @if (notice()) {
-      <div class="notice neutral" role="status">
+      <div class="notice info" role="status">
         <span>{{ notice() }}</span>
       </div>
     }
     @if (error()) {
-      <div class="alert error-alert failure" role="alert">{{ error() }}</div>
+      <div class="notice bad" role="alert">{{ error() }}</div>
     }
     @if (list(); as current) {
       @if (!current.links_enabled) {
-        <div class="notice attention" role="note">
+        <div class="notice warn" role="note">
           <span
             >Set <code>PUBLIC_BASE_URL</code> on the deployment so alerts can link back to the page
             they are about. Without it they are sent without a link.</span
@@ -31,24 +31,24 @@
       }
     }
 
-    <section class="card" aria-labelledby="alert-channels-heading">
-      <div class="card-head">
+    <section class="panel" aria-labelledby="alert-channels-heading">
+      <div class="hd">
         <h2 class="h2" id="alert-channels-heading">Channels</h2>
-        <button class="btn btn-sm btn-primary" type="button" (click)="openNew()">
+        <button class="btn sm primary" type="button" (click)="openNew()">
           Add channel
         </button>
       </div>
 
       @if (form(); as draft) {
         <form
-          class="card-body stack gap-16 channel-form"
+          class="bd stack" style="--g: 16px"
           (submit)="$event.preventDefault(); save()"
         >
           <h3 class="h3">{{ draft.id ? 'Edit ' + draft.name : 'New channel' }}</h3>
-          <div class="form-grid">
-            <label class="lbl"
+          <div class="formgrid">
+            <label class="field"
               >Name
-              <input
+              <input class="input"
                 id="alert-name"
                 type="text"
                 autocomplete="off"
@@ -57,9 +57,9 @@
                 (input)="text('name', $event)"
               />
             </label>
-            <label class="lbl"
+            <label class="field"
               >Send with
-              <select id="alert-kind" (change)="setKind($event)">
+              <select class="input" id="alert-kind" (change)="setKind($event)">
                 @for (option of channelKinds; track option[0]) {
                   <option [value]="option[0]" [selected]="option[0] === draft.kind">
                     {{ option[1] }}
@@ -67,9 +67,9 @@
                 }
               </select>
             </label>
-            <label class="lbl"
+            <label class="field"
               >Send
-              <select id="alert-minimum" (change)="setMinimum($event)">
+              <select class="input" id="alert-minimum" (change)="setMinimum($event)">
                 @for (option of severities; track option[0]) {
                   <option [value]="option[0]" [selected]="option[0] === draft.minimum">
                     {{ option[1] }}
@@ -80,9 +80,9 @@
           </div>
 
           @if (draft.kind === 'email') {
-            <label class="lbl"
+            <label class="field"
               >Recipients
-              <textarea
+              <textarea class="input"
                 id="alert-recipients"
                 rows="2"
                 spellcheck="false"
@@ -92,18 +92,18 @@
               ></textarea>
             </label>
             @if (list() && !list()!.email_enabled) {
-              <div class="notice attention" role="note">
+              <div class="notice warn" role="note">
                 <span
                   >Email delivery is off. Turn it on in the Email tab, or these alerts fail.</span
                 >
               </div>
             }
           } @else {
-            <label class="lbl"
+            <label class="field"
               >Webhook URL
               <input
                 id="alert-url"
-                class="mono"
+                class="input mono"
                 type="password"
                 autocomplete="off"
                 spellcheck="false"
@@ -114,7 +114,7 @@
                 (input)="text('url', $event)"
               />
             </label>
-            <p class="small muted">
+            <p class="cap">
               @switch (draft.kind) {
                 @case ('slack') {
                   In Slack, add an Incoming Webhook to the channel and paste its URL.
@@ -132,9 +132,9 @@
               The URL is stored encrypted and never shown again.
             </p>
             @if (draft.kind === 'webhook') {
-              <label class="lbl"
+              <label class="field"
                 >Signing secret (optional)
-                <input
+                <input class="input"
                   id="alert-secret"
                   type="password"
                   autocomplete="off"
@@ -159,7 +159,7 @@
           }
 
           <fieldset class="choices">
-            <legend class="lbl">Alerts</legend>
+            <legend class="field">Alerts</legend>
             <label class="check">
               <input
                 type="checkbox"
@@ -169,7 +169,7 @@
               <span>All kinds, including new ones</span>
             </label>
             @if (!draft.allKinds) {
-              <div class="choice-grid">
+              <div class="formgrid">
                 @for (kind of kindOptions(); track kind) {
                   <label class="check">
                     <input
@@ -186,7 +186,7 @@
 
           @if (organizations().length > 1) {
             <fieldset class="choices">
-              <legend class="lbl">Organizations</legend>
+              <legend class="field">Organizations</legend>
               <label class="check">
                 <input
                   type="checkbox"
@@ -196,7 +196,7 @@
                 <span>Every organization, including new ones</span>
               </label>
               @if (!draft.allOrganizations) {
-                <div class="choice-grid">
+                <div class="formgrid">
                   @for (organization of organizations(); track organization.id) {
                     <label class="check">
                       <input
@@ -213,30 +213,30 @@
           }
 
           @if (formProblem(); as problem) {
-            <p class="small muted" role="status">{{ problem }}</p>
+            <p class="cap" role="status">{{ problem }}</p>
           }
           <div class="row">
             <button
-              class="btn btn-primary"
+              class="btn primary"
               type="button"
               [disabled]="saving() || !!formProblem()"
               (click)="save()"
             >
               {{ saving() ? 'Saving…' : draft.id ? 'Save channel' : 'Add channel' }}
             </button>
-            <button class="btn btn-ghost" type="button" (click)="closeForm()">Cancel</button>
+            <button class="btn" type="button" (click)="closeForm()">Cancel</button>
           </div>
         </form>
       }
 
       @if (rows().length === 0) {
-        <div class="card-body">
+        <div class="bd">
           <p class="muted">No channels yet. Alerts only show in the bell until you add one.</p>
         </div>
       } @else {
-        <div class="table-wrap" role="region" aria-labelledby="alert-channels-heading" tabindex="0">
+        <div class="tbl-wrap" role="region" aria-labelledby="alert-channels-heading" tabindex="0">
           <table class="tbl">
-            <caption class="sr-only">
+            <caption class="sr">
               Alert channels
             </caption>
             <thead>
@@ -244,26 +244,26 @@
                 <th scope="col">Channel</th>
                 <th scope="col">Sends</th>
                 <th scope="col">Status</th>
-                <th scope="col"><span class="sr-only">Actions</span></th>
+                <th scope="col"><span class="sr">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               @for (row of rows(); track row.channel.id) {
                 <tr>
                   <td>
-                    <span class="row-title">{{ row.channel.name }}</span>
+                    <span class="strong">{{ row.channel.name }}</span>
                     <span class="sub">{{ row.kindLabel }} · {{ row.destination }}</span>
                   </td>
-                  <td class="filters">{{ row.filters }}</td>
+                  <td >{{ row.filters }}</td>
                   <td>
-                    <span class="pill" [class]="row.status.pill">{{ row.status.label }}</span>
+                    <app-pill [label]="row.status.label" [kind]="row.status.pill" />
                     @if (row.status.detail) {
                       <span class="sub">{{ row.status.detail }}</span>
                     }
                   </td>
-                  <td class="actions-cell">
+                  <td><div class="rowact">
                     <button
-                      class="text-button"
+                      class="linkbtn"
                       type="button"
                       [disabled]="busy() === row.channel.id"
                       (click)="test(row.channel)"
@@ -271,49 +271,47 @@
                       {{ busy() === row.channel.id ? 'Sending…' : 'Send test' }}
                     </button>
                     <button
-                      class="text-button"
+                      class="linkbtn"
                       type="button"
                       [attr.aria-expanded]="history()?.id === row.channel.id"
                       (click)="toggleHistory(row.channel)"
                     >
                       History
                     </button>
-                    <button class="text-button" type="button" (click)="toggleEnabled(row.channel)">
+                    <button class="linkbtn" type="button" (click)="toggleEnabled(row.channel)">
                       {{ row.channel.enabled ? 'Pause' : 'Turn on' }}
                     </button>
-                    <button class="text-button" type="button" (click)="openEdit(row.channel)">
+                    <button class="linkbtn" type="button" (click)="openEdit(row.channel)">
                       Edit
                     </button>
                     <button
-                      class="text-button red-text"
+                      class="linkbtn danger"
                       type="button"
                       (click)="requestDelete(row.channel)"
                     >
                       Delete
                     </button>
-                  </td>
+                  </div></td>
                 </tr>
                 @if (history(); as open) {
                   @if (open.id === row.channel.id) {
-                    <tr class="history-row">
+                    <tr >
                       <td colspan="4">
                         @if (open.rows.length === 0) {
-                          <p class="small muted">
+                          <p class="cap">
                             Nothing sent to this channel in the last 30 days.
                           </p>
                         } @else {
-                          <ul class="history">
+                          <ul class="stack" style="--g: 6px">
                             @for (delivery of open.rows; track delivery.id) {
                               <li>
-                                <span class="pill" [class]="deliveryPill(delivery)">{{
-                                  delivery.status
-                                }}</span>
-                                <span class="history-title">{{
+                                <app-pill [label]="delivery.status" [kind]="deliveryPill(delivery)" />
+                                <span >{{
                                   delivery.title ?? 'Removed alert'
                                 }}</span>
-                                <span class="small muted nowrap">{{ deliveryWhen(delivery) }}</span>
+                                <span class="cap muted nowrap">{{ deliveryWhen(delivery) }}</span>
                                 @if (delivery.last_error) {
-                                  <span class="small muted history-error">{{
+                                  <span class="cap">{{
                                     delivery.last_error
                                   }}</span>
                                 }

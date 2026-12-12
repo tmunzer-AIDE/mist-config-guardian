@@ -49,7 +49,6 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './accept-invitation-page.html',
-  styleUrl: './accept-invitation-page.scss',
 })
 export class AcceptInvitationPage {
   private readonly route = inject(ActivatedRoute);

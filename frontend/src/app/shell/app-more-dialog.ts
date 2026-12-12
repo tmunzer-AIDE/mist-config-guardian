@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  ElementRef,
   inject,
   input,
   output,
@@ -13,16 +12,16 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { OrganizationContextService } from '../core/organization-context.service';
 import { SignOutService } from '../core/sign-out.service';
-import { UiIcon } from '../shared/ui-icon';
+import { Dialog } from '../shared/dialog';
 import { NAV } from './nav';
 
 /**
  * The phone's More dialog: what the desktop rail and top bar hold that the
- * bottom bar has no room for. The theme lives in Your account.
+ * bottom bar has no room for. Appearance lives in Your account.
  */
 @Component({
   selector: 'app-more-dialog',
-  imports: [RouterLink, UiIcon],
+  imports: [RouterLink, Dialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app-more-dialog.html',
 })
@@ -30,7 +29,7 @@ export class AppMoreDialog {
   readonly unread = input(0);
   readonly openNotifications = output<void>();
 
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly dialog = viewChild.required<Dialog>('dialog');
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   protected readonly organizations = inject(OrganizationContextService);
@@ -44,16 +43,16 @@ export class AppMoreDialog {
 
   open(opener: HTMLElement): void {
     this.opener = opener;
-    this.dialog().nativeElement.showModal();
+    this.dialog().open();
   }
 
   protected close(): void {
-    this.dialog().nativeElement.close();
+    this.dialog().close();
   }
 
-  /** Native close, from Escape or `close()`: focus goes back to More. */
+  /** Focus goes back to More when the dialog closes. */
   protected onClosed(): void {
-    this.opener?.focus();
+    if (this.opener?.isConnected) this.opener.focus();
     this.opener = null;
   }
 

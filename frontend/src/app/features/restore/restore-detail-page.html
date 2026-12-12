@@ -1,284 +1,263 @@
-<div class="page">
-  <nav class="breadcrumbs" aria-label="Breadcrumb">
-    <ol>
-      <li><a routerLink="/restores">Restores</a></li>
-      <li aria-current="page">{{ operation() ? title() : 'Restore' }}</li>
-    </ol>
-  </nav>
+<app-page-head [title]="operation() ? title() : 'Restore'" [sub]="operation() ? byline() : ''">
+  <ng-template pageActions>
+    @if (operation(); as run) {
+      @if (canUndo()) {
+        <button class="btn sm" type="button" (click)="undo()">Undo this restore</button>
+      }
+      @if (inFlight()) {
+        <button class="btn sm" type="button" (click)="continueRestore()">Follow progress</button>
+      }
+      @if (canContinue()) {
+        <button class="btn sm primary" type="button" (click)="continueRestore()">
+          {{ continueLabel() }}
+        </button>
+      }
+      @if (run.status === 'superseded' && run.superseded_by) {
+        <a class="btn sm" [routerLink]="['/restores', run.superseded_by]"
+          >Open the plan that replaced it</a
+        >
+      }
+    }
+  </ng-template>
+</app-page-head>
 
-  @if (operation(); as run) {
-    <div class="page-head">
-      <div class="page-title">
-        <div class="row">
-          <h1 class="h1">{{ title() }}</h1>
-          @if (pill(); as status) {
-            <span class="pill" [class]="status.tone">{{ status.label }}</span>
-          }
+<nav aria-label="Breadcrumb">
+  <ol class="crumbs">
+    <li><a routerLink="/restores">Restores</a></li>
+    <li aria-current="page">{{ operation() ? title() : 'Restore' }}</li>
+  </ol>
+</nav>
+
+@if (operation(); as run) {
+  @if (pill(); as status) {
+    <div class="row" data-status><app-pill [label]="status.label" [kind]="status.tone" /></div>
+  }
+
+  <div class="cols">
+    <div class="col stack" style="--f: 2; --b: 520px; --g: 14px">
+      @if (run.preflight_errors.length) {
+        <div class="notice bad" role="alert">
+          <span class="stack" style="--g: 4px">
+            <strong>This restore cannot run.</strong>
+            <ul class="stack" style="--g: 2px">
+              @for (message of run.preflight_errors; track $index) {
+                <li>{{ message }}</li>
+              }
+            </ul>
+          </span>
         </div>
-        <p class="ink2">{{ byline() }}</p>
-      </div>
-      <div class="row">
-        @if (canUndo()) {
-          <button class="btn" type="button" (click)="undo()">Undo this restore</button>
-        }
-        @if (inFlight()) {
-          <button class="btn" type="button" (click)="continueRestore()">Follow progress</button>
-        }
-        @if (canContinue()) {
-          <button class="btn btn-primary" type="button" (click)="continueRestore()">
-            {{ continueLabel() }}
-          </button>
-        }
-        @if (run.status === 'superseded' && run.superseded_by) {
-          <a class="btn" [routerLink]="['/restores', run.superseded_by]"
-            >Open the plan that replaced it</a
+      }
+      @for (message of run.warnings; track $index) {
+        <p class="notice warn">{{ message }}</p>
+      }
+
+      <section class="panel" aria-labelledby="restore-actions">
+        <div class="hd">
+          <h2 class="h2" id="restore-actions">What it writes</h2>
+          <span class="cap"
+            >{{ rows().length }} {{ rows().length === 1 ? 'action' : 'actions' }}, in order</span
           >
-        }
-      </div>
-    </div>
-
-    <div class="split">
-      <div class="split-main stack gap-20">
-        @if (run.preflight_errors.length) {
-          <div class="notice failed" role="alert">
-            <span>
-              <strong>This restore cannot run.</strong>
-              <ul class="plain-list">
-                @for (message of run.preflight_errors; track $index) {
-                  <li>{{ message }}</li>
-                }
-              </ul>
-            </span>
-          </div>
-        }
-        @for (message of run.warnings; track $index) {
-          <p class="notice attention">
-            <span>{{ message }}</span>
-          </p>
-        }
-
-        <section class="card" aria-labelledby="restore-actions">
-          <div class="card-head">
-            <h2 class="h2" id="restore-actions">What it writes</h2>
-            <span class="small muted"
-              >{{ rows().length }} {{ rows().length === 1 ? 'action' : 'actions' }}, in order</span
-            >
-          </div>
-          @if (rows().length) {
-            <div class="table-wrap" role="region" aria-labelledby="restore-actions" tabindex="0">
-              <table class="tbl">
-                <thead>
+        </div>
+        @if (rows().length) {
+          <div class="tbl-wrap" role="region" aria-labelledby="restore-actions" tabindex="0">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th scope="col">Object</th>
+                  <th scope="col">Action</th>
+                  @if (rows()[0].status) {
+                    <th scope="col">Result</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.key) {
                   <tr>
-                    <th scope="col">Object</th>
-                    <th scope="col">Action</th>
-                    @if (rows()[0].status) {
-                      <th scope="col">Result</th>
+                    <th scope="row">
+                      {{ row.title }}
+                      @if (row.reference) {
+                        <span class="sub">Points it at an object this restore recreated</span>
+                      }
+                      @if (row.error) {
+                        <span class="sub"><span class="bad-t">Failed:</span> {{ row.error }}</span>
+                      }
+                    </th>
+                    <td>{{ row.action }}</td>
+                    @if (row.status; as status) {
+                      <td>
+                        <app-pill [label]="status.label" [kind]="status.tone" />
+                      </td>
                     }
                   </tr>
-                </thead>
-                <tbody>
-                  @for (row of rows(); track row.key) {
-                    <tr>
-                      <th scope="row">
-                        {{ row.title }}
-                        @if (row.reference) {
-                          <span class="sub">Points it at an object this restore recreated</span>
-                        }
-                        @if (row.error) {
-                          <span class="sub error-text">{{ row.error }}</span>
-                        }
-                      </th>
-                      <td>{{ row.action }}</td>
-                      @if (row.status; as status) {
-                        <td>
-                          <span class="pill" [class]="status.tone">{{ status.label }}</span>
-                        </td>
-                      }
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          } @else {
-            <div class="card-body"><p class="ink2">This restore writes nothing.</p></div>
-          }
-        </section>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="bd"><p class="cap">This restore writes nothing.</p></div>
+        }
+      </section>
 
-        @if (verification(); as checks) {
-          @if (checks.checks.length) {
-            <section class="card" aria-labelledby="restore-checks">
-              <div class="card-head">
-                <h2 class="h2" id="restore-checks">Checks after the restore</h2>
-                <span class="pill" [class]="checks.verified ? 'p-good' : 'p-amber'">
-                  {{ checks.verified ? 'Verified' : 'Not verified' }}
-                </span>
-              </div>
-              <div class="card-body">
-                <ul class="plain-list check-results">
-                  @for (check of checks.checks; track $index) {
-                    <li class="row">
-                      <span
-                        class="pill"
-                        [class]="
-                          check.status === 'ok'
-                            ? 'p-good'
-                            : check.status === 'failed'
-                              ? 'p-red'
-                              : 'p-unknown'
-                        "
-                      >
-                        {{
-                          check.status === 'ok'
-                            ? 'Passed'
-                            : check.status === 'failed'
-                              ? 'Failed'
-                              : 'Skipped'
-                        }}
-                      </span>
-                      <span
-                        >{{ check.label }}
-                        @if (check.detail) {
-                          <span class="sub">{{ check.detail }}</span>
-                        }
-                      </span>
-                    </li>
+      @if (verification(); as checks) {
+        @if (checks.checks.length) {
+          <section class="panel" aria-labelledby="restore-checks">
+            <div class="hd">
+              <h2 class="h2" id="restore-checks">Checks after the restore</h2>
+              <app-pill
+                [label]="checks.verified ? 'Verified' : 'Not verified'"
+                [kind]="checks.verified ? 'good' : 'warn'"
+              />
+            </div>
+            <div class="bd">
+              <ul class="stack" style="--g: 6px" data-checks>
+                @for (check of checks.checks; track $index) {
+                  <li>
+                    <app-state
+                      [label]="
+                        (check.status === 'ok'
+                          ? 'Passed'
+                          : check.status === 'failed'
+                            ? 'Failed'
+                            : 'Skipped') +
+                        ': ' +
+                        check.label
+                      "
+                      [kind]="check.status === 'ok' ? 'good' : check.status === 'failed' ? 'bad' : 'off'"
+                    />
+                    @if (check.detail) {
+                      <span class="sub">{{ check.detail }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            </div>
+          </section>
+        }
+      }
+    </div>
+
+    <aside class="col stack" style="--b: 320px; --g: 14px">
+      @if (approval(); as request) {
+        <section class="panel" aria-labelledby="restore-approval">
+          <div class="hd">
+            <h2 class="h2" id="restore-approval">Approval</h2>
+          </div>
+          <div class="bd stack">
+            <dl class="kv">
+              <dt>Asked by</dt>
+              <dd>{{ request.requested_by_email }}, {{ clock.when(request.created_at) }}</dd>
+              <dt>Status</dt>
+              <dd>
+                @switch (request.status) {
+                  @case ('pending') {
+                    Waiting for a second administrator
+                  }
+                  @case ('approved') {
+                    Approved by {{ request.decided_by_email }}
+                  }
+                  @case ('rejected') {
+                    Rejected by {{ request.decided_by_email }}
+                  }
+                  @case ('expired') {
+                    Expired before anyone decided
+                  }
+                  @default {
+                    No longer matches the plan
+                  }
+                }
+              </dd>
+              @if (request.decision_reason) {
+                <dt>Reason</dt>
+                <dd>{{ request.decision_reason }}</dd>
+              }
+              @if (request.status === 'pending' && request.expires_at) {
+                <dt>Expires</dt>
+                <dd>{{ clock.when(request.expires_at) }}</dd>
+              }
+            </dl>
+            @if (approvalRules().length) {
+              <div class="stack" style="--g: 4px">
+                <span class="cap">Why your policy asks for it</span>
+                <ul class="stack" style="--g: 2px">
+                  @for (rule of approvalRules(); track $index) {
+                    <li>{{ rule }}</li>
                   }
                 </ul>
               </div>
-            </section>
-          }
-        }
-      </div>
-
-      <aside class="split-side stack gap-20">
-        @if (approval(); as request) {
-          <section class="card" aria-labelledby="restore-approval">
-            <div class="card-head">
-              <h2 class="h2" id="restore-approval">Approval</h2>
-            </div>
-            <div class="card-body stack">
-              <dl class="facts">
-                <dt>Asked by</dt>
-                <dd>{{ request.requested_by_email }}, {{ clock.when(request.created_at) }}</dd>
-                <dt>Status</dt>
-                <dd>
-                  @switch (request.status) {
-                    @case ('pending') {
-                      Waiting for a second administrator
-                    }
-                    @case ('approved') {
-                      Approved by {{ request.decided_by_email }}
-                    }
-                    @case ('rejected') {
-                      Rejected by {{ request.decided_by_email }}
-                    }
-                    @case ('expired') {
-                      Expired before anyone decided
-                    }
-                    @default {
-                      No longer matches the plan
-                    }
-                  }
-                </dd>
-                @if (request.decision_reason) {
-                  <dt>Reason</dt>
-                  <dd>{{ request.decision_reason }}</dd>
-                }
-                @if (request.status === 'pending' && request.expires_at) {
-                  <dt>Expires</dt>
-                  <dd>{{ clock.when(request.expires_at) }}</dd>
-                }
-              </dl>
-              @if (approvalRules().length) {
-                <div class="stack gap-8">
-                  <span class="small muted">Why your policy asks for it</span>
-                  <ul class="plain-list">
-                    @for (rule of approvalRules(); track $index) {
-                      <li>{{ rule }}</li>
-                    }
-                  </ul>
-                </div>
-              }
-              @if (canDecide()) {
-                <label class="lbl">
-                  Reason (optional)
-                  <textarea rows="2" [value]="reason()" (input)="setReason($event)"></textarea>
-                </label>
-                <div class="row">
-                  <button
-                    class="btn btn-primary"
-                    type="button"
-                    [disabled]="deciding()"
-                    (click)="decide(true)"
-                  >
-                    Approve
-                  </button>
-                  <button
-                    class="btn btn-danger"
-                    type="button"
-                    [disabled]="deciding()"
-                    (click)="decide(false)"
-                  >
-                    Reject
-                  </button>
-                </div>
-              } @else if (request.status === 'pending' && isAdministrator()) {
-                <p class="small muted">
-                  Another administrator decides. You asked for this approval.
-                </p>
-              }
-              @if (decisionError(); as message) {
-                <p class="notice failed" role="alert">
-                  <span>{{ message }}</span>
-                </p>
-              }
-            </div>
-          </section>
-        } @else if (run.approval_required && run.status === 'planned') {
-          <section class="card card-pad stack" aria-label="Approval">
-            <h2 class="h2">Approval</h2>
-            <p class="ink2">
-              A second administrator must approve this restore. Continue it to ask for approval.
-            </p>
-          </section>
-        }
-
-        <section class="card" aria-labelledby="restore-details">
-          <div class="card-head"><h2 class="h2" id="restore-details">Details</h2></div>
-          <div class="card-body">
-            <dl class="facts">
-              @for (fact of facts(); track fact.label) {
-                <dt>{{ fact.label }}</dt>
-                <dd>{{ fact.value }}</dd>
-              }
-            </dl>
+            }
+            @if (canDecide()) {
+              <label class="field">
+                Reason (optional)
+                <textarea class="input" rows="2" [value]="reason()" (input)="setReason($event)"></textarea>
+              </label>
+              <div class="row">
+                <button
+                  class="btn primary"
+                  type="button"
+                  [disabled]="deciding()"
+                  (click)="decide(true)"
+                >
+                  Approve
+                </button>
+                <button
+                  class="btn danger"
+                  type="button"
+                  [disabled]="deciding()"
+                  (click)="decide(false)"
+                >
+                  Reject
+                </button>
+              </div>
+            } @else if (request.status === 'pending' && isAdministrator()) {
+              <p class="cap">
+                Another administrator decides. You asked for this approval.
+              </p>
+            }
+            @if (decisionError(); as message) {
+              <p class="notice bad" role="alert">{{ message }}</p>
+            }
           </div>
         </section>
-      </aside>
-    </div>
-  } @else if (missing()) {
-    <section class="card card-pad stack empty-state">
-      <h1 class="h2">This restore was not found</h1>
-      <p class="ink2">
-        It may belong to another organization. <a routerLink="/restores">Back to Restores</a>
-      </p>
-    </section>
-  } @else if (failed()) {
-    <div class="alert error-alert" role="alert">
-      The restore could not be loaded.
-      <button class="btn btn-sm" type="button" (click)="reload.set(reload() + 1)">Try again</button>
-    </div>
-  } @else {
-    <div class="stack gap-20" aria-busy="true" aria-label="Loading the restore">
-      <app-skeleton-lines [lines]="2" [max]="50" />
-      <div class="split">
-        <div class="split-main">
-          <section class="card card-pad"><app-skeleton-lines [lines]="8" /></section>
+      } @else if (run.approval_required && run.status === 'planned') {
+        <section class="panel pad stack" aria-label="Approval">
+          <h2 class="h2">Approval</h2>
+          <p class="cap">
+            A second administrator must approve this restore. Continue it to ask for approval.
+          </p>
+        </section>
+      }
+
+      <section class="panel" aria-labelledby="restore-details">
+        <div class="hd"><h2 class="h2" id="restore-details">Details</h2></div>
+        <div class="bd">
+          <dl class="kv">
+            @for (fact of facts(); track fact.label) {
+              <dt>{{ fact.label }}</dt>
+              <dd>{{ fact.value }}</dd>
+            }
+          </dl>
         </div>
-        <div class="split-side">
-          <section class="card card-pad"><app-skeleton-lines [lines]="5" [offset]="2" /></section>
-        </div>
-      </div>
+      </section>
+    </aside>
+  </div>
+} @else if (missing()) {
+  <section class="panel">
+    <div class="blank">
+      <span class="h3">This restore was not found</span>
+      <span>It may belong to another organization.</span>
+      <a class="btn sm" routerLink="/restores">Back to Restores</a>
     </div>
-  }
-</div>
+  </section>
+} @else if (failed()) {
+  <section class="panel">
+    <div class="blank bad" role="alert">
+      <span class="h3">The restore could not be loaded</span>
+      <button class="btn sm" type="button" (click)="reload.set(reload() + 1)">Try again</button>
+    </div>
+  </section>
+} @else {
+  <div class="cols" aria-busy="true" aria-label="Loading the restore">
+    <section class="panel pad col" style="--f: 2; --b: 520px"><app-skeleton-lines [lines]="8" /></section>
+    <section class="panel pad col" style="--b: 320px"><app-skeleton-lines [lines]="5" [offset]="2" /></section>
+  </div>
+}

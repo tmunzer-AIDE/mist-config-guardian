@@ -17,6 +17,8 @@ import { RestoreDialogService } from './restore-dialog.service';
 import { BundleOperation, restorePill, restoreSubject } from './restore.model';
 import { RestoreService } from './restore.service';
 import { SkeletonLines } from '../../shared/skeleton-lines';
+import { PageHead } from '../../shared/page-head';
+import { Pill } from '../../shared/status';
 
 /** The API's largest page. */
 export const RESTORE_PAGE_SIZE = 100;
@@ -38,11 +40,9 @@ interface RestoreRow {
  */
 @Component({
   selector: 'app-restores-page',
-  imports: [RouterLink, SkeletonLines],
+  imports: [RouterLink, SkeletonLines, PageHead, Pill],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'page-flow' },
   templateUrl: './restores-page.html',
-  styleUrl: './restores-page.scss',
 })
 export class RestoresPage {
   private readonly api = inject(RestoreService);

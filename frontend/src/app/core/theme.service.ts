@@ -3,39 +3,31 @@ import { Injectable, signal } from '@angular/core';
 /** What the person chose. `system` follows the operating system's appearance. */
 export type ThemePreference = 'system' | 'light' | 'dark';
 
-/** Shared with `public/theme-init.js`, which applies the theme before paint. */
-export const THEME_STORAGE_KEY = 'config-guardian.theme';
+/**
+ * Shared with `public/theme-init.js` and `Kit.theme`, which read
+ * `<data-app>-theme`: one stored value, `light` or `dark`; anything else is System.
+ */
+export const THEME_STORAGE_KEY = 'config-guardian-theme';
+/** Where versions before the Instrument rewrite kept the choice. */
+export const LEGACY_THEME_STORAGE_KEY = 'config-guardian.theme';
 
 const CHOICES: readonly ThemePreference[] = ['system', 'light', 'dark'];
 
 /**
- * The color theme preference of this browser.
+ * The appearance preference of this browser.
  *
- * The preference is kept in local storage rather than on the account: the
- * theme has to be known before the first paint, before any request can answer,
- * and before sign-in. The root element carries both the preference
- * (`data-theme-preference`) and the theme it resolves to (`data-theme`), which
- * the Homelab stylesheet reads.
+ * Kept in local storage rather than on the account: the theme has to be known
+ * before the first paint, before any request can answer, and before sign-in.
+ * Light or Dark sets `data-app-theme` on the root; System removes it and the
+ * Instrument stylesheet follows the device, including live changes.
  */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
-  // Absent in some embedded browsers and test environments: treated as dark.
-  private readonly media: MediaQueryList | null =
-    typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: light)') : null;
-
   /** The person's choice. */
   readonly preference = signal<ThemePreference>(this.read());
-  /** The theme in effect: the choice, or the system's appearance under `system`. */
-  readonly theme = signal<'light' | 'dark'>('dark');
 
   constructor() {
     this.apply();
-    // While System is chosen, an appearance change on the device applies at once.
-    this.media?.addEventListener('change', () => {
-      if (this.preference() === 'system') {
-        this.apply();
-      }
-    });
   }
 
   /** Choose a theme, apply it now and remember it for this browser. */
@@ -44,11 +36,7 @@ export class ThemeService {
     this.preference.set(value);
     this.apply();
     try {
-      if (value === 'system') {
-        window.localStorage.removeItem(THEME_STORAGE_KEY);
-      } else {
-        window.localStorage.setItem(THEME_STORAGE_KEY, value);
-      }
+      window.localStorage.setItem(THEME_STORAGE_KEY, value);
     } catch {
       // Storage can be unavailable; the choice still holds until reload.
     }
@@ -56,7 +44,16 @@ export class ThemeService {
 
   private read(): ThemePreference {
     try {
-      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+      let saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === null) {
+        // Copy the choice made before the rewrite once, then forget the old key.
+        const legacy = window.localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
+        window.localStorage.removeItem(LEGACY_THEME_STORAGE_KEY);
+        if (legacy === 'light' || legacy === 'dark') {
+          window.localStorage.setItem(THEME_STORAGE_KEY, legacy);
+          saved = legacy;
+        }
+      }
       return saved === 'light' || saved === 'dark' ? saved : 'system';
     } catch {
       return 'system';
@@ -65,10 +62,11 @@ export class ThemeService {
 
   private apply(): void {
     const preference = this.preference();
-    const theme = preference === 'system' ? (this.media?.matches ? 'light' : 'dark') : preference;
-    this.theme.set(theme);
     const root = document.documentElement;
-    root.dataset['themePreference'] = preference;
-    root.dataset['theme'] = theme;
+    if (preference === 'system') {
+      root.removeAttribute('data-app-theme');
+    } else {
+      root.setAttribute('data-app-theme', preference);
+    }
   }
 }

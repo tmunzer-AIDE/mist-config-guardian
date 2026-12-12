@@ -11,8 +11,9 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { rememberFocus, restoreFocus, trapTab } from '../core/focus';
-import { TONE_PILL } from '../core/tone';
+import { rememberFocus, restoreFocus } from '../core/focus';
+import { Pill, TONE_KIND } from '../shared/status';
+import { UiIcon } from '../shared/ui-icon';
 import { ClockService } from '../core/clock.service';
 import { AppNotification, NotificationService } from '../core/notification.service';
 import { OrganizationContextService } from '../core/organization-context.service';
@@ -54,10 +55,10 @@ export function notificationLink(
 
 @Component({
   selector: 'app-notification-drawer',
-  imports: [],
+  imports: [Pill, UiIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display: contents', '(document:click)': 'onOutside($event)' },
   templateUrl: './notification-drawer.html',
-  styleUrl: './notification-drawer.scss',
 })
 export class NotificationDrawer {
   readonly closed = output<void>();
@@ -82,7 +83,7 @@ export class NotificationDrawer {
     this.notifications.items().map((item) => ({
       ...item,
       at: this.clock.when(item.created_at),
-      pill: TONE_PILL[item.severity],
+      kind: TONE_KIND[item.severity],
       kindLabel: item.kind.charAt(0).toUpperCase() + item.kind.slice(1),
       unread: item.read_at === null,
     })),
@@ -105,8 +106,15 @@ export class NotificationDrawer {
     }
   }
 
+  /** A click outside the popover closes it; the bell toggles it itself. */
+  protected onOutside(event: MouseEvent): void {
+    const target = event.target as Element;
+    if (!this.panel().nativeElement.contains(target) && !target.closest?.('[aria-label^="Notifications"]')) {
+      this.closed.emit();
+    }
+  }
+
   protected onKey(event: KeyboardEvent): void {
-    trapTab(event, this.panel().nativeElement);
     if (event.key === 'Escape') {
       this.closed.emit();
     }

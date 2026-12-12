@@ -1,140 +1,52 @@
-<div class="time-toolbar">
-  <div class="time-heading">
-    <strong>{{ time.isHistorical() ? 'Historical configuration' : 'Change window' }}</strong
-    ><span>{{
-      preview()
-        ? 'Preview · release to view'
-        : time.isHistorical()
-          ? 'Historical view · read only'
-          : 'Viewing current configuration'
-    }}</span>
-  </div>
-  <div class="time-mode">
-    <button
-      class="live-button"
-      type="button"
-      [class.active]="!time.isHistorical()"
-      [attr.aria-pressed]="!time.isHistorical()"
-      (click)="live()"
-    >
-      <span></span>Live
-    </button>
-    <details class="exact-time" #picker (toggle)="openPicker(picker)">
-      <summary [class.historical]="time.isHistorical()">
-        {{ time.isHistorical() ? asOfLabel() : 'Choose date & time'
-        }}<span aria-hidden="true">⌄</span>
-      </summary>
-      <form
-        (keydown.escape)="closePicker(picker); $event.stopPropagation()"
-        (submit)="apply($event, picker)"
-      >
-        <label for="view-at-time">View configuration at (UTC)</label
-        ><input
+<app-seg label="Window" [options]="ranges" [value]="time.range()" (changed)="setRange($event)" />
+
+<span class="menu-anchor" id="view-at">
+  <button
+    id="view-at-button"
+    class="btn sm"
+    type="button"
+    aria-haspopup="true"
+    [attr.aria-expanded]="pickerOpen()"
+    (click)="togglePicker()"
+  >
+    @if (time.isHistorical()) {
+      <span class="state"><i class="mk warn"></i>{{ asOfLabel() }}</span>
+    } @else {
+      <span class="state"><i class="mk good"></i>Live</span>
+    }
+  </button>
+  <div class="menu" [hidden]="!pickerOpen()" style="width: 300px" (keydown.escape)="closePicker(); $event.stopPropagation()">
+    <form class="stack" style="padding: 6px" (submit)="apply($event)">
+      <label class="field">
+        View configuration at, in UTC
+        <input
           id="view-at-time"
+          class="input mono"
           type="datetime-local"
           step="1"
           required
           [value]="exactValue()"
           (input)="draft.set($any($event.target).value); dateError.set('')"
-          aria-describedby="time-help"
+          aria-describedby="view-at-help"
           [attr.aria-invalid]="dateError() ? true : null"
         />
         @if (dateError()) {
-          <p class="date-error" role="alert">{{ dateError() }}</p>
+          <span class="error" role="alert">{{ dateError() }}</span>
         }
-        <p id="time-help">
-          Inspection stays available. Configuration writes are disabled in a historical view.
-        </p>
-        <div class="picker-actions">
-          <button class="btn btn-sm btn-ghost" type="button" (click)="closePicker(picker)">
-            Cancel</button
-          ><button class="btn btn-sm btn-primary" type="submit">View configuration</button>
-        </div>
-      </form>
-    </details>
-  </div>
-  <div class="range-control" role="group" aria-label="Time range">
-    @for (range of ranges; track range) {
-      <button
-        type="button"
-        [class.active]="time.range() === range"
-        [attr.aria-pressed]="time.range() === range"
-        (click)="setRange(range)"
-      >
-        {{ range === '24h' ? '24 hours' : range === '7d' ? '7 days' : '30 days' }}
-      </button>
-    }
-  </div>
-  <button
-    class="explore-toggle"
-    type="button"
-    [attr.aria-expanded]="expanded()"
-    aria-controls="time-explorer-track"
-    (click)="expanded.set(!expanded())"
-  >
-    {{ expanded() ? 'Hide timeline' : 'Explore time' }}
-    <span aria-hidden="true">{{ expanded() ? '⌃' : '⌄' }}</span>
-  </button>
-</div>
-<div id="time-explorer-track" [hidden]="!expanded()">
-  <div class="activity">
-    <div class="track">
-      <div
-        class="track-seek"
-        role="slider"
-        tabindex="0"
-        aria-label="View time in displayed activity range"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        [attr.aria-valuenow]="cursor()"
-        [attr.aria-valuetext]="asOfLabel()"
-        (pointerdown)="startDrag($event)"
-        (pointermove)="moveDrag($event)"
-        (pointerup)="endDrag($event)"
-        (pointercancel)="cancelDrag()"
-        (lostpointercapture)="cancelDrag()"
-        (keydown)="onTrackKey($event)"
-      >
-        <span class="track-line"></span>
-        <span class="track-fill" [style.width.%]="cursor()"></span>
+        <span class="help" id="view-at-help">A past view is read only: changes to Mist are disabled.</span>
+      </label>
+      <select class="input sm" aria-label="Or jump to a change" (change)="jumpToChange($event); closePicker()" [disabled]="!ticks().length">
+        <option value="">{{ ticks().length ? 'Or jump to a change (' + ticks().length + ')' : 'No changes in this window' }}</option>
+        @for (tick of ticks(); track $index) {
+          <option [value]="tick.at">{{ tick.when }}, {{ tick.label }}</option>
+        }
+      </select>
+      <div class="formrow">
+        @if (time.isHistorical()) {
+          <button class="btn sm" type="button" (click)="live(); closePicker()">Back to live</button>
+        }
+        <button class="btn sm primary" type="submit">View</button>
       </div>
-      @for (tick of ticks(); track $index) {
-        <button
-          type="button"
-          class="tick"
-          [attr.data-tone]="tick.tone"
-          [style.left.%]="tick.left"
-          [title]="tick.at + ' · ' + tick.label"
-          [attr.aria-label]="tick.at + ' · ' + tick.label"
-          (click)="marker($event, tick.at)"
-        ></button>
-      }
-      <span class="end-mark" [style.left.%]="cursor()" aria-hidden="true"></span>
-    </div>
-    <div class="track-labels">
-      <span>{{ startLabel() }}</span
-      ><span
-        >{{
-          preview() || time.isHistorical() ? asOfLabel() : 'Drag to explore · select a change below'
-        }}
-        · UTC</span
-      ><span>{{ endLabel() }}</span>
-    </div>
+    </form>
   </div>
-  <div class="timeline-footer">
-    <select
-      aria-label="Jump to a change"
-      (change)="jumpToChange($event)"
-      [disabled]="!ticks().length"
-    >
-      <option value="">
-        {{
-          ticks().length ? 'Jump to a change (' + ticks().length + ')' : 'No changes in this window'
-        }}
-      </option>
-      @for (tick of ticks(); track $index) {
-        <option [value]="tick.at">{{ tick.at }} · {{ tick.label }}</option>
-      }</select
-    ><span>Arrow keys to adjust · Esc to return live</span>
-  </div>
-</div>
+</span>

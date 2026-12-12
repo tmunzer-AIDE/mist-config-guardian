@@ -1,34 +1,24 @@
 <a class="brand" routerLink="/">
-  <img class="brand-mark" src="favicon.svg" alt="" width="34" height="34" />
-  <span class="brand-name">Config Guardian</span>
+  <img src="favicon.svg" alt="" width="26" height="26" />
+  <span><b>Config Guardian</b><span>Mist backups</span></span>
 </a>
 
-<nav class="stack" aria-label="Primary">
-  @for (item of items(); track item.path) {
-    <a
-      class="nav-link"
-      [routerLink]="item.path"
-      routerLinkActive
-      #link="routerLinkActive"
-      [routerLinkActiveOptions]="{ exact: item.exact }"
-      [attr.aria-current]="link.isActive ? 'page' : null"
-    >
-      <svg [uiIcon]="item.icon"></svg>
-      <span class="nav-label">{{ item.label }}</span>
-      @if (item.icon === 'impact' && ongoing() > 0) {
-        <span class="nav-cap tone-failed">{{ ongoing() }} ongoing</span>
-      }
-    </a>
-  }
-</nav>
-
-<div class="rail-foot">
-  <p class="rail-status">
-    <span class="dot" [class]="'dot ' + status().tone" aria-hidden="true"></span
-    >{{ status().label }}
-  </p>
-  <p>{{ lastReceived() }}</p>
-  @if (buildLabel()) {
-    <p>{{ buildLabel() }}</p>
-  }
-</div>
+@for (group of groups(); track $index) {
+  <div class="navgroup">
+    @for (item of group; track item.path) {
+      <a
+        [routerLink]="item.path"
+        [attr.data-nav]="item.path"
+        routerLinkActive
+        #link="routerLinkActive"
+        [routerLinkActiveOptions]="{ exact: item.exact }"
+        [attr.aria-current]="link.isActive ? 'page' : null"
+      >
+        {{ item.label }}
+        @if (item.path === '/impact' && ongoing() > 0) {
+          <i class="warn">{{ ongoing() }} ongoing</i>
+        }
+      </a>
+    }
+  </div>
+}

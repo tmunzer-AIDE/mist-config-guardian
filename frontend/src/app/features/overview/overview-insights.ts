@@ -74,16 +74,16 @@ export function outcomeOf(
 
 export interface OutcomePill {
   label: string;
-  pill: 'p-red' | 'p-amber' | 'p-good' | 'p-blue' | 'p-unknown';
+  pill: 'bad' | 'warn' | 'good' | 'run' | 'off';
 }
 
 const PILLS: Record<Exclude<Outcome, 'unknown'>, OutcomePill> = {
-  likely: { label: 'Likely impact', pill: 'p-red' },
-  possible: { label: 'Possible impact', pill: 'p-amber' },
-  none: { label: 'No impact', pill: 'p-good' },
-  watching: { label: 'Watching', pill: 'p-blue' },
-  unmonitored: { label: 'Not monitored', pill: 'p-unknown' },
-  no_data: { label: 'Not enough data', pill: 'p-unknown' },
+  likely: { label: 'Likely impact', pill: 'bad' },
+  possible: { label: 'Possible impact', pill: 'warn' },
+  none: { label: 'No impact', pill: 'good' },
+  watching: { label: 'Watching', pill: 'run' },
+  unmonitored: { label: 'Not monitored', pill: 'off' },
+  no_data: { label: 'Not enough data', pill: 'off' },
 };
 
 /** The Outcome column's pill, or null when the outcome is unknown. */
@@ -156,6 +156,8 @@ export interface Ranked {
   key: string;
   label: string;
   note?: string;
+  /** The object type, for a row that is an object. */
+  type?: string;
   count: number;
   /** Bar length, as a percentage of the first row's. */
   share: number;
@@ -195,6 +197,7 @@ export function changedMost(changes: ChangeGroupSummary[], limit = 5): Ranked[] 
         key,
         label: object.object_name || 'Unnamed',
         note: typeLabel(object.object_type),
+        type: object.object_type,
         count: 0,
       };
       entry.count++;

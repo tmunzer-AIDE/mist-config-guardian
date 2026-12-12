@@ -53,7 +53,7 @@ describe('AccountPage', () => {
 
     expect(panels()).toEqual([]);
     expect(
-      element.querySelector('[role="tabpanel"] [aria-busy="true"] .skeleton-line'),
+      element.querySelector('[role="tabpanel"] [aria-busy="true"] .skel'),
     ).not.toBeNull();
   });
 
@@ -115,8 +115,8 @@ describe('AccountPage', () => {
 
   it('carries the counts and second-factor state in the tab strip', () => {
     const strip = tabButtons().map((button) => [
-      button.querySelector('.tab-label')?.textContent?.trim(),
-      button.querySelector('.tab-hint')?.textContent?.trim() ?? '',
+      button.querySelector('[data-tab-label]')?.textContent?.trim(),
+      button.querySelector('[data-tab-hint]')?.textContent?.trim() ?? '',
     ]);
     expect(strip).toEqual([
       ['Profile', ''],

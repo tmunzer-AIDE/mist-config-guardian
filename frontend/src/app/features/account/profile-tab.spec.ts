@@ -137,7 +137,7 @@ describe('ProfileTab', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const pending = element().querySelector('.pending')!;
+    const pending = element().querySelector('[data-pending]')!;
     expect(pending.textContent).toContain('No email was sent');
     expect(pending.textContent).toContain('no mail transport');
     expect(pending.textContent).not.toMatch(/we (?:have )?sent|check your inbox/i);
@@ -176,7 +176,7 @@ describe('ProfileTab', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const pending = element().querySelector('.pending')!;
+    const pending = element().querySelector('[data-pending]')!;
     expect(pending.textContent).toContain('delivered out of band');
     expect(
       Array.from(element().querySelectorAll('button')).some((candidate) =>

@@ -87,23 +87,23 @@ describe('PasskeysTab', () => {
 
     it('explains the limitation in place of the add control, not as an error', () => {
       expect(button('Add a passkey')).toBeUndefined();
-      const note = element().querySelector('.unsupported');
+      const note = element().querySelector('[data-unsupported]');
       expect(note?.textContent).toContain('cannot register a passkey');
       expect(element().querySelector('[role="alert"]')?.textContent?.trim()).toBe('');
     });
 
     it('still lists the credentials registered elsewhere, with rename and remove', () => {
-      const names = Array.from(element().querySelectorAll('.entry-name')).map((node) =>
+      const names = Array.from(element().querySelectorAll('[data-entry-name]')).map((node) =>
         node.textContent?.trim(),
       );
       expect(names).toEqual(['MacBook Pro · Touch ID', 'YubiKey 5C']);
 
-      const kinds = Array.from(element().querySelectorAll('.entry .tag')).map((node) =>
+      const kinds = Array.from(element().querySelectorAll('[data-entry] .pill')).map((node) =>
         node.textContent?.trim(),
       );
       expect(kinds).toEqual(['This device', 'Security key']);
 
-      const meta = Array.from(element().querySelectorAll('.entry-meta')).map((node) =>
+      const meta = Array.from(element().querySelectorAll('[data-entry-meta]')).map((node) =>
         node.textContent?.trim(),
       );
       expect(meta[0]).toBe('Added 12 Aug 2026 · last used 7 Sept at 14:20');
@@ -130,7 +130,7 @@ describe('PasskeysTab', () => {
       await fixture.whenStable();
       fixture.detectChanges();
 
-      expect(element().querySelector('.entry-name')?.textContent?.trim()).toBe('Work laptop');
+      expect(element().querySelector('[data-entry-name]')?.textContent?.trim()).toBe('Work laptop');
       http.verify();
     });
 
@@ -160,7 +160,7 @@ describe('PasskeysTab', () => {
     it('reports an empty list as a state, not a failure', async () => {
       account.passkeys.set([]);
       fixture.detectChanges();
-      expect(element().querySelector('.entry-empty')?.textContent).toContain(
+      expect(element().querySelector('[data-entry-empty]')?.textContent).toContain(
         'No passkeys registered',
       );
     });
@@ -189,7 +189,7 @@ describe('PasskeysTab', () => {
       expect(webauthnAvailable()).toBe(true);
       await build();
       expect(button('Add a passkey')).toBeDefined();
-      expect(element().querySelector('.unsupported')).toBeNull();
+      expect(element().querySelector('[data-unsupported]')).toBeNull();
     });
 
     it('asks for the password before it asks the browser for anything', async () => {

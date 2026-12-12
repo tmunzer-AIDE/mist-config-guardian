@@ -20,6 +20,7 @@ import {
   AlertsService,
 } from './alerts.service';
 import { ConfirmRequest } from './settings-dialogs';
+import { Pill } from '../../shared/status';
 
 export const KIND_LABELS: Record<AlertChannelKind, string> = {
   email: 'Email',
@@ -110,10 +111,10 @@ function blankForm(): Form {
  * only through interpolation: it is whatever a remote server chose to send.
  */
 @Component({
+  imports: [Pill],
   selector: 'app-alerts-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './alerts-tab.html',
-  styleUrl: './alerts-tab.scss',
 })
 export class AlertsTab {
   private readonly alerts = inject(AlertsService);
@@ -334,10 +335,10 @@ export class AlertsTab {
 
   protected deliveryPill(delivery: AlertDelivery): string {
     return delivery.status === 'sent'
-      ? 'p-good'
+      ? 'good'
       : delivery.status === 'failed'
-        ? 'p-red'
-        : 'p-amber';
+        ? 'bad'
+        : 'warn';
   }
 
   private async run(id: string, action: () => Promise<void>): Promise<void> {
@@ -375,17 +376,17 @@ export class AlertsTab {
 
   private status(channel: AlertChannel): { label: string; pill: string; detail: string } {
     if (!channel.enabled) {
-      return { label: 'Paused', pill: 'p-unknown', detail: '' };
+      return { label: 'Paused', pill: 'off', detail: '' };
     }
     if (channel.last_delivery_at === null) {
-      return { label: 'Nothing sent yet', pill: 'p-blue', detail: '' };
+      return { label: 'Nothing sent yet', pill: 'run', detail: '' };
     }
     const when = formatInstant(new Date(channel.last_delivery_at));
     return channel.last_delivery_ok
-      ? { label: 'Delivering', pill: 'p-good', detail: `Last sent ${when}` }
+      ? { label: 'Delivering', pill: 'good', detail: `Last sent ${when}` }
       : {
           label: 'Failing',
-          pill: 'p-red',
+          pill: 'bad',
           detail: `Last try ${when}${channel.last_delivery_detail ? ` · ${channel.last_delivery_detail}` : ''}`,
         };
   }

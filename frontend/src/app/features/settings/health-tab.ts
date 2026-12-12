@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ClockService } from '../../core/clock.service';
 import { ComponentStatus, SystemHealthService } from '../../core/system-health.service';
 import { Tone, TONE_PILL } from '../../core/tone';
+import { Pill } from '../../shared/status';
 
 /**
  * The service health panel.
@@ -13,10 +14,9 @@ import { Tone, TONE_PILL } from '../../core/tone';
  */
 @Component({
   selector: 'app-health-tab',
-  imports: [],
+  imports: [Pill],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './health-tab.html',
-  styleUrl: './health-tab.scss',
 })
 export class HealthTab {
   private readonly service = inject(SystemHealthService);

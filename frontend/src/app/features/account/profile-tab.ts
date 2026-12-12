@@ -32,7 +32,6 @@ const LANDING_OPTIONS: { value: LandingPage; label: string }[] = [
   imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-tab.html',
-  styleUrl: './profile-tab.scss',
 })
 export class ProfileTab {
   private readonly auth = inject(AuthService);

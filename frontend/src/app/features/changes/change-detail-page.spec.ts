@@ -13,6 +13,7 @@ import { DiffService } from '../history/diff.service';
 import { RestoreDialogService } from '../restore/restore-dialog.service';
 import { ChangeDetailPage } from './change-detail-page';
 import { detail, outage, summary } from './change-fixtures.testing';
+import { pageAction, pageTitle } from '../../shared/page-head.testing';
 
 const ORGANIZATION_ID = 'org-1';
 const DETAIL_URL = `/api/v1/organizations/${ORGANIZATION_ID}/change-groups/cg1`;
@@ -180,8 +181,8 @@ describe('ChangeDetailPage', () => {
       .flush(summary('cg5', '2026-09-07T08:00:00Z', 'none', { title: 'WLAN updated · Guest' }));
     await settle();
 
-    expect(text('.facts dt')).toContain('Freeze');
-    expect(text('.facts dd')).toContain('Made during Quarter close');
+    expect(text('.kv dt')).toContain('Freeze');
+    expect(text('.kv dd')).toContain('Made during Quarter close');
   });
 
   it('shows what changed, where it applies and the impact the detection found', async () => {
@@ -194,11 +195,11 @@ describe('ChangeDetailPage', () => {
       .flush(summary('cg5', '2026-09-07T08:00:00Z', 'none', { title: 'WLAN updated · Guest' }));
     await settle();
 
-    expect(text('h1')).toEqual(['Network template updated · Campus access']);
-    expect(text('.json-removed .json-text')).toEqual(['Removed: "vlan_id": 20']);
-    expect(text('.json-added .json-text')).toEqual(['Added: "vlan_id": 30']);
+    expect([pageTitle()]).toEqual(['Network template updated · Campus access']);
+    expect(text('[data-kind=removed] del')).toEqual(['Removed: "vlan_id": 20']);
+    expect(text('[data-kind=added] ins')).toEqual(['Added: "vlan_id": 30']);
     expect(
-      text('#impact-heading + .pill, .card .pill').some((label) => label === 'Impact · ongoing'),
+      text('app-pill').some((label) => label === 'Impact · ongoing'),
     ).toBe(true);
     expect(element.textContent).toContain('AP disconnected on 3 devices after the push.');
     expect(text('tbody th[scope=row]')).toEqual(['Paris HQ', 'Lille']);
@@ -218,9 +219,7 @@ describe('ChangeDetailPage', () => {
       .flush(summary('cg5', '2026-09-07T08:00:00Z', 'none'));
     await settle();
 
-    Array.from(element.querySelectorAll<HTMLButtonElement>('button'))
-      .find((button) => button.textContent?.trim() === 'Revert this change')!
-      .click();
+    pageAction('Revert this change')!.click();
     const request = TestBed.inject(RestoreDialogService).request();
     expect(request?.kind).toBe('restore');
     const choice = request?.kind === 'restore' ? request.choices[0] : null;
@@ -238,7 +237,7 @@ describe('ChangeDetailPage', () => {
       .expectOne(OUTAGE_URL)
       .flush({ detail: 'Outage evaluation not found' }, { status: 404, statusText: 'Not Found' });
     await settle();
-    expect(text('h1')).toEqual(['This change was not found']);
+    expect(text('.blank .h3')).toEqual(['This change was not found']);
   });
 
   it('withholds impact at a past instant and asks the detection nothing', async () => {

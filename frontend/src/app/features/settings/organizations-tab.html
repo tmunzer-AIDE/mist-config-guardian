@@ -1,36 +1,36 @@
-<div class="stack gap-16">
-  <div class="row spread">
-    <p class="ink2">
+<div class="stack" style="--g: 16px">
+  <div class="row between">
+    <p class="muted">
       Service tokens must be read-only. Write-capable tokens are refused at onboarding.
     </p>
     @if (canManage()) {
-      <button class="btn btn-primary" type="button" (click)="openAdd()">Add organization</button>
+      <button class="btn primary" type="button" (click)="openAdd()">Add organization</button>
     }
   </div>
 
   @if (addOpen()) {
-    <form class="card" [formGroup]="addForm" (ngSubmit)="add()" aria-labelledby="add-org-title">
-      <div class="card-head">
+    <form class="panel" [formGroup]="addForm" (ngSubmit)="add()" aria-labelledby="add-org-title">
+      <div class="hd">
         <h2 class="h2" id="add-org-title">Onboard a Mist organization</h2>
       </div>
-      <div class="card-body stack gap-16">
-        <p class="small muted">
+      <div class="bd stack" style="--g: 16px">
+        <p class="cap">
           The organization's name and identifier are read from Mist with the token, so nothing here
           can disagree with the cloud.
         </p>
-        <div class="form-grid">
-          <label class="lbl"
+        <div class="formgrid">
+          <label class="field"
             >Cloud region
-            <select id="add-region" formControlName="cloud_region">
+            <select class="input" id="add-region" formControlName="cloud_region">
               @for (region of regions; track region.value) {
                 <option [value]="region.value">{{ region.label }}</option>
               }
             </select>
           </label>
-          <label class="lbl"
+          <label class="field"
             >Read-only service token
             <input
-              class="mono"
+              class="input mono"
               id="add-token"
               type="password"
               autocomplete="off"
@@ -38,9 +38,9 @@
               formControlName="service_token"
             />
           </label>
-          <label class="lbl"
+          <label class="field"
             >Configuration retention, in days
-            <input
+            <input class="input"
               id="add-cfg"
               type="number"
               min="1"
@@ -48,9 +48,9 @@
               formControlName="configuration_retention_days"
             />
           </label>
-          <label class="lbl"
+          <label class="field"
             >Monitoring retention, in days
-            <input
+            <input class="input"
               id="add-mon"
               type="number"
               min="1"
@@ -59,9 +59,9 @@
             />
           </label>
         </div>
-        <div class="stack gap-8">
-          <span class="lbl" id="add-schedule">Check for changes</span>
-          <div class="seg" role="group" aria-labelledby="add-schedule">
+        <div class="stack" style="--g: 8px">
+          <span class="field" id="add-schedule">Check for changes</span>
+          <div class="seg" style="align-self: flex-start" role="group" aria-labelledby="add-schedule">
             @for (preset of presets; track preset.minutes) {
               <button
                 type="button"
@@ -72,23 +72,23 @@
               </button>
             }
           </div>
-          <p class="small muted">
+          <p class="cap">
             Checks for changes {{ addCronLabel() }}. A write-capable token is refused: onboarding
             reads the token's privileges from Mist before storing it.
           </p>
         </div>
         <div class="row">
-          <button class="btn btn-primary" type="submit" [disabled]="isBusy('add')">
+          <button class="btn primary" type="submit" [disabled]="isBusy('add')">
             {{ isBusy('add') ? 'Verifying token…' : 'Onboard organization' }}
           </button>
-          <button class="btn btn-ghost" type="button" (click)="closeAdd()">Cancel</button>
+          <button class="btn" type="button" (click)="closeAdd()">Cancel</button>
         </div>
       </div>
     </form>
   }
 
   @if (!canManage()) {
-    <div class="notice neutral" role="note">
+    <div class="notice info" role="note">
       <span
         >Organization credentials and schedules are administrator-only. You can see which
         organizations are onboarded, but not their tokens, webhooks or retention settings.</span
@@ -97,18 +97,18 @@
   }
 
   @if (notice()) {
-    <div class="notice neutral" role="status">
+    <div class="notice info" role="status">
       <span>{{ notice() }}</span>
     </div>
   }
   @if (error()) {
-    <div class="alert error-alert failure" role="alert">{{ error() }}</div>
+    <div class="notice bad" role="alert">{{ error() }}</div>
   }
 
   @if (cards().length === 0) {
-    <section class="card card-pad stack empty-state">
+    <section class="panel pad stack blank">
       <h2 class="h2">No organizations onboarded</h2>
-      <p class="ink2">
+      <p class="muted">
         Configuration history begins after a Mist organization is onboarded with a read-only service
         token and its first snapshot completes.
       </p>
@@ -116,31 +116,32 @@
   }
 
   @for (card of cards(); track card.id) {
-    <section class="card org-card" [attr.aria-label]="card.name">
-      <button
-        class="org-summary"
-        type="button"
-        [attr.aria-expanded]="card.expanded"
-        [attr.aria-controls]="'org-detail-' + card.id"
-        (click)="toggle(card.organization)"
-      >
-        <svg class="ui-icon org-caret" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m9 6 6 6-6 6" />
-        </svg>
-        <span class="org-name">{{ card.name }}</span>
-        <span class="pill" [class]="card.statusPill">{{ card.status }}</span>
-        @if (card.isCurrent) {
-          <span class="tag">Current organization</span>
-        }
-        <span class="small muted">{{ card.region }}</span>
-        <span class="small muted org-snapshot">{{ card.snapshotLabel }}</span>
-      </button>
+    <section class="panel" [attr.aria-label]="card.name">
+      <div class="hd">
+        <div class="row">
+          <button
+            class="linkbtn strong"
+            type="button"
+            data-org-toggle
+            [attr.aria-expanded]="card.expanded"
+            [attr.aria-controls]="'org-detail-' + card.id"
+            (click)="toggle(card.organization)"
+          >
+            {{ card.name }}
+          </button>
+          <app-pill [label]="card.status" [kind]="card.statusPill" />
+          @if (card.isCurrent) {
+            <span class="pill plain">Current organization</span>
+          }
+        </div>
+        <span class="cap">{{ card.region }} · {{ card.snapshotLabel }}</span>
+      </div>
 
       @if (card.expanded) {
-        <div class="org-detail" [id]="'org-detail-' + card.id">
-          <div class="stack gap-16">
+        <div class="bd cols" [id]="'org-detail-' + card.id">
+          <div class="col stack" style="--g: 16px">
             <h3 class="h3">Credentials and schedule</h3>
-            <dl class="facts">
+            <dl class="kv">
               <dt>Mist organization ID</dt>
               <dd class="mono">{{ card.mistId }}</dd>
               <dt>Service token</dt>
@@ -148,7 +149,7 @@
                 <span class="mono">{{ card.tokenSuffix }}</span>
                 @if (canManage() && !card.tokenEditing) {
                   <button
-                    class="text-button"
+                    class="linkbtn"
                     type="button"
                     (click)="startTokenEdit(card.organization)"
                   >
@@ -161,7 +162,7 @@
                 {{ card.verifiedAt }}
                 @if (canManage()) {
                   <button
-                    class="text-button"
+                    class="linkbtn"
                     type="button"
                     [disabled]="isBusy('verify-' + card.id)"
                     (click)="reverify(card.organization)"
@@ -173,11 +174,11 @@
             </dl>
 
             @if (card.tokenEditing) {
-              <div class="stack gap-8 inset">
-                <label class="lbl"
+              <div class="stack" style="--g: 8px">
+                <label class="field"
                   >New read-only service token
                   <input
-                    class="mono"
+                    class="input mono"
                     type="password"
                     autocomplete="off"
                     spellcheck="false"
@@ -187,32 +188,32 @@
                     (input)="onTokenInput($event)"
                   />
                 </label>
-                <p class="small muted">
+                <p class="cap">
                   The token is verified against the Mist cloud before it is stored, and a
                   write-capable token is refused.
                 </p>
                 <div class="row">
                   <button
-                    class="btn btn-sm btn-primary"
+                    class="btn sm primary"
                     type="button"
                     [disabled]="!tokenDraft().trim() || isBusy('token-' + card.id)"
                     (click)="replaceToken(card.organization)"
                   >
                     {{ isBusy('token-' + card.id) ? 'Verifying…' : 'Save token' }}
                   </button>
-                  <button class="btn btn-sm btn-ghost" type="button" (click)="cancelTokenEdit()">
+                  <button class="btn sm" type="button" (click)="cancelTokenEdit()">
                     Cancel
                   </button>
                 </div>
               </div>
             }
             @if (card.credentialError) {
-              <div class="alert error-alert failure">{{ card.credentialError }}</div>
+              <div class="notice bad">{{ card.credentialError }}</div>
             }
 
-            <div class="stack gap-8 org-section">
-              <span class="lbl" [id]="'schedule-' + card.id">Check for changes</span>
-              <div class="seg" role="group" [attr.aria-labelledby]="'schedule-' + card.id">
+            <div class="stack" style="--g: 8px">
+              <span class="field" [id]="'schedule-' + card.id">Check for changes</span>
+              <div class="seg" style="align-self: flex-start" role="group" [attr.aria-labelledby]="'schedule-' + card.id">
                 @for (preset of presets; track preset.minutes) {
                   <button
                     type="button"
@@ -224,27 +225,27 @@
                   </button>
                 }
               </div>
-              <p class="small">{{ card.reconSummary }}</p>
-              <p class="small muted">
+              <p class="cap">{{ card.reconSummary }}</p>
+              <p class="cap">
                 Webhooks deliver changes within seconds; this schedule is the safety net that
                 catches anything a webhook missed.
               </p>
               @if (card.reconWarn) {
-                <div class="notice attention">
+                <div class="notice warn">
                   <span>{{ card.reconWarn }}</span>
                 </div>
               }
               <div>
-                <button class="text-button" type="button" (click)="showCron(card.organization)">
+                <button class="linkbtn" type="button" (click)="showCron(card.organization)">
                   Show cron expression
                 </button>
               </div>
             </div>
 
-            <div class="form-grid org-section">
-              <label class="lbl"
+            <div class="formgrid">
+              <label class="field"
                 >Configuration retention, in days
-                <input
+                <input class="input"
                   type="number"
                   min="1"
                   max="3650"
@@ -254,9 +255,9 @@
                   (change)="setRetention(card.organization, 'configurationRetention', $event)"
                 />
               </label>
-              <label class="lbl"
+              <label class="field"
                 >Monitoring retention, in days
-                <input
+                <input class="input"
                   type="number"
                   min="1"
                   max="3650"
@@ -271,7 +272,7 @@
             @if (canManage()) {
               <div class="row">
                 <button
-                  class="btn btn-primary"
+                  class="btn primary"
                   type="button"
                   [disabled]="!card.dirty || isBusy('save-' + card.id)"
                   (click)="save(card.organization)"
@@ -290,35 +291,35 @@
             }
           </div>
 
-          <div class="stack gap-16">
+          <div class="col stack" style="--g: 16px">
             <h3 class="h3">Webhook</h3>
-            <div class="stack gap-8">
-              <p class="small">{{ card.webhookLabel }}</p>
-              <code class="endpoint">{{ card.endpoint }}</code>
-              <p class="small muted">Last delivery received {{ card.webhookLastReceived }}.</p>
+            <div class="stack" style="--g: 8px">
+              <p class="cap">{{ card.webhookLabel }}</p>
+              <code >{{ card.endpoint }}</code>
+              <p class="cap">Last delivery received {{ card.webhookLastReceived }}.</p>
             </div>
             <div class="row">
-              <button class="btn btn-sm" type="button" (click)="copyEndpoint(card.endpoint)">
+              <button class="btn sm" type="button" (click)="copyEndpoint(card.endpoint)">
                 Copy URL
               </button>
               @if (canManage()) {
-                <button class="btn btn-sm" type="button" (click)="requestRotate(card.organization)">
+                <button class="btn sm" type="button" (click)="requestRotate(card.organization)">
                   Rotate secret
                 </button>
               }
             </div>
-            <p class="small muted">
+            <p class="cap">
               A rotated secret is shown once, immediately after generation, and never again.
             </p>
 
             @if (canManage()) {
-              <div class="stack gap-8 org-section">
+              <div class="stack" style="--g: 8px">
                 <h3 class="h3">Snapshot history</h3>
                 @if (card.historyError) {
-                  <div class="alert error-alert" role="alert">
-                    <span class="notice-text">Snapshot history could not be loaded.</span>
+                  <div class="notice bad" role="alert">
+                    <span >Snapshot history could not be loaded.</span>
                     <button
-                      class="btn btn-sm"
+                      class="btn sm"
                       type="button"
                       (click)="loadSnapshots(card.organization)"
                     >
@@ -327,9 +328,9 @@
                   </div>
                 }
                 @if (card.history.length > 0) {
-                  <div class="table-wrap result-table">
+                  <div class="tbl-wrap">
                     <table class="tbl">
-                      <caption class="sr-only">
+                      <caption class="sr">
                         Snapshots for
                         {{
                           card.name
@@ -339,8 +340,8 @@
                         <tr>
                           <th scope="col">Taken</th>
                           <th scope="col">Kind</th>
-                          <th scope="col" class="num">Objects</th>
-                          <th scope="col" class="num">Duration</th>
+                          <th scope="col" class="r">Objects</th>
+                          <th scope="col" class="r">Duration</th>
                           <th scope="col">Status</th>
                         </tr>
                       </thead>
@@ -349,10 +350,10 @@
                           <tr>
                             <td class="nowrap">{{ row.at }}</td>
                             <td class="muted">{{ row.kind }}</td>
-                            <td class="num tabular">{{ row.objects }}</td>
-                            <td class="num tabular muted">{{ row.duration }}</td>
+                            <td class="num">{{ row.objects }}</td>
+                            <td class="num muted">{{ row.duration }}</td>
                             <td>
-                              <span class="pill" [class]="row.pill">{{ row.status }}</span>
+                              <app-pill [label]="row.status" [kind]="row.pill" />
                             </td>
                           </tr>
                         }
@@ -360,7 +361,7 @@
                     </table>
                   </div>
                 } @else if (!card.historyError) {
-                  <p class="small muted">
+                  <p class="cap">
                     {{
                       card.historyLoaded
                         ? 'No snapshots recorded yet.'
@@ -372,7 +373,7 @@
             }
 
             @if (!card.isCurrent) {
-              <div class="org-section">
+              <div >
                 <button class="btn" type="button" (click)="switchScope(card.organization)">
                   Switch to {{ card.name }}
                 </button>

@@ -1,56 +1,45 @@
-<div class="scrim" (click)="closed.emit()" aria-hidden="true"></div>
-
-<aside
+<div
   #panel
-  class="panel"
+  class="pop"
   role="dialog"
-  aria-modal="true"
   aria-labelledby="notifications-title"
   tabindex="-1"
   (keydown)="onKey($event)"
 >
-  <div class="panel-head">
-    <h2 class="h2" id="notifications-title">Notifications</h2>
-    @if (notifications.unread() > 0) {
-      <span class="pill p-red">{{ notifications.unread() }} new</span>
-    }
-    <span class="grow"></span>
-    <button class="btn btn-sm btn-ghost" type="button" (click)="markAllRead()">
-      Mark all read
-    </button>
-    <button
-      class="btn btn-ghost icon-btn"
-      type="button"
-      aria-label="Close notifications"
-      (click)="closed.emit()"
-    >
-      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="m6 6 12 12M18 6 6 18" />
-      </svg>
-    </button>
-  </div>
-
-  <div class="feed">
-    @for (row of rows(); track row.id) {
-      <button class="entry" type="button" [class.is-unread]="row.unread" (click)="open(row)">
-        <span class="entry-head">
-          <span class="pill" [class]="row.pill">{{ row.kindLabel }}</span>
-          <span class="entry-title">{{ row.title }}</span>
-          <span class="entry-at">{{ row.at }}</span>
-        </span>
-        <span class="entry-body">{{ row.body }}</span>
-        @if (row.unread) {
-          <span class="sr-only">Unread</span>
-        }
+  <div class="row between">
+    <h2 class="h2" id="notifications-title">
+      Notifications
+      @if (notifications.unread() > 0) {
+        <span>{{ notifications.unread() }} unread</span>
+      }
+    </h2>
+    <span class="row" style="--g: 4px">
+      @if (notifications.unread() > 0) {
+        <button class="linkbtn" type="button" (click)="markAllRead()">Mark all read</button>
+      }
+      <button class="iconbtn" type="button" aria-label="Close notifications" (click)="closed.emit()">
+        <svg uiIcon="close" width="14" height="14"></svg>
       </button>
+    </span>
+  </div>
+
+  <div class="stack" style="--g: 2px; max-height: 60vh; overflow: auto">
+    @for (row of rows(); track row.id) {
+      <a class="note" href="" (click)="$event.preventDefault(); open(row)">
+        <app-pill [label]="row.kindLabel" [kind]="row.kind" />
+        <span [class.strong]="row.unread">
+          {{ row.title }}
+          @if (row.unread) {
+            <span class="sr">Unread.</span>
+          }
+        </span>
+        <span class="cap">{{ row.body }}</span>
+        <span class="cap">{{ row.at }}</span>
+      </a>
     } @empty {
-      <p class="feed-empty">
-        No notifications yet. Snapshot, webhook, monitoring, and restore activity appears here.
-      </p>
+      <p class="cap">Nothing yet. Snapshot, webhook, monitoring and restore activity appears here.</p>
     }
   </div>
 
-  <div class="panel-foot">
-    Delivery gaps and snapshot failures always raise a notification, even when muted.
-  </div>
-</aside>
+  <p class="cap">Delivery gaps and snapshot failures always notify, even when muted.</p>
+</div>

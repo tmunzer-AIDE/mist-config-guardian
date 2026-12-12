@@ -38,6 +38,9 @@ import {
   storedTokenCanWrite,
 } from './restore.model';
 import { RestoreService } from './restore.service';
+import { Seg } from '../../shared/seg';
+import { Pill } from '../../shared/status';
+import { State } from '../../shared/status';
 
 type Step = 'review' | 'confirm' | 'result';
 type Method = 'saved' | 'mist' | 'token';
@@ -110,9 +113,8 @@ function bytes(size: number): string {
 @Component({
   selector: 'app-restore-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UiIcon],
+  imports: [UiIcon, Seg, Pill, State],
   templateUrl: './restore-dialog.html',
-  styleUrl: './restore-dialog.scss',
 })
 export class RestoreDialog {
   private readonly service = inject(RestoreDialogService);
@@ -161,6 +163,11 @@ export class RestoreDialog {
   protected readonly organization = this.organizations.selected;
   protected readonly isAdministrator = computed(() => this.auth.can('administrator'));
   protected readonly savedToken = computed(() => storedTokenCanWrite(this.organization()));
+  protected readonly methodOptions = computed<[Method, string][]>(() => [
+    ...(this.savedToken() ? [['saved', 'Organization token'] as [Method, string]] : []),
+    ['mist', 'Mist account'],
+    ['token', 'API token'],
+  ]);
 
   protected readonly choices = computed(() => {
     const request = this.request();
@@ -419,45 +426,45 @@ export class RestoreDialog {
       const verification = this.verification();
       switch (operation.status) {
         case 'queued':
-          return { label: 'Queued', tone: 'p-blue', text: 'The restore is waiting for a worker.' };
+          return { label: 'Queued', tone: 'run', text: 'The restore is waiting for a worker.' };
         case 'running':
           return {
             label: 'Running',
-            tone: 'p-blue',
+            tone: 'run',
             text: 'Objects are being written to Mist, in dependency order.',
           };
         case 'completed':
           return verification && !verification.verified
             ? {
                 label: 'Restored, checks failed',
-                tone: 'p-amber',
+                tone: 'warn',
                 text: 'Every action was applied, but a check after the restore did not pass. See below.',
               }
             : {
                 label: 'Restored and verified',
-                tone: 'p-good',
+                tone: 'good',
                 text: 'Every restored object was read back from Mist and matches what was planned.',
               };
         case 'compensation_available':
           return {
             label: 'Stopped part way',
-            tone: 'p-red',
+            tone: 'bad',
             text: 'The restore stopped after writing some objects. You can undo what it applied.',
           };
         case 'failed':
           return {
             label: 'Restore failed',
-            tone: 'p-red',
+            tone: 'bad',
             text: 'The restore stopped. Nothing after the failed action was written.',
           };
         case 'compensated':
           return {
             label: 'Undone',
-            tone: 'p-amber',
+            tone: 'warn',
             text: 'What this restore applied was reversed.',
           };
         default:
-          return { label: operation.status.replace(/_/g, ' '), tone: 'p-unknown', text: '' };
+          return { label: operation.status.replace(/_/g, ' '), tone: 'off', text: '' };
       }
     },
   );
@@ -493,15 +500,15 @@ export class RestoreDialog {
           tone: '',
         };
       case 'executing':
-        return { result: 'Running', tone: 'p-blue' };
+        return { result: 'Running', tone: 'run' };
       case 'failed':
         return action.outcome_unknown
-          ? { result: 'Not confirmed', tone: 'p-amber' }
-          : { result: 'Failed', tone: 'p-red' };
+          ? { result: 'Not confirmed', tone: 'warn' }
+          : { result: 'Failed', tone: 'bad' };
       case 'skipped':
-        return { result: 'Skipped', tone: 'p-stop' };
+        return { result: 'Skipped', tone: 'off' };
       default:
-        return { result: 'Waiting', tone: 'p-unknown' };
+        return { result: 'Waiting', tone: 'off' };
     }
   }
 

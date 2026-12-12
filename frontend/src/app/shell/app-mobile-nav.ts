@@ -4,12 +4,12 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { NAV } from './nav';
 
-/** The phone's bottom bar: the main destinations and a More button. */
+/** Under 820 px: up to four destinations and More, in place of the rail and status bar. */
 @Component({
   selector: 'nav[app-mobile-nav]',
   imports: [RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'mobile-nav', 'aria-label': 'Mobile primary' },
+  host: { class: 'mobile-nav', id: 'mnav', 'aria-label': 'Main, compact' },
   template: `
     @for (item of items(); track item.path) {
       <a

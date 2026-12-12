@@ -3,135 +3,104 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 import { foldJsonDiff, jsonDiffLines, JsonDiffLine, JsonDiffRow } from './json-diff';
 
 /**
- * Two versions of a configuration as one colored JSON document: removed lines
- * in red, added lines in green, and long unchanged stretches folded away. Every
+ * Two versions of a configuration as one JSON document: removed lines struck
+ * and dimmed, added lines marked in the link colour, and long unchanged stretches folded away. Every
  * change is shown, and each one sits inside the object it belongs to.
  */
 @Component({
   selector: 'app-json-diff-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="row spread json-diff-head">
-      <span class="row legend small">
-        <span class="legend-removed">− {{ beforeLabel() }}</span>
-        <span class="legend-added">+ {{ afterLabel() }}</span>
+    <div class="row between">
+      <span class="row cap" data-legend>
+        <span>− {{ beforeLabel() }}</span>
+        <span>+ {{ afterLabel() }}</span>
       </span>
       <span class="row">
-        <span class="small muted">{{ summary() }}</span>
+        <span class="cap">{{ summary() }}</span>
         @if (foldable()) {
-          <button class="text-button link-more" type="button" (click)="whole.set(!whole())">
+          <button class="linkbtn" type="button" (click)="whole.set(!whole())">
             {{ whole() ? 'Only the changes' : 'Whole document' }}
           </button>
         }
       </span>
     </div>
-    <div class="json-diff" role="region" [attr.aria-label]="summary()" tabindex="0">
+    <div class="well" data-doc role="region" [attr.aria-label]="summary()" tabindex="0">
       @for (row of rows(); track $index) {
         @if (row.fold) {
-          <button class="json-fold" type="button" (click)="open(row.start)">
+          <button class="linkbtn" data-fold type="button" (click)="open(row.start)">
             {{ row.count }} unchanged lines
           </button>
         } @else {
-          <div class="json-line" [class]="'json-' + row.kind">
-            <span class="json-sign" aria-hidden="true">{{ sign[row.kind] }}</span>
-            <span class="json-text" [style.padding-left.ch]="row.depth * 2"
-              ><span class="visually-hidden">{{ spoken[row.kind] }}</span
-              >{{ row.text }}</span
-            >
+          <div data-line [attr.data-kind]="row.kind">
+            <span data-sign aria-hidden="true">{{ sign[row.kind] }}</span>
+            @switch (row.kind) {
+              @case ('added') {
+                <ins [style.padding-left.ch]="row.depth * 2"
+                  ><span class="sr">{{ spoken[row.kind] }}</span>{{ row.text }}</ins
+                >
+              }
+              @case ('removed') {
+                <del [style.padding-left.ch]="row.depth * 2"
+                  ><span class="sr">{{ spoken[row.kind] }}</span>{{ row.text }}</del
+                >
+              }
+              @default {
+                <span [style.padding-left.ch]="row.depth * 2">{{ row.text }}</span>
+              }
+            }
           </div>
         }
       }
     </div>
   `,
+  host: { class: 'stack' },
+  // Layout of a line-by-line document; colours are Instrument tokens (ink, link, tint).
   styles: `
-    :host {
-      display: block;
-    }
-    /* In a pane of fixed height: the document takes what is left and scrolls. */
     :host(.fill) {
-      display: flex;
-      flex-direction: column;
       min-height: 0;
       flex: 1 1 auto;
     }
-    :host(.fill) .json-diff {
+    :host(.fill) [data-doc] {
       flex: 1 1 auto;
       min-height: 0;
       max-height: none;
     }
-    .json-diff-head {
-      margin-bottom: 8px;
-      gap: 12px;
-    }
-    .legend {
-      gap: 12px;
-    }
-    .legend-removed {
-      color: var(--red);
+    ins {
+      color: var(--link);
       font-weight: 600;
+      text-decoration: none;
     }
-    .legend-added {
-      color: var(--green);
-      font-weight: 600;
+    del {
+      color: var(--dim);
     }
-    .json-diff {
+    [data-doc] {
       overflow: auto;
       max-height: min(70vh, 900px);
-      border: 1px solid var(--line2);
-      border-radius: 10px;
-      background: var(--surface);
-      font: 12.5px/1.55 var(--mono);
       padding: 6px 0;
+      font: 12px/1.6 var(--mono);
     }
-    .json-line {
+    [data-line] {
       display: flex;
       min-width: max-content;
       padding-right: 16px;
+      white-space: pre;
     }
-    .json-sign {
+    [data-line][data-kind='added'] {
+      background: var(--tint);
+    }
+    [data-sign] {
       flex: 0 0 2.5ch;
       text-align: center;
       user-select: none;
       color: var(--muted);
     }
-    .json-text {
-      white-space: pre;
-    }
-    .json-added {
-      background: color-mix(in srgb, var(--green) 26%, transparent);
-    }
-    .json-added .json-sign {
-      color: var(--green);
-    }
-    .json-removed {
-      background: color-mix(in srgb, var(--red) 18%, transparent);
-    }
-    .json-removed .json-sign {
-      color: var(--red);
-    }
-    .json-fold {
+    [data-fold] {
       display: block;
       width: 100%;
-      margin: 2px 0;
       padding: 2px 0 2px 2.5ch;
-      border: 0;
-      border-block: 1px dashed var(--line2);
-      background: color-mix(in srgb, var(--ink2) 6%, transparent);
-      color: var(--muted);
-      font: inherit;
       text-align: left;
-      cursor: pointer;
-    }
-    .json-fold:hover {
-      color: var(--ink);
-    }
-    .visually-hidden {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-      white-space: nowrap;
+      font: inherit;
     }
   `,
 })

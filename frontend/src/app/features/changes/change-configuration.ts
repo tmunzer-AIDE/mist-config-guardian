@@ -12,21 +12,21 @@ import { ChangedObject } from '../../core/change-group.model';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { RawConfigurationDiff } from '../history/diff.model';
 import { DiffService } from '../history/diff.service';
-import { typeLabel } from '../../shared/change-impact';
 import { JsonDiffView } from '../../shared/json-diff-view';
 import { SkeletonLines } from '../../shared/skeleton-lines';
 import { ExplainChange } from '../../shared/explain-change';
+import { Entity } from '../../shared/entity';
 
 @Component({
   selector: 'app-change-configuration',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [JsonDiffView, SkeletonLines, ExplainChange],
+  imports: [JsonDiffView, SkeletonLines, ExplainChange, Entity],
   template: `
     @if (objects().length) {
       @if (objects().length > 1) {
-        <label class="lbl object-picker">
+        <label class="field">
           Object
-          <select
+          <select class="input"
             [value]="selected()?.logical_object_id"
             (change)="chosen.set($any($event.target).value)"
           >
@@ -39,16 +39,16 @@ import { ExplainChange } from '../../shared/explain-change';
         </label>
       }
       @if (selected(); as object) {
-        <div class="row spread diff-intro">
-          <span>
+        <div class="row between base">
+          <span class="row base">
             <strong>{{ object.object_name }}</strong>
-            <span class="muted">
-              · {{ typeLabel(object.object_type) }} · {{ object.event }} ·
-              {{ version(object.before_version) }} →
+            <app-entity [type]="object.object_type" />
+            <span class="cap">
+              {{ object.event }} · {{ version(object.before_version) }} to
               {{ version(object.after_version) }}
             </span>
           </span>
-          <button class="text-button link-more" type="button" (click)="compare.emit(object)">
+          <button class="linkbtn" type="button" (click)="compare.emit(object)">
             Full comparison
           </button>
         </div>
@@ -57,9 +57,9 @@ import { ExplainChange } from '../../shared/explain-change';
             <app-skeleton-lines [lines]="8" />
           </div>
         } @else if (error()) {
-          <div class="alert error-alert" role="alert">
-            {{ error() }}
-            <button class="btn btn-sm" type="button" (click)="retry.update(increment)">
+          <div class="blank bad" role="alert">
+            <span class="h3">{{ error() }}</span>
+            <button class="btn sm" type="button" (click)="retry.update(increment)">
               Try again
             </button>
           </div>
@@ -78,7 +78,7 @@ import { ExplainChange } from '../../shared/explain-change';
             [afterLabel]="version(object.after_version)"
           />
         } @else {
-          <p class="ink2">
+          <p class="cap">
             {{
               object.before_version_id
                 ? 'No version after the change was captured, so the values cannot be compared.'
@@ -86,19 +86,19 @@ import { ExplainChange } from '../../shared/explain-change';
             }}
           </p>
           @if (object.changed_fields.length) {
-            <div class="row field-tags">
+            <div class="row" style="--g: 6px">
               @for (field of object.changed_fields; track field) {
-                <code class="tag">{{ field }}</code>
+                <code class="pill plain">{{ field }}</code>
               }
             </div>
           }
         }
       }
     } @else {
-      <p class="ink2">The audit was received, but no configuration version is linked to it yet.</p>
+      <p class="cap">The audit was received, but no configuration version is linked to it yet.</p>
     }
   `,
-  styleUrl: './change-configuration.scss',
+  host: { class: 'stack' },
 })
 export class ChangeConfiguration {
   readonly objects = input.required<ChangedObject[]>();
@@ -117,7 +117,6 @@ export class ChangeConfiguration {
   );
   protected readonly version = (value: number | null) =>
     value === null ? 'not captured' : `Version ${value}`;
-  protected readonly typeLabel = typeLabel;
   constructor() {
     effect((cleanup) => {
       const org = this.orgs.selected()?.id,

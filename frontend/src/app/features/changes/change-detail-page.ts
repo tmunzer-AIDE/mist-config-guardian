@@ -30,6 +30,10 @@ import { ChangeConfiguration } from './change-configuration';
 import { ChangeImpact } from './change-impact';
 import { GuardianPanel } from './guardian-panel';
 import { SkeletonLines } from '../../shared/skeleton-lines';
+import { PageHead } from '../../shared/page-head';
+import { PageActions } from '../../shared/page-head';
+import { Pill } from '../../shared/status';
+import { State } from '../../shared/status';
 
 /** How each source of a change reads in the details. */
 const SOURCES: Record<string, string> = {
@@ -58,12 +62,9 @@ interface SiteRow {
     ChangeImpact,
     GuardianPanel,
     GuardianBadge,
-    SkeletonLines,
-  ],
+    SkeletonLines, PageHead, PageActions, Pill, State],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'page-flow' },
   templateUrl: './change-detail-page.html',
-  styleUrl: './change-detail-page.scss',
 })
 export class ChangeDetailPage {
   private readonly router = inject(Router);
@@ -287,14 +288,14 @@ export class ChangeDetailPage {
       if (verdict.flagged) {
         return {
           result: ongoing ? 'Impact · ongoing' : 'Impact · recovered',
-          pill: ongoing ? 'p-red' : 'p-amber',
+          pill: ongoing ? 'bad' : 'warn',
           note: verdict.reason ?? '',
         };
       }
       if (verdict.status !== 'final' && !verdict.grade) {
         return {
           result: 'Checking',
-          pill: 'p-blue',
+          pill: 'run',
           note: verdict.next_check_at
             ? `Next check ${formatRelative(new Date(verdict.next_check_at)).replace(' ago', '')}`
             : '',
@@ -309,8 +310,8 @@ export class ChangeDetailPage {
     if (this.detail()?.impact_known === false)
       return { result: 'Not shown for a past instant', pill: null, note: '' };
     if (severities.includes('critical'))
-      return { result: 'Critical impact', pill: 'p-red', note: '' };
-    if (severities.includes('warning')) return { result: 'Warning', pill: 'p-amber', note: '' };
+      return { result: 'Critical impact', pill: 'bad', note: '' };
+    if (severities.includes('warning')) return { result: 'Warning', pill: 'warn', note: '' };
     if (!severities.length) return { result: 'Not monitored', pill: null, note: '' };
     return { result: 'No impact detected', pill: null, note: '' };
   }
@@ -328,7 +329,7 @@ export class ChangeDetailPage {
         const item =
           known.get(id) ??
           (await this.changeGroups.peek(organizationId, id, asOf).catch(() => null));
-        return item ? { id, title: item.title, when: this.clock.when(item.occurred_at) } : null;
+        return item ? { id, title: item.title, when: this.clock.stamp(item.occurred_at) } : null;
       }),
     );
     if (!signal.aborted) this.around.set(rows.filter((row) => row !== null));

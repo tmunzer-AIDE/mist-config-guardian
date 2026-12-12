@@ -1,19 +1,12 @@
-<div class="page">
-  <div class="page-head">
-    <div class="page-title">
-      <h1 class="h1">Settings</h1>
-      <p class="ink2 head-sub">
-        Organizations, accounts, alerts, change freezes, the Git mirror, AI clients, AI Assist,
-        email delivery and service health.
-      </p>
-    </div>
-  </div>
+<app-page-head
+  title="Settings"
+  sub="Organizations, accounts, alerts, freezes, Git mirror, AI, email and service health."
+/>
 
   <div class="tabs" role="tablist" aria-label="Settings sections">
     @for (item of tabs(); track item.key; let index = $index) {
       <button
         #tabButton
-        class="tab"
         type="button"
         role="tab"
         [id]="'settings-tab-' + item.key"
@@ -23,16 +16,17 @@
         (click)="select(item.key)"
         (keydown)="onTabKey($event, index)"
       >
-        <span class="tab-label">{{ item.label }}</span>
-        @if (item.hint) {
-          <span class="tab-hint">{{ item.hint }}</span>
+        {{ item.label }}
+        @if (item.attention) {
+          <i>{{ item.hint }}</i>
         }
       </button>
     }
   </div>
 
   <div
-    class="panel"
+    class="stack"
+    style="--g: 14px"
     role="tabpanel"
     tabindex="0"
     [id]="'settings-panel-' + active()"
@@ -40,8 +34,8 @@
   >
     @if (loading()) {
       <!-- Loading: a card where the tab's content goes, with fake lines. -->
-      <section class="card card-pad stack" aria-busy="true">
-        <app-skeleton-lines class="skeleton-heading" [lines]="1" [max]="30" />
+      <section class="panel pad stack" aria-busy="true">
+        <span class="skel w40" data-slot="skeleton"></span>
         <app-skeleton-lines [lines]="5" [offset]="1" />
       </section>
     } @else {
@@ -83,38 +77,39 @@
       }
     }
   </div>
-</div>
 
 @if (cron(); as dialog) {
   <dialog
     #modal
-    class="dialog small"
+    class="dlg"
     role="dialog"
     aria-modal="true"
     aria-labelledby="cron-dialog-title"
     (cancel)="onCancel($event)"
   >
-    <div class="dialog-head">
-      <h2 class="dialog-title" id="cron-dialog-title">Schedule for {{ dialog.name }}</h2>
+    <div class="inner">
+    <div class="dhd">
+      <div class="stack" style="--g: 4px">
+      <h2 id="cron-dialog-title">Schedule for {{ dialog.name }}</h2>
+      </div>
     </div>
-    <div class="dialog-body">
+    <div class="dbd">
       <p>
         The presets write a cron expression the scheduler evaluates in UTC. This is what
         <strong>{{ dialog.preset }}</strong> becomes.
       </p>
-      <code class="secret-value">{{ dialog.expression }}</code>
-      <p class="small muted">Next run {{ dialog.nextRun }}.</p>
+      <pre class="code" data-secret>{{ dialog.expression }}</pre>
+      <p class="cap">Next run {{ dialog.nextRun }}.</p>
       @if (copyNotice()) {
-        <p class="small muted" role="status">{{ copyNotice() }}</p>
+        <p class="cap" role="status">{{ copyNotice() }}</p>
       }
     </div>
-    <div class="dialog-foot">
-      <div class="actions">
+    <div class="dft">
         <button class="btn" type="button" (click)="copy(dialog.expression, 'Cron expression')">
           Copy expression
         </button>
-        <button class="btn btn-primary" type="button" (click)="closeDialogs()">Close</button>
-      </div>
+        <button class="btn primary" type="button" (click)="closeDialogs()">Close</button>
+    </div>
     </div>
   </dialog>
 }
@@ -122,28 +117,30 @@
 @if (confirm(); as dialog) {
   <dialog
     #modal
-    class="dialog small"
+    class="dlg"
     role="dialog"
     aria-modal="true"
     aria-labelledby="confirm-dialog-title"
     (cancel)="onCancel($event)"
   >
-    <div class="dialog-head">
+    <div class="inner">
+    <div class="dhd">
+      <div class="stack" style="--g: 4px">
       @if (dialog.danger) {
-        <p class="dialog-kicker danger">Review action</p>
+        <span class="cap">Review action</span>
       }
-      <h2 class="dialog-title" id="confirm-dialog-title">{{ dialog.title }}</h2>
+      <h2 id="confirm-dialog-title">{{ dialog.title }}</h2>
+      </div>
     </div>
-    <div class="dialog-body">
+    <div class="dbd">
       <p>{{ dialog.body }}</p>
       @if (dialog.detail) {
-        <p class="small muted">{{ dialog.detail }}</p>
+        <p class="cap">{{ dialog.detail }}</p>
       }
     </div>
-    <div class="dialog-foot">
-      <div class="actions">
+    <div class="dft">
         <button
-          class="btn btn-ghost"
+          class="btn"
           type="button"
           [disabled]="confirmBusy()"
           (click)="closeDialogs()"
@@ -153,17 +150,17 @@
         <button
           class="btn"
           type="button"
-          [class.btn-danger]="dialog.danger"
-          [class.btn-primary]="!dialog.danger"
+          [class.danger-fill]="dialog.danger"
+          [class.primary]="!dialog.danger"
           [disabled]="confirmBusy()"
           (click)="runConfirmed()"
         >
           @if (confirmBusy()) {
-            <span class="spinner" aria-hidden="true"></span>
+            <span class="spin" aria-hidden="true"></span>
           }
           {{ confirmBusy() ? 'Working…' : dialog.confirmLabel }}
         </button>
-      </div>
+    </div>
     </div>
   </dialog>
 }
@@ -171,25 +168,28 @@
 @if (secret(); as dialog) {
   <dialog
     #modal
-    class="dialog"
+    class="dlg"
     role="dialog"
     aria-modal="true"
     aria-labelledby="secret-dialog-title"
     (cancel)="onCancel($event)"
   >
-    <div class="dialog-head">
-      <p class="dialog-kicker">Shown once</p>
-      <h2 class="dialog-title" id="secret-dialog-title">{{ dialog.title }}</h2>
+    <div class="inner">
+    <div class="dhd">
+      <div class="stack" style="--g: 4px">
+      <span class="cap">Shown once</span>
+      <h2 id="secret-dialog-title">{{ dialog.title }}</h2>
+      </div>
     </div>
-    <div class="dialog-body">
+    <div class="dbd">
       <p>{{ dialog.body }}</p>
-      <code class="secret-value">{{ dialog.value }}</code>
+      <pre class="code" data-secret>{{ dialog.value }}</pre>
       @if (dialog.endpoint) {
-        <p class="small muted">
+        <p class="cap">
           Endpoint <code>{{ dialog.endpoint }}</code>
         </p>
       }
-      <div class="notice attention">
+      <div class="notice warn">
         @if (dialog.note) {
           <span>{{ dialog.note }}</span>
         } @else {
@@ -201,16 +201,15 @@
         }
       </div>
       @if (copyNotice()) {
-        <p class="small muted" role="status">{{ copyNotice() }}</p>
+        <p class="cap" role="status">{{ copyNotice() }}</p>
       }
     </div>
-    <div class="dialog-foot">
-      <div class="actions">
+    <div class="dft">
         <button class="btn" type="button" (click)="closeDialogs()">I have stored it</button>
-        <button class="btn btn-primary" type="button" (click)="copy(dialog.value, 'Secret')">
+        <button class="btn primary" type="button" (click)="copy(dialog.value, 'Secret')">
           Copy secret
         </button>
-      </div>
+    </div>
     </div>
   </dialog>
 }

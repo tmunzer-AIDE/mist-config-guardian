@@ -12,6 +12,7 @@ import { AuthService } from '../../core/auth.service';
 import { formatInstant } from '../../core/format';
 import { GitMirror, GitMirrorsService } from './git-mirrors.service';
 import { ConfirmRequest } from './settings-dialogs';
+import { Pill } from '../../shared/status';
 
 interface Form {
   organizationId: string;
@@ -33,10 +34,10 @@ interface Form {
  * is dropped with the form; nothing the API returns contains it.
  */
 @Component({
+  imports: [Pill],
   selector: 'app-git-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './git-tab.html',
-  styleUrl: './git-tab.scss',
 })
 export class GitTab {
   private readonly mirrors = inject(GitMirrorsService);
@@ -177,7 +178,7 @@ export function describe(mirror: GitMirror): {
   failure: string;
 } {
   if (!mirror.configured) {
-    return { pill: 'p-unknown', state: 'Not set up', lines: [], failure: '' };
+    return { pill: 'off', state: 'Not set up', lines: [], failure: '' };
   }
   const lines: string[] = [];
   if (mirror.last_success_at) {
@@ -191,15 +192,15 @@ export function describe(mirror: GitMirror): {
   }
   const failure = mirror.last_error ?? '';
   if (!mirror.enabled) {
-    return { pill: 'p-stop', state: 'Paused', lines, failure };
+    return { pill: 'off', state: 'Paused', lines, failure };
   }
   if (failure) {
-    return { pill: 'p-red', state: 'Failing', lines, failure };
+    return { pill: 'bad', state: 'Failing', lines, failure };
   }
   if (!mirror.last_success_at) {
-    return { pill: 'p-blue', state: 'Waiting for its first push', lines, failure };
+    return { pill: 'run', state: 'Waiting for its first push', lines, failure };
   }
-  return { pill: 'p-good', state: 'Mirroring', lines, failure };
+  return { pill: 'good', state: 'Mirroring', lines, failure };
 }
 
 function detailOf(cause: unknown): string {

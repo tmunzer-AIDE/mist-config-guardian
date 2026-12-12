@@ -1,15 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-app="config-guardian" data-app-name="Config Guardian">
 <head>
   <meta charset="utf-8">
   <title>Config Guardian</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- 1. Appearance before first paint. 2. The Instrument stylesheet, as shipped. -->
   <script src="theme-init.js"></script>
-  <link rel="icon" href="favicon.ico" sizes="32x32">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="instrument/instrument.css">
 </head>
-<body>
+<body data-shell="on">
   <app-root></app-root>
+  <script src="instrument/kit.js"></script>
 </body>
 </html>

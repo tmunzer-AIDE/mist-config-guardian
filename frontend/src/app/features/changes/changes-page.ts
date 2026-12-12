@@ -21,6 +21,10 @@ import { TimeContextService, TimeRange } from '../../core/time-context.service';
 import { UiStateService } from '../../core/ui-state.service';
 import { appliesTo, ImpactBadge, impactBadge, typeLabel } from '../../shared/change-impact';
 import { SkeletonLines } from '../../shared/skeleton-lines';
+import { PageHead } from '../../shared/page-head';
+import { Pill } from '../../shared/status';
+import { State } from '../../shared/status';
+import { Seg } from '../../shared/seg';
 
 /** Server-side paging keeps search and counts consistent across the full period. */
 export const PAGE_SIZE = 100;
@@ -54,11 +58,9 @@ const RANGE_WORDS: Record<TimeRange, string> = {
 
 @Component({
   selector: 'app-changes-page',
-  imports: [RouterLink, SkeletonLines],
+  imports: [RouterLink, SkeletonLines, PageHead, Pill, State, Seg],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'page-flow' },
   templateUrl: './changes-page.html',
-  styleUrl: './changes-page.scss',
 })
 export class ChangesPage {
   private readonly router = inject(Router);
@@ -93,6 +95,11 @@ export class ChangesPage {
   readonly section = input<string>();
   /** `?actor=<name>`: global search narrows the list to one person's changes. */
   readonly actor = input<string>();
+  protected readonly viewOptions = [
+    ['all', 'All'],
+    ['impact', 'With impact'],
+  ] as const;
+
   /** `?show=impact`: the Overview's Impact count links here. */
   readonly show = input<string>();
 
@@ -137,7 +144,7 @@ export class ChangesPage {
           actor: outage.actor ?? 'Unattributed',
           impact: {
             label: outage.state === 'ongoing' ? 'Impact · ongoing' : 'Impact · recovered',
-            pill: outage.state === 'ongoing' ? 'p-red' : 'p-amber',
+            pill: outage.state === 'ongoing' ? 'bad' : 'warn',
             incident: true,
           } satisfies ImpactBadge,
           freeze: freezeAt(this.freezes.covering(), outage.occurred_at)?.name ?? null,

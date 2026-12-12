@@ -21,6 +21,7 @@ import { ProfileTab } from './profile-tab';
 import { SessionsTab } from './sessions-tab';
 import { TwoFactorTab } from './two-factor-tab';
 import { SkeletonLines } from '../../shared/skeleton-lines';
+import { PageHead } from '../../shared/page-head';
 
 /**
  * The account page: one tab strip over five independent panels.
@@ -31,11 +32,9 @@ import { SkeletonLines } from '../../shared/skeleton-lines';
  */
 @Component({
   selector: 'app-account-page',
-  host: { class: 'page-flow' },
-  imports: [ProfileTab, PasswordTab, TwoFactorTab, PasskeysTab, SessionsTab, SkeletonLines],
+  imports: [ProfileTab, PasswordTab, TwoFactorTab, PasskeysTab, SessionsTab, SkeletonLines, PageHead],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account-page.html',
-  styleUrl: './account-page.scss',
 })
 export class AccountPage {
   private readonly router = inject(Router);

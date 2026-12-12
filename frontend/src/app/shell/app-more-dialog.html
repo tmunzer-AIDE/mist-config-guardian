@@ -1,40 +1,27 @@
-<dialog #dialog class="dialog small mobile-more-dialog" aria-labelledby="mobile-more-title" (close)="onClosed()">
-  <div class="dialog-head has-close">
-    <h2 class="dialog-title" id="mobile-more-title">More</h2>
-    <button class="btn btn-ghost icon-btn dialog-close" type="button" aria-label="Close More" (click)="close()">
-      <svg uiIcon="close"></svg>
-    </button>
-  </div>
-  <div class="dialog-body">
-    @if (organizations.all().length > 1) {
-      <label class="lbl">
-        Organization
-        <select [value]="organizations.selected()?.id ?? ''" (change)="pick($any($event.target).value)">
-          @for (item of organizations.all(); track item.id) {
-            <option [value]="item.id">{{ item.name }}</option>
-          }
-        </select>
-      </label>
-    }
-    <nav class="stack" aria-label="More destinations">
-      @for (item of items(); track item.path) {
-        <a class="nav-link" [routerLink]="item.path" (click)="close()">
-          <svg [uiIcon]="item.icon"></svg><span class="nav-label">{{ item.label }}</span>
-        </a>
-      }
-      <button class="nav-link more-button" type="button" (click)="notifications()">
-        <svg uiIcon="bell"></svg>
-        <span class="nav-label">Notifications</span>
-        @if (unread() > 0) {
-          <span class="nav-cap tone-attention">{{ unread() }} unread</span>
+<app-dialog #dialog title="More" closeLabel="Close More" (closed)="onClosed()">
+  @if (organizations.all().length > 1) {
+    <label class="field">
+      Organization
+      <select class="input" [value]="organizations.selected()?.id ?? ''" (change)="pick($any($event.target).value)">
+        @for (item of organizations.all(); track item.id) {
+          <option [value]="item.id">{{ item.name }}</option>
         }
-      </button>
-      <a class="nav-link" routerLink="/account" (click)="close()">
-        <svg uiIcon="account"></svg><span class="nav-label">Your account and theme</span>
-      </a>
-      <button class="nav-link more-button" type="button" (click)="signOut()">
-        <svg uiIcon="sign-out"></svg><span class="nav-label">Sign out</span>
-      </button>
-    </nav>
+      </select>
+    </label>
+  }
+  <nav class="navgroup" aria-label="More destinations">
+    @for (item of items(); track item.path) {
+      <a [routerLink]="item.path" (click)="close()">{{ item.label }}</a>
+    }
+    <a href="" (click)="$event.preventDefault(); notifications()">
+      Notifications
+      @if (unread() > 0) {
+        <i class="warn">{{ unread() }} unread</i>
+      }
+    </a>
+    <a routerLink="/account" (click)="close()">Your account and appearance</a>
+  </nav>
+  <div dialog-foot class="dft">
+    <button class="btn danger" type="button" (click)="signOut()">Sign out</button>
   </div>
-</dialog>
+</app-dialog>

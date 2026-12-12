@@ -26,8 +26,8 @@ function notification(id: string, title: string): AppNotification {
 }
 
 /**
- * The drawer declares itself a modal dialog, so the keyboard has to agree:
- * focus moves in, Tab stays in, Escape closes, and focus goes back out.
+ * The notifications open as an Instrument popover: focus moves in, Escape
+ * closes, and focus goes back out.
  */
 describe('NotificationDrawer', () => {
   let fixture: ComponentFixture<NotificationDrawer>;
@@ -62,7 +62,7 @@ describe('NotificationDrawer', () => {
   });
 
   function panel(): HTMLElement {
-    return (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.panel')!;
+    return (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.pop')!;
   }
 
   function buttons(): HTMLButtonElement[] {
@@ -73,29 +73,17 @@ describe('NotificationDrawer', () => {
     target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
   }
 
-  it('takes focus when it opens, instead of leaving it behind the scrim', () => {
+  it('takes focus when it opens', () => {
     expect(document.activeElement).toBe(panel());
-  });
-
-  it('keeps Tab inside the dialog at both ends', () => {
-    const all = buttons();
-    const first = all[0];
-    const last = all[all.length - 1];
-
-    last.focus();
-    key(last, { key: 'Tab' });
-    expect(document.activeElement).toBe(first);
-
-    key(first, { key: 'Tab', shiftKey: true });
-    expect(document.activeElement).toBe(last);
   });
 
   it('closes on Escape from anywhere inside', () => {
     const closed = vi.fn();
     fixture.componentInstance.closed.subscribe(closed);
 
-    buttons()[1].focus();
-    key(buttons()[1], { key: 'Escape' });
+    const inside = buttons()[0];
+    inside.focus();
+    key(inside, { key: 'Escape' });
 
     expect(closed).toHaveBeenCalledTimes(1);
   });

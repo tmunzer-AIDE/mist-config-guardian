@@ -9,7 +9,6 @@ import { AccountService, detailOf } from './account.service';
   imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sessions-tab.html',
-  styleUrl: './sessions-tab.scss',
 })
 export class SessionsTab {
   private readonly account = inject(AccountService);

@@ -14,6 +14,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
 import { SearchResult, SearchResultKind, SearchService } from '../../core/search.service';
 import { UiStateService } from '../../core/ui-state.service';
 import { SkeletonLines } from '../../shared/skeleton-lines';
+import { PageHead } from '../../shared/page-head';
 
 const ROUTES: Record<string, string> = {
   overview: '/',
@@ -42,11 +43,9 @@ const KIND_LABEL: Record<SearchResultKind, string> = {
  */
 @Component({
   selector: 'app-search-page',
-  host: { class: 'page-flow' },
-  imports: [SkeletonLines],
+  imports: [SkeletonLines, PageHead],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search-page.html',
-  styleUrl: './search-page.scss',
 })
 export class SearchPage {
   private readonly router = inject(Router);

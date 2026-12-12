@@ -7,6 +7,7 @@ import { provideRouter } from '@angular/router';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { SearchResult, SearchService } from '../../core/search.service';
 import { SearchPage } from './search-page';
+import { pageSub } from '../../shared/page-head.testing';
 
 const ORGANIZATION_ID = 'org-1';
 const SEARCH_URL = `/api/v1/organizations/${ORGANIZATION_ID}/search`;
@@ -70,7 +71,7 @@ describe('SearchPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(text('.row-title')).toEqual(['NW-Corp']);
+    expect(text('[data-result]')).toEqual(['NW-Corp']);
   });
 
   /** Run the page's effects, answer nothing, and render what has landed. */
@@ -112,14 +113,14 @@ describe('SearchPage', () => {
     ]);
     chip('Admin').click();
     await settle();
-    expect(text('.row-title')).toEqual(['corp-admin@x']);
+    expect(text('[data-result]')).toEqual(['corp-admin@x']);
 
     await searchFor('guest', [
       result('object', 'o2', 'Guest-WLAN'),
       result('object', 'o3', 'Guest-PSK'),
     ]);
 
-    expect(text('.row-title')).toEqual(['Guest-WLAN', 'Guest-PSK']);
+    expect(text('[data-result]')).toEqual(['Guest-WLAN', 'Guest-PSK']);
   });
 
   it('shows every result when the chosen kind is no longer among them', async () => {
@@ -140,7 +141,7 @@ describe('SearchPage', () => {
     await again;
     await settle();
 
-    expect(text('.row-title')).toEqual(['NW-Corp']);
+    expect(text('[data-result]')).toEqual(['NW-Corp']);
   });
 
   it('says when the results are one capped page of a larger match', async () => {
@@ -150,7 +151,7 @@ describe('SearchPage', () => {
     );
     await searchFor('ap', items, 61);
 
-    expect(text('.head-sub')).toEqual(['Showing 25 of 61 results for “ap”']);
+    expect([pageSub()]).toEqual(['Showing 25 of 61 results for “ap”']);
   });
 
   it('counts the results plainly when every match is shown', async () => {
@@ -160,7 +161,7 @@ describe('SearchPage', () => {
       result('object', 'o3', 'Guest-PSK'),
     ]);
 
-    expect(text('.head-sub')).toEqual(['2 results for “guest”']);
+    expect([pageSub()]).toEqual(['2 results for “guest”']);
   });
 
   it('asks for nothing and says so when the URL carries no term', async () => {
@@ -168,7 +169,7 @@ describe('SearchPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(text('.head-sub')).toEqual([
+    expect([pageSub()]).toEqual([
       'Type at least two characters to search objects, actors, and audit IDs.',
     ]);
   });

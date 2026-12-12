@@ -290,7 +290,7 @@ describe('GuardianPanel', () => {
 
   async function expand(label: string): Promise<HTMLButtonElement> {
     const button = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.attempt button'),
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('[data-attempt] button'),
     ).find((candidate) => (candidate.textContent ?? '').includes(label))!;
     button.click();
     await fixture.whenStable();

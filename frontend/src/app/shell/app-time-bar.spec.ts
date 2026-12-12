@@ -28,38 +28,22 @@ describe('global time selection', () => {
     fixture.detectChanges();
   });
   afterEach(() => fixture.destroy());
-  function key(key: string) {
-    fixture.nativeElement
-      .querySelector('.track-seek')
-      .dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-    fixture.detectChanges();
-  }
-  it('exposes the displayed window and preserves unknown marker severity', () => {
-    expect(fixture.nativeElement.textContent).toContain('01 JAN');
-    expect(fixture.nativeElement.querySelector('.tick').dataset.tone).toBe('unknown');
-    expect(fixture.nativeElement.querySelector('[role=slider] .tick')).toBeNull();
+  it('offers the changes of the window in the jump menu and says when it is live', () => {
+    const options = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('select option'),
+    ).map((option) => option.textContent?.trim());
+    expect(options[0]).toBe('Or jump to a change (1)');
+    expect(options[1]).toContain('Template applied');
+    expect(fixture.nativeElement.querySelector('#view-at-button').textContent).toContain('Live');
   });
-  it('selects an exact event timestamp and returns explicitly to Live', () => {
-    fixture.nativeElement.querySelector('.tick').click();
+  it('goes back to live from a past view', () => {
+    time.setAsOf(new Date('2026-01-01T12:00:00Z'));
     fixture.detectChanges();
-    expect(time.asOf()?.toISOString()).toBe('2026-01-01T12:00:00.000Z');
-    expect(fixture.nativeElement.querySelector('[role=slider]').getAttribute('aria-valuenow')).toBe(
-      '50',
-    );
-    fixture.nativeElement.querySelector('.live-button').click();
+    const back = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button'),
+    ).find((button) => button.textContent?.trim() === 'Back to live')!;
+    back.click();
     expect(time.isHistorical()).toBe(false);
-  });
-  it('supports bounded keyboard selection and escape to live', () => {
-    key('Home');
-    expect(time.asOf()).toEqual(start);
-    key('ArrowLeft');
-    expect(time.asOf()).toEqual(start);
-    key('End');
-    expect(time.asOf()).toEqual(end);
-    key('ArrowRight');
-    expect(time.asOf()).toEqual(end);
-    key('Escape');
-    expect(time.asOf()).toBeNull();
   });
   it('parses the explicitly labeled time as UTC, independent of browser timezone', () => {
     const input = fixture.nativeElement.querySelector('input');
@@ -70,27 +54,6 @@ describe('global time selection', () => {
       .querySelector('form')
       .dispatchEvent(new Event('submit', { cancelable: true }));
     expect(time.asOf()?.toISOString()).toBe('2026-01-01T04:05:06.000Z');
-  });
-  it('keeps the track stable when a historical response shifts the server window', () => {
-    key('Home');
-    const timeline = TestBed.inject(TimelineService);
-    timeline.bounds.set({ start: new Date('2025-12-31T00:00:00Z'), end: start });
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[role=slider]').getAttribute('aria-valuenow')).toBe(
-      '0',
-    );
-    key('End');
-    expect(time.asOf()).toEqual(end);
-  });
-  it('uses fresh bounds when returning live from the shell banner', () => {
-    key('Home');
-    const timeline = TestBed.inject(TimelineService);
-    const refreshedEnd = new Date('2026-01-03T00:00:00Z');
-    timeline.bounds.set({ start: end, end: refreshedEnd });
-    time.returnToNow();
-    fixture.detectChanges();
-    key('End');
-    expect(time.asOf()).toEqual(refreshedEnd);
   });
   it('rejects a cleared date instead of silently using the current time', () => {
     const input = fixture.nativeElement.querySelector('input');
@@ -121,6 +84,6 @@ describe('global time selection', () => {
       .dispatchEvent(new Event('submit', { cancelable: true }));
     fixture.detectChanges();
     expect(time.asOf()).toBeNull();
-    expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('past (UTC)');
+    expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('past, in UTC');
   });
 });

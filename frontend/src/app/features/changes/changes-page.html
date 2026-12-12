@@ -1,223 +1,192 @@
-<div class="page">
-  <div class="page-head">
-    <div class="page-title">
-      <h1 class="h1">Changes</h1>
-      <p class="ink2">Every configuration change captured from Mist, newest first.</p>
-    </div>
-    <span class="small muted" role="status">{{
-      ui.loading() && !days().length ? 'Loading changes…' : subtitle()
-    }}</span>
-  </div>
+<app-page-head
+  title="Changes"
+  [sub]="ui.loading() && !days().length ? 'Loading changes…' : subtitle()"
+/>
 
-  @if (freeze(); as current) {
-    <section class="card card-pad freeze-banner" aria-labelledby="freeze-heading">
-      <div class="row">
-        <span class="pill p-amber">Change freeze</span>
-        <span class="small muted">Until {{ current.until }}</span>
-      </div>
-      <h2 class="h2" id="freeze-heading">{{ current.name }} is in effect</h2>
-      <p class="ink2">Nothing should change in this organization. {{ current.changes }}</p>
+@if (freeze(); as current) {
+  <div class="banner warn" role="status" aria-labelledby="freeze-heading">
+    <span class="stack" style="--g: 2px">
+      <b id="freeze-heading">{{ current.name }} is in effect until {{ current.until }}.</b>
+      <span>Nothing should change in this organization. {{ current.changes }}</span>
       @if (current.note) {
-        <p class="small muted">{{ current.note }}</p>
+        <span class="cap">{{ current.note }}</span>
       }
-    </section>
-  }
+    </span>
+  </div>
+}
 
-  @if (ongoing().length; as count) {
-    <section class="card attention card-pad" aria-labelledby="ongoing-heading">
-      <div class="row incident-banner">
-        <div class="grow stack">
-          <div class="row">
-            <span class="pill p-red">Impact · ongoing</span>
-            <span class="small muted">{{ since(ongoing()[0]) }}</span>
-          </div>
-          <h2 class="h2" id="ongoing-heading">
-            {{ ongoing()[0].reason ?? 'The outage detection flagged an effect after a change.' }}
-          </h2>
-          <p class="ink2">
-            Suspected change: {{ titleOf(ongoing()[0]) }}
-            @if (ongoing()[0].actor) {
-              by {{ ongoing()[0].actor }}
-            }
-            , {{ clock.when(ongoing()[0].occurred_at) }}.
-            @if (count > 1) {
-              {{ count - 1 }} other {{ count === 2 ? 'change has' : 'changes have' }} an ongoing
-              impact.
-            }
-          </p>
-        </div>
-        <div class="row">
-          @if (count > 1 && view() !== 'impact') {
-            <button class="btn" type="button" (click)="showView('impact')">
-              Show all with impact
-            </button>
-          }
-          <a class="btn btn-primary" [routerLink]="['/changes', ongoing()[0].change_group_id]"
-            >Review the change</a
-          >
-        </div>
+@if (ongoing().length; as count) {
+  <div class="need bad" aria-labelledby="ongoing-heading">
+    <app-pill label="Impact · ongoing" kind="bad" />
+    <span class="stack" style="--g: 2px">
+      <b id="ongoing-heading">{{
+        ongoing()[0].reason ?? 'The outage detection flagged an effect after a change.'
+      }}</b>
+      <span class="cap">
+        Suspected change: {{ titleOf(ongoing()[0]) }}@if (ongoing()[0].actor) {
+          by {{ ongoing()[0].actor }}
+        }, {{ clock.when(ongoing()[0].occurred_at) }}. {{ since(ongoing()[0]) }}
+        @if (count > 1) {
+          {{ count - 1 }} other {{ count === 2 ? 'change has' : 'changes have' }} an ongoing
+          impact.
+        }
+      </span>
+    </span>
+    <span class="push row">
+      @if (count > 1 && view() !== 'impact') {
+        <button class="btn sm" type="button" (click)="showView('impact')">
+          Show all with impact
+        </button>
+      }
+      <a class="btn sm primary" [routerLink]="['/changes', ongoing()[0].change_group_id]"
+        >Review the change</a
+      >
+    </span>
+  </div>
+}
+
+<div class="toolbar">
+  <label class="field">
+    <span class="sr">Filter</span>
+    <input
+      class="input"
+      id="changes-filter"
+      type="search"
+      placeholder="Filter by object, admin or audit ID"
+      autocomplete="off"
+      [value]="query()"
+      (keydown.enter)="search($any($event.target).value)"
+      (search)="search($any($event.target).value)"
+      (change)="search($any($event.target).value)"
+    />
+  </label>
+  @if (!time.isHistorical()) {
+    <app-seg
+      label="Show"
+      [options]="viewOptions"
+      [value]="view()"
+      (changed)="showView($any($event))"
+    />
+  }
+  @if (actorFilter(); as name) {
+    <span class="pill plain" id="actor-filter">By {{ name }}</span>
+    <button class="btn sm" type="button" id="clear-actor" (click)="clearActor()">
+      Show everyone
+    </button>
+  }
+  <span class="push cap">{{ clock.zoneNote() }}</span>
+</div>
+
+<section class="panel" aria-labelledby="changes-heading">
+  <h2 class="sr" id="changes-heading">
+    {{ view() === 'impact' ? 'Changes with impact' : 'All changes' }}
+  </h2>
+  @if (listError() && view() === 'all') {
+    <div class="bd">
+      <div class="blank bad" role="alert">
+        <span class="h3">The changes could not be loaded</span>
+        <button class="btn sm" type="button" (click)="reload.set(reload() + 1)">
+          Try again
+        </button>
       </div>
-    </section>
-  }
-
-  <section class="card" aria-labelledby="changes-heading">
-    <div class="card-head">
-      <h2 class="h2" id="changes-heading">
-        {{ view() === 'impact' ? 'Changes with impact' : 'All changes' }}
-      </h2>
-      <span class="small muted">{{ clock.zoneNote() }}</span>
     </div>
-    <div class="card-body toolbar">
-      <label class="lbl wide">
-        Filter
-        <input
-          type="search"
-          placeholder="Object, admin or audit ID"
-          autocomplete="off"
-          [value]="query()"
-          (keydown.enter)="search($any($event.target).value)"
-          (search)="search($any($event.target).value)"
-          (change)="search($any($event.target).value)"
-        />
-      </label>
-      @if (!time.isHistorical()) {
-        <div class="seg" role="group" aria-label="Show">
-          <button type="button" [attr.aria-pressed]="view() === 'all'" (click)="showView('all')">
-            All
+  } @else if (days().length) {
+    <div
+      class="tbl-wrap"
+      role="region"
+      aria-labelledby="changes-heading"
+      tabindex="0"
+    >
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th scope="col">Time</th>
+            <th scope="col">Change</th>
+            <th scope="col">Applies to</th>
+            <th scope="col">By</th>
+            <th scope="col">Impact</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (day of days(); track day.key) {
+            <tr>
+              <th scope="rowgroup" colspan="5">{{ day.label }}</th>
+            </tr>
+            @for (row of day.rows; track row.id) {
+              <tr [attr.data-change-id]="row.id">
+                <td class="nowrap num">{{ row.time }}</td>
+                <td>
+                  <a class="strong" [routerLink]="['/changes', row.id]">{{ row.title }}</a>
+                  @if (row.freeze) {
+                    <span class="sub" data-freeze [attr.title]="'Made during ' + row.freeze"
+                      ><app-state label="During a freeze" kind="warn"
+                    /></span>
+                  }
+                </td>
+                <td>{{ row.appliesTo }}</td>
+                <td>{{ row.actor }}</td>
+                <td>
+                  @if (row.impact.pill) {
+                    <app-pill [label]="row.impact.label" [kind]="row.impact.pill" />
+                  } @else {
+                    <span class="muted">{{ row.impact.label }}</span>
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    <nav class="pager" aria-label="Change pages">
+      <span>{{ footer() }}</span>
+      @if (view() === 'all' && changeGroups.total() > pageSize) {
+          <button class="btn sm" type="button" [disabled]="skip() === 0" (click)="page(-1)">
+            Newer
           </button>
           <button
+            class="btn sm"
             type="button"
-            [attr.aria-pressed]="view() === 'impact'"
-            (click)="showView('impact')"
+            [disabled]="skip() + pageSize >= changeGroups.total()"
+            (click)="page(1)"
           >
-            With impact
+            Older
           </button>
-        </div>
       }
-      @if (actorFilter(); as name) {
-        <div class="actor-filter">
-          <span class="tag">By {{ name }}</span>
-          <button class="btn btn-sm btn-ghost" type="button" (click)="clearActor()">
-            Show everyone
-          </button>
-        </div>
-      }
+    </nav>
+  } @else if (ui.loading()) {
+    <div class="tbl-wrap" aria-busy="true">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th scope="col">Time</th>
+            <th scope="col">Change</th>
+            <th scope="col">Applies to</th>
+            <th scope="col">By</th>
+            <th scope="col">Impact</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of skeletonRows; track row) {
+            <tr aria-hidden="true">
+              <td><app-skeleton-lines [lines]="1" /></td>
+              <td><app-skeleton-lines [lines]="2" [offset]="row" /></td>
+              <td>
+                <app-skeleton-lines [lines]="1" [offset]="row + 2" />
+              </td>
+              <td>
+                <app-skeleton-lines [lines]="1" [offset]="row + 4" />
+              </td>
+              <td><app-skeleton-lines [lines]="1" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </div>
-
-    @if (listError() && view() === 'all') {
-      <div class="card-body">
-        <div class="alert error-alert" role="alert">
-          The changes could not be loaded.
-          <button class="btn btn-sm" type="button" (click)="reload.set(reload() + 1)">
-            Try again
-          </button>
-        </div>
-      </div>
-    } @else if (days().length) {
-      <div
-        class="table-wrap table-wrap-compact"
-        role="region"
-        aria-labelledby="changes-heading"
-        tabindex="0"
-      >
-        <table class="tbl changes-table">
-          <thead>
-            <tr>
-              <th scope="col">Time</th>
-              <th scope="col">Change</th>
-              <th scope="col" class="table-secondary">Applies to</th>
-              <th scope="col" class="table-secondary">By</th>
-              <th scope="col">Impact</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (day of days(); track day.key) {
-              <tr class="group-row">
-                <th scope="rowgroup" colspan="5">{{ day.label }}</th>
-              </tr>
-              @for (row of day.rows; track row.id) {
-                <tr [attr.data-change-id]="row.id">
-                  <td class="nowrap tabular">{{ row.time }}</td>
-                  <td>
-                    <a class="row-title" [routerLink]="['/changes', row.id]">{{ row.title }}</a>
-                    @if (row.freeze) {
-                      <span
-                        class="pill p-amber freeze-mark"
-                        [attr.title]="'Made during ' + row.freeze"
-                        >During a freeze</span
-                      >
-                    }
-                    <span class="sub table-compact-only"
-                      >{{ row.actor }} · {{ row.appliesTo }}</span
-                    >
-                  </td>
-                  <td class="table-secondary">{{ row.appliesTo }}</td>
-                  <td class="table-secondary">{{ row.actor }}</td>
-                  <td>
-                    @if (row.impact.pill) {
-                      <span class="pill" [class]="row.impact.pill">{{ row.impact.label }}</span>
-                    } @else {
-                      <span class="muted">{{ row.impact.label }}</span>
-                    }
-                  </td>
-                </tr>
-              }
-            }
-          </tbody>
-        </table>
-      </div>
-      <nav class="card-body pagination" aria-label="Change pages">
-        <span class="small muted">{{ footer() }}</span>
-        @if (view() === 'all' && changeGroups.total() > pageSize) {
-          <div class="row">
-            <button class="btn btn-sm" type="button" [disabled]="skip() === 0" (click)="page(-1)">
-              Newer
-            </button>
-            <button
-              class="btn btn-sm"
-              type="button"
-              [disabled]="skip() + pageSize >= changeGroups.total()"
-              (click)="page(1)"
-            >
-              Older
-            </button>
-          </div>
-        }
-      </nav>
-    } @else if (ui.loading()) {
-      <div class="table-wrap table-wrap-compact" aria-busy="true">
-        <table class="tbl changes-table">
-          <thead>
-            <tr>
-              <th scope="col">Time</th>
-              <th scope="col">Change</th>
-              <th scope="col" class="table-secondary">Applies to</th>
-              <th scope="col" class="table-secondary">By</th>
-              <th scope="col">Impact</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of skeletonRows; track row) {
-              <tr aria-hidden="true">
-                <td><app-skeleton-lines [lines]="1" [max]="60" /></td>
-                <td><app-skeleton-lines [lines]="2" [offset]="row" /></td>
-                <td class="table-secondary">
-                  <app-skeleton-lines [lines]="1" [offset]="row + 2" />
-                </td>
-                <td class="table-secondary">
-                  <app-skeleton-lines [lines]="1" [offset]="row + 4" />
-                </td>
-                <td><app-skeleton-lines [lines]="1" [max]="50" /></td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    } @else {
-      <div class="card-body empty-state stack">
-        <h3 class="h3">{{ emptyTitle() }}</h3>
-        <p class="ink2">{{ emptyBody() }}</p>
-      </div>
-    }
-  </section>
-</div>
+  } @else {
+    <div class="blank">
+      <span class="h3">{{ emptyTitle() }}</span>
+      <span>{{ emptyBody() }}</span>
+    </div>
+  }
+</section>

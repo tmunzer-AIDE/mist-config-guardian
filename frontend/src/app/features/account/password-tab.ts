@@ -45,7 +45,6 @@ export function passwordValid(current: string, next: string, confirmation: strin
   imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './password-tab.html',
-  styleUrl: './password-tab.scss',
 })
 export class PasswordTab {
   private readonly account = inject(AccountService);

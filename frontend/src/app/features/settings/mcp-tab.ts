@@ -13,6 +13,7 @@ import { formatInstant } from '../../core/format';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { McpToken, McpTokensService } from './mcp-tokens.service';
 import { ConfirmRequest, SecretReveal } from './settings-dialogs';
+import { Pill } from '../../shared/status';
 
 /** How long a new token lives; `0` never expires. */
 export const EXPIRY_CHOICES: readonly (readonly [number, string])[] = [
@@ -36,10 +37,10 @@ interface Form {
  * the page's one-time dialog. It is never kept in a signal of this component.
  */
 @Component({
+  imports: [Pill],
   selector: 'app-mcp-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mcp-tab.html',
-  styleUrl: './mcp-tab.scss',
 })
 export class McpTab {
   private readonly tokens = inject(McpTokensService);
@@ -88,7 +89,7 @@ export class McpTab {
           : token.expires_at
             ? `Expires ${formatInstant(new Date(token.expires_at))}`
             : 'Does not expire',
-        pill: expired ? 'p-red' : token.last_used_at ? 'p-good' : 'p-blue',
+        pill: expired ? 'bad' : token.last_used_at ? 'good' : 'run',
         state: expired ? 'Expired' : token.last_used_at ? 'In use' : 'Not used yet',
       };
     });

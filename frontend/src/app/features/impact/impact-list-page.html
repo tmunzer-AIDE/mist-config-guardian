@@ -1,121 +1,86 @@
-<div class="page">
-  <div class="page-head">
-    <div class="page-title">
-      <h1 class="h1">Impact</h1>
-      <p class="ink2">
-        Changes followed by a drop in service at the sites they reached, with why the detection
-        links them.
-      </p>
+<app-page-head title="Impact" [sub]="subtitle()" />
+
+@if (time.isHistorical()) {
+  <section class="panel">
+    <div class="blank">
+      <span class="h3">Impact is not shown for a past instant</span>
+      <span>The detection's verdicts are what is known now about a change. Return to now to see them.</span>
     </div>
-    <span class="small muted" role="status">{{ subtitle() }}</span>
+  </section>
+} @else {
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Status">
+      @for (option of filters; track option) {
+        <button type="button" [id]="'impact-filter-' + option" [attr.aria-pressed]="filter() === option" (click)="show(option)">
+          {{ filterLabels[option] }}
+          @if (items() !== null) {
+            {{ counts()[option] }}
+          }
+        </button>
+      }
+    </div>
+    <span class="cap push">Changes followed by a drop in service at the sites they reached. {{ clock.zoneNote() }}</span>
   </div>
 
-  @if (time.isHistorical()) {
-    <section class="card card-pad stack empty-state">
-      <h2 class="h2">Impact is not shown for a past instant</h2>
-      <p class="ink2">
-        The outage detection's verdicts are what is known now about a change. Return to now to see
-        them.
-      </p>
-    </section>
-  } @else {
-    <section class="card" aria-labelledby="impact-heading">
-      <div class="card-head">
-        <h2 class="h2" id="impact-heading">{{ filter() === 'all' ? 'Changes' : 'Flagged changes' }}</h2>
-        <span class="small muted">{{ clock.zoneNote() }}</span>
-      </div>
-      <div class="card-body toolbar">
-        <div class="seg" role="group" aria-label="Status">
-          @for (option of filters; track option) {
-            <button type="button" [attr.aria-pressed]="filter() === option" (click)="show(option)">
-              {{ filterLabels[option] }}
-              @if (items() !== null) {
-                · {{ counts()[option] }}
-              }
-            </button>
-          }
-        </div>
-      </div>
-
+  <section class="panel" aria-labelledby="impact-heading">
+    <div class="hd">
+      <h2 class="h2" id="impact-heading">{{ filter() === 'all' ? 'Changes' : 'Flagged changes' }}</h2>
+    </div>
+    <div class="bd">
       @if (failed()) {
-        <div class="card-body">
-          <div class="alert error-alert" role="alert">
-            The changes could not be loaded.
-            <button class="btn btn-sm" type="button" (click)="reload.set(reload() + 1)">
-              Try again
-            </button>
-          </div>
+        <div class="blank bad" role="alert">
+          <span class="h3">The changes could not be loaded</span>
+          <button class="btn sm" type="button" (click)="reload.set(reload() + 1)">Try again</button>
         </div>
       } @else if (items() === null) {
-        <div
-          class="card-body stack gap-12"
-          aria-busy="true"
-          aria-label="Loading the flagged changes"
-        >
-          @for (row of [0, 1, 2, 3]; track row) {
-            <app-skeleton-lines [lines]="2" [offset]="row" [max]="80" />
+        <div class="stack" aria-busy="true" aria-label="Loading the flagged changes">
+          @for (row of [0, 1, 2, 3, 4, 5]; track row) {
+            <app-skeleton-lines [lines]="2" [offset]="row" />
           }
         </div>
       } @else if (rows().length) {
-        <div
-          class="table-wrap table-wrap-compact"
-          role="region"
-          aria-labelledby="impact-heading"
-          tabindex="0"
-        >
-          <table class="tbl impact-table">
+        <div class="tbl-wrap" role="region" aria-labelledby="impact-heading" tabindex="0">
+          <table class="tbl" aria-labelledby="impact-heading">
             <thead>
               <tr>
                 <th scope="col">Status</th>
                 <th scope="col">Change and what happened</th>
-                <th scope="col" class="table-secondary">Sites</th>
+                <th scope="col" class="r">Sites</th>
                 <th scope="col">Changed</th>
-                <th scope="col" class="table-secondary">Now</th>
-                <th scope="col" class="table-secondary">Confidence</th>
+                <th scope="col">Now</th>
+                <th scope="col">Confidence</th>
               </tr>
             </thead>
             <tbody>
               @for (row of rows(); track row.id) {
                 <tr [attr.data-change-id]="row.id">
+                  <td><app-pill [label]="row.status.label" [kind]="row.status.pill" /></td>
                   <td>
-                    <span class="pill" [class]="row.status.pill">{{ row.status.label }}</span>
-                  </td>
-                  <td>
-                    <a class="row-title" [routerLink]="row.link">{{ row.title }}</a>
+                    <a class="plainlink strong" [routerLink]="row.link">{{ row.title }}</a>
                     <span class="sub">{{ row.reason }}</span>
                     @if (row.feedback) {
                       <span class="sub">{{ row.feedback }}</span>
                     }
-                    <span class="sub table-compact-only">{{ row.sites }} · {{ row.now }}</span>
                   </td>
-                  <td class="table-secondary nowrap">{{ row.sites }}</td>
-                  <td class="nowrap">
+                  <td class="r num">{{ row.sites }}</td>
+                  <td class="num">
                     {{ row.when }}
                     <span class="sub">{{ row.actor }}</span>
                   </td>
-                  <td class="table-secondary nowrap">{{ row.now }}</td>
-                  <td class="table-secondary">
-                    <strong>{{ row.confidence }}</strong>
-                  </td>
+                  <td class="nowrap">{{ row.now }}</td>
+                  <td>{{ row.confidence }}</td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
-        @if (feedbackNote()) {
-          <div class="card-body">
-            <p class="small muted">{{ feedbackNote() }}</p>
-          </div>
-        }
+        <p class="cap dim">A dash means not measured. {{ feedbackNote() }}</p>
       } @else {
-        <div class="card-body empty-state stack">
-          <h3 class="h3">{{ emptyTitle() }}</h3>
-          <p class="ink2">
-            A change is flagged when a signal it can move drops at a site it reached, right after it
-            was applied. Choose a longer period in the time bar to look further back.
-          </p>
+        <div class="blank">
+          <span class="h3">{{ emptyTitle() }}</span>
+          <span>A change is flagged when a signal it can move drops at a site it reached, right after it was applied. Choose a longer window to look further back.</span>
         </div>
       }
-    </section>
-  }
-</div>
+    </div>
+  </section>
+}

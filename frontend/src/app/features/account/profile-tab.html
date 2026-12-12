@@ -1,12 +1,12 @@
-<form class="stack gap-16" [formGroup]="form" (input)="touched()" (ngSubmit)="save()">
-  <section class="card" aria-labelledby="profile-heading">
-    <div class="card-head">
+<form class="stack" style="--g: 16px" [formGroup]="form" (input)="touched()" (ngSubmit)="save()">
+  <section class="panel" aria-labelledby="profile-heading">
+    <div class="hd">
       <h2 class="h2" id="profile-heading">Profile</h2>
     </div>
-    <div class="card-body stack gap-16">
-      <label class="lbl name-field"
+    <div class="bd stack" style="--g: 16px">
+      <label class="field" data-name-field
         >Display name
-        <input
+        <input class="input"
           id="account-display-name"
           type="text"
           autocomplete="name"
@@ -14,32 +14,32 @@
         />
       </label>
 
-      <div class="stack gap-8">
-        <span class="lbl" id="account-email-label">Email</span>
+      <div class="stack" style="--g: 8px">
+        <span class="field" id="account-email-label">Email</span>
         <div class="row">
-          <output class="email-value" aria-labelledby="account-email-label">{{ email() }}</output>
-          <button class="btn btn-sm" type="button" (click)="openEmailForm()">Change email</button>
+          <output data-email-value aria-labelledby="account-email-label">{{ email() }}</output>
+          <button class="btn sm" type="button" (click)="openEmailForm()">Change email</button>
         </div>
-        <p class="small muted">
+        <p class="cap">
           A confirmation link has to be used before the new address takes effect.
         </p>
       </div>
 
       @if (emailFormOpen()) {
-        <div class="stack gap-16 inset">
-          <div class="form-grid">
-            <label class="lbl"
+        <div class="stack" style="--g: 16px" data-inset>
+          <div class="formgrid">
+            <label class="field"
               >New email
-              <input
+              <input class="input"
                 id="account-new-email"
                 type="email"
                 autocomplete="email"
                 [formControl]="emailForm.controls.new_email"
               />
             </label>
-            <label class="lbl"
+            <label class="field"
               >Current password
-              <input
+              <input class="input"
                 id="account-email-password"
                 type="password"
                 autocomplete="current-password"
@@ -49,14 +49,14 @@
           </div>
           <div class="row">
             <button
-              class="btn btn-sm btn-primary"
+              class="btn sm primary"
               type="button"
               [disabled]="emailBusy() || emailForm.invalid"
               (click)="requestEmailChange()"
             >
               Request change
             </button>
-            <button class="btn btn-sm btn-ghost" type="button" (click)="closeEmailForm()">
+            <button class="btn sm" type="button" (click)="closeEmailForm()">
               Cancel
             </button>
           </div>
@@ -64,8 +64,8 @@
       }
 
       @if (pendingEmail()) {
-        <div class="notice attention pending">
-          <span class="stack gap-8">
+        <div class="notice warn" data-pending>
+          <span class="stack" style="--g: 8px">
             <span
               ><strong>Pending:</strong> <span class="mono">{{ pendingEmail() }}</span></span
             >
@@ -76,7 +76,7 @@
               </span>
               <span class="row">
                 <button
-                  class="btn btn-sm btn-primary"
+                  class="btn sm primary"
                   type="button"
                   [disabled]="emailBusy()"
                   (click)="confirmEmailChange()"
@@ -84,7 +84,7 @@
                   Confirm new address
                 </button>
                 <button
-                  class="btn btn-sm"
+                  class="btn sm"
                   type="button"
                   [disabled]="emailBusy()"
                   (click)="cancelPending()"
@@ -100,7 +100,7 @@
               </span>
               <span class="row">
                 <button
-                  class="btn btn-sm"
+                  class="btn sm"
                   type="button"
                   [disabled]="emailBusy()"
                   (click)="cancelPending()"
@@ -113,25 +113,25 @@
         </div>
       }
 
-      <p class="small" role="status" aria-live="polite">
+      <p class="cap" role="status" aria-live="polite">
         @if (emailConfirmed()) {
-          <span class="pill p-good">Email address updated</span>
+          <span class="pill good">Email address updated</span>
         }
       </p>
       @if (emailError()) {
-        <div class="alert error-alert" role="alert">{{ emailError() }}</div>
+        <div class="notice bad" role="alert">{{ emailError() }}</div>
       }
     </div>
   </section>
 
-  <section class="card" aria-labelledby="preferences-heading">
-    <div class="card-head">
+  <section class="panel" aria-labelledby="preferences-heading">
+    <div class="hd">
       <h2 class="h2" id="preferences-heading">Preferences</h2>
     </div>
-    <div class="card-body stack gap-16">
-      <div class="stack gap-8">
-        <span class="lbl" id="account-theme-label">Theme</span>
-        <div class="theme-switch account-theme" role="group" aria-labelledby="account-theme-label">
+    <div class="bd stack" style="--g: 16px">
+      <div class="stack" style="--g: 8px">
+        <span class="field" id="account-theme-label">Theme</span>
+        <div class="seg" style="align-self: flex-start" data-theme-switch role="group" aria-labelledby="account-theme-label">
           @for (choice of themeChoices; track choice.value) {
             <button
               type="button"
@@ -142,27 +142,27 @@
             </button>
           }
         </div>
-        <p class="small muted">
+        <p class="cap">
           Applies at once and is remembered in this browser. System follows your device.
         </p>
       </div>
 
-      <div class="form-grid">
-        <label class="lbl"
+      <div class="formgrid">
+        <label class="field"
           >Time zone
-          <select id="account-timezone" formControlName="timezone" aria-describedby="tz-help">
+          <select class="input" id="account-timezone" formControlName="timezone" aria-describedby="tz-help">
             @for (zone of timezones; track zone.value) {
               <option [value]="zone.value">{{ zone.label }}</option>
             }
           </select>
-          <span class="field-help" id="tz-help"
+          <span class="help" id="tz-help"
             >Audit correlation is easier when everyone reads the same clock, so UTC stays the
             default.</span
           >
         </label>
-        <label class="lbl"
+        <label class="field"
           >Landing page
-          <select id="account-landing" formControlName="landing_page">
+          <select class="input" id="account-landing" formControlName="landing_page">
             @for (page of landingOptions; track page.value) {
               <option [value]="page.value">{{ page.label }}</option>
             }
@@ -170,9 +170,9 @@
         </label>
       </div>
 
-      <div class="stack gap-8">
-        <span class="lbl" id="account-clock-label">Clock</span>
-        <div class="seg" role="group" aria-labelledby="account-clock-label">
+      <div class="stack" style="--g: 8px">
+        <span class="field" id="account-clock-label">Clock</span>
+        <div class="seg" style="align-self: flex-start" role="group" aria-labelledby="account-clock-label">
           <button
             type="button"
             [attr.aria-pressed]="form.controls.clock.value === '24h'"
@@ -193,16 +193,16 @@
   </section>
 
   <div class="row actions">
-    <button class="btn btn-primary" type="submit" [disabled]="saving()">
+    <button class="btn primary" type="submit" [disabled]="saving()">
       {{ saving() ? 'Saving…' : 'Save changes' }}
     </button>
-    <span class="small" role="status" aria-live="polite">
+    <span class="cap" role="status" aria-live="polite">
       @if (saved()) {
-        <span class="pill p-good">Saved</span>
+        <span class="pill good">Saved</span>
       }
     </span>
     @if (error()) {
-      <span class="small red-text" role="alert">{{ error() }}</span>
+      <span class="cap danger" role="alert">{{ error() }}</span>
     }
   </div>
 </form>

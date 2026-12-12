@@ -1,11 +1,17 @@
-/** The five semantic tones the design uses for badges, rules, and metrics. */
+/** The five semantic tones the app uses for states, rules and readings. */
 export type Tone = 'crit' | 'warn' | 'ok' | 'none' | 'info';
 
-/** The Homelab pill class that shows each tone. */
-export const TONE_PILL: Record<Tone, string> = {
-  ok: 'p-good',
-  warn: 'p-amber',
-  crit: 'p-red',
-  info: 'p-blue',
-  none: 'p-unknown',
+/**
+ * Instrument status kinds. Each has a shape as well as a colour: good square,
+ * warn diamond, bad filled circle, run accent circle, off hollow.
+ */
+export type StatusKind = 'good' | 'warn' | 'bad' | 'run' | 'off';
+
+/** The Instrument status kind each tone shows as. */
+export const TONE_PILL: Record<Tone, StatusKind> = {
+  ok: 'good',
+  warn: 'warn',
+  crit: 'bad',
+  info: 'run',
+  none: 'off',
 };

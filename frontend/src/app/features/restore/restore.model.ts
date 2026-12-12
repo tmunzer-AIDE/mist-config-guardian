@@ -335,30 +335,30 @@ export function restorePill(operation: RestoreOperation): { label: string; tone:
     case 'planned': {
       const approval = operation.approval;
       if (operation.approval_required && approval?.status === 'pending') {
-        return { label: 'Waiting for approval', tone: 'p-amber' };
+        return { label: 'Waiting for approval', tone: 'warn' };
       }
       if (operation.approval_required && approval?.status === 'rejected') {
-        return { label: 'Rejected', tone: 'p-red' };
+        return { label: 'Rejected', tone: 'bad' };
       }
-      if (approval?.status === 'approved') return { label: 'Approved, not run', tone: 'p-blue' };
-      return { label: 'Planned, not run', tone: 'p-unknown' };
+      if (approval?.status === 'approved') return { label: 'Approved, not run', tone: 'run' };
+      return { label: 'Planned, not run', tone: 'off' };
     }
     case 'queued':
-      return { label: 'Queued', tone: 'p-blue' };
+      return { label: 'Queued', tone: 'run' };
     case 'running':
-      return { label: 'Running', tone: 'p-blue' };
+      return { label: 'Running', tone: 'run' };
     case 'completed':
-      return { label: 'Restored', tone: 'p-good' };
+      return { label: 'Restored', tone: 'good' };
     case 'failed':
-      return { label: 'Failed', tone: 'p-red' };
+      return { label: 'Failed', tone: 'bad' };
     case 'compensation_available':
-      return { label: 'Stopped part way', tone: 'p-red' };
+      return { label: 'Stopped part way', tone: 'bad' };
     case 'compensated':
-      return { label: 'Undone', tone: 'p-amber' };
+      return { label: 'Undone', tone: 'warn' };
     case 'superseded':
-      return { label: 'Replaced by a newer plan', tone: 'p-unknown' };
+      return { label: 'Replaced by a newer plan', tone: 'off' };
     default:
-      return { label: String(operation.status).replace(/_/g, ' '), tone: 'p-unknown' };
+      return { label: String(operation.status).replace(/_/g, ' '), tone: 'off' };
   }
 }
 

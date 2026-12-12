@@ -31,6 +31,7 @@ import {
   type CronReveal,
   type SecretReveal,
 } from './settings-dialogs';
+import { Pill } from '../../shared/status';
 
 /** One "check for changes" preset and the cron expression it writes. */
 export interface CronPreset {
@@ -155,10 +156,9 @@ function parseCronField(field: string, min: number, max: number): number[] | nul
  */
 @Component({
   selector: 'app-organizations-tab',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Pill],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './organizations-tab.html',
-  styleUrl: './organizations-tab.scss',
 })
 export class OrganizationsTab {
   private readonly api = inject(OrganizationService);

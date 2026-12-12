@@ -1,67 +1,63 @@
-<div class="page">
-  <nav class="breadcrumbs" aria-label="Breadcrumb">
-    <ol>
-      <li><a routerLink="/impact">Impact</a></li>
-      <li aria-current="page">{{ title() }}</li>
-    </ol>
-  </nav>
+<app-page-head [title]="title() || 'Impact'" [sub]="meta()">
+  <ng-template pageActions>
+    @if (outage(); as current) {
+      <a class="btn" [routerLink]="['/changes', current.change_group_id]">Open change</a>
+      @if (canRevert()) {
+        <button class="btn primary" type="button" (click)="revert()">Revert this change</button>
+      }
+    }
+  </ng-template>
+</app-page-head>
+<ol class="crumbs" aria-label="Breadcrumb">
+  <li><a routerLink="/impact">Impact</a></li>
+  <li aria-current="page">{{ title() }}</li>
+</ol>
 
   @if (time.isHistorical()) {
-    <section class="card card-pad stack empty-state">
-      <h1 class="h2">Impact is not shown for a past instant</h1>
-      <p class="ink2">Return to now to see what the outage detection found after this change.</p>
+    <section class="panel">
+      <div class="blank">
+        <span class="h3">Impact is not shown for a past instant</span>
+        <span>Return to now to see what the outage detection found after this change.</span>
+      </div>
     </section>
   } @else if (state() === 'missing') {
-    <section class="card card-pad stack empty-state">
-      <h1 class="h2">The outage detection did not evaluate this change</h1>
-      <p class="ink2">
-        It may reach no device, belong to another organization, or have been made before the
-        detection was turned on.
-      </p>
-      <div class="row">
-        <a class="btn" [routerLink]="['/changes', id()]">Open the change</a>
+    <section class="panel">
+      <div class="blank">
+        <span class="h3">The outage detection did not evaluate this change</span>
+        <span>It may reach no device, belong to another organization, or have been made before the detection was turned on.</span>
+        <a class="btn sm" [routerLink]="['/changes', id()]">Open the change</a>
       </div>
     </section>
   } @else if (state() === 'failed') {
-    <div class="alert error-alert" role="alert">
-      This impact could not be loaded.
-      <button class="btn btn-sm" type="button" (click)="reload.set(reload() + 1)">Try again</button>
-    </div>
+    <section class="panel">
+      <div class="blank bad" role="alert">
+        <span class="h3">This impact could not be loaded</span>
+        <button class="btn sm" type="button" (click)="reload.set(reload() + 1)">Try again</button>
+      </div>
+    </section>
   } @else if (outage(); as current) {
-    <div class="page-head">
-      <div class="page-title">
-        <div class="row">
-          @if (status(); as badge) {
-            <span class="pill" [class]="badge.pill">{{ badge.label }}</span>
-          }
-          <span class="small muted">{{ meta() }}</span>
-        </div>
-        <h1 class="h1">{{ title() }}</h1>
+    <section class="panel pad stack">
+      <div class="row">
+        @if (status(); as badge) {
+          <app-pill [label]="badge.label" [kind]="badge.pill" />
+        }
         @if (current.reason) {
-          <p class="ink2">{{ current.reason }}</p>
+          <span>{{ current.reason }}</span>
         }
       </div>
-      <div class="page-tools">
-        <a class="btn" [routerLink]="['/changes', current.change_group_id]">Open change</a>
-        @if (canRevert()) {
-          <button class="btn btn-primary" type="button" (click)="revert()">
-            Revert this change
-          </button>
-        }
-      </div>
-    </div>
+    </section>
 
-    <div class="split">
-      <div class="split-main stack gap-20">
+    <div class="cols">
+      <div class="col stack" style="--f: 2; --b: 520px; --g: 14px">
         @for (site of siteCards(); track site.id) {
-          <section class="card" [attr.aria-labelledby]="'site-' + site.id">
-            <div class="card-head">
+          <section class="panel" [attr.aria-labelledby]="'site-' + site.id">
+            <div class="hd">
               <h2 class="h2" [id]="'site-' + site.id">What happened at {{ site.name }}</h2>
               @if (site.pill) {
-                <span class="pill" [class]="site.pill.pill">{{ site.pill.label }}</span>
+                <app-pill [label]="site.pill.label" [kind]="site.pill.pill" />
               }
             </div>
-            <div class="card-body stack gap-16">
+            <div class="bd stack">
               @if (site.grade || site.reason) {
                 <p>
                   @if (site.grade) {
@@ -72,14 +68,14 @@
               }
 
               @for (line of site.changed; track $index) {
-                <p class="sub">{{ line }}</p>
+                <p class="cap" data-changed-ports>{{ line }}</p>
               }
 
               @if (site.devices.length) {
-                <div class="stack gap-8">
+                <div class="stack" style="--g: 8px">
                   <h3 class="h3">Devices that reported a problem</h3>
                   <div
-                    class="table-wrap"
+                    class="tbl-wrap"
                     role="region"
                     [attr.aria-label]="'Device evidence at ' + site.name"
                     tabindex="0"
@@ -103,7 +99,7 @@
                             @if (site.ports) {
                               <td class="mono">{{ device.port }}</td>
                             }
-                            <td class="tabular">{{ device.at }}</td>
+                            <td class="num">{{ device.at }}</td>
                           </tr>
                         }
                       </tbody>
@@ -113,7 +109,7 @@
               }
 
               @if (site.clients.length) {
-                <ul class="plain-list">
+                <ul class="stack" style="--g: 4px" data-clients>
                   @for (line of site.clients; track $index) {
                     <li>{{ line }}</li>
                   }
@@ -121,10 +117,10 @@
               }
 
               @if (site.signals.length) {
-                <div class="stack gap-8">
+                <div class="stack" style="--g: 8px">
                   <h3 class="h3">Service levels compared before and after the push</h3>
                   <div
-                    class="table-wrap"
+                    class="tbl-wrap"
                     role="region"
                     [attr.aria-label]="'Service levels at ' + site.name"
                     tabindex="0"
@@ -133,8 +129,8 @@
                       <thead>
                         <tr>
                           <th scope="col">Signal</th>
-                          <th scope="col" class="num">Degraded before</th>
-                          <th scope="col" class="num">After</th>
+                          <th scope="col" class="r">Degraded before</th>
+                          <th scope="col" class="r">After</th>
                           <th scope="col">Verdict</th>
                         </tr>
                       </thead>
@@ -147,8 +143,8 @@
                                 <span class="sub">{{ signal.effect }}</span>
                               }
                             </th>
-                            <td class="num tabular">{{ signal.before }}</td>
-                            <td class="num tabular">
+                            <td class="num">{{ signal.before }}</td>
+                            <td class="num">
                               {{ signal.after }}
                               @if (signal.classifier) {
                                 <span class="sub">mostly {{ signal.classifier }}</span>
@@ -161,9 +157,7 @@
                                 <span class="muted">{{ signal.verdict }}</span>
                               }
                               @if (signal.error) {
-                                <span class="sub error-text"
-                                  >Could not be read: {{ signal.error }}</span
-                                >
+                                <span class="sub" data-signal-error><span class="bad-t">Could not be read</span>: {{ signal.error }}</span>
                               }
                             </td>
                           </tr>
@@ -174,36 +168,16 @@
                 </div>
                 @for (signal of site.signals; track $index) {
                   @if (signal.tests.length && signal.flagged) {
-                    <div class="stack gap-8">
+                    <div class="stack" style="--g: 8px">
                       <h3 class="h3">Tests behind {{ signal.metric }}</h3>
-                      <ul class="reason-list">
+                      <ul class="stack" style="--g: 4px" data-tests>
                         @for (test of signal.tests; track test.label) {
-                          <li>
-                            @switch (test.icon) {
-                              @case ('yes') {
-                                <svg class="ui-icon is-yes" viewBox="0 0 24 24" aria-hidden="true">
-                                  <path d="m5 12 5 5 9-10" />
-                                </svg>
-                              }
-                              @case ('no') {
-                                <svg class="ui-icon is-no" viewBox="0 0 24 24" aria-hidden="true">
-                                  <path d="m6 6 12 12M18 6 6 18" />
-                                </svg>
-                              }
-                              @default {
-                                <svg
-                                  class="ui-icon is-unknown"
-                                  viewBox="0 0 24 24"
-                                  aria-hidden="true"
-                                >
-                                  <circle cx="12" cy="12" r="6" />
-                                </svg>
-                              }
-                            }
-                            <span
-                              >{{ test.label }}
-                              <span class="muted">· {{ test.outcome }}</span></span
-                            >
+                          <li class="row">
+                            <app-state
+                              [label]="test.label"
+                              [kind]="test.icon === 'yes' ? 'good' : test.icon === 'no' ? 'off' : 'off'"
+                            />
+                            <span class="cap">· {{ test.outcome }}</span>
                           </li>
                         }
                       </ul>
@@ -213,7 +187,7 @@
               }
 
               @if (site.expected.length) {
-                <ul class="plain-list">
+                <ul class="stack" style="--g: 4px">
                   @for (line of site.expected; track $index) {
                     <li>{{ line }}</li>
                   }
@@ -221,111 +195,100 @@
               }
 
               @if (site.error) {
-                <p class="small muted">The latest check could not run: {{ site.error }}</p>
+                <p class="cap">The latest check could not run: {{ site.error }}</p>
               }
             </div>
           </section>
         } @empty {
-          <section class="card card-pad stack">
-            <h2 class="h2">Nothing flagged right now</h2>
-            <p class="ink2">No site currently shows evidence against this change.</p>
+          <section class="panel">
+            <div class="blank">
+              <span class="h3">Nothing flagged right now</span>
+              <span>No site currently shows evidence against this change.</span>
+            </div>
           </section>
         }
 
-        <section class="card card-pad stack" aria-labelledby="others-heading">
+        <section class="panel pad stack" aria-labelledby="others-heading">
           <h2 class="h2" id="others-heading">Other changes at these sites</h2>
           @if (current.overlapping_change_group_ids.length) {
-            <p class="ink2">
+            <p class="cap">
               Made from an hour before the push to the latest check. Weigh them before reverting.
             </p>
             <ol class="timeline">
               @for (other of others(); track other.id) {
-                <li class="is-neutral">
-                  <a [routerLink]="['/changes', other.id]">{{ other.title }}</a>
+                <li>
                   <time>{{ other.when }}</time>
+                  <span class="dot"><i class="mk off"></i></span>
+                  <a [routerLink]="['/changes', other.id]">{{ other.title }}</a>
                 </li>
               }
             </ol>
           } @else {
-            <p class="ink2">
+            <p class="cap">
               No other change touched these sites from an hour before the push to the latest check.
             </p>
           }
         </section>
       </div>
 
-      <aside class="split-side stack gap-20">
-        <section class="card card-pad stack" aria-labelledby="timeline-heading">
+      <aside class="col stack" style="--f: 1; --b: 300px; --g: 14px" data-side>
+        <section class="panel pad stack" aria-labelledby="timeline-heading">
           <h2 class="h2" id="timeline-heading">Timeline</h2>
           <ol class="timeline">
             @for (entry of timeline(); track $index) {
-              <li [class]="entry.tone">
-                {{ entry.label }}
+              <li>
                 <time>{{ entry.time }}</time>
+                <span class="dot"><i [class]="entry.tone === 'is-failed' ? 'mk bad' : 'mk off'"></i></span>
+                <span>{{ entry.label }}</span>
               </li>
             }
           </ol>
         </section>
 
-        <section class="card card-pad stack" aria-labelledby="sites-heading">
+        <section class="panel pad stack" aria-labelledby="sites-heading">
           <h2 class="h2" id="sites-heading">Sites it reached</h2>
-          <dl class="facts">
+          <dl class="kv">
             @for (site of siteRows(); track site.id) {
               <dt>{{ site.name }}</dt>
               <dd>
                 {{ site.verdict }}
                 <span class="sub">{{ site.devices }} · {{ site.checks }}</span>
               </dd>
+            } @empty {
+              <dt>None</dt>
+              <dd class="muted">The detection reached no site for this change.</dd>
             }
           </dl>
         </section>
 
         @if (feedback(); as answers) {
-          <section class="card card-pad stack" aria-labelledby="feedback-heading">
+          <section class="panel pad stack" aria-labelledby="feedback-heading">
             <h2 class="h2" id="feedback-heading">Did this change cause it?</h2>
-            <p class="ink2">
+            <p class="cap">
               Answers are kept with the verdict, so false alarms can be measured and the detection
               tuned.
             </p>
             @if (canAnswer()) {
               <div class="row">
-                <button
-                  class="btn btn-sm"
-                  type="button"
-                  [attr.aria-pressed]="answers.mine === 'related'"
+                <app-seg
+                  label="Did this change cause it"
+                  [options]="answerOptions"
+                  [value]="answers.mine"
                   [disabled]="answering()"
-                  (click)="answer('related')"
-                >
-                  Yes, it did
-                </button>
-                <button
-                  class="btn btn-sm"
-                  type="button"
-                  [attr.aria-pressed]="answers.mine === 'not_related'"
-                  [disabled]="answering()"
-                  (click)="answer('not_related')"
-                >
-                  No, not related
-                </button>
+                  (changed)="answer($any($event))"
+                />
                 @if (answers.mine) {
-                  <button
-                    class="text-button"
-                    type="button"
-                    [disabled]="answering()"
-                    (click)="answer(null)"
-                  >
+                  <button class="linkbtn" type="button" [disabled]="answering()" (click)="answer(null)">
                     Withdraw my answer
                   </button>
                 }
               </div>
             }
             @if (answerFailed()) {
-              <p class="small error-text" role="alert">
-                Your answer could not be saved. Try again.
-              </p>
+              <p class="notice bad" role="alert">Your answer could not be saved. Try again.</p>
             }
             @if (answers.entries.length) {
-              <ul class="plain-list feedback-list">
+              <ul class="stack" style="--g: 6px" data-feedback>
                 @for (entry of answers.entries; track $index) {
                   <li>
                     <strong>{{ entry.who }}</strong> {{ entry.said }}
@@ -337,25 +300,22 @@
                 }
               </ul>
             } @else {
-              <p class="small muted">No one has answered yet.</p>
+              <p class="cap">No one has answered yet.</p>
             }
           </section>
         }
       </aside>
     </div>
   } @else {
-    <div class="stack gap-20" aria-busy="true" aria-label="Loading the impact">
-      <app-skeleton-lines [lines]="2" [max]="60" />
-      <div class="split">
-        <div class="split-main stack gap-20">
-          <section class="card card-pad"><app-skeleton-lines [lines]="7" /></section>
-          <section class="card card-pad"><app-skeleton-lines [lines]="3" [offset]="3" /></section>
+    <section class="panel pad" aria-busy="true"><app-skeleton-lines [lines]="2" /></section>
+    <div class="cols" aria-busy="true" aria-label="Loading the impact">
+        <div class="col stack" style="--f: 2; --b: 520px; --g: 14px">
+          <section class="panel pad"><app-skeleton-lines [lines]="7" /></section>
+          <section class="panel pad"><app-skeleton-lines [lines]="3" [offset]="3" /></section>
         </div>
-        <div class="split-side stack gap-20">
-          <section class="card card-pad"><app-skeleton-lines [lines]="5" [offset]="1" /></section>
-          <section class="card card-pad"><app-skeleton-lines [lines]="4" [offset]="4" /></section>
+        <div class="col stack" style="--f: 1; --b: 300px; --g: 14px">
+          <section class="panel pad"><app-skeleton-lines [lines]="5" [offset]="1" /></section>
+          <section class="panel pad"><app-skeleton-lines [lines]="4" [offset]="4" /></section>
         </div>
       </div>
-    </div>
   }
-</div>

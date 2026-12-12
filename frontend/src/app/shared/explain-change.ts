@@ -15,6 +15,7 @@ import {
   AiDiffFollowup,
   AiDiffSummary,
 } from '../features/history/ai-assist.service';
+import { Pill } from './status';
 
 type State =
   | { kind: 'idle' }
@@ -23,9 +24,9 @@ type State =
   | { kind: 'error'; message: string };
 
 const CARD_PILL: Record<AiAssistCard['level'], string> = {
-  info: 'p-blue',
-  warn: 'p-amber',
-  crit: 'p-red',
+  info: 'off',
+  warn: 'warn',
+  crit: 'bad',
 };
 
 /**
@@ -39,57 +40,58 @@ const CARD_PILL: Record<AiAssistCard['level'], string> = {
 @Component({
   selector: 'app-explain-change',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Pill],
   template: `
     @if (offered()) {
-      <div class="explain stack gap-8">
+      <div class="stack" style="--g: 8px">
         @switch (state().kind) {
           @case ('idle') {
             <div class="row">
-              <button class="btn btn-sm" type="button" (click)="explain(false)">
-                <span aria-hidden="true">✦</span> Explain this change
+              <button class="btn sm" type="button" (click)="explain(false)">
+                Explain this change
               </button>
             </div>
           }
           @case ('busy') {
-            <p class="small muted row" role="status">
-              <span class="spinner" aria-hidden="true"></span>Reading the change…
+            <p class="cap row" role="status">
+              <span class="spin" aria-hidden="true"></span>Reading the change…
             </p>
           }
           @case ('error') {
             <div class="row">
-              <span class="small muted" role="status">{{ errorMessage() }}</span>
-              <button class="text-button" type="button" (click)="explain(false)">Try again</button>
+              <span class="cap" role="status">{{ errorMessage() }}</span>
+              <button class="linkbtn" type="button" (click)="explain(false)">Try again</button>
             </div>
           }
           @case ('done') {
             @if (summary(); as result) {
-              <section class="explain-card" aria-label="AI explanation of this change">
-                <p class="explain-summary">{{ result.summary }}</p>
+              <section class="well stack" aria-label="AI explanation of this change">
+                <p style="white-space: pre-line">{{ result.summary }}</p>
                 @if (result.cards.length) {
-                  <ul class="explain-cards">
+                  <div class="stack" style="--g: 6px">
                     @for (card of result.cards; track $index) {
-                      <li>
-                        <span class="pill" [class]="pill[card.level]">{{
-                          card.kind === 'intent' ? 'Intent' : 'Check'
-                        }}</span>
+                      <div class="row base">
+                        <app-pill
+                          [label]="card.kind === 'intent' ? 'Intent' : 'Check'"
+                          [kind]="pill[card.level]"
+                        />
                         <span>{{ card.text }}</span>
                         @if (card.field) {
-                          <code class="tag">{{ card.field }}</code>
+                          <code class="pill plain">{{ card.field }}</code>
                         }
-                      </li>
+                      </div>
                     }
-                  </ul>
+                  </div>
                 }
                 @for (entry of answers(); track $index) {
-                  <div class="explain-answer">
-                    <p class="small">
-                      <strong>{{ entry.question }}</strong>
-                    </p>
+                  <div class="stack" style="--g: 2px">
+                    <strong class="cap">{{ entry.question }}</strong>
                     <p>{{ entry.answer }}</p>
                   </div>
                 }
-                <form class="row explain-ask" (submit)="$event.preventDefault(); ask()">
+                <form class="toolbar" (submit)="$event.preventDefault(); ask()">
                   <input
+                    class="input grow"
                     type="text"
                     aria-label="Ask about this change"
                     placeholder="Ask about this change"
@@ -99,7 +101,7 @@ const CARD_PILL: Record<AiAssistCard['level'], string> = {
                     (input)="question.set($any($event.target).value)"
                   />
                   <button
-                    class="btn btn-sm"
+                    class="btn sm"
                     type="submit"
                     [disabled]="asking() || question().trim().length < 3"
                   >
@@ -107,11 +109,11 @@ const CARD_PILL: Record<AiAssistCard['level'], string> = {
                   </button>
                 </form>
                 @if (askError()) {
-                  <p class="small muted" role="status">{{ askError() }}</p>
+                  <p class="cap" role="status">{{ askError() }}</p>
                 }
-                <p class="small muted row spread">
+                <p class="cap row between">
                   <span>{{ result.disclaimer }} · {{ result.model }}</span>
-                  <button class="text-button" type="button" (click)="explain(true)">
+                  <button class="linkbtn" type="button" (click)="explain(true)">
                     Regenerate
                   </button>
                 </p>
@@ -120,48 +122,6 @@ const CARD_PILL: Record<AiAssistCard['level'], string> = {
           }
         }
       </div>
-    }
-  `,
-  styles: `
-    :host {
-      display: block;
-    }
-    .explain {
-      margin: 10px 0;
-    }
-    .explain-card {
-      border: 1px solid var(--line2);
-      border-radius: 10px;
-      background: var(--raised);
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .explain-summary {
-      margin: 0;
-      white-space: pre-line;
-    }
-    .explain-cards {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .explain-cards li {
-      display: flex;
-      gap: 8px;
-      align-items: baseline;
-      flex-wrap: wrap;
-    }
-    .explain-answer p {
-      margin: 0;
-    }
-    .explain-ask input {
-      flex: 1;
-      min-width: 0;
     }
   `,
 })

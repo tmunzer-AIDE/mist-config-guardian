@@ -206,7 +206,7 @@ describe('webhook secret rotation', () => {
     // open with nothing on screen to say why.
     await expect(running).resolves.toBeUndefined();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.failure')?.textContent).toContain(
+    expect(fixture.nativeElement.querySelector('.notice.bad')?.textContent).toContain(
       'Mist did not answer',
     );
     TestBed.resetTestingModule();

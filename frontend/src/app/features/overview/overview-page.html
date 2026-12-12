@@ -1,420 +1,217 @@
-<div class="page">
-  <div class="page-head">
-    <div class="page-title">
-      <h1 class="h1">Overview</h1>
-      <p class="ink2">{{ subtitle() }}</p>
+<app-page-head title="Overview" [sub]="subtitle()" />
+
+@if (!organization() || setupOffered()) {
+  <section class="panel" aria-labelledby="overview-empty">
+    <div class="blank">
+      <span class="h3" id="overview-empty">{{ emptyTitle() }}</span>
+      <span>{{ emptyBody() }}</span>
+      @if (setupOffered()) {
+        <a class="btn primary sm" routerLink="/settings/organizations">Open organization setup</a>
+      }
     </div>
-    @if (organization() && !setupOffered()) {
-      @if (health(); as backup) {
-        <a
-          class="health-line"
-          routerLink="/settings"
-          [queryParams]="{ tab: 'health' }"
-          [attr.data-tone]="backup.tone"
-        >
-          <span class="health-dot" aria-hidden="true"></span>
-          <span
-            ><strong>{{ backup.label }}</strong>
-            @if (backup.facts) {
-              · {{ backup.facts }}
+  </section>
+} @else if (model(); as overview) {
+  @if (!overview.historical) {
+    <section class="stack" style="--g: 6px" aria-labelledby="attention-heading">
+      <h2 class="h2" id="attention-heading">
+        Needs you
+        <span data-attention-count>{{ attention().length ? attention().length : 'nothing waiting' }}</span>
+      </h2>
+      @for (item of attention(); track item.key) {
+        <div class="need" data-need [class.bad]="item.tone === 'bad'">
+          <app-pill [label]="item.pill" [kind]="item.tone" />
+          <span data-need-text>
+            <b>{{ item.title }}</b>. {{ item.detail }}
+            @if (item.dismiss) {
+              <button class="linkbtn" type="button" [disabled]="busy(item)" (click)="dismiss(item)">
+                {{ busy(item) ? 'Dismissing…' : item.dismiss.label }}
+              </button>
             }
           </span>
-        </a>
-      } @else if (model()?.historical) {
-        <span class="health-line muted">Backup health is not shown for a past instant</span>
-      } @else {
-        <span class="health-line" aria-hidden="true">
-          <span class="skeleton skeleton-line health-skeleton"></span>
-        </span>
-      }
-    }
-  </div>
-
-  @if (!organization() || setupOffered()) {
-    <section class="card card-pad stack empty-state" aria-labelledby="overview-empty">
-      <h2 class="h2" id="overview-empty">{{ emptyTitle() }}</h2>
-      <p class="ink2">{{ emptyBody() }}</p>
-      @if (setupOffered()) {
-        <div class="row">
-          <a class="btn btn-primary" routerLink="/settings" [queryParams]="{ tab: 'organizations' }"
-            >Open organization setup</a
-          >
+          <span class="cap">{{ item.context }}</span>
+          @if (item.link) {
+            <a class="btn sm" [routerLink]="item.link" [queryParams]="item.query">{{ item.action }}</a>
+          } @else {
+            <span class="cap">{{ item.note }}</span>
+          }
         </div>
       }
     </section>
-  } @else if (model(); as overview) {
-    @if (!overview.historical) {
-      <section
-        class="card attention-card"
-        [class.attention]="urgent()"
-        aria-labelledby="attention-heading"
-      >
-        <div class="card-head">
-          <h2 class="h2" id="attention-heading">Needs attention</h2>
-          <span class="small muted">{{
-            attention().length
-              ? attention().length + (attention().length === 1 ? ' item' : ' items')
-              : 'Nothing waiting'
-          }}</span>
-        </div>
-        <div class="card-body">
-          @if (attention().length) {
-            <ul class="inbox-list attention-list">
-              @for (item of attention(); track item.key) {
-                <li>
-                  <div class="grow stack gap-4">
-                    <div class="row">
-                      <span class="pill" [class]="item.tone">{{ item.pill }}</span>
-                      <span class="small muted">{{ item.context }}</span>
-                    </div>
-                    @if (item.link) {
-                      <a class="row-title" [routerLink]="item.link" [queryParams]="item.query">{{
-                        item.title
-                      }}</a>
-                    } @else {
-                      <span class="row-title">{{ item.title }}</span>
-                    }
-                    <span class="sub">{{ item.detail }}</span>
-                  </div>
-                  <div class="row attention-actions">
-                    @if (item.link) {
-                      <a class="btn btn-sm" [routerLink]="item.link" [queryParams]="item.query">{{
-                        item.action
-                      }}</a>
-                    } @else {
-                      <span class="small muted">{{ item.note }}</span>
-                    }
-                    @if (item.dismiss) {
-                      <button
-                        class="btn btn-sm btn-ghost"
-                        type="button"
-                        [disabled]="busy(item)"
-                        (click)="dismiss(item)"
-                      >
-                        {{ busy(item) ? 'Dismissing…' : item.dismiss.label }}
-                      </button>
-                    }
-                  </div>
-                </li>
-              }
-            </ul>
-          } @else {
-            <p class="ink2">
-              No impact, failed restore, approval or backup problem needs you right now.
-            </p>
-          }
-        </div>
-      </section>
-    }
+  }
 
-    <div class="outcomes">
+  <section class="panel" aria-label="Summary">
+    <div class="cells" style="--n: 5">
+      @if (health(); as backup) {
+        <a class="tile" data-tile="health" routerLink="/settings/health">
+          <span class="state strong"><i [class]="'mk ' + toneKind(backup.tone)"></i>{{ backup.label }}</span>
+          <span class="cap mono">{{ overview.latest_snapshot_objects ?? '—' }} objects</span>
+          <span class="cap">{{ backup.facts }}</span>
+        </a>
+      } @else {
+        <div class="tile" data-tile="health">
+          <span class="state strong"><i class="mk off"></i>Backup</span>
+          <span class="cap">Not shown for a past instant</span>
+        </div>
+      }
       @for (item of outcomes(); track item.key) {
         @if (item.link) {
-          <a class="metric outcome" [routerLink]="item.link">
-            <span class="metric-label">{{ item.label }}</span>
-            <span class="metric-value"
-              >{{ item.value }}
-              @if (item.small) {
-                <small>{{ item.small }}</small>
-              }
-            </span>
-            <p>
-              @if (item.trend) {
-                <span class="trend">{{ item.trend }}</span>
-              }
-              {{ item.note }}
-            </p>
+          <a class="tile" data-tile [routerLink]="item.link">
+            <span class="strong">{{ item.label }}</span>
+            <span class="mono">{{ item.value }} {{ item.small }} {{ item.trend }}</span>
+            <span class="cap">{{ item.note }}</span>
           </a>
         } @else {
-          <div class="metric outcome">
-            <span class="metric-label">{{ item.label }}</span>
-            <span class="metric-value"
-              >{{ item.value }}
-              @if (item.small) {
-                <small>{{ item.small }}</small>
-              }
-            </span>
-            <p>{{ item.note }}</p>
+          <div class="tile" data-tile>
+            <span class="strong">{{ item.label }}</span>
+            <span class="mono">{{ item.value }} {{ item.small }}</span>
+            <span class="cap">{{ item.note }}</span>
           </div>
         }
       }
     </div>
+  </section>
 
-    <div class="split">
-      <div class="split-main">
-        <figure
-          class="card card-pad chart-feature timeline-card"
-          aria-labelledby="timeline-heading"
-        >
-          <figcaption class="row spread">
-            <h2 class="h2" id="timeline-heading">Change timeline</h2>
-            @if (detection()) {
-              <span class="legend small">
-                <span><i class="mk none"></i>No impact</span>
-                <span><i class="mk possible"></i>Possible impact</span>
-                <span><i class="mk likely"></i>Likely impact</span>
-                <span><i class="mk unmon"></i>Not monitored</span>
-              </span>
+  <div class="cols">
+    <section class="panel pad stack col" style="--f: 3; --b: 480px" aria-labelledby="timeline-heading">
+      <h2 class="h2" id="timeline-heading">Activity <span>changes by kind of object, likely impact in red</span></h2>
+      @if (activity(); as plot) {
+        @if (plot.count) {
+          <div data-activity role="img" [attr.aria-label]="plot.summary" [kitHtml]="plot.html"></div>
+          <p class="cap">
+            Each change sits in the lane of its most changed kind of object.
+            @if (plot.capped) {
+              Showing the newest {{ plot.shown }} of {{ plot.total }} changes.
             }
-          </figcaption>
-          @if (timeline(); as plot) {
-            @if (plot.dots.length) {
-              <div class="timeline-scroll" #plotBox>
-                <svg
-                  class="timeline"
-                  [attr.viewBox]="plot.viewBox"
-                  role="img"
-                  [attr.aria-label]="plot.summary"
-                >
-                  <g class="lanes">
-                    @for (lane of plot.lanes; track lane.label) {
-                      <text class="lane-label" x="0" [attr.y]="lane.y + 4">{{ lane.label }}</text>
-                      <line
-                        [attr.x1]="plot.left"
-                        [attr.y1]="lane.y"
-                        [attr.x2]="plot.right"
-                        [attr.y2]="lane.y"
-                      />
-                      <text class="lane-count" [attr.x]="plot.countX" [attr.y]="lane.y + 4">{{ lane.count }}</text>
-                    }
-                  </g>
-                  <g class="ticks">
-                    @for (tick of plot.ticks; track tick.at) {
-                      <text
-                        [attr.x]="tick.x"
-                        [attr.y]="plot.axisY"
-                        [attr.text-anchor]="tick.anchor"
-                      >
-                        {{ tick.label }}
-                      </text>
-                    }
-                  </g>
-                  @if (plot.callout; as callout) {
-                    <g class="callout" [attr.data-tone]="callout.tone">
-                      <line
-                        [attr.x1]="callout.x"
-                        [attr.y1]="callout.y - plot.radius - 2"
-                        [attr.x2]="callout.x"
-                        [attr.y2]="callout.y - plot.radius - 12"
-                      />
-                      <text
-                        [attr.x]="callout.right ? callout.x + 6 : callout.x - 6"
-                        [attr.y]="callout.y - plot.radius - 10"
-                        [attr.text-anchor]="callout.right ? 'start' : 'end'"
-                      >
-                        {{ callout.text }}
-                      </text>
-                    </g>
-                  }
-                  <g class="dots">
-                    @for (dot of plot.dots; track dot.id) {
-                      <a [routerLink]="['/changes', dot.id]" [attr.aria-label]="dot.tip">
-                        <circle
-                          [attr.class]="dot.tone"
-                          [attr.cx]="dot.x"
-                          [attr.cy]="dot.y"
-                          [attr.r]="plot.radius"
-                        >
-                          <title>{{ dot.tip }}</title>
-                        </circle>
-                      </a>
-                    }
-                  </g>
-                </svg>
-              </div>
-              <p class="small timeline-note">
-                Hover a dot for the change; click to open it.
-                @if (plot.lanes.length > 1) {
-                  Each change sits in the lane of its most changed kind of object.
-                }
-                @if (plot.capped) {
-                  Showing the newest {{ plot.shown }} of {{ plot.total }} changes.
-                }
-                @if (overview.historical) {
-                  Outcomes are not shown for a past instant.
-                }
-              </p>
-            } @else {
-              <p class="timeline-empty">{{ emptyBody() }}</p>
+            @if (overview.historical) {
+              Outcomes are not shown for a past instant.
             }
-          } @else {
-            <div class="skeleton timeline-skeleton" data-slot="skeleton" aria-hidden="true"></div>
-          }
-        </figure>
-      </div>
-      <aside class="split-side stack gap-20">
-        <section class="card card-pad stack" aria-labelledby="who-heading">
-          <h2 class="h2" id="who-heading">Who changed</h2>
-          @if (changes() === null) {
-            <app-skeleton-lines [lines]="3" />
-          } @else if (who().length) {
-            <ul class="ranked">
-              @for (row of who(); track row.key) {
-                <li>
-                  <span class="ranked-name">{{ row.label }}</span>
-                  <span class="bar" aria-hidden="true"><i [style.width.%]="row.share"></i></span>
-                  <b>{{ row.count }}</b>
-                </li>
-              }
-            </ul>
-          } @else {
-            <p class="small muted">Nobody changed anything in {{ rangeWords() }}.</p>
-          }
-        </section>
-        <section class="card card-pad stack" aria-labelledby="most-heading">
-          <h2 class="h2" id="most-heading">Changed most</h2>
-          @if (changes() === null) {
-            <app-skeleton-lines [lines]="3" [offset]="2" />
-          } @else if (most().length) {
-            <ul class="ranked">
-              @for (row of most(); track row.key) {
-                <li>
-                  <span class="ranked-name"
-                    >{{ row.label }} <em>{{ row.note }}</em></span
-                  >
-                  <span class="bar" aria-hidden="true"><i [style.width.%]="row.share"></i></span>
-                  <b>{{ row.count }}</b>
-                </li>
-              }
-            </ul>
-            @if (mostApproximate()) {
-              <p class="small muted">Counts the first ten objects of larger changes.</p>
-            }
-          } @else {
-            <p class="small muted">No object changed in {{ rangeWords() }}.</p>
-          }
-        </section>
-      </aside>
-    </div>
+          </p>
+        } @else {
+          <div class="blank">
+            <span class="h3">No changes</span><span>{{ emptyBody() }}</span>
+          </div>
+        }
+      } @else {
+        <span class="skel block" style="height: 160px" aria-busy="true" aria-label="Loading"></span>
+      }
+    </section>
 
-    <section class="card" aria-labelledby="latest-heading">
-      <div class="card-head">
+    <section class="panel col" style="--f: 2; --b: 360px" aria-labelledby="latest-heading">
+      <div class="hd">
         <h2 class="h2" id="latest-heading">Latest changes</h2>
-        <a class="link-more" routerLink="/changes">All changes</a>
+        <a routerLink="/changes">All changes</a>
       </div>
-      @if (latest().length) {
-        <div
-          class="table-wrap table-wrap-compact"
-          role="region"
-          aria-labelledby="latest-heading"
-          tabindex="0"
-        >
-          <table class="tbl">
-            <thead>
-              <tr>
-                <th scope="col">Time</th>
-                <th scope="col">Change</th>
-                <th scope="col" class="table-secondary">By</th>
-                <th scope="col">Outcome</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of latest(); track row.id) {
+      <div class="bd">
+        @if (latest().length) {
+          <div class="tbl-wrap">
+            <table class="tbl" data-latest aria-labelledby="latest-heading">
+              <thead>
                 <tr>
-                  <td class="nowrap tabular">{{ row.time }}</td>
-                  <td>
-                    <a class="row-title" [routerLink]="['/changes', row.id]">{{ row.title }}</a>
-                    <div class="change-summary">
-                      <span>{{ row.summary }}</span
-                      ><span class="table-compact-only">{{ row.actor }}</span>
-                    </div>
-                  </td>
-                  <td class="table-secondary">{{ row.actor }}</td>
-                  <td>
-                    @if (row.outcome.pill) {
-                      <span class="pill" [class]="row.outcome.pill" [attr.title]="row.reason">{{
-                        row.outcome.label
-                      }}</span>
-                    } @else {
-                      <span class="muted">{{ row.outcome.label }}</span>
-                    }
-                  </td>
+                  <th scope="col">Time</th>
+                  <th scope="col">Change</th>
+                  <th scope="col">Outcome</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of latest(); track row.id) {
+                  <tr>
+                    <td class="num">{{ row.time }}</td>
+                    <td>
+                      <a class="plainlink" [routerLink]="['/changes', row.id]">{{ row.title }}</a>
+                      <span class="sub">{{ row.actor }}, {{ row.summary }}</span>
+                    </td>
+                    <td [attr.title]="row.reason">
+                      <app-state [label]="row.outcome.label" [kind]="row.outcome.pill || 'off'" />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="cap dim">{{ clock.zoneNote() }}</p>
+        } @else {
+          <div class="blank"><span class="h3">No changes</span><span>{{ emptyBody() }}</span></div>
+        }
+      </div>
+    </section>
+  </div>
+
+  <div class="cols">
+    <section class="panel col" aria-labelledby="who-heading">
+      <div class="hd"><h2 class="h2" id="who-heading">Who changed <span>changes in {{ rangeWords() }}</span></h2></div>
+      <div class="bd">
+        @if (changes() === null) {
+          <app-skeleton-lines [lines]="3" />
+        } @else if (who().length) {
+          <table class="tbl" data-who aria-labelledby="who-heading">
+            <thead><tr><th scope="col">Admin</th><th scope="col" class="r">Changes</th></tr></thead>
+            <tbody>
+              @for (row of who(); track row.key) {
+                <tr>
+                  <td>{{ row.label }}</td>
+                  <td class="r num">{{ row.count }}<span class="sharebar"><i [style.width.%]="row.share"></i></span></td>
                 </tr>
               }
             </tbody>
           </table>
-        </div>
-      } @else {
-        <div class="card-body">
-          <p class="ink2">{{ emptyBody() }}</p>
-        </div>
-      }
-      <p class="card-body small muted zone-note">{{ clock.zoneNote() }}</p>
+        } @else {
+          <p class="cap">Nobody changed anything in {{ rangeWords() }}.</p>
+        }
+      </div>
     </section>
-  } @else {
-    <!-- Loading: the same cards, with fake lines where the values go. -->
-    @if (!historical()) {
-      <section class="card attention-card" aria-busy="true" aria-labelledby="attention-heading">
-        <div class="card-head">
-          <h2 class="h2" id="attention-heading">Needs attention</h2>
-        </div>
-        <div class="card-body">
-          <ul class="inbox-list attention-list">
-            <li>
-              <app-skeleton-lines class="grow" [lines]="3" [max]="60" />
-            </li>
-          </ul>
-        </div>
-      </section>
-    }
-    <div class="outcomes" aria-busy="true">
-      @for (label of outcomeLabels; track label; let i = $index) {
-        <div class="metric outcome">
-          <span class="metric-label">{{ label }}</span>
-          <span class="skeleton skeleton-line skeleton-value" aria-hidden="true"></span>
-          <app-skeleton-lines [lines]="1" [offset]="i" [max]="80" />
-        </div>
-      }
-    </div>
-    <div class="split">
-      <div class="split-main">
-        <figure class="card card-pad chart-feature timeline-card" aria-busy="true">
-          <figcaption class="row spread">
-            <h2 class="h2">Change timeline</h2>
-          </figcaption>
-          <div class="skeleton timeline-skeleton" data-slot="skeleton" aria-hidden="true"></div>
-        </figure>
-      </div>
-      <aside class="split-side stack gap-20">
-        <section class="card card-pad stack" aria-busy="true">
-          <h2 class="h2">Who changed</h2>
-          <app-skeleton-lines [lines]="3" />
-        </section>
-        <section class="card card-pad stack" aria-busy="true">
-          <h2 class="h2">Changed most</h2>
+    <section class="panel col" aria-labelledby="most-heading">
+      <div class="hd"><h2 class="h2" id="most-heading">Changed most <span>objects, changes in {{ rangeWords() }}</span></h2></div>
+      <div class="bd">
+        @if (changes() === null) {
           <app-skeleton-lines [lines]="3" [offset]="2" />
-        </section>
-      </aside>
-    </div>
-    <section class="card" aria-busy="true" aria-labelledby="latest-heading">
-      <div class="card-head">
-        <h2 class="h2" id="latest-heading">Latest changes</h2>
-        <a class="link-more" routerLink="/changes">All changes</a>
+        } @else if (most().length) {
+          <table class="tbl" data-most aria-labelledby="most-heading">
+            <thead><tr><th scope="col">Object</th><th scope="col">Kind</th><th scope="col" class="r">Changes</th></tr></thead>
+            <tbody>
+              @for (row of most(); track row.key) {
+                <tr>
+                  <td>{{ row.label }}</td>
+                  <td><app-entity [type]="row.type ?? null" /></td>
+                  <td class="r num">{{ row.count }}<span class="sharebar"><i [style.width.%]="row.share"></i></span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (mostApproximate()) {
+            <p class="cap dim">Counts the first ten objects of larger changes.</p>
+          }
+        } @else {
+          <p class="cap">No object changed in {{ rangeWords() }}.</p>
+        }
       </div>
-      <div class="table-wrap table-wrap-compact">
-        <table class="tbl">
-          <thead>
-            <tr>
-              <th scope="col">Time</th>
-              <th scope="col">Change</th>
-              <th scope="col" class="table-secondary">By</th>
-              <th scope="col">Outcome</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of [0, 1, 2, 3, 4, 5]; track row) {
-              <tr aria-hidden="true">
-                <td><app-skeleton-lines [lines]="1" [max]="70" /></td>
-                <td><app-skeleton-lines [lines]="2" [offset]="row" /></td>
-                <td class="table-secondary">
-                  <app-skeleton-lines [lines]="1" [offset]="row + 3" />
-                </td>
-                <td><app-skeleton-lines [lines]="1" [max]="60" /></td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+    </section>
+  </div>
+} @else {
+  <!-- First load: the same regions, with skeletons where the data goes. -->
+  @if (!historical()) {
+    <section class="stack" style="--g: 6px" aria-labelledby="attention-heading">
+      <h2 class="h2" id="attention-heading">Needs you</h2>
+      <app-skeleton-lines [lines]="2" />
     </section>
   }
-</div>
+  <section class="panel" aria-label="Summary" aria-busy="true">
+    <div class="cells" style="--n: 5">
+      @for (label of outcomeLabels; track label; let i = $index) {
+        <div class="tile">
+          <span class="strong">{{ label }}</span>
+          <app-skeleton-lines [lines]="2" [offset]="i" />
+        </div>
+      }
+    </div>
+  </section>
+  <div class="cols">
+    <section class="panel pad stack col" style="--f: 3; --b: 480px">
+      <h2 class="h2">Activity</h2>
+      <span class="skel block" style="height: 160px" aria-busy="true" aria-label="Loading"></span>
+    </section>
+    <section class="panel pad stack col" style="--f: 2; --b: 360px">
+      <h2 class="h2">Latest changes</h2>
+      <app-skeleton-lines [lines]="6" />
+    </section>
+  </div>
+}

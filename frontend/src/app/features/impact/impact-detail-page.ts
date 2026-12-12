@@ -37,6 +37,11 @@ import {
   testLabel,
 } from './impact-labels';
 import { SkeletonLines } from '../../shared/skeleton-lines';
+import { PageHead } from '../../shared/page-head';
+import { PageActions } from '../../shared/page-head';
+import { Pill } from '../../shared/status';
+import { State } from '../../shared/status';
+import { Seg } from '../../shared/seg';
 
 interface SignalRow {
   metric: string;
@@ -94,11 +99,9 @@ function flaggedSite(site: OutageSite): boolean {
  */
 @Component({
   selector: 'app-impact-detail-page',
-  imports: [RouterLink, SkeletonLines],
+  imports: [RouterLink, SkeletonLines, PageHead, PageActions, Pill, State, Seg],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'page-flow' },
   templateUrl: './impact-detail-page.html',
-  styleUrl: './impact-detail-page.scss',
 })
 export class ImpactDetailPage {
   private readonly organizations = inject(OrganizationContextService);
@@ -219,7 +222,7 @@ export class ImpactDetailPage {
       tone: TimelineEntry['tone'] = '',
     ) => {
       if (!at) return;
-      const time = this.clock.when(at);
+      const time = this.clock.stamp(at);
       const key = `${label}|${time}`;
       const group = groups.get(key) ?? { at: Date.parse(at), label, tone, sites: [] };
       if (site) group.sites.push(site);
@@ -310,13 +313,18 @@ export class ImpactDetailPage {
     const rows = await Promise.all(
       ids.slice(0, 8).map((id) =>
         this.changeGroups.peek(org, id).then(
-          (change) => ({ id, title: change.title, when: this.clock.when(change.occurred_at) }),
+          (change) => ({ id, title: change.title, when: this.clock.stamp(change.occurred_at) }),
           () => null,
         ),
       ),
     );
     if (request === this.request) this.others.set(rows.filter((row) => row !== null));
   }
+
+  protected readonly answerOptions = [
+    ['related', 'Yes, it did'],
+    ['not_related', 'No, not related'],
+  ] as const;
 
   protected async answer(verdict: 'related' | 'not_related' | null): Promise<void> {
     const org = this.organizations.selected()?.id;
@@ -357,8 +365,8 @@ export class ImpactDetailPage {
       name: site.site_name,
       pill: flaggedSite(site)
         ? site.recovered_at
-          ? { label: 'Recovered', pill: 'p-amber' }
-          : { label: 'Ongoing', pill: 'p-red' }
+          ? { label: 'Recovered', pill: 'warn' }
+          : { label: 'Ongoing', pill: 'bad' }
         : null,
       grade: site.flagged
         ? `${GRADE_LABELS[site.flagged]}${site.recovered_at ? ', then recovered' : ''}`

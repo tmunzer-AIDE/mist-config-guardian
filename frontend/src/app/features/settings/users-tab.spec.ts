@@ -147,7 +147,7 @@ describe('UsersTab', () => {
     const fixture = await render('administrator', [managed({ id: 'sole', role: 'administrator' })]);
     const element = fixture.nativeElement as HTMLElement;
 
-    const badge = element.querySelector('tbody .pill');
+    const badge = element.querySelector('tbody app-pill');
     expect(badge?.textContent?.trim()).toBe('Administrator');
     expect(badge?.getAttribute('title')).toContain('last active administrator');
     // No editable control exists for a row the API would refuse to change.
@@ -367,7 +367,7 @@ describe('UsersTab invitation link', () => {
     expect(element(fixture).textContent).toContain(
       'https://guardian.example.com/accept-invitation#token=abc',
     );
-    const link = element(fixture).querySelector<HTMLAnchorElement>('a.token-value');
+    const link = element(fixture).querySelector<HTMLAnchorElement>('a[data-invitation-link]');
     expect(link?.getAttribute('href')).toBe(
       'https://guardian.example.com/accept-invitation#token=abc',
     );
@@ -389,7 +389,7 @@ describe('UsersTab invitation link', () => {
 
     const expected = `${document.baseURI.replace(/\/$/, '')}/accept-invitation#token=abc`;
     expect(element(fixture).textContent).toContain(expected);
-    const link = element(fixture).querySelector<HTMLAnchorElement>('a.token-value');
+    const link = element(fixture).querySelector<HTMLAnchorElement>('a[data-invitation-link]');
     expect(link?.getAttribute('href')).toBe(expected);
   });
 
@@ -410,7 +410,7 @@ describe('UsersTab invitation link', () => {
 
     // The token only ever appears as part of a complete, clickable link.
     expect(element(fixture).textContent).toContain('/accept-invitation#token=abc');
-    const link = element(fixture).querySelector<HTMLAnchorElement>('a.token-value');
+    const link = element(fixture).querySelector<HTMLAnchorElement>('a[data-invitation-link]');
     expect(link).not.toBeNull();
     expect(link?.getAttribute('href')).toContain('/accept-invitation#token=abc');
     expect(link?.textContent).toContain('/accept-invitation#token=abc');
@@ -505,7 +505,7 @@ describe('UsersTab invitation link', () => {
     );
 
     expect(element(fixture).querySelector('img')).toBeNull();
-    const link = element(fixture).querySelector<HTMLAnchorElement>('a.token-value');
+    const link = element(fixture).querySelector<HTMLAnchorElement>('a[data-invitation-link]');
     expect(link?.getAttribute('href')).toBe(hostileUrl);
     expect((globalThis as { __cg_pwned?: boolean }).__cg_pwned).toBeUndefined();
   });

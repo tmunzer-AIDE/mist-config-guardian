@@ -89,17 +89,17 @@ describe('RestoresPage', () => {
     });
     await settle();
 
-    expect(text('a.row-title')).toEqual([
+    expect(text('tbody td:first-child a')).toEqual([
       'Network template “Campus access” and 1 more',
       'Network template “Campus access”',
     ]);
-    expect(text('td .pill')).toEqual(['Restored', 'Waiting for approval']);
-    expect(element.querySelector('a.row-title')?.getAttribute('href')).toBe('/restores/op-3');
+    expect(text('td app-pill')).toEqual(['Restored', 'Waiting for approval']);
+    expect(element.querySelector('tbody td:first-child a')?.getAttribute('href')).toBe('/restores/op-3');
     expect(element.textContent).toContain('1 restore waits for a second administrator.');
 
-    element.querySelector<HTMLInputElement>('.switch-row input')!.click();
+    element.querySelector<HTMLButtonElement>('#show-replaced')!.click();
     fixture.detectChanges();
-    expect(text('td .pill')).toEqual([
+    expect(text('td app-pill')).toEqual([
       'Restored',
       'Waiting for approval',
       'Replaced by a newer plan',
@@ -110,7 +110,7 @@ describe('RestoresPage', () => {
     fixture.detectChanges();
     http.expectOne((r) => r.url === LIST).flush({ items: [], total: 0 });
     await settle();
-    expect(text('.empty-state h3')).toEqual(['No restores yet']);
+    expect(text('.blank .h3')).toEqual(['No restores yet']);
     expect(element.textContent).toContain('Revert this change');
   });
 
@@ -120,11 +120,11 @@ describe('RestoresPage', () => {
       .expectOne((r) => r.url === LIST)
       .flush({ detail: 'down' }, { status: 503, statusText: 'Unavailable' });
     await settle();
-    expect(element.textContent).toContain('The restores could not be loaded.');
-    element.querySelector<HTMLButtonElement>('.alert button')!.click();
+    expect(element.textContent).toContain('The restores could not be loaded');
+    element.querySelector<HTMLButtonElement>('[role=alert] button')!.click();
     fixture.detectChanges();
     http.expectOne((r) => r.url === LIST).flush({ items: [], total: 0 });
     await settle();
-    expect(text('.empty-state h3')).toEqual(['No restores yet']);
+    expect(text('.blank .h3')).toEqual(['No restores yet']);
   });
 });

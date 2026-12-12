@@ -1,13 +1,8 @@
-<div class="page">
-  <div class="page-head">
-    <div class="page-title">
-      <h1 class="h1">Search</h1>
-      <p class="ink2 head-sub">{{ subtitle() }}</p>
-    </div>
-  </div>
+<app-page-head title="Search" [sub]="subtitle()" />
 
-  @if (available().length > 1) {
-    <div class="seg" role="group" aria-label="Result kind">
+@if (available().length > 1) {
+  <div class="toolbar">
+    <div class="seg neutral" role="group" aria-label="Result kind">
       <button type="button" [attr.aria-pressed]="kind() === 'all'" (click)="kinds.set('all')">
         All
       </button>
@@ -17,48 +12,55 @@
           [attr.aria-pressed]="kind() === facet.kind"
           (click)="kinds.set(facet.kind)"
         >
-          {{ facet.label }}<span> · {{ facet.count }}</span>
+          {{ facet.label }} {{ facet.count }}
         </button>
       }
     </div>
-  }
+  </div>
+}
 
-  @if (results().length > 0) {
-    <section class="card" aria-label="Results">
-      <ul class="results">
-        @for (result of results(); track result.kind + result.id) {
-          <li>
-            <button class="result" type="button" (click)="open(result)">
-              <span class="tag">{{ result.kindLabel }}</span>
-              <span class="grow">
-                <span class="row-title">{{ result.title }}</span>
+@if (results().length > 0) {
+  <section class="panel" aria-label="Results">
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th scope="col">Kind</th>
+            <th scope="col">Result</th>
+            <th scope="col">When</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (result of results(); track result.kind + result.id) {
+            <tr class="click" (click)="open(result)">
+              <td><span class="pill plain">{{ result.kindLabel }}</span></td>
+              <td>
+                <button class="linkbtn strong" type="button" data-result (click)="$event.stopPropagation(); open(result)">
+                  {{ result.title }}
+                </button>
                 <span class="sub">{{ result.subtitle }}</span>
-              </span>
-              <span class="small muted nowrap">{{ result.meta }}</span>
-            </button>
-          </li>
-        }
-      </ul>
-    </section>
-  } @else if (loading()) {
-    <section class="card" aria-label="Results" aria-busy="true">
-      <ul class="results">
-        @for (row of [0, 1, 2, 3, 4]; track row) {
-          <li>
-            <div class="result">
-              <app-skeleton-lines class="grow" [lines]="2" [offset]="row" [max]="70" />
-            </div>
-          </li>
-        }
-      </ul>
-    </section>
-  } @else if (query().trim().length >= 2) {
-    <section class="card card-pad stack empty-state">
-      <h2 class="h2">Nothing matched</h2>
-      <p class="ink2">
-        Search covers configuration object names and types, change-group actors and audit IDs,
-        sites, and restore operations in the selected organization.
-      </p>
-    </section>
-  }
-</div>
+              </td>
+              <td class="num">{{ result.meta }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+} @else if (loading()) {
+  <section class="panel bd stack" aria-label="Results" aria-busy="true">
+    @for (row of [0, 1, 2, 3, 4]; track row) {
+      <app-skeleton-lines [lines]="2" [offset]="row" />
+    }
+  </section>
+} @else if (query().trim().length >= 2) {
+  <section class="panel">
+    <div class="blank">
+      <span class="h3">Nothing matched</span>
+      <span
+        >Search covers configuration object names and types, change-group actors and audit IDs,
+        sites, and restore operations in the selected organization.</span
+      >
+    </div>
+  </section>
+}

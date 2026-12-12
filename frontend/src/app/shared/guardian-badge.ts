@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
 import { ClockService } from '../core/clock.service';
+import { State } from './status';
 import {
   Band,
   BAND_LABEL,
@@ -35,68 +36,38 @@ import {
 @Component({
   selector: 'app-guardian-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [State],
   template: `
     @if (shown()) {
-      <div class="guardian" [attr.data-tone]="tone()" aria-label="Guardian investigation result">
-        <strong>Guardian · {{ headline() }}</strong>
+      <div class="stack" style="--g: 4px" [attr.data-tone]="tone()" aria-label="Guardian investigation result">
+        <app-state [label]="'Guardian · ' + headline()" [kind]="kind()" [strong]="true" />
         @if (early(); as note) {
-          <span class="early">{{ note }}</span>
+          <b class="cap">{{ note }}</b>
         }
         @if (result(); as result) {
           @if (scope(); as note) {
-            <span class="scope">{{ note }}</span>
+            <span class="cap"><i>{{ note }}</i></span>
           }
-          <span
+          <span class="cap"
             >Peak: {{ band(result.peak) }} · Current: {{ band(result.current) }}
             @if (recovery()) {
               · {{ recovery() }}
             }
           </span>
-          <span
+          <span class="cap"
             >Confidence: {{ result.confidence }} · Deterministic coverage: {{ coverage() }}</span
           >
           @if (!compact()) {
-            <span>{{ result.summary }}</span>
-            <span>Evidence as of {{ at(result.evaluated_at) }} · Sources: {{ sources() }}</span>
+            <span class="cap">{{ result.summary }}</span>
+            <span class="cap">Evidence as of {{ at(result.evaluated_at) }} · Sources: {{ sources() }}</span>
           }
         } @else {
-          <span>{{ explanation() }}</span>
+          <span class="cap">{{ explanation() }}</span>
         }
         @if (reason(); as reason) {
-          <span>{{ reason }}</span>
+          <span class="cap">{{ reason }}</span>
         }
       </div>
-    }
-  `,
-  styles: `
-    :host {
-      display: block;
-    }
-    .guardian {
-      display: grid;
-      gap: 4px;
-      margin: 10px 0;
-      font-size: 12px;
-      line-height: 1.45;
-      color: var(--ink2);
-      overflow-wrap: anywhere;
-    }
-    strong {
-      font-weight: 650;
-      color: var(--ink);
-    }
-    .early {
-      font-weight: 650;
-      color: var(--ink);
-    }
-    .scope {
-      font-style: italic;
-    }
-    [data-tone='crit'] strong {
-      color: var(--red);
-    }
-    [data-tone='warn'] strong {
-      color: var(--amber);
     }
   `,
 })
@@ -112,6 +83,14 @@ export class GuardianBadge {
   protected readonly state = computed(() => guardianState(this.summary()));
   protected readonly headline = computed(() => guardianHeadline(this.state()));
   protected readonly tone = computed(() => guardianTone(this.state()));
+  /** The state mark: a published result takes its severity; pending is work in progress;
+   *  every other answer is neutral, never the clean green. */
+  protected readonly kind = computed(() => {
+    const state = this.state();
+    if (state.kind === 'pending') return 'run';
+    if (state.kind !== 'result') return 'off';
+    return ({ crit: 'bad', warn: 'warn', info: 'off', none: 'good' } as const)[this.tone()];
+  });
   protected readonly result = computed(() => {
     const state = this.state();
     return state.kind === 'result' ? state.result : null;

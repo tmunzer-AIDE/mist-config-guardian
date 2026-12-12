@@ -17,7 +17,6 @@ import {
   imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './passkeys-tab.html',
-  styleUrl: './passkeys-tab.scss',
 })
 export class PasskeysTab {
   private readonly account = inject(AccountService);
