@@ -28,7 +28,7 @@
     </div>
     <div class="bd">
       @if (failed()) {
-        <div class="blank bad">
+        <div class="blank bad" role="alert">
           <span class="h3">The changes could not be loaded</span>
           <button class="btn sm" type="button" (click)="reload.set(reload() + 1)">Try again</button>
         </div>

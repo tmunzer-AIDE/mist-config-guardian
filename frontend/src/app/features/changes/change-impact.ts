@@ -14,15 +14,16 @@ import { rememberFocus, restoreFocus } from '../../core/focus';
 import { Health, evidenceValue } from '../impact/site-impact.model';
 import { metricLabel } from './metric-labels';
 import { measuredDegradation } from './change-outcome.model';
+import { State } from '../../shared/status';
 
 const mac = (value: string) => value.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
 const severityRank: Health[] = ['critical', 'error', 'warning', 'unknown', 'ok'];
 
 @Component({
+  imports: [State],
   selector: 'app-change-impact',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './change-impact.html',
-  styleUrl: './change-impact.scss',
 })
 export class ChangeImpact {
   readonly detail = input.required<ChangeGroupDetail>();
@@ -137,6 +138,8 @@ export class ChangeImpact {
       error: 'Collection failed',
       unknown: 'Not established',
     })[value];
+  protected readonly kindOf = (value: Health) =>
+    ({ ok: 'good', warning: 'warn', critical: 'bad', error: 'bad', unknown: 'off' })[value] ?? 'off';
   protected readonly metric = metricLabel;
   protected readonly value = evidenceValue;
   protected readonly date = (v: string | null) =>
@@ -174,7 +177,7 @@ export class ChangeImpact {
     this.deviceId.set(id);
     afterNextRender(
       () => {
-        const panel = this.element.nativeElement.querySelector<HTMLElement>('.device-detail');
+        const panel = this.element.nativeElement.querySelector<HTMLElement>('[data-device-detail]');
         panel?.scrollIntoView({ block: 'nearest' });
         panel?.querySelector<HTMLElement>('h4')?.focus({ preventScroll: true });
       },

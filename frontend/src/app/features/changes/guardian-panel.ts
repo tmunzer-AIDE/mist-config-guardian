@@ -56,22 +56,23 @@ import { OrganizationContextService } from '../../core/organization-context.serv
 @Component({
   selector: 'app-guardian-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'stack' },
   template: `
-    <button class="btn sm" type="button" (click)="load()" [disabled]="pending()">
+    <div class="row"><button class="btn sm" type="button" (click)="load()" [disabled]="pending()">
       Review Guardian investigation
-    </button>
+    </button></div>
     @if (pending()) {
-      <p class="cap muted" role="status">Loading the Guardian investigation…</p>
+      <p class="cap" role="status">Loading the Guardian investigation…</p>
     }
     @if (message()) {
-      <p class="cap muted" role="status">{{ message() }}</p>
+      <p class="cap" role="status">{{ message() }}</p>
     }
     @if (investigation(); as investigation) {
-      <section aria-label="Guardian investigation">
+      <section class="stack rule" style="padding-top: 12px; overflow-wrap: anywhere" aria-label="Guardian investigation">
         <h3 class="h2">Guardian investigation</h3>
         <p>{{ statusLine() }}</p>
         @if (investigation.unreadable_attempts > 0) {
-          <p role="status">
+          <p class="notice warn" role="status">
             {{ investigation.unreadable_attempts }}
             {{ investigation.unreadable_attempts === 1 ? 'attempt' : 'attempts' }} could not be read
             by this build and {{ investigation.unreadable_attempts === 1 ? 'is' : 'are' }} missing
@@ -83,7 +84,6 @@ import { OrganizationContextService } from '../../core/organization-context.serv
           <div class="tabs" role="tablist" aria-label="Published results">
             @for (tab of tabs(); track tab.id) {
               <button
-                class="tab"
                 type="button"
                 role="tab"
                 [attr.aria-selected]="selectedId() === tab.id"
@@ -98,11 +98,11 @@ import { OrganizationContextService } from '../../core/organization-context.serv
         }
 
         @if (selected(); as run) {
-          <article role="tabpanel" [attr.aria-label]="label(run)">
-            <h4 class="h3">{{ label(run) }}</h4>
-            <p class="note">{{ kindNote(run) }}</p>
+          <article class="stack" style="--g: 8px" role="tabpanel" [attr.aria-label]="label(run)">
+            <h4 class="h2">{{ label(run) }}</h4>
+            <p><strong>{{ kindNote(run) }}</strong></p>
             @if (run.report.header; as header) {
-              <p class="ratings">
+              <p>
                 <strong>Peak: {{ band(header.peak) }}</strong> ·
                 <strong>Current: {{ band(header.current) }}</strong>
                 @if (recovery(header.recovery)) {
@@ -117,20 +117,26 @@ import { OrganizationContextService } from '../../core/organization-context.serv
               <p role="status">{{ run.report.header_note }}</p>
             }
 
-            <h5 class="field">Summary</h5>
+            <h5 class="h3">Summary</h5>
             @if (run.report.summary.deterministic) {
               <p>{{ run.report.summary.deterministic }}</p>
             }
             @if (run.report.summary.ai; as ai) {
-              <p class="ai-label">
-                <strong>AI summary · the AI agent's own words, not a verified statement</strong>
-              </p>
-              <p class="ai">{{ ai }}</p>
+              <div class="well stack" style="--g: 4px">
+                <span class="cap">AI summary · the AI agent's own words, not a verified statement</span>
+                <p><i>{{ ai }}</i></p>
+              </div>
             } @else if (run.report.summary.ai_note; as note) {
               <p>{{ note }}</p>
             }
             @if (run.second_opinion; as opinion) {
-              <div class="opinion" [class.review]="opinion.state === 'disagreed'" role="status">
+              <div
+                class="notice stack"
+                style="--g: 2px"
+                [class.warn]="opinion.state === 'disagreed'"
+                [class.info]="opinion.state !== 'disagreed'"
+                role="status"
+              >
                 <strong>{{ opinionTitle(opinion) }}</strong>
                 @for (row of disagreements(opinion); track row) {
                   <span>{{ row }}</span>
@@ -139,7 +145,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
             }
 
             @if (!compact() || fullReport()) {
-              <h5 class="field">Change</h5>
+              <h5 class="h3">Change</h5>
               @for (atom of run.report.change.items; track atom.id) {
                 <p>
                   {{ atom.id }} · {{ atom.attribute }} on {{ atom.logical_object_id }} v{{
@@ -158,7 +164,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
                 <p>{{ note }}</p>
               }
 
-              <h5 class="field">Coverage</h5>
+              <h5 class="h3">Coverage</h5>
               @if (run.report.coverage.coverage; as value) {
                 <p>Deterministic coverage: {{ coverage(value) }}</p>
               }
@@ -197,7 +203,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
                 <p>{{ note }}</p>
               }
 
-              <h5 class="field">Devices</h5>
+              <h5 class="h3">Devices</h5>
               @for (device of run.report.devices.items; track device.mac) {
                 <p>
                   {{ device.name || device.mac }} · {{ device.mac }} · monitoring
@@ -212,7 +218,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
                 <p>{{ note }}</p>
               }
 
-              <h5 class="field">Impacted devices</h5>
+              <h5 class="h3">Impacted devices</h5>
               @for (device of run.report.impacted.items; track device.mac) {
                 <p>
                   {{ device.name || device.mac }} · {{ device.mac }} · site {{ device.site_id }} ·
@@ -226,7 +232,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
                 <p>{{ note }}</p>
               }
 
-              <h5 class="field">Findings</h5>
+              <h5 class="h3">Findings</h5>
               @for (finding of run.report.findings.items; track $index) {
                 <p>
                   <strong>{{ sourceLabel(finding.source) }}</strong> · {{ finding.severity }} ·
@@ -243,7 +249,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
                 <p>{{ note }}</p>
               }
 
-              <h5 class="field">Evidence</h5>
+              <h5 class="h3">Evidence</h5>
               <div class="tbl-wrap">
                 <table class="tbl">
                   <caption class="sr">
@@ -286,7 +292,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
                 <p>{{ note }}</p>
               }
 
-              <h5 class="field">Gaps</h5>
+              <h5 class="h3">Gaps</h5>
               @for (gap of run.report.gaps.items; track $index) {
                 <p>
                   <strong>{{ sourceLabel(gap.source) }}</strong> · {{ gap.text }}
@@ -308,11 +314,11 @@ import { OrganizationContextService } from '../../core/organization-context.serv
         }
 
         @if (!compact() || fullReport()) {
-          <h4 class="h3">Attempts</h4>
+          <h4 class="h2">Attempts</h4>
           @for (attempt of investigation.attempts; track attempt.id) {
-            <article class="attempt">
+            <article class="stack rule" style="--g: 8px; padding-top: 8px" data-attempt>
               <button
-                class="btn sm"
+                class="linkbtn"
                 type="button"
                 [attr.aria-expanded]="expandedId() === attempt.id"
                 (click)="expand(attempt.id)"
@@ -352,7 +358,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
                         }
                       }
                     </p>
-                    <p class="ids">
+                    <p class="cap">
                       Shown to the AI agent: {{ idList(step.visible_evidence_ids) }}
                       @if (hasIds(step.withheld_evidence_ids)) {
                         · Withheld from the AI agent, which could not cite it:
@@ -360,10 +366,10 @@ import { OrganizationContextService } from '../../core/organization-context.serv
                       }
                     </p>
                     @if (step.output) {
-                      <p class="ai-label">
-                        <strong>AI agent output · redacted and truncated</strong>
-                      </p>
-                      <p class="ai">{{ step.output }}</p>
+                      <div class="well stack" style="--g: 4px">
+                        <span class="cap">AI agent output · redacted and truncated</span>
+                        <p><i>{{ step.output }}</i></p>
+                      </div>
                     }
                   }
                   @if (!detail.steps.length) {
@@ -378,75 +384,6 @@ import { OrganizationContextService } from '../../core/organization-context.serv
           }
         }
       </section>
-    }
-  `,
-  styles: `
-    :host {
-      display: block;
-      margin-top: 16px;
-    }
-    section {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-top: 16px;
-      padding-top: 16px;
-      border-top: 1px solid var(--line2);
-      font-size: 13px;
-      line-height: 1.5;
-      overflow-wrap: anywhere;
-    }
-    article {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    h4 {
-      margin-top: 8px;
-    }
-    h5 {
-      margin-top: 10px;
-    }
-    .note {
-      font-weight: 650;
-    }
-    .ai-label {
-      color: var(--ink2);
-    }
-    .ai {
-      font-style: italic;
-    }
-    .opinion {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      padding: 8px 10px;
-      border: 1px solid var(--line2);
-      border-radius: 6px;
-      color: var(--ink2);
-    }
-    .opinion.review {
-      border-color: var(--amber);
-      background: var(--amber-soft);
-      color: var(--ink);
-    }
-    .ids {
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .attempt {
-      padding: 8px 0;
-      border-top: 1px solid var(--line2);
-    }
-    .attempt > .btn {
-      align-self: flex-start;
-      height: auto;
-      min-height: 32px;
-      white-space: normal;
-      text-align: left;
-    }
-    .tbl td {
-      vertical-align: top;
     }
   `,
 })

@@ -119,14 +119,14 @@ describe('ChangesPage', () => {
       .flush({ items: [], total: 0 });
     await settle();
 
-    expect(text('.group-row')).toEqual(['Monday 7 September', 'Sunday 6 September']);
-    expect(text('.row-title')).toEqual([
+    expect(text('th[scope=rowgroup]')).toEqual(['Monday 7 September', 'Sunday 6 September']);
+    expect(text('tbody tr[data-change-id] td:nth-child(2) a')).toEqual([
       'Network template updated · Campus access',
       'Change cg2',
       'Change cg3',
     ]);
-    expect(element.querySelector('a.row-title')?.getAttribute('href')).toBe('/changes/cg1');
-    expect(text('tbody td.table-secondary')).toContain('Organization-wide');
+    expect(element.querySelector('tbody tr[data-change-id] td:nth-child(2) a')?.getAttribute('href')).toBe('/changes/cg1');
+    expect(text('tbody tr[data-change-id] td:nth-child(3)')).toContain('Organization-wide');
   });
 
   it('says a freeze is in effect and marks the changes made during it', async () => {
@@ -136,17 +136,17 @@ describe('ChangesPage', () => {
     answer([MONDAY, MONDAY_EARLY, SUNDAY], []);
     await settle();
 
-    const banner = element.querySelector('.freeze-banner') as HTMLElement;
+    const banner = element.querySelector('.banner.warn') as HTMLElement;
     expect(banner.textContent).toContain('Quarter close is in effect');
     expect(banner.textContent).toContain('1 change has been made during it.');
     expect(banner.textContent).toContain('Finance closes the books');
     // Only the 09:12 change falls inside the freeze, which began at 08:00.
     expect(
       Array.from(element.querySelectorAll('tbody tr[data-change-id]')).map(
-        (row) => row.querySelector('.freeze-mark') !== null,
+        (row) => row.querySelector('[data-freeze]') !== null,
       ),
     ).toEqual([true, false, false]);
-    expect(element.querySelector('.freeze-mark')?.getAttribute('title')).toBe(
+    expect(element.querySelector('[data-freeze]')?.getAttribute('title')).toBe(
       'Made during Quarter close',
     );
   });
@@ -155,8 +155,8 @@ describe('ChangesPage', () => {
     fixture.detectChanges();
     answer([MONDAY], []);
     await settle();
-    expect(element.querySelector('.freeze-banner')).toBeNull();
-    expect(element.querySelector('.freeze-mark')).toBeNull();
+    expect(element.querySelector('.banner.warn')).toBeNull();
+    expect(element.querySelector('[data-freeze]')).toBeNull();
   });
 
   it('marks a change the outage detection flagged and puts an ongoing one on top', async () => {
@@ -169,7 +169,7 @@ describe('ChangesPage', () => {
       'Warning · −12',
       'No impact detected',
     ]);
-    const banner = element.querySelector('.incident-banner') as HTMLElement;
+    const banner = element.querySelector('.need.bad') as HTMLElement;
     expect(banner.textContent).toContain('AP disconnected on 3 devices after the push.');
     expect(banner.textContent).toContain(
       'Suspected change: Network template updated · Campus access',
@@ -196,7 +196,7 @@ describe('ChangesPage', () => {
     await settle();
 
     expect(text('h2#changes-heading')).toEqual(['Changes with impact']);
-    expect(text('.row-title')).toEqual(['Network template · Campus access', 'WLAN · Corp']);
+    expect(text('tbody tr[data-change-id] td:nth-child(2) a')).toEqual(['Network template · Campus access', 'WLAN · Corp']);
     expect(text('tbody tr[data-change-id] td:last-child')).toEqual([
       'Impact · ongoing',
       'Impact · recovered',
@@ -214,10 +214,10 @@ describe('ChangesPage', () => {
     );
     httpMock.expectOne((r) => r.url === OUTAGES_URL).flush({ items: [], total: 0 });
     await settle();
-    expect(text('.actor-filter .tag')).toEqual(['By j.mercer']);
+    expect(text('#actor-filter')).toEqual(['By j.mercer']);
 
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    (element.querySelector('.actor-filter button') as HTMLButtonElement).click();
+    (element.querySelector('#clear-actor') as HTMLButtonElement).click();
     expect(navigate).toHaveBeenCalledWith(
       [],
       expect.objectContaining({ queryParams: { actor: null } }),
@@ -237,7 +237,7 @@ describe('ChangesPage', () => {
     expect(request.request.params.get('skip')).toBe('0');
     request.flush({ items: [], total: 0 });
     await settle();
-    expect(text('.empty-state h3')).toEqual(['No matching changes']);
+    expect(text('.blank .h3')).toEqual(['No matching changes']);
   });
 
   it('sends a link from before the change detail had its own page to that page', async () => {
@@ -273,6 +273,6 @@ describe('ChangesPage', () => {
     fixture.detectChanges();
     answer([], []);
     await settle();
-    expect(text('.empty-state h3')).toEqual(['No snapshot yet for Northwind Retail']);
+    expect(text('.blank .h3')).toEqual(['No snapshot yet for Northwind Retail']);
   });
 });

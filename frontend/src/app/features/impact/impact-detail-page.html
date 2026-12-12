@@ -68,7 +68,7 @@
               }
 
               @for (line of site.changed; track $index) {
-                <p class="sub">{{ line }}</p>
+                <p class="cap" data-changed-ports>{{ line }}</p>
               }
 
               @if (site.devices.length) {
@@ -109,7 +109,7 @@
               }
 
               @if (site.clients.length) {
-                <ul class="stack" style="--g: 4px">
+                <ul class="stack" style="--g: 4px" data-clients>
                   @for (line of site.clients; track $index) {
                     <li>{{ line }}</li>
                   }
@@ -157,7 +157,7 @@
                                 <span class="muted">{{ signal.verdict }}</span>
                               }
                               @if (signal.error) {
-                                <span class="sub"><span class="bad-t">Could not be read</span>: {{ signal.error }}</span>
+                                <span class="sub" data-signal-error><span class="bad-t">Could not be read</span>: {{ signal.error }}</span>
                               }
                             </td>
                           </tr>
@@ -170,14 +170,14 @@
                   @if (signal.tests.length && signal.flagged) {
                     <div class="stack" style="--g: 8px">
                       <h3 class="h3">Tests behind {{ signal.metric }}</h3>
-                      <ul class="stack" style="--g: 4px">
+                      <ul class="stack" style="--g: 4px" data-tests>
                         @for (test of signal.tests; track test.label) {
                           <li class="row">
                             <app-state
                               [label]="test.label"
                               [kind]="test.icon === 'yes' ? 'good' : test.icon === 'no' ? 'off' : 'off'"
                             />
-                            <span class="cap">{{ test.outcome }}</span>
+                            <span class="cap">· {{ test.outcome }}</span>
                           </li>
                         }
                       </ul>
@@ -195,7 +195,7 @@
               }
 
               @if (site.error) {
-                <p class="cap muted">The latest check could not run: {{ site.error }}</p>
+                <p class="cap">The latest check could not run: {{ site.error }}</p>
               }
             </div>
           </section>
@@ -211,7 +211,7 @@
         <section class="panel pad stack" aria-labelledby="others-heading">
           <h2 class="h2" id="others-heading">Other changes at these sites</h2>
           @if (current.overlapping_change_group_ids.length) {
-            <p class="muted">
+            <p class="cap">
               Made from an hour before the push to the latest check. Weigh them before reverting.
             </p>
             <ol class="timeline">
@@ -224,14 +224,14 @@
               }
             </ol>
           } @else {
-            <p class="muted">
+            <p class="cap">
               No other change touched these sites from an hour before the push to the latest check.
             </p>
           }
         </section>
       </div>
 
-      <aside class="col stack" style="--f: 1; --b: 300px; --g: 14px">
+      <aside class="col stack" style="--f: 1; --b: 300px; --g: 14px" data-side>
         <section class="panel pad stack" aria-labelledby="timeline-heading">
           <h2 class="h2" id="timeline-heading">Timeline</h2>
           <ol class="timeline">
@@ -264,7 +264,7 @@
         @if (feedback(); as answers) {
           <section class="panel pad stack" aria-labelledby="feedback-heading">
             <h2 class="h2" id="feedback-heading">Did this change cause it?</h2>
-            <p class="muted">
+            <p class="cap">
               Answers are kept with the verdict, so false alarms can be measured and the detection
               tuned.
             </p>
@@ -285,10 +285,10 @@
               </div>
             }
             @if (answerFailed()) {
-              <p class="error" role="alert">Your answer could not be saved. Try again.</p>
+              <p class="notice bad" role="alert">Your answer could not be saved. Try again.</p>
             }
             @if (answers.entries.length) {
-              <ul class="stack" style="--g: 6px">
+              <ul class="stack" style="--g: 6px" data-feedback>
                 @for (entry of answers.entries; track $index) {
                   <li>
                     <strong>{{ entry.who }}</strong> {{ entry.said }}
@@ -300,7 +300,7 @@
                 }
               </ul>
             } @else {
-              <p class="cap muted">No one has answered yet.</p>
+              <p class="cap">No one has answered yet.</p>
             }
           </section>
         }

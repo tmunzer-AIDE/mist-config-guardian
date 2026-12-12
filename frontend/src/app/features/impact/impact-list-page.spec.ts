@@ -9,6 +9,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
 import { TimeContextService } from '../../core/time-context.service';
 import { outage, summary } from '../changes/change-fixtures.testing';
 import { ImpactListPage } from './impact-list-page';
+import { pageSub } from '../../shared/page-head.testing';
 
 const LIST = '/api/v1/organizations/org-1/outages';
 const CHANGES = '/api/v1/organizations/org-1/change-groups';
@@ -82,26 +83,26 @@ describe('ImpactListPage', () => {
     http.expectOne((r) => r.url === CHANGES).flush({ items: [], total: 0 });
     await settle();
 
-    expect(text('.impact-table tbody td:first-child')).toEqual([
+    expect(text('tbody td:first-child')).toEqual([
       'Ongoing',
       'Recovered',
       'Not related',
     ]);
-    expect(text('.impact-table tbody a.row-title')).toEqual([
+    expect(text('tbody td:nth-child(2) a')).toEqual([
       'Network template · Campus access',
       'WLAN · Guest',
       'Gateway template · Branch WAN',
     ]);
-    expect(element.querySelector('.impact-table tbody a.row-title')?.getAttribute('href')).toBe(
+    expect(element.querySelector('tbody td:nth-child(2) a')?.getAttribute('href')).toBe(
       '/impact/cg1',
     );
-    expect(text('.impact-table tbody tr:first-child td:nth-child(3)')).toEqual(['1 of 4 sites']);
-    expect(text('.impact-table tbody td:last-child')).toEqual(['High', 'Medium', 'High']);
+    expect(text('tbody tr:first-child td:nth-child(3)')).toEqual(['1 of 4 sites']);
+    expect(text('tbody td:last-child')).toEqual(['High', 'Medium', 'High']);
     expect(text('.seg button')).toEqual([
-      'Ongoing · 1',
-      'Recovered · 1',
-      'Not related · 1',
-      'All · 3',
+      'Ongoing 1',
+      'Recovered 1',
+      'Not related 1',
+      'All 3',
     ]);
     expect(element.textContent).toContain(
       'high confidence flags were confirmed 3 times and called unrelated 1 time',
@@ -115,7 +116,7 @@ describe('ImpactListPage', () => {
     http.expectOne((r) => r.url === LIST).flush({ items, total: 3 });
     http.expectOne((r) => r.url === CHANGES).flush({ items: [], total: 0 });
     await settle();
-    expect(text('.impact-table tbody a.row-title')).toEqual(['WLAN · Guest']);
+    expect(text('tbody td:nth-child(2) a')).toEqual(['WLAN · Guest']);
 
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     (element.querySelectorAll('.seg button')[3] as HTMLButtonElement).click();
@@ -130,7 +131,7 @@ describe('ImpactListPage', () => {
     http.expectOne((r) => r.url === LIST).flush({ items: [], total: 0 });
     http.expectOne((r) => r.url === CHANGES).flush({ items: [], total: 0 });
     await settle();
-    expect(text('.empty-state h3')[0]).toMatch(/^No change in the last/);
+    expect(text('.blank .h3')[0]).toMatch(/^No change in the last/);
 
     time.setRange('30d');
     await settle();
@@ -145,7 +146,7 @@ describe('ImpactListPage', () => {
     http.expectOne((r) => r.url === LIST).flush({ items, total: 3 });
     http.expectOne((r) => r.url === CHANGES).flush({ items: [], total: 0 });
     await settle();
-    expect(element.querySelectorAll('.impact-table tbody tr').length).toBe(3);
+    expect(element.querySelectorAll('tbody tr').length).toBe(3);
   });
 
   it('lists every change under All, with the outcome of those nothing was flagged for', async () => {
@@ -176,28 +177,28 @@ describe('ImpactListPage', () => {
         total: 3,
       });
     await settle();
-    expect(text('.impact-table tbody td:first-child')).toEqual([
+    expect(text('tbody td:first-child')).toEqual([
       'Ongoing',
       'No impact',
       'Not monitored',
     ]);
-    expect(text('.impact-table tbody .sub')).toContain(
+    expect(text('tbody .sub')).toContain(
       'No drop in service at the 2 sites it reached.',
     );
-    expect(text('.impact-table tbody .sub')).toContain('Not monitored: no site in its scope.');
-    const links = Array.from(element.querySelectorAll('.impact-table tbody a.row-title'));
+    expect(text('tbody .sub')).toContain('Not monitored: no site in its scope.');
+    const links = Array.from(element.querySelectorAll('tbody td:nth-child(2) a'));
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
       '/impact/cg1',
       '/impact/cg2',
       '/changes/cg3',
     ]);
     expect(text('.seg button')).toEqual([
-      'Ongoing · 1',
-      'Recovered · 0',
-      'Not related · 0',
-      'All · 3',
+      'Ongoing 1',
+      'Recovered 0',
+      'Not related 0',
+      'All 3',
     ]);
-    expect(text('[role=status]')[0]).toBe('1 flagged change of 3 changes in the last 24 hours');
+    expect(pageSub()).toBe('1 flagged change of 3 changes in the last 24 hours');
   });
 
   it('shows nothing for a past instant', async () => {
@@ -205,6 +206,6 @@ describe('ImpactListPage', () => {
     fixture.detectChanges();
     await settle();
     http.expectNone((r) => r.url === LIST);
-    expect(text('.empty-state h2')).toEqual(['Impact is not shown for a past instant']);
+    expect(text('.blank .h3')).toEqual(['Impact is not shown for a past instant']);
   });
 });

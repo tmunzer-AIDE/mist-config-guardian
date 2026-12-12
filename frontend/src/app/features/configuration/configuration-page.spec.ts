@@ -234,11 +234,11 @@ describe('ConfigurationPage', () => {
       'Restoring version 2 would bring back the red lines and drop the green ones.',
     ]);
     // One colored JSON document: each changed value inside its own object.
-    expect(text('app-json-diff-view .json-removed .json-text')).toEqual([
+    expect(text('app-json-diff-view [data-kind=removed] del')).toEqual([
       'Removed: "vlan_id": 10,',
       'Removed: "type": "psk"',
     ]);
-    expect(text('app-json-diff-view .json-added .json-text')).toEqual([
+    expect(text('app-json-diff-view [data-kind=added] ins')).toEqual([
       'Added: "vlan_id": 20,',
       'Added: "type": "eap"',
     ]);

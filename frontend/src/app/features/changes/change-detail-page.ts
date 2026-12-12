@@ -30,6 +30,10 @@ import { ChangeConfiguration } from './change-configuration';
 import { ChangeImpact } from './change-impact';
 import { GuardianPanel } from './guardian-panel';
 import { SkeletonLines } from '../../shared/skeleton-lines';
+import { PageHead } from '../../shared/page-head';
+import { PageActions } from '../../shared/page-head';
+import { Pill } from '../../shared/status';
+import { State } from '../../shared/status';
 
 /** How each source of a change reads in the details. */
 const SOURCES: Record<string, string> = {
@@ -58,12 +62,9 @@ interface SiteRow {
     ChangeImpact,
     GuardianPanel,
     GuardianBadge,
-    SkeletonLines,
-  ],
+    SkeletonLines, PageHead, PageActions, Pill, State],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'page-flow' },
   templateUrl: './change-detail-page.html',
-  styleUrl: './change-detail-page.scss',
 })
 export class ChangeDetailPage {
   private readonly router = inject(Router);
@@ -328,7 +329,7 @@ export class ChangeDetailPage {
         const item =
           known.get(id) ??
           (await this.changeGroups.peek(organizationId, id, asOf).catch(() => null));
-        return item ? { id, title: item.title, when: this.clock.when(item.occurred_at) } : null;
+        return item ? { id, title: item.title, when: this.clock.stamp(item.occurred_at) } : null;
       }),
     );
     if (!signal.aborted) this.around.set(rows.filter((row) => row !== null));

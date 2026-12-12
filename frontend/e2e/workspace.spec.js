@@ -715,9 +715,9 @@ test('change detail brings configuration, sites and device evidence together', a
   await expect(page).toHaveURL(/\/changes\/g0$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meeting room power policy updated');
   const diff = page.locator('app-change-configuration');
-  await expect(diff.locator('.json-removed')).toHaveCount(2);
-  await expect(diff.locator('.json-removed').first()).toContainText('"poe_disabled": false');
-  await expect(diff.locator('.json-added').first()).toContainText('"poe_disabled": true');
+  await expect(diff.locator('[data-kind=removed]')).toHaveCount(2);
+  await expect(diff.locator('[data-kind=removed]').first()).toContainText('"poe_disabled": false');
+  await expect(diff.locator('[data-kind=added]').first()).toContainText('"poe_disabled": true');
   const sites = page.getByRole('region', { name: 'Where it applies' });
   await expect(sites.locator('tbody th')).toHaveText(['Paris · Headquarters', 'Lyon · Branch office']);
   await expect(sites.locator('tbody tr').first()).toContainText('Critical impact');
@@ -744,7 +744,7 @@ test('a failed comparison stays recoverable without claiming health', async ({ p
   await page.goto('/changes/g0');
   await expect(page.locator('app-change-configuration [role=alert]')).toContainText('could not be loaded');
   await page.locator('app-change-configuration').getByRole('button', { name: 'Try again', exact: true }).click();
-  await expect(page.locator('app-change-configuration .json-added')).toHaveCount(2);
+  await expect(page.locator('app-change-configuration [data-kind=added]')).toHaveCount(2);
 });
 
 test('the authenticator prompt keeps the shared dialog styling', async ({ page }) => {

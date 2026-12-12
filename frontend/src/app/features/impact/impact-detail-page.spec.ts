@@ -10,6 +10,7 @@ import { OutageDetail, OutageSite } from '../../core/outage.model';
 import { detail, outage, summary } from '../changes/change-fixtures.testing';
 import { RestoreDialogService } from '../restore/restore-dialog.service';
 import { ImpactDetailPage } from './impact-detail-page';
+import { pageAction, pageSub, pageTitle } from '../../shared/page-head.testing';
 
 const BASE = '/api/v1/organizations/org-1';
 
@@ -215,7 +216,7 @@ describe('ImpactDetailPage', () => {
         ],
       }),
     );
-    expect(text('.card-body p.sub')).toContain(
+    expect(text('[data-changed-ports]')).toContain(
       'The change touched ports 1/1/11 and 1/1/12 (disabled) on YYZ-6200.',
     );
     const rows = Array.from(element.querySelectorAll('.tbl')[0].querySelectorAll('tbody tr')).map(
@@ -235,13 +236,13 @@ describe('ImpactDetailPage', () => {
 
   it('shows what happened at each flagged site, with the tests behind the verdict', async () => {
     await open();
-    expect(text('h1')).toEqual(['Network template updated']);
-    expect(text('.page-head .pill')[0]).toMatch(/^Ongoing/);
-    expect(text('.page-head .small.muted')[0]).toContain('Paris HQ · changed');
-    expect(text('.split-main .card-head h2')).toEqual(['What happened at Paris HQ']);
+    expect([pageTitle()]).toEqual(['Network template updated']);
+    expect(text('app-pill')[0]).toMatch(/^Ongoing/);
+    expect(pageSub()).toContain('Paris HQ · changed');
+    expect(text('[id^=site-]')).toEqual(['What happened at Paris HQ']);
     // The device evidence names the AP the change reached.
-    expect(text('.split-main tbody th')).toContain('AP-Lobby');
-    const signal = text('.split-main tbody tr').find((row) => row.includes('Switch health')) ?? '';
+    expect(text('tbody th')).toContain('AP-Lobby');
+    const signal = text('tbody tr').find((row) => row.includes('Switch health')) ?? '';
     for (const part of [
       'Switch ports',
       '1.2%',
@@ -251,20 +252,20 @@ describe('ImpactDetailPage', () => {
     ]) {
       expect(signal).toContain(part);
     }
-    expect(text('.plain-list li')).toContain(
+    expect(text('[data-clients] li')).toContain(
       'Authentication failures rose from 4 to 38 (wlan access).',
     );
-    expect(text('.reason-list li')).toEqual([
+    expect(text('[data-tests] li').map((line) => line.replace(/\s*·/, ' ·'))).toEqual([
       'A rise of at least 5 points · passed',
       'Devices or WLANs the change did not reach stayed healthy · failed',
       'No other change at the site meanwhile · could not be measured',
     ]);
-    expect(text('.facts dt')).toEqual(['Paris HQ', 'Lille']);
-    expect(text('.facts dd')[1]).toContain('No impact detected');
-    expect(text('#others-heading + p + .timeline a')).toEqual(['WLAN updated']);
+    expect(text('.kv dt')).toEqual(['Paris HQ', 'Lille']);
+    expect(text('.kv dd')[1]).toContain('No impact detected');
+    expect(text('#others-heading ~ .timeline a')).toEqual(['WLAN updated']);
     // Sites where the same thing happened share one line of the timeline.
     expect(
-      text('.split-side .timeline li').some((line) =>
+      text('[data-side] .timeline li > :last-child').some((line) =>
         line.startsWith('Applied at Paris HQ and Lille'),
       ),
     ).toBe(true);
@@ -293,7 +294,7 @@ describe('ImpactDetailPage', () => {
         overlapping_change_group_ids: [],
       }),
     );
-    expect(text('.split-main .error-text')).toEqual([
+    expect(text('[data-signal-error]')).toEqual([
       'Could not be read: HTTP 400 from the SLE summary',
     ]);
   });
@@ -331,7 +332,7 @@ describe('ImpactDetailPage', () => {
       .flush(detail(summary('cg7', '2026-09-07T09:00:00Z')));
     await settle();
     expect(button('Yes, it did').getAttribute('aria-pressed')).toBe('true');
-    expect(text('.feedback-list li')[0]).toContain('Alex Martin confirmed it');
+    expect(text('[data-feedback] li')[0]).toContain('Alex Martin confirmed it');
 
     button('Withdraw my answer').click();
     const remove = http.expectOne(`${BASE}/outages/cg1/feedback`);
@@ -351,7 +352,7 @@ describe('ImpactDetailPage', () => {
 
   it('reverts the change through the restore dialog', async () => {
     await open();
-    button('Revert this change').click();
+    pageAction('Revert this change')!.click();
     expect(opened).toEqual([
       {
         kind: 'restore',
@@ -383,7 +384,7 @@ describe('ImpactDetailPage', () => {
       .expectOne((r) => r.url === `${BASE}/change-groups/cg1`)
       .flush(detail(summary('cg1', '2026-09-07T09:12:00Z')));
     await settle();
-    expect(text('h1')).toEqual(['The outage detection did not evaluate this change']);
+    expect(text('.blank .h3')).toEqual(['The outage detection did not evaluate this change']);
     expect(element.querySelector('a.btn')?.getAttribute('href')).toBe('/changes/cg1');
   });
 });
