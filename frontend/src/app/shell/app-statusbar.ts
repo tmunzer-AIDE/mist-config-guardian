@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { LiveService } from '../core/live.service';
 import { formatRelative } from '../core/format';
 import { OrganizationContextService } from '../core/organization-context.service';
 import { StatusKind } from '../shared/status';
@@ -16,6 +17,7 @@ import { StatusKind } from '../shared/status';
   host: { class: 'statusbar', id: 'statusbar', 'aria-label': 'Status' },
   template: `
     <span class="state"><i [class]="'mk ' + status().kind"></i>{{ status().label }}</span>
+    <span class="livemark" data-fixed [attr.data-state]="live.state()">{{ live.label() }}</span>
     <span>{{ lastReceived() }}</span>
     @if (organization(); as org) {
       <span>Org {{ org.name }}</span>
@@ -28,6 +30,7 @@ export class AppStatusbar {
   readonly serviceHealthy = input<boolean | null>(null);
   readonly buildLabel = input('');
 
+  protected readonly live = inject(LiveService);
   private readonly organizations = inject(OrganizationContextService);
   protected readonly organization = this.organizations.selected;
 

@@ -21,6 +21,7 @@ import {
   OutageDetail,
   OutageSignal,
   OutageSite,
+  unresolvedSite,
   outageTitle,
 } from '../../core/outage.model';
 import { OutageService } from '../../core/outage.service';
@@ -48,6 +49,7 @@ interface SignalRow {
   effect: string;
   before: string;
   after: string;
+  delta: string;
   classifier: string;
   verdict: string;
   flagged: boolean;
@@ -123,6 +125,7 @@ export class ImpactDetailPage {
   protected readonly answerFailed = signal(false);
   protected readonly reload = signal(0);
   private request = 0;
+  private loadedOrg?: string;
 
   protected readonly canAnswer = computed(
     () => this.auth.can('operator') && !this.time.isHistorical(),
@@ -163,9 +166,10 @@ export class ImpactDetailPage {
     if (outage.state === 'recovered' && outage.since) {
       parts.push(`recovered ${this.clock.when(outage.since)}`);
     }
-    parts.push(`confidence ${confidence(outage.flagged).toLowerCase()}`);
     return parts.join(' · ');
   });
+
+  protected readonly confidence = computed(() => confidence(this.outage()?.flagged ?? null));
 
   /** MAC → device name, from what the change reached. */
   private readonly deviceNames = computed(
@@ -186,6 +190,7 @@ export class ImpactDetailPage {
       .filter(
         (site) =>
           flaggedSite(site) ||
+          !!site.last_error ||
           site.signals.length > 0 ||
           site.device_evidence.length > 0 ||
           site.client_evidence.length > 0 ||
@@ -275,19 +280,23 @@ export class ImpactDetailPage {
       const historical = this.time.isHistorical();
       this.reload();
       untracked(() => {
+        // Do not leave an old organization's change or revert action in the header.
+        this.request++;
+        if (historical || !org || org !== this.loadedOrg || this.outage()?.change_group_id !== id) {
+          this.state.set('loading');
+          this.outage.set(null);
+          this.change.set(null);
+          this.others.set([]);
+          this.answerFailed.set(false);
+        }
+        this.loadedOrg = org;
         if (org && !historical) void this.load(org, id);
       });
     });
   }
 
   private async load(org: string, id: string): Promise<void> {
-    const request = ++this.request;
-    if (this.outage()?.change_group_id !== id) {
-      this.state.set('loading');
-      this.outage.set(null);
-      this.change.set(null);
-      this.others.set([]);
-    }
+    const request = this.request;
     const change = this.changeGroups.peek(org, id).catch(() => null);
     let outage: OutageDetail | null;
     try {
@@ -330,14 +339,15 @@ export class ImpactDetailPage {
     const org = this.organizations.selected()?.id;
     const outage = this.outage();
     if (!org || !outage || !this.canAnswer() || this.answering()) return;
+    const request = this.request;
     this.answering.set(true);
     this.answerFailed.set(false);
     try {
       if (verdict === null) await this.outages.withdraw(org, outage.change_group_id);
       else await this.outages.answer(org, outage.change_group_id, verdict);
-      this.reload.update((value) => value + 1);
+      if (request === this.request) this.reload.update((value) => value + 1);
     } catch {
-      this.answerFailed.set(true);
+      if (request === this.request) this.answerFailed.set(true);
     } finally {
       this.answering.set(false);
     }
@@ -353,6 +363,7 @@ export class ImpactDetailPage {
   }
 
   private siteVerdict(site: OutageSite): string {
+    if (unresolvedSite(site)) return 'Impact · unresolved';
     if (flaggedSite(site)) return site.recovered_at ? 'Impact · recovered' : 'Impact · ongoing';
     if (!site.grade) return site.status === 'active' ? 'Checking' : 'Not evaluated';
     return GRADE_LABELS[site.grade];
@@ -363,7 +374,7 @@ export class ImpactDetailPage {
     return {
       id: site.site_id,
       name: site.site_name,
-      pill: flaggedSite(site)
+      pill: unresolvedSite(site) ? { label: 'Unresolved', pill: 'warn' } : flaggedSite(site)
         ? site.recovered_at
           ? { label: 'Recovered', pill: 'warn' }
           : { label: 'Ongoing', pill: 'bad' }
@@ -415,7 +426,10 @@ export class ImpactDetailPage {
       effect: effectLabel(signal.effect),
       before: percent(signal.before),
       after: percent(signal.after),
-      classifier: signal.classifier ?? '',
+      delta: signal.before === null || signal.after === null
+        ? '–'
+        : pointChange(signal.before, signal.after),
+      classifier: signal.after === null ? '' : signal.classifier ?? '',
       verdict: GRADE_LABELS[signal.grade],
       flagged,
       error: signal.error ?? '',
@@ -435,4 +449,10 @@ function joined(parts: string[]): string {
 
 function plural(count: number, word: string): string {
   return `${formatCount(count)} ${word}${count === 1 ? '' : 's'}`;
+}
+
+/** The difference in the degraded share, in percentage points. */
+function pointChange(before: number, after: number): string {
+  const points = Math.round((after - before) * 1000) / 10;
+  return `${points > 0 ? '+' : ''}${points.toFixed(1)}`;
 }

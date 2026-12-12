@@ -247,6 +247,7 @@ describe('ImpactDetailPage', () => {
       'Switch ports',
       '1.2%',
       '21.4%',
+      '+20.2',
       'mostly PoE power',
       'Likely caused an outage',
     ]) {
@@ -386,5 +387,22 @@ describe('ImpactDetailPage', () => {
     await settle();
     expect(text('.blank .h3')).toEqual(['The outage detection did not evaluate this change']);
     expect(element.querySelector('a.btn')?.getAttribute('href')).toBe('/changes/cg1');
+  });
+
+  it('does not present an unflagged change as recovered', async () => {
+    await open(impact({ flagged: null, grade: 'no_impact', state: null, affected_sites: 0,
+      site_details: [], reason: 'No drop detected.' }));
+    expect(text('app-pill')[0]).toBe('No impact');
+    expect(text('.kpi .v').at(-1)).toBe('–');
+  });
+
+  it('explains an open flag with a missing follow-up and shows no invented delta', async () => {
+    const signal = { ...site().signals[0], before: 0, after: null, grade: 'not_enough_data' as const };
+    await open(impact({
+      grade: 'not_enough_data',
+      site_details: [site({ grade: 'not_enough_data', signals: [signal] })],
+    }));
+    expect(text('.notice.warn')[0]).toContain('could not confirm recovery');
+    expect(text('tbody td.num.r')).toEqual(['0.0%', '–', '–']);
   });
 });

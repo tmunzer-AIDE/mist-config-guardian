@@ -69,6 +69,8 @@ config:
   environment: production
   # Grade each change's impact per site from Mist service levels and device events (the Impact pages).
   outageDetection: true
+  # 0 preserves detailed impact evidence. Set 31–36500 to opt in.
+  outageEvidenceRetentionDays: 0
   # Guardian, the audit impact investigation. While it is off no investigation is started and the pages show
   # nothing for it; the Impact pages are unaffected either way.
   guardianEnabled: false

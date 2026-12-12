@@ -1,3 +1,5 @@
+import { ImpactQuality } from '../../core/outage.model';
+import { LiveService } from '../../core/live.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -30,11 +32,12 @@ import { SkeletonLines } from '../../shared/skeleton-lines';
 import { PageHead } from '../../shared/page-head';
 import { Pill } from '../../shared/status';
 
-export type ImpactFilter = 'ongoing' | 'recovered' | 'not_related' | 'all';
+export type ImpactFilter = 'ongoing' | 'unresolved' | 'recovered' | 'not_related' | 'all';
 
-const FILTERS: ImpactFilter[] = ['ongoing', 'recovered', 'not_related', 'all'];
+const FILTERS: ImpactFilter[] = ['ongoing', 'unresolved', 'recovered', 'not_related', 'all'];
 const FILTER_LABELS: Record<ImpactFilter, string> = {
   ongoing: 'Ongoing',
+  unresolved: 'Unresolved',
   recovered: 'Recovered',
   not_related: 'Not related',
   all: 'All',
@@ -49,7 +52,6 @@ interface ImpactRow {
   id: string;
   /** Where the title leads: the impact detail when the detection has one, else the change. */
   link: string[];
-  occurredAt: string;
   title: string;
   reason: string;
   status: { label: string; pill: string };
@@ -61,19 +63,19 @@ interface ImpactRow {
   feedback: string;
 }
 
-/** Flagged likely or possibly at some point: what Ongoing, Recovered and Not related list. */
+/** Flagged likely or possibly at some point: what the incident filters list. */
 function isFlagged(outage: OutageSummary): boolean {
   return outage.flagged !== null;
 }
 
 function filterOf(outage: OutageSummary): Exclude<ImpactFilter, 'all'> {
   if (dismissed(outage)) return 'not_related';
-  return outage.state === 'ongoing' ? 'ongoing' : 'recovered';
+  return outage.state ?? 'unresolved';
 }
 
 /**
  * Impact: the changes the outage detection linked to a drop in service, one
- * row per change, ongoing or recovered, with what people said of them. "All"
+ * row per change, ongoing, unresolved or recovered, with what people said of them. "All"
  * lists every change in the window, with its outcome when nothing was flagged
  * (no impact, watching, not monitored and why).
  */
@@ -93,6 +95,15 @@ export class ImpactListPage {
 
   /** `?status=` the filter in the address. */
   readonly status = input<string>();
+  readonly q = input<string>();
+  readonly page = input<string>();
+  protected readonly pageSize = 25;
+  protected readonly totalEvaluated = signal(0);
+  protected readonly changeCount = computed(() => this.changes()?.length ?? 0);
+  protected readonly totalChanges = signal<number | null>(null);
+  protected readonly incomplete = computed(() => (this.items()?.length ?? 0) < this.totalEvaluated());
+  protected readonly loadingMore = signal(false);
+  protected readonly moreFailed = signal(false);
 
   protected readonly filters = FILTERS;
   protected readonly filterLabels = FILTER_LABELS;
@@ -112,58 +123,67 @@ export class ImpactListPage {
     return FILTERS.includes(asked) ? asked : 'all';
   });
 
-  protected readonly counts = computed(() => {
-    const counts: Record<ImpactFilter, number> = {
-      ongoing: 0,
-      recovered: 0,
-      not_related: 0,
-      all: 0,
-    };
-    for (const outage of (this.items() ?? []).filter(isFlagged)) {
-      counts[filterOf(outage)] += 1;
+  /** Merge before filtering. Keep timestamps and counts raw until their page is visible. */
+  private readonly records = computed(() => {
+    const byId = new Map((this.items() ?? []).map((item) => [item.change_group_id, item]));
+    const records: { change?: ChangeGroupSummary; outage?: OutageSummary; at: number }[] = [];
+    for (const change of this.changes() ?? []) {
+      records.push({ change, outage: byId.get(change.id), at: Date.parse(change.occurred_at) });
+      byId.delete(change.id);
     }
-    counts.all = this.everyRow().length;
+    for (const outage of byId.values()) {
+      records.push({ outage, at: Date.parse(outage.occurred_at) });
+    }
+    return records.sort((a, b) => b.at - a.at);
+  });
+
+  private readonly matches = computed(() => {
+    const term = typeof this.q() === 'string' ? this.q()?.trim().toLowerCase() : '';
+    if (!term) return this.records();
+    return this.records().filter(({ change, outage }) =>
+      [
+        change?.title,
+        change?.actor,
+        change?.audit_id,
+        outage?.actor,
+        outage?.audit_id,
+        outage?.reason,
+        ...(outage?.objects ?? change?.objects ?? []).map((o) => o.object_name),
+      ].some((value) => value?.toLowerCase().includes(term)),
+    );
+  });
+
+  protected readonly counts = computed(() => {
+    const counts = { ongoing: 0, unresolved: 0, recovered: 0, not_related: 0, all: this.matches().length };
+    for (const { outage } of this.matches()) {
+      if (outage && isFlagged(outage)) counts[filterOf(outage)]++;
+    }
     return counts;
   });
 
-  /** One row per change in the window, newest first. */
-  private readonly everyRow = computed<ImpactRow[]>(() => {
-    const items = this.items() ?? [];
-    const now = new Date();
-    const byChange = new Map(items.map((outage) => [outage.change_group_id, outage]));
-    const rows: ImpactRow[] = [];
-    const seen = new Set<string>();
-    for (const change of this.changes() ?? []) {
-      seen.add(change.id);
-      const outage = byChange.get(change.id);
-      rows.push(
-        outage && isFlagged(outage)
-          ? this.flaggedRow(outage, now)
-          : this.quietRow(change, outage, now),
-      );
-    }
-    // Evaluated changes the change list did not bring (past its cap, or unreadable).
-    for (const outage of items) {
-      if (seen.has(outage.change_group_id)) continue;
-      rows.push(isFlagged(outage) ? this.flaggedRow(outage, now) : this.evaluatedRow(outage, now));
-    }
-    return rows.sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt));
+  protected readonly resultCount = computed(() => this.counts()[this.filter()]);
+  protected readonly offset = computed(() => {
+    const page = Number(this.page());
+    const last = Math.ceil(this.resultCount() / this.pageSize);
+    return Number.isSafeInteger(page) ? Math.max(0, Math.min(last, page) - 1) * this.pageSize : 0;
   });
 
   protected readonly rows = computed<ImpactRow[]>(() => {
     const filter = this.filter();
-    if (filter === 'all') return this.everyRow();
     const now = new Date();
-    return (this.items() ?? [])
-      .filter((outage) => isFlagged(outage) && filterOf(outage) === filter)
-      .map((outage) => this.flaggedRow(outage, now));
+    return this.matches()
+      .filter(({ outage }) => filter === 'all' || (outage && isFlagged(outage) && filterOf(outage) === filter))
+      .slice(this.offset(), this.offset() + this.pageSize)
+      .map(({ change, outage }) => {
+        if (outage && isFlagged(outage)) return this.flaggedRow(outage, now);
+        return change ? this.quietRow(change, outage, now) : this.evaluatedRow(outage!, now);
+      });
   });
 
   private flaggedRow(outage: OutageSummary, now: Date): ImpactRow {
     return {
       id: outage.change_group_id,
       link: ['/impact', outage.change_group_id],
-      occurredAt: outage.occurred_at,
       title: outageTitle(outage, typeLabel),
       reason: outage.reason ?? 'The outage detection flagged an effect after this change.',
       status: statusPill(outage),
@@ -185,12 +205,13 @@ export class ImpactListPage {
     outage: OutageSummary | undefined,
     now: Date,
   ): ImpactRow {
-    const result = outcomeOf(change, outage, true, now.getTime(), this.detectionSince());
-    const pill = outcomePill(result) ?? { label: 'Unknown', pill: 'off' };
+    const result = outcomeOf(
+      change, outage, !!outage || !this.incomplete(), now.getTime(), this.detectionSince(),
+    );
+    const pill = outage ? statusPill(outage) : outcomePill(result) ?? { label: 'Unknown', pill: 'off' };
     return {
       id: change.id,
       link: outage ? ['/impact', change.id] : ['/changes', change.id],
-      occurredAt: change.occurred_at,
       title: change.title,
       reason: quietReason(result.outcome, result.reason, outage),
       status: pill,
@@ -212,7 +233,7 @@ export class ImpactListPage {
     return {
       ...this.flaggedRow(outage, now),
       reason: quietReason(result.outcome, result.reason, outage),
-      status: outcomePill(result) ?? { label: 'Unknown', pill: 'off' },
+      status: statusPill(outage),
       now: '–',
       confidence: '–',
     };
@@ -223,7 +244,8 @@ export class ImpactListPage {
     if (items === null) return '';
     const flagged = items.filter(isFlagged).length;
     const range = RANGE_LABELS[this.time.range()];
-    return `${plural(flagged, 'flagged change')} of ${plural(this.counts().all, 'change')} in ${range}`;
+    const partial = this.incomplete() || this.totalChanges() !== this.changes()?.length;
+    return `${plural(flagged, 'flagged change')} of ${plural(this.records().length, 'change')}${partial ? ' loaded' : ''} in ${range}`;
   });
 
   /** Answers over the window, per grade: how often a flag was right. */
@@ -237,7 +259,7 @@ export class ImpactListPage {
       })
       .filter(Boolean);
     if (!parts.length) return '';
-    const text = parts.join('; ');
+    const text = parts.join('. In this window, ');
     return `In this window, ${text}.`;
   });
 
@@ -247,34 +269,62 @@ export class ImpactListPage {
       : `No ${FILTER_LABELS[this.filter()].toLowerCase()} impact in ${RANGE_LABELS[this.time.range()]}`,
   );
 
+  protected readonly live = inject(LiveService);
+
+  protected readonly quality = signal<ImpactQuality | null>(null);
+  protected readonly confirmation = computed(() => {
+    const q = this.quality();
+    if (!q || !(q.confirmed + q.unrelated)) return null;
+    return Math.round(100 * q.confirmed / (q.confirmed + q.unrelated));
+  });
+
   constructor() {
+    let previous = '';
     effect(() => {
       const org = this.organizations.selected()?.id;
       const range = this.time.range();
       const historical = this.time.isHistorical();
-      this.reload();
+      const key = JSON.stringify([org, range, historical, this.reload()]);
+      const reset = previous !== key;
+      previous = key;
+      if (!historical) this.live.activity();
       untracked(() => {
+        this.request++;
+        if (reset) {
+          this.items.set(null);
+          this.changes.set(null);
+          this.quality.set(null);
+        }
+        this.loadingMore.set(false);
+        this.moreFailed.set(false);
         if (org && !historical) void this.load(org, range);
       });
     });
   }
 
   private async load(org: string, range: TimeRange): Promise<void> {
-    const request = ++this.request;
+    const request = this.request;
     this.failed.set(false);
-    this.items.set(null);
     try {
       const [page, changes] = await Promise.all([
         this.outages.list(org, { range, grade: 'all' }),
         // Without the change list, "All" falls back to the evaluated changes.
-        this.overview.changes(org, range, null).then(
-          (list) => list.items,
-          () => null,
-        ),
+        this.overview.changes(org, range, null).catch(() => null),
       ]);
       if (request !== this.request) return;
-      this.changes.set(changes);
+      this.changes.set(changes?.items ?? null);
+      this.totalChanges.set(changes?.total ?? null);
+      this.totalEvaluated.set(page.total);
+      this.quality.set(page.quality ?? null);
+      const visible = this.items()?.length ?? 0;
       this.items.set(page.items);
+      while (
+        request === this.request && (this.items()?.length ?? 0) < visible &&
+        this.incomplete() && !this.moreFailed() && !this.loadingMore()
+      ) {
+        await this.loadMore();
+      }
+      if (request !== this.request) return;
       this.feedback.set(page.feedback ?? {});
       this.detectionSince.set(page.detection_since);
     } catch {
@@ -282,19 +332,56 @@ export class ImpactListPage {
     }
   }
 
-  protected show(filter: ImpactFilter): void {
+  protected async loadMore(): Promise<void> {
+    const org = this.organizations.selected()?.id;
+    const items = this.items();
+    if (!org || !items || this.loadingMore()) return;
+    const request = this.request;
+    this.moreFailed.set(false);
+    this.loadingMore.set(true);
+    try {
+      const next = await this.outages.list(org, {
+        range: this.time.range(), grade: 'all', skip: items.length,
+      });
+      if (request !== this.request) return;
+      const merged = new Map([...items, ...next.items].map((item) => [item.change_group_id, item]));
+      this.totalEvaluated.set(next.total);
+      this.items.set([...merged.values()]);
+      this.moreFailed.set(merged.size === items.length && merged.size < next.total);
+    } catch {
+      if (request === this.request) this.moreFailed.set(true);
+    } finally {
+      if (request === this.request) this.loadingMore.set(false);
+    }
+  }
+
+  protected turn(direction: number): void {
+    this.show(this.filter(), this.q(), this.offset() / this.pageSize + 1 + direction);
+    document.getElementById('impact-heading')?.focus();
+  }
+
+  protected show(filter: ImpactFilter, term = this.q(), page = 1): void {
     void this.router.navigate(['/impact'], {
-      queryParams: { status: filter === 'all' ? null : filter },
+      queryParams: {
+        status: filter === 'all' ? null : filter,
+        ...(term ? { q: term } : {}),
+        ...(page > 1 ? { page } : {}),
+      },
       replaceUrl: true,
     });
   }
 
   private now(outage: OutageSummary, now: Date): string {
+    if (outage.state === 'unresolved') return 'Recovery unconfirmed';
     if (outage.state === 'ongoing') {
+      if (outage.grade === 'not_enough_data' || outage.grade === 'not_monitored') {
+        return 'Recovery unconfirmed';
+      }
       return outage.since
         ? `Ongoing for ${formatDuration(new Date(outage.since), now)}`
         : 'Ongoing';
     }
+    if (outage.state !== 'recovered') return '–';
     return outage.since ? `Recovered ${this.clock.when(outage.since, now)}` : 'Recovered';
   }
 }
@@ -304,6 +391,10 @@ function quietReason(
   why: string | null,
   outage: OutageSummary | undefined,
 ): string {
+  if (outage && (outage.grade === 'unrelated' || outage.grade === 'expected_effect' ||
+      outage.grade === 'not_enough_data' || (!outage.grade && outage.status === 'final'))) {
+    return outage.reason ?? 'No further evidence was recorded.';
+  }
   switch (outcome) {
     case 'none':
       return outage
@@ -311,12 +402,10 @@ function quietReason(
         : 'No drop in service after it.';
     case 'watching':
       return 'Being watched: the verdict comes once the check window has passed.';
-    case 'no_data':
-      return 'Not enough traffic before and after it to compare.';
     case 'unmonitored':
       return `Not monitored: ${why ?? 'no site in its scope'}.`;
     default:
-      return outage?.reason ?? 'The detection has nothing to say about this change.';
+      return 'Load more evaluations to check this change.';
   }
 }
 

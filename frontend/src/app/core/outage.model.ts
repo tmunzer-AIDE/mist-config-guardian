@@ -3,7 +3,8 @@
  *
  * One row is one change, graded by the most alarming verdict among the sites
  * it reached. A change flagged `likely` or `possibly` is an incident: `ongoing`
- * while a site still shows the effect, `recovered` once every check cleared.
+ * while a site still shows the effect, `unresolved` when checks ended without
+ * clear evidence, and `recovered` once all affected sites cleared.
  */
 
 export type OutageGrade =
@@ -15,7 +16,7 @@ export type OutageGrade =
   | 'not_enough_data'
   | 'not_monitored';
 
-export type OutageState = 'ongoing' | 'recovered';
+export type OutageState = 'ongoing' | 'unresolved' | 'recovered';
 
 export interface OutageFeedbackCounts {
   related: number;
@@ -45,7 +46,16 @@ export interface OutageSummary {
 /** Answers given over the list's window, per grade the change had when answered. */
 export type OutageFeedbackSummary = Record<string, { related: number; not_related: number }>;
 
+export interface ImpactQuality {
+  flagged: number;
+  confirmed: number;
+  unrelated: number;
+  disputed: number;
+  unresolved: number;
+}
+
 export interface OutagePage {
+  quality?: ImpactQuality;
   items: OutageSummary[];
   total: number;
   feedback?: OutageFeedbackSummary;
@@ -94,6 +104,11 @@ export interface OutageScopeItem {
   confidence?: string;
   paths?: string[];
   object: { logical_object_id: string; object_type: string; object_name: string } | null;
+}
+
+export function unresolvedSite(site: OutageSite): boolean {
+  return site.status === 'final' && !!site.flagged && !site.recovered_at &&
+    (site.last_error != null || (site.grade !== 'likely' && site.grade !== 'possibly'));
 }
 
 export interface OutageSite {

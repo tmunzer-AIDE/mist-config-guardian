@@ -1,6 +1,6 @@
 <app-page-head [title]="title() || 'Impact'" [sub]="meta()">
   <ng-template pageActions>
-    @if (outage(); as current) {
+    @if (state() === 'ready' && outage(); as current) {
       <a class="btn" [routerLink]="['/changes', current.change_group_id]">Open change</a>
       @if (canRevert()) {
         <button class="btn primary" type="button" (click)="revert()">Revert this change</button>
@@ -45,6 +45,17 @@
           <span>{{ current.reason }}</span>
         }
       </div>
+      <div class="cells" style="--n: 4" aria-label="Impact summary">
+        <div class="kpi"><span class="v">{{ current.sites }}</span><span class="cap">Sites reached</span></div>
+        <div class="kpi"><span class="v">{{ current.devices }}</span><span class="cap">Devices reached</span></div>
+        <div class="kpi"><span class="v">{{ current.grade === null && !current.flagged ? '–' : current.affected_sites }}</span><span class="cap">Sites with open flags</span></div>
+        <div class="kpi"><span class="v">{{ confidence() }}</span><span class="cap">Peak confidence</span></div>
+      </div>
+      @if (current.state === 'unresolved') {
+        <div class="notice warn">Monitoring ended without enough evidence to confirm recovery. Check current site health.</div>
+      } @else if (current.state === 'ongoing' && (current.grade === 'not_enough_data' || current.grade === 'not_monitored')) {
+        <div class="notice warn">The latest check could not confirm recovery. The flag remains open.</div>
+      }
     </section>
 
     <div class="cols">
@@ -131,6 +142,7 @@
                           <th scope="col">Signal</th>
                           <th scope="col" class="r">Degraded before</th>
                           <th scope="col" class="r">After</th>
+                          <th scope="col" class="r">Change (pp)</th>
                           <th scope="col">Verdict</th>
                         </tr>
                       </thead>
@@ -143,13 +155,14 @@
                                 <span class="sub">{{ signal.effect }}</span>
                               }
                             </th>
-                            <td class="num">{{ signal.before }}</td>
-                            <td class="num">
+                            <td class="num r">{{ signal.before }}</td>
+                            <td class="num r">
                               {{ signal.after }}
                               @if (signal.classifier) {
                                 <span class="sub">mostly {{ signal.classifier }}</span>
                               }
                             </td>
+                            <td class="num r">{{ signal.delta }}</td>
                             <td>
                               @if (signal.flagged) {
                                 <strong>{{ signal.verdict }}</strong>
@@ -165,6 +178,7 @@
                       </tbody>
                     </table>
                   </div>
+                  <p class="cap">Change is in percentage points (pp). Positive values mean worse service. A dash means not measured.</p>
                 </div>
                 @for (signal of site.signals; track $index) {
                   @if (signal.tests.length && signal.flagged) {
@@ -175,7 +189,7 @@
                           <li class="row">
                             <app-state
                               [label]="test.label"
-                              [kind]="test.icon === 'yes' ? 'good' : test.icon === 'no' ? 'off' : 'off'"
+                              [kind]="test.icon === 'yes' ? 'good' : test.icon === 'no' ? 'warn' : 'off'"
                             />
                             <span class="cap">· {{ test.outcome }}</span>
                           </li>

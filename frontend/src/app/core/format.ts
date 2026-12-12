@@ -93,9 +93,11 @@ export function formatDuration(fromValue: Date, toValue: Date = new Date()): str
   return `${minutes}m`;
 }
 
+const countFormatter = new Intl.NumberFormat('en-GB');
+
 /** `1,284` — thousands separators for object counts. */
 export function formatCount(value: number): string {
-  return new Intl.NumberFormat('en-GB').format(value);
+  return countFormatter.format(value);
 }
 
 /** `26M AGO` — coarse relative age used in approval and session rows. */

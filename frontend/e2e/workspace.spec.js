@@ -184,7 +184,38 @@ const restoreOperation = {
   approval: null,
   compensation_available: false,
 };
+const pushWorkspace = new WeakMap();
 test.beforeEach(async ({ page }) => {
+  await page.routeWebSocket('**/api/v1/live', (socket) => {
+    socket.onMessage((raw) => {
+      const msg = JSON.parse(String(raw));
+      if (msg.op === 'ping') socket.send(JSON.stringify({ op: 'pong' }));
+      if (msg.op === 'sub' && msg.topic === 'workspace') {
+        let seq = 0;
+        let data = {
+          changes: 0, impact: 0, unread: 0, notification: null,
+          backup_id: null, backup_kind: null, backup_status: null, checked_at: null,
+        };
+        const push = (values) => {
+          data = { ...data, ...values };
+          socket.send(JSON.stringify({ op: 'snap', id: msg.id, seq: ++seq, data }));
+        };
+        pushWorkspace.set(page, push);
+        push({});
+      }
+      if (msg.op === 'sub' && msg.topic === 'timeline') {
+        socket.send(JSON.stringify({
+          op: 'snap', id: msg.id, seq: 1,
+          data: {
+            items: changes.map((c) => ({
+              at: c.occurred_at, severity: 'none', label: c.title, change_group_id: c.id,
+            })),
+            range_start: '2026-09-08T12:00:00Z', range_end: now,
+          },
+        }));
+      }
+    });
+  });
   page.on('console', (message) => {
     if (message.type() === 'error') console.error('BROWSER:', message.text());
   });
@@ -833,4 +864,134 @@ test('the frame stays fixed while the workspace and panes scroll', async ({ page
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   }
   expect(errors).toEqual([]);
+});
+
+test('Impact search, paging and account appearance work on desktop and a phone', async ({ page }, info) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const items = Array.from({ length: 28 }, (_, i) => ({
+    ...impactRow,
+    change_group_id: 'cg-' + i,
+    objects: [{ object_type: 'wlans', object_name: 'Campus ' + (i + 1) }],
+  }));
+  await page.route('**/outages?**', (route) => route.fulfill({ json: { items, total: items.length } }));
+  await page.route('**/change-groups?**', (route) => route.fulfill({ json: { items: [], total: 0 } }));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/impact');
+  const rows = page.locator('table[aria-labelledby=impact-heading] tbody tr');
+  await expect(rows).toHaveCount(25);
+  await expect(page.locator('.rail a[aria-current=page]')).toContainText('Impact');
+  await page.getByRole('navigation', { name: 'Impact pages' }).getByText('Next').click();
+  await expect(rows).toHaveCount(3);
+  const search = page.getByRole('searchbox', { name: 'Find a change' });
+  await search.fill('campus 28');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Campus 28');
+  await expect(page).not.toHaveURL(/page=2/);
+  for (const theme of ['Light', 'Dark']) {
+    await page.getByRole('button', { name: /^Account:/ }).click();
+    await page.locator('#account-menu').getByRole('button', { name: theme }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-app-theme', theme.toLowerCase());
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#account-menu')).toBeHidden();
+    await page.screenshot({ path: info.outputPath('impact-' + theme + '.png') });
+  }
+  await page.setViewportSize({ width: 375, height: 812 });
+  await search.fill('');
+  await expect(rows).toHaveCount(25);
+  await expect(page.locator('nav.mobile-nav a[aria-current=page]')).toHaveText('Impact');
+  expect(await page.locator('main').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath('impact-phone.png') });
+  expect(errors).toEqual([]);
+});
+
+test('a reconciliation note is informational and dismissal lasts only for that run', async ({ page }, info) => {
+  let id = 'run-1';
+  await page.route('**/overview?*', (route) => route.fulfill({ json: {
+    generated_at: now, range_start: '2026-09-08T12:00:00Z', range_end: now, change_groups: groups.slice(0, 3),
+    counts: { change_groups: groups.length, pending_approvals: 0, failed_restores: 0 },
+    pending_approvals: [], failed_restores: [], latest_snapshot_at: now, latest_snapshot_objects: 100,
+    safety_net: [{ key: 'webhook', status: 'ok', label: 'Webhook delivery current', detail: '12:00' }],
+    reconciliation_note: { id, at: now, created_versions: 2, deleted_objects: 1 },
+  } }));
+  await page.goto('/overview');
+  const note = page.locator('[data-reconciliation]');
+  await expect(note).toContainText('2 new versions and 1 deletion');
+  await expect(page.locator('[data-tile=health]')).toContainText('Backup healthy');
+  await expect(page.locator('.livemark')).toHaveText('Live');
+  await page.screenshot({path: info.outputPath('reconciliation.png')});
+  await note.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(note).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('[data-tile=health]')).toContainText('Backup healthy');
+  await expect(note).toHaveCount(0);
+  id = 'run-2';
+  await page.reload();
+  await expect(note).toBeVisible();
+});
+
+test('live backup status, notifications and feedback follow this workspace', async ({ page }, info) => {
+  let confirmed = 0;
+  const items = groups.slice(0, 8).map((change, i) => ({
+    ...impactRow, change_group_id: change.id, occurred_at: change.occurred_at,
+    state: i < 2 ? 'unresolved' : 'ongoing', status: i < 2 ? 'final' : 'active',
+    grade: i < 2 ? 'not_enough_data' : 'likely',
+    reason: i < 2 ? 'Checks ended before recovery could be verified.' : impactRow.reason,
+  }));
+  await page.route('**/outages?**', (route) => route.fulfill({ json: {
+    items, total: items.length,
+    quality: { confirmed, flagged: 8, unrelated: confirmed ? 1 : 0, disputed: 1, unresolved: 2 },
+  } }));
+  await page.goto('/overview');
+  await expect(page.locator('.livemark')).toHaveText('Live');
+  await expect.poll(() => pushWorkspace.has(page)).toBe(true);
+  const push = pushWorkspace.get(page);
+  push({ backup_id: 'one', backup_status: 'running', unread: 4 });
+  await expect(page.getByText('Backup in progress', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Notifications, 4 unread' })).toBeVisible();
+  push({ backup_status: 'completed' });
+  await expect(page.getByText('Backup in progress', { exact: false })).toHaveCount(0);
+  await page.locator('a[href="/impact"]:visible').first().click();
+  const panel = page.getByRole('region', { name: 'Operator feedback' });
+  await expect(panel).toContainText('1 of 8');
+  await expect(panel).toContainText('—');
+  confirmed = 3;
+  push({ impact: 1 });
+  await expect(panel).toContainText('5 of 8');
+  await expect(panel).toContainText('75%');
+  await page.screenshot({path: info.outputPath('feedback.png')});
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await page.locator('main').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test('diagnostics distinguish blocked samples and missing receipts', async ({ page }, info) => {
+  let restore = null;
+  await page.route('**/policy', route => route.fulfill({ json: {
+    evaluated_at: now, rules: [], findings: [], counts: { critical: 0, warning: 0, info: 0, accepted: 0 },
+  } }));
+  await page.route('**/diagnostics', route => route.fulfill({ json: {
+    latest: 'new', restore, since: now, retention_days: 0,
+    webhook: {received_at: now, rejected: 2, delayed: 1, audits: 65, ignored: 8, duplicates: 3, unmapped: 1, failed: 0, pending: 0},
+  } }));
+  await page.route('**/diagnostics/restore-check', route => {
+    expect(route.request().method()).toBe('POST');
+    restore = {snapshot_id:'new', snapshot_at:now, checked_at:now, eligible:102, planned:24,
+      warnings:0, side_content_errors:0, issues:[{object:'Guest Wi-Fi', kind:'wlans', reason:'Manual secret required'}]};
+    return route.fulfill({json:restore});
+  });
+  await page.route('**/diagnostics/audits/audit-12', route => route.fulfill({json:{status:'no_receipt'}}));
+  await page.goto('/checks');
+  await page.getByRole('button', { name: 'Backup diagnostics' }).click();
+  await page.getByRole('button', { name: 'Check latest backup' }).click();
+  await expect(page.getByText('24 of 25 sampled updates planned')).toBeVisible();
+  await expect(page.getByText('Manual secret required', {exact:false})).toBeVisible();
+  await page.getByLabel('Mist audit ID').fill('audit-12');
+  await page.getByRole('button', { name: 'Find receipt' }).click();
+  await expect(page.getByText('No stored receipt.', {exact:false})).toBeVisible();
+  await page.screenshot({path: info.outputPath('diagnostics.png')});
+  await page.getByLabel('Mist audit ID').fill('another');
+  await expect(page.getByText('No stored receipt.', {exact:false})).toHaveCount(0);
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await page.locator('main').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.screenshot({path: info.outputPath('diagnostics-mobile.png')});
 });

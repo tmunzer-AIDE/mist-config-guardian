@@ -21,7 +21,7 @@ export interface ChangeOutcome {
   /** Why a change was not watched, when it was not. */
   reason: string | null;
   /** For a flagged change: whether a site still shows the effect. */
-  state: 'ongoing' | 'recovered' | null;
+  state: 'ongoing' | 'unresolved' | 'recovered' | null;
 }
 
 /** A change this young with no evaluation yet is still being set up, not unwatched. */

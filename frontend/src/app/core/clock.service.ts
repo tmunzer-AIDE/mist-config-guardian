@@ -16,6 +16,20 @@ export class ClockService {
     return { timezone: preferences?.timezone || 'UTC', clock: preferences?.clock ?? '24h' };
   });
 
+  // Share the small set of date formats across table rows. A changed account
+  // preference invalidates the whole set, including the calendar-day formatter.
+  private readonly formatters = computed(() => {
+    const { timezone, clock } = this.preference();
+    return {
+      day: new Intl.DateTimeFormat('en-CA', {
+        timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+      }),
+      formats: new Map<string, Intl.DateTimeFormat>(),
+      timeZone: timezone,
+      hour12: clock === '12h',
+    };
+  });
+
   /** "Times in UTC" or "Times in Europe/Paris", for a table or chart caption. */
   readonly zoneNote = computed(() => `Times in ${this.preference().timezone.replace(/_/g, ' ')}`);
 
@@ -66,13 +80,7 @@ export class ClockService {
 
   /** The calendar day in the account's zone, as `YYYY-MM-DD`, for grouping. */
   dayKey(value: Date | string): string {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: this.preference().timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date(value));
-    return parts;
+    return this.formatters().day.format(new Date(value));
   }
 
   /** "29 Nov", or "29 Nov 2025" in another year. */
@@ -123,12 +131,14 @@ export class ClockService {
   }
 
   private format(value: Date | string, options: Intl.DateTimeFormatOptions): string {
-    const { timezone, clock } = this.preference();
-    return new Intl.DateTimeFormat('en-GB', {
-      timeZone: timezone,
-      hour12: clock === '12h',
-      ...options,
-    }).format(new Date(value));
+    const { formats, timeZone, hour12 } = this.formatters();
+    const key = JSON.stringify(options);
+    let formatter = formats.get(key);
+    if (!formatter) {
+      formatter = new Intl.DateTimeFormat('en-GB', { timeZone, hour12, ...options });
+      formats.set(key, formatter);
+    }
+    return formatter.format(new Date(value));
   }
 }
 

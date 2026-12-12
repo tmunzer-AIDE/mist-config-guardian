@@ -355,7 +355,8 @@ impl Recorder<'_> {
         }
 
         let token = service_token(self.store, self.vault, organization).await?;
-        let client = MistClient::new(&token, organization.cloud_region, endpoint)?;
+        let client =
+            MistClient::new(&token, organization.cloud_region, endpoint)?.for_org(organization.id);
         let site_id = target.site_id.as_deref();
         let mut matches: Vec<(&ObjectDefinition, Map<String, Value>)> = Vec::new();
         for definition in target.definitions() {
@@ -577,7 +578,7 @@ impl Recorder<'_> {
             .await
             .and_then(|token| MistClient::new(&token, organization.cloud_region, endpoint))
         {
-            Ok(client) => client,
+            Ok(client) => client.for_org(organization.id),
             Err(error)
                 if error.kind == "CredentialDecryptionError"
                     || error.kind == "LocalProtocolError" =>

@@ -1,3 +1,4 @@
+import { LiveService } from '../../core/live.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -224,13 +225,16 @@ export class OrganizationsTab {
 
   protected readonly currentId = computed(() => this.context.selected()?.id ?? null);
 
+  protected readonly live = inject(LiveService);
+
   constructor() {
     effect(() => {
       const id = this.expandedId() ?? (this.collapsedByUser() ? null : this.context.selected()?.id);
       const organization = this.context.all().find((org) => org.id === id);
+      const backup = this.live.backup();
       if (organization && this.canManage())
         untracked(() => {
-          if (!this.snapshotsLoaded()[organization.id]) void this.loadSnapshots(organization);
+          if (backup?.org === organization.id || !this.snapshotsLoaded()[organization.id]) void this.loadSnapshots(organization);
         });
     });
   }

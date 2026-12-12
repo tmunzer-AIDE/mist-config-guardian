@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { BackupChecks } from './backup-checks';
 import { AuthService } from '../../core/auth.service';
 import { ClockService } from '../../core/clock.service';
 import { formatInstant } from '../../core/format';
@@ -66,7 +67,7 @@ interface FindingRow {
  */
 @Component({
   selector: 'app-checks-page',
-  imports: [RouterLink, SkeletonLines, PageHead, PageActions, Pill],
+  imports: [BackupChecks, RouterLink, SkeletonLines, PageHead, PageActions, Pill],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './checks-page.html',
 })
@@ -76,6 +77,7 @@ export class ChecksPage {
   private readonly auth = inject(AuthService);
   private readonly clock = inject(ClockService);
 
+  protected readonly diagnosticsOpen = signal(false);
   protected readonly state = signal<Checks | null>(null);
   protected readonly failed = signal(false);
   protected readonly reload = signal(0);

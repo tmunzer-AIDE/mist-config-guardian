@@ -108,18 +108,23 @@ be derived from a single unambiguous choice.
 
 ## Interface design
 
-The interface is built on the Homelab UI design system. Every screen uses it;
-the original token, primitive and legacy style files are gone. The redesign
-proposal and mockups are linked from the project's design notes.
+The Angular app uses the Homelab UI **Instrument** catalogue. The shipped
+stylesheet and helpers live in `frontend/public/instrument/`. Layout and the
+self-hosted IBM Plex fonts are loaded through `frontend/src/styles.scss`.
+The account menu and account settings share a System, Light or Dark preference
+that `frontend/public/theme-init.js` applies before first paint.
 
-- `frontend/src/styles/homelab/` holds the design system's `homelab-ui.css` and
-  `components.css`, shipped unchanged, plus the bundled Manrope font and its
-  licence. They are imported into the `homelab` cascade layer, so project and
-  component styles win over them without extra specificity.
-- `frontend/src/styles/_project.scss` adapts the shell to this app.
-- The theme (System, Light or Dark) is chosen in Your account and remembered in
-  the browser; `frontend/public/theme-init.js` applies it before first paint.
-- No deployment contacts an external font CDN.
+On **Impact**, search loaded changes by object, actor, audit ID or evidence.
+Status counts follow the search. The table shows 25 rows at a time. If the
+evaluation list is incomplete, use **Load more evaluations**. A change without
+a matching verdict stays unknown until the list is complete. Change history
+contributes up to 500 records. **Changes** provides access to older history.
+
+The detail view compares the degraded share before and after the push. A rise
+from 1.2% to 21.4% is a worsening of 20.2 percentage points. Missing readings
+and differences appear as dashes. An open flag can mean recovery has yet to be
+confirmed. See [the detection rules](backend-rs/README.md) for collection and
+replay details.
 
 ## Docker Compose
 
@@ -303,6 +308,57 @@ whatever the client wrote in the header. If the API trusts none of the hops,
 every client shares one address, and a hundred failed sign-ins from anyone lock
 everyone out for the throttle window.
 
+### Backup diagnostics
+
+Operators can open **Checks → Backup diagnostics**. After a successful backup,
+Guardian samples up to 25 currently active objects created by the time the backup
+finished. It reads the stored versions at that instant, checks decryption and
+hashes, and rehearses an update with the restore planner. **Check latest backup**
+takes a fresh sample. Only the latest report is stored. The check never contacts
+Mist or creates a restore operation. A passing sample leaves other objects, write
+permissions and acceptance by Mist untested.
+
+The same panel separates signature rejections, late configuration audits (more
+than five minutes after the event timestamp), unmapped targets, duplicates and
+ignored audits. Counters start when diagnostics are first recorded. Missing
+timestamps cannot be classified as late. A rejected request alone cannot identify
+its sender. Pending and failed receipts show current processing state across all
+topics. Look up a Mist audit ID to check for a stored receipt. To investigate a
+possible gap, compare an expected configuration audit against Mist delivery records.
+An absent receipt can also mean an ignored action or an event predating capture.
+
+### Impact feedback and retention
+
+**Impact → Operator feedback** counts flagged changes across the selected period
+before pagination. Each change contributes at most once. Conflicting reviews
+are disputed. The confirmation share divides confirmed changes by confirmed
+plus unrelated changes. Unreviewed and disputed changes have no effect on that
+rate. Unresolved flags describe evidence gaps and can overlap any feedback group.
+
+The normal band uses the higher of the pre-change rate and the same site's
+historical mean for the corresponding UTC interval. It uses the affected cohort
+where available. Traffic is measured as degraded samples divided by total samples.
+This accounts for recurring busy hours without extra Mist requests or threshold
+changes. It does not model local holidays or weekday schedules.
+
+With outage detection enabled, set `OUTAGE_EVIDENCE_RETENTION_DAYS` (Helm
+`config.outageEvidenceRetentionDays`) to 31–36500 to permanently compact
+evidence in up to 100 closed evaluations per sweep. The default `0` keeps it.
+Age is measured from the last update. Active evaluations and open flags are
+protected. Grades, incident dates, device counts and feedback remain. Device
+identifiers, scope details, signals, client evidence and error details are
+removed from eligible evaluations. This does not expire backups or receipts.
+
+### Live updates
+
+Enable WebSocket upgrades for `/api/v1/live` at the reverse proxy and include the browser origin in
+`CORS_ORIGINS` or set `PUBLIC_BASE_URL`. The client shares one authenticated socket per signed-in tab.
+The server samples the timeline every minute, workspace revisions every 12 seconds
+and active restores every two seconds. Changes refresh Overview, Impact, backup
+status and the signed-in member's notifications. Restore reads require
+operator access. Historical timelines use a single HTTP read. If the socket is unavailable, the client
+uses HTTP until it receives a fresh snapshot.
+
 ### Metrics
 
 Set `METRICS_TOKEN` (`secrets.metricsToken`, or a `METRICS_TOKEN` key in the
@@ -311,15 +367,29 @@ format to a request with `Authorization: Bearer <token>`. Without it the route
 does not exist. `metrics.serviceMonitor.enabled=true` adds a Prometheus
 Operator ServiceMonitor that reads the token from the release's Secret.
 
-Request counters and latency are per pod. Everything else is read from MongoDB
-on each scrape, so every pod reports the same value: aggregate those with
-`max`, not `sum`. Alerts worth having:
+The legacy gauge `guardian_reconciliation_missed_changes` counts versions created
+and objects marked deleted, including cascading deletions. A single event can
+affect several objects. These counts cannot establish a delivery failure.
+Overview shows them separately for the latest successful reconciliation.
+Dismissing that note applies to one run, account and organization in this browser.
+
+Request counters, latency and the following organization counters are per process.
+Scrape each worker and sum rates across replicas. Use `organization_id` as the key.
+
+- `guardian_mist_reads_total` counts instrumented configuration capture attempts
+  and impact SLE reads separately by `kind`. It excludes other Mist traffic.
+- `guardian_evaluations_total` counts attempted site checks and
+  `guardian_evaluation_seconds_total` accumulates their elapsed wall time.
+- `guardian_records_created_24h` is a database gauge for versions, receipts and
+  evaluations over the last day. It measures record volume. Actual disk growth
+  also depends on document sizes, indexes, retention and compression.
+
+Use `max` across replicas for shared database gauges. Suggested alerts follow.
 
 ```promql
 # No completed reconciliation for two days
 time() - max by (organization) (guardian_snapshot_last_finished_timestamp_seconds{kind="reconciliation"}) > 172800
-# The webhook missed changes, or its signature is wrong
-max by (organization) (guardian_reconciliation_missed_changes) > 0
+# The last webhook signature was invalid
 max by (organization) (guardian_webhook_signature_valid) == 0
 # The service token fails
 max by (organization) (guardian_service_token_ok) == 0
@@ -438,7 +508,7 @@ watched, not enforced:
   More than three changes found in one minute are told in one notification.
 - **What counts.** A change to something Guardian backs up, whoever made it: a
   restore made through Guardian during a freeze is announced too, and so is a
-  change the nightly reconciliation finds that no webhook told about (up to a
+  change first recorded by the nightly reconciliation (up to a
   day after the freeze ends).
 - **A freeze declared after it began** is watched from the moment it is
   declared: what changed before is listed, not announced.

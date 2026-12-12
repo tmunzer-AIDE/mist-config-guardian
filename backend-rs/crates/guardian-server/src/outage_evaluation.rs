@@ -14,8 +14,7 @@
 //! 5. the site-level SLE measurements ([`collect`]) and the verdict ([`judge`]), which keeps the previous check's
 //!    verdict for the persistence test.
 //!
-//! The evaluation keeps the latest scope, devices and verdict in `outage_evaluations`, a collection Python neither
-//! creates nor reads. Nothing reads them yet; the API that shows them comes later. Python's monitoring is unchanged.
+//! The Impact list and detail read the latest scope, devices and verdict from `outage_evaluations`.
 
 use crate::capture::{db_error, is_duplicate_key, service_token};
 use crate::mist::MistEndpoint;
@@ -209,6 +208,7 @@ pub struct Evaluator {
     pub mist: MistEndpoint,
     pub plan: Plan,
     pub thresholds: Thresholds,
+    pub evidence_days: u32,
     pub schedule: Schedule,
     /// The sites each change group's organization objects reach, by group and projection revision: the walk reads
     /// the organization's configuration, so each sweep reuses what an earlier one found.
@@ -261,6 +261,7 @@ impl Evaluator {
             mist,
             plan: Plan::default(),
             thresholds: Thresholds::default(),
+            evidence_days: 0,
             schedule: Schedule::default(),
             reached: Mutex::new(HashMap::new()),
         }
@@ -270,10 +271,51 @@ impl Evaluator {
     pub async fn sweep(&self, at: DateTime) -> Result<Sweep, PyError> {
         let opened = self.discover(at).await?;
         let due = self.due(at).await?;
-        Ok(Sweep {
+        let sweep = Sweep {
             opened,
             ..self.run(due, at).await?
-        })
+        };
+        if let Err(error) = self.trim_evidence(at).await {
+            tracing::warn!(%error, "could not trim closed evaluation evidence");
+        }
+        Ok(sweep)
+    }
+
+    /// Compact only final evaluations whose incident either cleared or never
+    /// opened. Match the same eligibility conditions again when writing.
+    pub async fn trim_evidence(&self, at: DateTime) -> mongodb::error::Result<u64> {
+        if self.evidence_days < 31 {
+            return Ok(0);
+        }
+        let cutoff = DateTime::from_millis(
+            at.timestamp_millis()
+                .saturating_sub(i64::from(self.evidence_days) * 86_400_000),
+        );
+        let mut filter = doc! {"status":"final", "updated_at":{"$lt":cutoff},
+        "verdict":{"$type":"object"},"verdict.evidence_pruned_at":{"$exists":false},
+        "$or":[{"flagged":null},{"recovered_at":{"$type":"date"}}]};
+        let collection = self.store.raw("outage_evaluations");
+        let mut cursor = collection
+            .find(filter.clone())
+            .projection(doc! {"_id":1})
+            .limit(100)
+            .await?;
+        let mut ids = Vec::new();
+        while let Some(row) = cursor.try_next().await? {
+            if let Ok(id) = row.get_object_id("_id") {
+                ids.push(id);
+            }
+        }
+        if ids.is_empty() {
+            return Ok(0);
+        }
+        filter.insert("_id", doc! {"$in":ids});
+        Ok(collection.update_many(filter,vec![doc!{"$set":{
+            "verdict.device_count":{"$size":{"$ifNull":["$devices",[]]}},
+            "verdict.evidence_pruned_at":at, "devices":[], "scope":[],
+            "verdict.signals":[], "verdict.device_evidence":[], "verdict.client_evidence":[],
+            "verdict.expected":[], "last_error":null
+        }}]).await?.modified_count)
     }
 
     /// The active evaluations whose next check is due, earliest first.
@@ -301,7 +343,12 @@ impl Evaluator {
             if !self.claim(&evaluation, at).await? {
                 continue;
             }
-            match self.check(evaluation, at).await {
+            let org = evaluation.organization_id;
+            let started = std::time::Instant::now();
+            let result = self.check(evaluation, at).await;
+            crate::metrics::evaluation(org, started.elapsed().as_secs_f64());
+            crate::api::diagnostics::record(&self.store, org, doc! {"impact":1_i64}).await;
+            match result {
                 Ok(()) => sweep.checked += 1,
                 Err(error) => {
                     tracing::warn!(error = %error.message, "outage evaluation check failed");
@@ -679,23 +726,21 @@ impl Evaluator {
         if devices.is_empty() {
             return Ok(Vec::new());
         }
-        let receipts: Vec<WebhookReceipt> = self
+        let mut receipts = self
             .store
             .collection::<WebhookReceipt>()
             .find(doc! {
                 "organization_id": organization.id,
                 "topic": "device-events",
+                "deployment": null,
                 "created_at": { "$gte": at_seconds(pushed_at), "$lte": at_seconds(at) },
             })
-            .await
-            .map_err(db_error)?
-            .try_collect()
             .await
             .map_err(db_error)?;
         let context = webhook_payload_context(&organization.mist_org_id);
         let mut found = Vec::new();
         // Configuration events belong to their own change: this one's are read from its deployment signals.
-        for receipt in receipts.into_iter().filter(|r| r.deployment.is_none()) {
+        while let Some(receipt) = receipts.try_next().await.map_err(db_error)? {
             let Ok(serialized) = self
                 .vault
                 .decrypt_for_context(&receipt.encrypted_payload, &context)
@@ -797,7 +842,7 @@ impl Evaluator {
             .or(deployment.first_event)
             .unwrap_or(changed_at);
         let scope = self.scope(group, site).await?;
-        let mut device_events = deployment.failures.clone();
+        let mut device_events = deployment.failures;
         device_events.extend(
             self.outages(organization, site, &deployment.devices, pushed_at, at)
                 .await?,
@@ -931,7 +976,7 @@ impl Evaluator {
         };
         let reads = match service_token(&self.store, &self.vault, &organization).await {
             Ok(token) => match SleReads::new(&token, organization.cloud_region, &self.mist) {
-                Ok(reads) => reads,
+                Ok(reads) => reads.for_org(organization.id),
                 Err(_) => {
                     return self
                         .record_error(
@@ -982,7 +1027,7 @@ impl Evaluator {
                         "pushed_at": at_seconds(gathered.pushed_at),
                         "devices": devices_doc,
                         "scope": scope_docs,
-                                                "verdict": verdict_doc,
+                        "verdict": verdict_doc,
                         "flagged": flag.grade.map(grade_name),
                         "flagged_at": flag.at,
                         "recovered_at": flag.recovered_at,
@@ -1069,6 +1114,9 @@ impl Flag {
                 at: self.at.or(Some(at)),
                 recovered_at: None,
             }
+        } else if matches!(grade, Grade::NotEnoughData | Grade::NotMonitored) {
+            // An inconclusive check can neither establish recovery nor reopen a cleared flag.
+            self
         } else if self.grade.is_some() {
             Self {
                 recovered_at: self.recovered_at.or(Some(at)),

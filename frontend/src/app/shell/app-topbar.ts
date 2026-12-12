@@ -16,6 +16,7 @@ import { AuthService } from '../core/auth.service';
 import { OrganizationContextService } from '../core/organization-context.service';
 import { SearchService } from '../core/search.service';
 import { SignOutService } from '../core/sign-out.service';
+import { ThemePicker } from '../shared/theme-picker';
 import { UiIcon } from '../shared/ui-icon';
 import { PageHeadService } from '../shared/page-head';
 import { AppTimeBar } from './app-time-bar';
@@ -25,11 +26,11 @@ type Menu = 'organization' | 'account' | null;
 
 /**
  * The desktop top bar: the organization switcher, the jump box, notifications
- * and the account menu. The theme is not here: it sits in Your account.
+ * and the account menu. Appearance lives inside the account menu.
  */
 @Component({
   selector: 'header[app-topbar]',
-  imports: [RouterLink, NgTemplateOutlet, UiIcon, AppTimeBar],
+  imports: [RouterLink, NgTemplateOutlet, UiIcon, AppTimeBar, ThemePicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'topbar', id: 'topbar',
@@ -126,7 +127,7 @@ export class AppTopbar {
   protected onMenuKey(event: KeyboardEvent): void {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     const menu = event.currentTarget as HTMLElement;
-    const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+    const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"], [data-theme-switch] button'));
     const index = items.indexOf(document.activeElement as HTMLElement);
     event.preventDefault();
     items[(index + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();

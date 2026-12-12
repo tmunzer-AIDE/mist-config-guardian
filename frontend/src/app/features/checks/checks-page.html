@@ -3,6 +3,10 @@
   [sub]="subtitle()"
 >
   <ng-template pageActions>
+    @if (canAccept()) {
+      <button class="btn sm" type="button" [attr.aria-expanded]="diagnosticsOpen()"
+        (click)="diagnosticsOpen.set(!diagnosticsOpen())">Backup diagnostics</button>
+    }
     @if (canAccept() && state()) {
       <button class="btn sm" type="button" [disabled]="!!busy()" (click)="run()">
         {{ busy() === 'run' ? 'Reading…' : 'Run now' }}
@@ -10,6 +14,10 @@
     }
   </ng-template>
 </app-page-head>
+
+@if (canAccept() && diagnosticsOpen()) {
+  <app-backup-checks />
+}
 
 <p class="cap">
   Built-in rules read against the configuration Guardian holds. A finding that a change causes is

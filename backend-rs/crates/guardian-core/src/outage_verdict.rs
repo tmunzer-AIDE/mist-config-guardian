@@ -303,8 +303,18 @@ fn judge_signal(inputs: &Inputs<'_>, item: &ScopeItem, m: &SignalMeasurement) ->
     let rise = after_rate - before_rate;
     let magnitude = rise >= t.min_rise;
     verdict.tests.push((Test::Magnitude, pass(magnitude)));
-    let band = if m.history.len() >= t.min_history {
-        let outside = rise > t.band_deviations * deviation(&m.history);
+    // Same metric, site, affected cohort and time of day. A regular busy-hour
+    // peak can be far above the preceding hour even with very little variance.
+    let history: Vec<_> = m
+        .history
+        .iter()
+        .copied()
+        .filter(|v| (0.0..=1.0).contains(v))
+        .collect();
+    let band = if history.len() >= t.min_history.max(1) {
+        let typical = history.iter().sum::<f64>() / history.len() as f64;
+        let outside =
+            after_rate > typical.max(before_rate) + t.band_deviations * deviation(&history);
         verdict.tests.push((Test::NormalBand, pass(outside)));
         outside
     } else {
@@ -336,7 +346,12 @@ fn judge_signal(inputs: &Inputs<'_>, item: &ScopeItem, m: &SignalMeasurement) ->
     let first_degraded = m
         .affected
         .iter()
-        .filter(|b| b.start >= start_after && b.total > 0.0 && b.degraded / b.total >= threshold)
+        .filter(|b| {
+            b.start >= start_after
+                && b.start < start_after + length
+                && b.total > 0.0
+                && b.degraded / b.total >= threshold
+        })
         .map(|b| b.start)
         .min();
     let onset = first_degraded.is_some_and(|at| at <= inputs.pushed_at + t.onset);
@@ -421,7 +436,7 @@ fn pass(passed: bool) -> Outcome {
 }
 
 /// Whether an item's own effect is the intended one, so its signals are not judged.
-fn intended(item: &ScopeItem) -> bool {
+pub fn intended(item: &ScopeItem) -> bool {
     match item.expected {
         Some(Expected::ClientsLeaveSsid) => true,
         // Only when every changed port was disabled; otherwise the others are still watched.
@@ -507,7 +522,7 @@ pub fn judge(inputs: &Inputs<'_>) -> Verdict {
     let device_evidence: Vec<DeviceEvidence> = inputs
         .device_events
         .iter()
-        .filter(|e| e.at >= inputs.pushed_at)
+        .filter(|e| (inputs.pushed_at..=inputs.now).contains(&e.at))
         .filter(|e| monitored.iter().any(|(_, i)| covers(i, e)))
         .cloned()
         .collect();
@@ -515,10 +530,9 @@ pub fn judge(inputs: &Inputs<'_>) -> Verdict {
         .client_counts
         .iter()
         .filter(|c| {
-            inputs
-                .scope
-                .get(c.item)
-                .is_some_and(|i| i.client_evidence.contains(&c.kind))
+            inputs.scope.get(c.item).is_some_and(|i| {
+                i.effect != Effect::NotPushed && !intended(i) && i.client_evidence.contains(&c.kind)
+            })
         })
         .filter(|c| {
             c.after >= t.min_failures && c.after as f64 >= t.failure_factor * c.before as f64
@@ -551,6 +565,10 @@ pub fn judge(inputs: &Inputs<'_>) -> Verdict {
         match signals.iter().map(|s| s.grade).min() {
             Some(grade @ (Grade::Likely | Grade::Possibly)) => grade,
             _ if !expected.is_empty() => Grade::ExpectedEffect,
+            // Silence on an optional metric is normal, but a failed read is a coverage gap.
+            Some(Grade::NoImpact) if signals.iter().any(|s| s.error.is_some()) => {
+                Grade::NotEnoughData
+            }
             Some(grade) => grade,
             // No signal was measured: only hard evidence was watched, and none came, or nothing was.
             None => {

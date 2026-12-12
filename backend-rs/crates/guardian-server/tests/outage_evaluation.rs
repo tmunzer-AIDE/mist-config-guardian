@@ -619,6 +619,13 @@ fn a_flag_keeps_the_worst_grade_and_clears_its_recovery_when_raised_again() {
         likely.next(Grade::Possibly, at(4)).grade,
         Some(Grade::Likely)
     );
+    for grade in [Grade::NotEnoughData, Grade::NotMonitored] {
+        assert_eq!(
+            likely.next(grade, at(4)),
+            likely,
+            "missing evidence is not recovery"
+        );
+    }
     let cleared = likely
         .next(Grade::NoImpact, at(5))
         .next(Grade::NotEnoughData, at(6));
@@ -1397,6 +1404,19 @@ mod replay {
         replay(&lab.evaluator, &options(Thresholds::default()), &mut cache)
             .await
             .unwrap();
+        let group = lab
+            .store
+            .raw("audit_change_groups")
+            .find_one(doc! {"audit_id":"audit-1"})
+            .await
+            .unwrap()
+            .unwrap();
+        for _ in 0..2 {
+            lab.store.raw("outage_feedback").insert_one(doc!{
+                "organization_id":lab.organization.id, "change_group_id": group.get_object_id("_id").unwrap(),
+                "user_id":ObjectId::new(), "verdict":"related"
+            }).await.unwrap();
+        }
         lab.mist.down.store(true, Ordering::SeqCst);
         let strict = Thresholds {
             min_rise: 0.5,
@@ -1410,6 +1430,8 @@ mod replay {
             Some(Grade::NoImpact),
             "a 28-point rise is below 50"
         );
+        assert_eq!(regraded.calibration.baseline.related_flagged, 1);
+        assert_eq!(regraded.calibration.candidate.related_clear, 1);
         assert!(regraded.rows[0].errors.is_empty());
         assert_eq!(
             regraded.rows[0].signals[0].failed,
@@ -1420,6 +1442,7 @@ mod replay {
         let unread = replay(&lab.evaluator, &options(strict), &mut empty)
             .await
             .unwrap();
+        assert_eq!(unread.calibration.candidate.inconclusive, 1);
         assert_eq!(unread.rows[0].grade, Some(Grade::NotEnoughData));
         assert!(
             unread.rows[0]
@@ -1660,4 +1683,46 @@ mod replay {
         assert!(MeasurementCache::load(&path).is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }
+}
+
+#[tokio::test]
+async fn only_closed_old_evidence_is_pruned_and_history_survives() {
+    let Some(mut lab) = Lab::new().await else {
+        return;
+    };
+    let now = DateTime::now();
+    let old = DateTime::from_millis(now.timestamp_millis() - 40 * 86_400_000_i64);
+    let col = lab.store.raw("outage_evaluations");
+    for name in ["old", "open", "active", "recent"] {
+        col.insert_one(
+            doc! {"organization_id":lab.organization.id,"change_group_id":ObjectId::new(),
+                "site_id":name,"status":if name=="active"{"active"}else{"final"},
+                "updated_at":if name=="recent"{now}else{old},
+                "flagged":"likely","flagged_at":old,"recovered_at":(name!="open").then_some(old),
+                "devices":["device"],"scope":[{"object":0}],
+                "verdict":{"signals":[1],"grade":"no_impact","expected":[0],"overlapping":false}
+            },
+        )
+        .await
+        .unwrap();
+    }
+    assert_eq!(lab.evaluator.trim_evidence(now).await.unwrap(), 0);
+    lab.evaluator.evidence_days = 31;
+    assert_eq!(lab.evaluator.trim_evidence(now).await.unwrap(), 1);
+    assert_eq!(lab.evaluator.trim_evidence(now).await.unwrap(), 0);
+    let row = col.find_one(doc! {"site_id":"old"}).await.unwrap().unwrap();
+    assert_eq!(row.get_str("flagged").unwrap(), "likely");
+    assert_eq!(*row.get_datetime("recovered_at").unwrap(), old);
+    assert!(row.get_array("devices").unwrap().is_empty());
+    let verdict = row.get_document("verdict").unwrap();
+    assert_eq!(verdict.get_str("grade").unwrap(), "no_impact");
+    assert_eq!(verdict.get_i32("device_count").unwrap(), 1);
+    assert!(verdict.get_array("signals").unwrap().is_empty());
+    assert_eq!(
+        col.count_documents(doc! {"devices":"device"})
+            .await
+            .unwrap(),
+        3
+    );
+    lab.store.database().drop().await.unwrap();
 }

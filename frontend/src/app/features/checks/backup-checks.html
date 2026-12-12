@@ -1,0 +1,71 @@
+<section class="panel" aria-labelledby="diagnostic-title">
+  <div class="hd">
+    <h2 class="h2" id="diagnostic-title">Backup diagnostics</h2>
+    <span class="cap">Current state</span>
+    <button class="btn sm" type="button" (click)="refresh.set(refresh() + 1)">Refresh</button>
+  </div>
+  @if (error()) { <div class="notice bad" role="alert">{{ error() }}</div> }
+  @if (data(); as d) {
+    <div class="bd stack">
+      <div class="row">
+        <h3 class="h3">Restore readiness</h3>
+        <button class="btn sm" type="button" [disabled]="checking() || !d.latest" (click)="check()">
+          {{ checking() ? 'Checking…' : 'Check latest backup' }}
+        </button>
+      </div>
+      <p class="cap">Guardian verifies hashes, decrypts stored versions and plans updates for up to 25 active objects after a completed backup. This sample cannot guarantee a full restore. No changes are sent to Mist.</p>
+      @if (d.restore; as report) {
+        @if (d.latest !== report.snapshot_id) {
+          <div class="notice warn">This report does not cover the latest completed backup.</div>
+        }
+        <p role="status">
+          @if (report.planned + report.issues.length) {
+            <b>{{ report.planned }} of {{ report.planned + report.issues.length }} sampled updates planned</b> from {{ report.eligible }} eligible objects.
+          } @else { <b>No objects checked.</b> }
+          Backup from {{ clock.when(report.snapshot_at) }}, checked {{ clock.when(report.checked_at) }}.
+        </p>
+        @if (report.warnings || report.side_content_errors) {
+          <p class="notice warn">Plan warnings {{ report.warnings }} · Side content errors {{ report.side_content_errors }}</p>
+        }
+        @if (report.issues.length) {
+          <ul class="stack">
+            @for (issue of report.issues; track $index) {
+              <li><b>{{ issue.object }}</b> {{ issue.kind }} · {{ issue.reason }}</li>
+            }
+          </ul>
+        }
+      } @else {
+        <p>{{ d.latest ? 'No restore check recorded yet.' : 'Waiting for a completed backup.' }}</p>
+      }
+      <h3 class="h3">Webhook delivery</h3>
+      <p>Last accepted delivery {{ d.webhook.received_at ? clock.when(d.webhook.received_at) : 'unknown' }}.
+        All topics · {{ d.webhook.pending }} pending · {{ d.webhook.failed }} failed.</p>
+      <p class="cap">Counters {{ d.since ? 'since ' + clock.when(d.since) : 'start with the first recorded event' }}. Delay and mapping counts can overlap. Signature rejections cover all topics.</p>
+    </div>
+    <div class="cells" style="--n: 4">
+      <div class="kpi"><span class="v">{{ d.webhook.audits }}</span><span class="cap">Unique config audits</span></div>
+      <div class="kpi"><span class="v">{{ d.webhook.delayed }}</span><span class="cap">Over 5 min late</span></div>
+      <div class="kpi"><span class="v">{{ d.webhook.unmapped }}</span><span class="cap">Unmapped targets</span></div>
+      <div class="kpi"><span class="v">{{ d.webhook.rejected }}</span><span class="cap">Rejected signatures</span></div>
+    </div>
+    <div class="bd stack">
+      <p class="cap">{{ d.webhook.duplicates }} duplicate audits · {{ d.webhook.ignored }} non-configuration audits ignored</p>
+      <div class="row">
+        <label class="field">Mist audit ID
+          <input #entry class="input" type="text" maxlength="256" [value]="audit()" (input)="setAudit(entry.value)" (keydown.enter)="lookup()" />
+        </label>
+        <button type="button" class="btn sm" [disabled]="!audit().trim() || looking()" (click)="lookup()">Find receipt</button>
+      </div>
+      @if (receipt(); as match) {
+        <p class="notice info" role="status">
+          @if (match.status === 'no_receipt') {
+            No stored receipt. Confirm this was a configuration change and compare the audit ID with Mist delivery records before concluding a webhook was missed.
+          } @else {
+            Received {{ match.received_at ? clock.when(match.received_at) : 'at an unknown time' }} · {{ match.status }}
+          }
+        </p>
+      }
+      <p class="cap">Detailed impact evidence {{ d.retention_days ? 'expires after ' + d.retention_days + ' days for closed evaluations' : 'has no automatic expiry' }}. Incident history and feedback are retained.</p>
+    </div>
+  } @else if (!error()) { <p class="bd" role="status">Reading diagnostics…</p> }
+</section>

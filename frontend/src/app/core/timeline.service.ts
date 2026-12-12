@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { LiveService } from './live.service';
 import { orgPath } from './api';
 import { TimeRange } from './time-context.service';
 
@@ -24,6 +25,7 @@ interface TimelineResponse {
 /** Timeline markers for the global time-travel bar. */
 @Injectable({ providedIn: 'root' })
 export class TimelineService {
+  private readonly live = inject(LiveService);
   private readonly http = inject(HttpClient);
 
   readonly markers = signal<TimelineMarker[]>([]);
@@ -44,26 +46,9 @@ export class TimelineService {
       this.bounds.set(null);
     }
     const request = ++this.request;
-    // The instant reaches this endpoint in the as-of header, which the session
-    // interceptor sets from the current time context. The caller only has to
-    // read that context so the read happens again when it moves.
-    const params = new HttpParams().set('range', range);
     try {
-      const response = await firstValueFrom(
-        this.http.get<TimelineResponse>(orgPath(organizationId, '/point-in-time/markers'), {
-          params,
-        }),
-      );
-      if (request === this.request) {
-        this.markers.set(response.items);
-        const start = new Date(response.range_start),
-          end = new Date(response.range_end);
-        this.bounds.set(
-          Number.isFinite(start.getTime()) && Number.isFinite(end.getTime()) && end > start
-            ? { start, end }
-            : null,
-        );
-      }
+      const response = await this.read(organizationId, range);
+      if (request === this.request) this.apply(response);
     } catch {
       // A failed read leaves an empty track rather than markers that no longer
       // describe anything on screen.
@@ -72,6 +57,33 @@ export class TimelineService {
         this.bounds.set(null);
       }
     }
+  }
+
+  watch(org: string, range: TimeRange): () => void {
+    return this.live.watch<TimelineResponse>('timeline', { org, range }, (response) => {
+      if (this.owner !== org) return;
+      ++this.request;
+      this.apply(response);
+    }, () => this.read(org, range), 60_000);
+  }
+
+  private read(org: string, range: TimeRange): Promise<TimelineResponse> {
+    return firstValueFrom(
+      this.http.get<TimelineResponse>(orgPath(org, '/point-in-time/markers'), {
+        params: new HttpParams().set('range', range),
+      }),
+    );
+  }
+
+  private apply(response: TimelineResponse): void {
+    this.markers.set(response.items);
+    const start = new Date(response.range_start);
+    const end = new Date(response.range_end);
+    this.bounds.set(
+      Number.isFinite(start.getTime()) && Number.isFinite(end.getTime()) && end > start
+        ? { start, end }
+        : null,
+    );
   }
 
   reset(): void {

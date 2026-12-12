@@ -174,6 +174,28 @@ impl<'a> SessionService<'a> {
         Ok(())
     }
 
+    /// Recheck a socket's session without extending its idle timeout.
+    pub(super) async fn passive(&self, id: ObjectId) -> ApiResult<Option<super::Authenticated>> {
+        let Some(session) = self
+            .collection()
+            .find_one(doc! {"_id":id})
+            .await?
+            .filter(|s| self.is_live(s))
+        else {
+            return Ok(None);
+        };
+        let Some(user) = super::users::get(self.store, session.user_id)
+            .await?
+            .filter(|u| u.is_active)
+        else {
+            return Ok(None);
+        };
+        Ok(Some(super::Authenticated {
+            user,
+            session: Some(session),
+        }))
+    }
+
     fn is_live(&self, session: &UserSession) -> bool {
         let now = DateTime::now().timestamp_millis();
         if session.revoked_at.is_some() || session.expires_at.timestamp_millis() <= now {

@@ -143,7 +143,7 @@ export class ChangesPage {
             : plural(outage.sites, 'site'),
           actor: outage.actor ?? 'Unattributed',
           impact: {
-            label: outage.state === 'ongoing' ? 'Impact · ongoing' : 'Impact · recovered',
+            label: `Impact · ${outage.state ?? 'unresolved'}`,
             pill: outage.state === 'ongoing' ? 'bad' : 'warn',
             incident: true,
           } satisfies ImpactBadge,

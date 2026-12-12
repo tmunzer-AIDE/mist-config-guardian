@@ -20,6 +20,7 @@ use guardian_core::outage_verdict::{
     DeviceEvidence, Grade, Outcome, SignalMeasurement, Test, Thresholds, Unmonitored, Verdict,
 };
 use guardian_store::documents::organization::Organization;
+use guardian_store::documents::outage::{OutageFeedback, OutageFeedbackVerdict};
 use guardian_store::documents::webhook::AuditChangeGroup;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -95,6 +96,9 @@ pub struct ReplayRow {
     pub devices: usize,
     pub effects: Vec<Effect>,
     pub checks: Vec<ReplayCheck>,
+    /// Peak across checks with the shipping thresholds, on exactly the same readings.
+    pub default_peak: Option<Grade>,
+    pub default_final: Option<Grade>,
     /// The final verdict's grade; none when no check could run before the evaluation gave up.
     pub grade: Option<Grade>,
     pub signals: Vec<ReplaySignal>,
@@ -108,10 +112,85 @@ pub struct ReplayRow {
     pub python: Option<String>,
 }
 
+/// Feedback belongs to one change. Count a flag once, even if it later
+/// recovered or multiple sites and reviewers agreed. Never infer a negative
+/// from missing evidence or a split vote.
+#[derive(Debug, Default, Clone, PartialEq, Serialize)]
+pub struct Calibration {
+    pub unreviewed: usize,
+    pub conflicting: usize,
+    pub baseline: Score,
+    pub candidate: Score,
+}
+
+#[derive(Debug, Default, Clone, PartialEq, Serialize)]
+pub struct Score {
+    pub related_flagged: usize,
+    pub related_clear: usize,
+    pub unrelated_flagged: usize,
+    pub unrelated_clear: usize,
+    pub inconclusive: usize,
+}
+
+impl Score {
+    fn record(&mut self, related: bool, grades: impl Iterator<Item = Option<Grade>>) {
+        let mut clear = false;
+        let mut incomplete = false;
+        for grade in grades {
+            match grade {
+                Some(Grade::Likely | Grade::Possibly) => {
+                    if related {
+                        self.related_flagged += 1;
+                    } else {
+                        self.unrelated_flagged += 1;
+                    }
+                    return;
+                }
+                None | Some(Grade::NotEnoughData | Grade::NotMonitored) => incomplete = true,
+                _ => clear = true,
+            }
+        }
+        if incomplete || !clear {
+            self.inconclusive += 1;
+        } else if related {
+            self.related_clear += 1;
+        } else {
+            self.unrelated_clear += 1;
+        }
+    }
+}
+
+impl Calibration {
+    fn record(&mut self, votes: Option<(bool, bool)>, rows: &[ReplayRow]) {
+        match votes {
+            None | Some((false, false)) => self.unreviewed += 1,
+            Some((true, true)) => self.conflicting += 1,
+            Some((related, _)) => {
+                // A flag at any check counts. Without a flag, an inconclusive
+                // final reading must not become a successful negative.
+                let result = |peak: Option<Grade>, latest| {
+                    peak.filter(|g| matches!(g, Grade::Likely | Grade::Possibly))
+                        .or(latest)
+                };
+                self.baseline.record(
+                    related,
+                    rows.iter().map(|r| result(r.default_peak, r.default_final)),
+                );
+                self.candidate.record(
+                    related,
+                    rows.iter()
+                        .map(|r| result(r.checks.iter().map(|c| c.grade).min(), r.grade)),
+                );
+            }
+        }
+    }
+}
+
 /// Every replayed row, and how the grades compare with Python's verdicts.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ReplayReport {
     pub rows: Vec<ReplayRow>,
+    pub calibration: Calibration,
     /// Rows per final grade.
     pub grades: BTreeMap<String, usize>,
     /// Rows per Python severity, then per final grade.
@@ -212,6 +291,8 @@ async fn replay_site(
     let give_up_at = changed_at + schedule.give_up_after;
     let mut at = changed_at + schedule.first_check;
     let mut previous: Option<Verdict> = None;
+    let mut baseline: Option<Verdict> = None;
+    let mut default_peak: Option<Grade> = None;
     let mut checks = Vec::new();
     let mut errors: Vec<String> = Vec::new();
     let mut latest: Option<Gathered> = None;
@@ -244,6 +325,21 @@ async fn replay_site(
                 }
                 let verdict =
                     evaluator.grade(gathered, &measurements, at, previous.as_ref(), thresholds);
+                let default_grade = if thresholds == Thresholds::default() {
+                    verdict.grade
+                } else {
+                    let result = evaluator.grade(
+                        gathered,
+                        &measurements,
+                        at,
+                        baseline.as_ref(),
+                        Thresholds::default(),
+                    );
+                    let grade = result.grade;
+                    baseline = Some(result);
+                    grade
+                };
+                default_peak = Some(default_peak.map_or(default_grade, |g| g.min(default_grade)));
                 checks.push(ReplayCheck {
                     after_push: at - gathered.pushed_at,
                     grade: verdict.grade,
@@ -266,6 +362,8 @@ async fn replay_site(
         devices: gathered.devices.len(),
         effects: gathered.scope.iter().map(|i| i.effect).collect(),
         checks,
+        default_peak,
+        default_final: baseline.as_ref().or(previous.as_ref()).map(|v| v.grade),
         grade: previous.as_ref().map(|v| v.grade),
         signals: previous.as_ref().map(signals).unwrap_or_default(),
         evidence: previous
@@ -299,6 +397,7 @@ pub async fn replay(
         .await
         .map_err(db_error)?;
     let mut rows = Vec::new();
+    let mut calibration = Calibration::default();
     for organization in &organizations {
         let reads = evaluator.reads(organization);
         let groups: Vec<AuditChangeGroup> = evaluator
@@ -314,7 +413,28 @@ pub async fn replay(
             .try_collect()
             .await
             .map_err(db_error)?;
+        let mut votes = BTreeMap::new();
+        for batch in groups.chunks(500) {
+            let ids = batch.iter().map(|g| g.id).collect::<Vec<_>>();
+            let mut cursor = evaluator
+                .store
+                .collection::<OutageFeedback>()
+                .find(doc! {"organization_id": organization.id, "change_group_id":{"$in":ids}})
+                .projection(doc! {"note":0})
+                .await
+                .map_err(db_error)?;
+            while let Some(answer) = cursor.try_next().await.map_err(db_error)? {
+                let vote = votes
+                    .entry(answer.change_group_id)
+                    .or_insert((false, false));
+                match answer.verdict {
+                    OutageFeedbackVerdict::Related => vote.0 = true,
+                    OutageFeedbackVerdict::NotRelated => vote.1 = true,
+                }
+            }
+        }
         for group in &groups {
+            let start = rows.len();
             for site in evaluator.sites(group).await? {
                 rows.push(
                     replay_site(
@@ -329,6 +449,7 @@ pub async fn replay(
                     .await?,
                 );
             }
+            calibration.record(votes.get(&group.id).copied(), &rows[start..]);
         }
     }
     let mut grades: BTreeMap<String, usize> = BTreeMap::new();
@@ -349,6 +470,7 @@ pub async fn replay(
             .or_default() += 1;
     }
     Ok(ReplayReport {
+        calibration,
         rows,
         grades,
         versus_python,
@@ -378,6 +500,12 @@ impl ReplayReport {
         for (python, grades) in &self.versus_python {
             let cells: Vec<String> = grades.iter().map(|(g, n)| format!("{g} {n}")).collect();
             out.push_str(&format!("  {python:<16} {}\n", cells.join(", ")));
+        }
+        let c = &self.calibration;
+        out.push_str(&format!("\nOperator feedback by change (reviewed changes only)\n  no feedback {} · conflicting {}\n", c.unreviewed, c.conflicting));
+        for (name, score) in [("default", &c.baseline), ("candidate", &c.candidate)] {
+            out.push_str(&format!("  {name}: related flagged {} / clear {} · unrelated flagged {} / clear {} · inconclusive {}\n",
+                score.related_flagged,score.related_clear,score.unrelated_flagged,score.unrelated_clear,score.inconclusive));
         }
         let flagged: Vec<&ReplayRow> = self
             .rows

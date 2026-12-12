@@ -61,6 +61,7 @@ fn read_error(message: impl Into<String>) -> PyError {
 
 /// One organization's read-only session.
 pub struct MistClient {
+    organization: Option<bson::oid::ObjectId>,
     http: reqwest::Client,
     base_url: String,
     retry_unit: Duration,
@@ -103,7 +104,13 @@ impl MistClient {
             http,
             base_url: base_url.trim_end_matches('/').to_string(),
             retry_unit: endpoint.retry_unit,
+            organization: None,
         })
+    }
+
+    pub(crate) fn for_org(mut self, id: bson::oid::ObjectId) -> Self {
+        self.organization = Some(id);
+        self
     }
 
     /// Every object of a registry definition.
@@ -165,6 +172,9 @@ impl MistClient {
         for attempt in 0..MAX_READ_ATTEMPTS {
             let last = attempt == MAX_READ_ATTEMPTS - 1;
             let result = async {
+                if let Some(org) = self.organization {
+                    crate::metrics::mist_request(org, false);
+                }
                 let response = self.http.get(&url).query(query).send().await?;
                 let status = response.status();
                 let headers = response.headers().clone();

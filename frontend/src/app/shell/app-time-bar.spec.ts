@@ -36,6 +36,16 @@ describe('global time selection', () => {
     expect(options[1]).toContain('Template applied');
     expect(fixture.nativeElement.querySelector('#view-at-button').textContent).toContain('Live');
   });
+  it('accepts Escape before focus has moved from the trigger to the time input', () => {
+    const trigger = fixture.nativeElement.querySelector('#view-at-button');
+    trigger.click();
+    fixture.detectChanges();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('goes back to live from a past view', () => {
     time.setAsOf(new Date('2026-01-01T12:00:00Z'));
     fixture.detectChanges();

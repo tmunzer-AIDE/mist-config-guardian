@@ -24,7 +24,11 @@ const ORGANIZATION_NOT_FOUND: &str = "Organization not found";
 const NOT_FOUND: &str = "Notification not found";
 
 /// `visibility_criteria`: what one member may read, and of that what they have not acknowledged.
-fn visibility(organization_id: ObjectId, user_id: ObjectId, unread_only: bool) -> Document {
+pub(super) fn visibility(
+    organization_id: ObjectId,
+    user_id: ObjectId,
+    unread_only: bool,
+) -> Document {
     let mut criteria = doc! {
         "organization_id": organization_id,
         "user_id": { "$in": [Bson::Null, user_id] },

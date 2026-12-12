@@ -18,6 +18,8 @@ export interface ImpactBadge {
 export function impactBadge(group: ChangeGroupSummary, outage?: OutageSummary | null): ImpactBadge {
   if (outage?.state === 'ongoing')
     return { label: 'Impact · ongoing', pill: 'bad', incident: true };
+  if (outage?.state === 'unresolved')
+    return { label: 'Impact · unresolved', pill: 'warn', incident: true };
   if (outage?.state === 'recovered')
     return { label: 'Impact · recovered', pill: 'warn', incident: true };
   if (group.impact_known === false)

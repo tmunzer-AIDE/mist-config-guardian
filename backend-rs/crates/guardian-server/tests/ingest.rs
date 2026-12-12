@@ -250,7 +250,7 @@ async fn the_route_answers_like_fastapi_and_queues_each_receipt() {
         hex::encode(mac.finalize().into_bytes())
     };
     let path = format!("/api/v1/webhooks/mist/{org}");
-    let body = br#"{"topic":"audits","events":[{"id":"a1","message":"Update WLAN \"guest\"","wlan_id":"w1"},{"id":"a2","message":"Logged in"},{"id":"a1","message":"Update WLAN \"guest\"","wlan_id":"w1"}]}"#.to_vec();
+    let body = br#"{"topic":"audits","events":[{"id":"a1","timestamp":1700000000,"message":"Update WLAN \"guest\"","wlan_id":"w1"},{"id":"a2","message":"Logged in"},{"id":"a1","timestamp":1700000000,"message":"Update WLAN \"guest\"","wlan_id":"w1"}]}"#.to_vec();
     let (status, json) = send(path.clone(), body.clone(), Some(sign(&body))).await;
     assert_eq!(
         (status, json),
@@ -299,5 +299,20 @@ async fn the_route_answers_like_fastapi_and_queues_each_receipt() {
         .unwrap()
         .unwrap();
     assert!(org_doc.get_bool("webhook_last_signature_valid").unwrap());
+    let counters = store
+        .raw("organization_diagnostics")
+        .find_one(doc! {"_id":org})
+        .await
+        .unwrap()
+        .unwrap();
+    for (field, expected) in [
+        ("rejected", 2),
+        ("audits", 1),
+        ("ignored", 1),
+        ("duplicates", 1),
+        ("delayed", 1),
+    ] {
+        assert_eq!(counters.get_i64(field).unwrap(), expected, "{field}");
+    }
     store.database().drop().await.unwrap();
 }

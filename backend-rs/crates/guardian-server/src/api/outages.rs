@@ -33,7 +33,7 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 const RANGES: &[&str] = &["24h", "7d", "30d"];
-/// `attention` is every change ever flagged likely or possibly, ongoing or recovered; `pending` is a change not
+/// `attention` is every change ever flagged likely or possibly, ongoing, unresolved or recovered; `pending` is a change not
 /// checked yet; the others select the latest grade.
 const GRADES: &[&str] = &[
     "attention",
@@ -89,14 +89,47 @@ impl<'a> Site<'a> {
         self.verdict.as_ref().map(|v| v.grade)
     }
 
-    fn ongoing(&self) -> bool {
+    fn reason(&self) -> Option<String> {
+        if self
+            .evaluation
+            .verdict
+            .as_ref()?
+            .contains_key("evidence_pruned_at")
+        {
+            return Some("Detailed evidence expired under the retention policy.".into());
+        }
+        self.verdict
+            .as_ref()
+            .map(|v| reason(v, &self.evaluation.scope))
+    }
+
+    fn device_count(&self) -> usize {
+        self.evaluation
+            .verdict
+            .as_ref()
+            .and_then(|v| v.get_i32("device_count").ok())
+            .and_then(|n| usize::try_from(n).ok())
+            .unwrap_or(self.evaluation.devices.len())
+    }
+
+    fn unresolved(&self) -> bool {
+        self.evaluation.status == OutageEvaluationStatus::Final
+            && self.flag.grade.is_some()
+            && self.flag.recovered_at.is_none()
+            && (self.evaluation.last_error.is_some() || !self.grade().is_some_and(attention))
+    }
+
+    fn open(&self) -> bool {
         self.grade().is_some_and(attention)
+            || (self.flag.grade.is_some() && self.flag.recovered_at.is_none())
     }
 
     /// When the outage began: the first degraded check of a flagged signal, or the first event that settled it,
     /// else the check that flagged it.
     fn onset(&self) -> Option<DateTime> {
-        let verdict = self.verdict.as_ref().filter(|v| attention(v.grade))?;
+        let Some(verdict) = self.verdict.as_ref().filter(|v| attention(v.grade)) else {
+            return if self.open() { self.flag.at } else { None };
+        };
         verdict
             .signals
             .iter()
@@ -312,13 +345,19 @@ struct Rollup {
 }
 
 fn rollup(sites: &[Site<'_>]) -> Rollup {
-    let grade = sites.iter().filter_map(Site::grade).min();
     let flagged = sites.iter().filter_map(|s| s.flag.grade).min();
-    let ongoing: Vec<&Site<'_>> = sites.iter().filter(|s| s.ongoing()).collect();
+    let open: Vec<_> = sites.iter().filter(|s| s.open()).collect();
+    let ongoing: Vec<_> = open.iter().copied().filter(|s| !s.unresolved()).collect();
+    let relevant = if ongoing.is_empty() { &open } else { &ongoing };
     let (state, since) = if !ongoing.is_empty() {
         (
             Some("ongoing"),
             ongoing.iter().filter_map(|s| s.onset()).min(),
+        )
+    } else if !open.is_empty() {
+        (
+            Some("unresolved"),
+            open.iter().filter_map(|s| s.onset()).min(),
         )
     } else if flagged.is_some() {
         (
@@ -328,21 +367,24 @@ fn rollup(sites: &[Site<'_>]) -> Rollup {
     } else {
         (None, None)
     };
+    // When a flagged site cannot be read, a quiet peer must not supply the incident's explanation.
     let worst = sites
         .iter()
-        .filter(|s| s.grade().is_some() && s.grade() == grade)
-        .min_by(|a, b| a.evaluation.site_id.cmp(&b.evaluation.site_id));
+        .filter(|s| s.grade().is_some())
+        .filter(|s| open.is_empty() || (s.open() && (ongoing.is_empty() || !s.unresolved())))
+        .min_by_key(|s| (s.grade(), &s.evaluation.site_id));
+
     Rollup {
-        grade,
+        grade: worst.and_then(Site::grade),
         flagged,
         state,
         since,
         active: sites
             .iter()
             .any(|s| s.evaluation.status == OutageEvaluationStatus::Active),
-        affected_sites: ongoing.len(),
-        devices: sites.iter().map(|s| s.evaluation.devices.len()).sum(),
-        reason: worst.and_then(|s| s.verdict.as_ref().map(|v| reason(v, &s.evaluation.scope))),
+        affected_sites: relevant.len(),
+        devices: sites.iter().map(Site::device_count).sum(),
+        reason: worst.and_then(Site::reason),
     }
 }
 
@@ -367,11 +409,11 @@ fn feedback_counts(feedback: &[&OutageFeedback], me: ObjectId) -> Value {
 /// The fields a list row and the detail share.
 fn row(
     group: &AuditChangeGroup,
-    sites: &[Site<'_>],
+    sites: usize,
+    rollup: Rollup,
     feedback: &[&OutageFeedback],
     me: ObjectId,
 ) -> Value {
-    let rollup = rollup(sites);
     json!({
         "change_group_id": group.id.to_hex(),
         "audit_id": group.audit_id,
@@ -387,7 +429,7 @@ fn row(
         "state": rollup.state,
         "since": iso_opt(rollup.since),
         "status": if rollup.active { "active" } else { "final" },
-        "sites": sites.len(),
+        "sites": sites,
         "affected_sites": rollup.affected_sites,
         "devices": rollup.devices,
         "reason": rollup.reason,
@@ -455,7 +497,7 @@ async fn feedback_of(
 }
 
 /// `GET /organizations/{organization_id}/outages`: one row per evaluated change in the window, newest first; by
-/// default only those flagged likely or possibly, ongoing or recovered.
+/// default only those flagged likely or possibly, ongoing, unresolved or recovered.
 pub async fn list(
     State(state): State<AppState>,
     Path(organization_id): Path<String>,
@@ -479,66 +521,166 @@ pub async fn list(
     let grade = grade.unwrap_or_else(|| "attention".into());
     let start = window_start(&range);
 
-    let found = evaluations(
-        store,
-        doc! { "organization_id": organization.id, "created_at": { "$gte": start } },
-    )
-    .await?;
-    let mut by_group: HashMap<ObjectId, Vec<&OutageEvaluation>> = HashMap::new();
-    for evaluation in &found {
-        by_group
-            .entry(evaluation.change_group_id)
-            .or_default()
-            .push(evaluation);
-    }
-    let groups: Vec<AuditChangeGroup> = store
-        .collection::<AuditChangeGroup>()
-        // The evaluations are the organization's, and so are their groups.
-        .find(doc! { "_id": { "$in": by_group.keys().copied().collect::<Vec<_>>() } })
-        .sort(doc! { "occurred_at": -1, "_id": -1 })
-        .await?
-        .try_collect()
-        .await?;
-    let mut matching: Vec<(&AuditChangeGroup, Vec<Site<'_>>)> = Vec::new();
-    for group in &groups {
-        let sites: Vec<Site<'_>> = by_group[&group.id].iter().map(|e| Site::new(e)).collect();
-        if selected(&rollup(&sites), &grade) {
-            matching.push((group, sites));
+    // Reduce each change to its id and peak flag in Mongo. Keep the window-wide
+    // feedback denominator, but fetch evidence only for the requested page.
+    let window = doc! { "organization_id": organization.id, "created_at": { "$gte": start } };
+    let mut groups = store.collection::<OutageEvaluation>().aggregate([
+        doc! { "$match": window.clone() },
+        doc! { "$group": {
+            "_id": "$change_group_id",
+            "attention": { "$max": { "$in": ["$flagged", ["possibly", "likely"]] } },
+            "priority":{"$max":{"$cond":[{"$and":[
+                {"$in":["$flagged",["possibly","likely"]]},
+                {"$eq":[{"$ifNull":["$recovered_at",null]},null]}
+            ]},{"$cond":[{"$and":[{"$eq":["$status","final"]},{"$or":[
+                {"$ne":[{"$ifNull":["$last_error",null]},null]},
+                {"$not":[{"$in":["$verdict.grade",["possibly","likely"]]}]}
+            ]}]},1,2]},0]}},
+        }},
+        doc! { "$lookup": {
+            "from": AuditChangeGroup::COLLECTION, "localField": "_id", "foreignField": "_id", "as": "change"
+        }},
+        doc! { "$unwind": "$change" },
+        doc! { "$match": { "change.organization_id": organization.id } },
+        doc! { "$project": { "attention": 1,"priority":1, "at": "$change.occurred_at" } },
+        doc! { "$sort": { "at": -1, "_id": -1 } },
+    ]).await?;
+    let skip = usize::try_from(skip).unwrap_or(usize::MAX);
+    let limit = usize::try_from(limit).unwrap_or(0);
+    let common = matches!(grade.as_str(), "all" | "attention");
+    let mut ids = Vec::new();
+    let mut candidates = Vec::new();
+    let mut flags = BTreeSet::new();
+    let mut unresolved = 0;
+    let mut total = 0;
+    while let Some(group) = groups.try_next().await? {
+        let Ok(id) = group.get_object_id("_id") else {
+            continue;
+        };
+        ids.push(id);
+        if group.get_bool("attention").unwrap_or(false) {
+            flags.insert(id);
+            if group.get_i32("priority").ok() == Some(1) {
+                unresolved += 1;
+            }
+        }
+        if grade == "attention" && !group.get_bool("attention").unwrap_or(false) {
+            continue;
+        }
+        if !common || (total >= skip && candidates.len() < limit) {
+            candidates.push(id);
+        }
+        if common {
+            total += 1;
         }
     }
-    let total = matching.len();
-    let page: Vec<(&AuditChangeGroup, Vec<Site<'_>>)> = matching
-        .into_iter()
-        .skip(usize::try_from(skip).unwrap_or(usize::MAX))
-        .take(usize::try_from(limit).unwrap_or(0))
-        .collect();
-    let feedback = feedback_of(
-        store,
-        organization.id,
-        groups.iter().map(|g| g.id).collect(),
-    )
-    .await?;
-    let items: Vec<Value> = page
-        .iter()
-        .map(|(group, sites)| {
-            let own: Vec<&OutageFeedback> = feedback
+
+    // Exact-grade filters need the decoded multi-site rollup. Bound retained
+    // evidence even when many changes need checking to count the matches.
+    let mut page_ids = Vec::new();
+    let mut summaries = HashMap::new();
+    for batch in candidates.chunks(100) {
+        let mut filter = window.clone();
+        filter.insert("change_group_id", doc! { "$in": batch.to_vec() });
+        let mut cursor = store.collection::<OutageEvaluation>().find(filter).await?;
+        let mut by_group: HashMap<ObjectId, Vec<OutageEvaluation>> = HashMap::new();
+        while let Some(evaluation) = cursor.try_next().await? {
+            by_group
+                .entry(evaluation.change_group_id)
+                .or_default()
+                .push(evaluation);
+        }
+        for id in batch {
+            let Some(found) = by_group.remove(id) else {
+                continue;
+            };
+            let sites: Vec<_> = found.iter().map(Site::new).collect();
+            let summary = rollup(&sites);
+            if !selected(&summary, &grade) {
+                continue;
+            }
+            if common || (total >= skip && page_ids.len() < limit) {
+                page_ids.push(*id);
+                summaries.insert(*id, (sites.len(), summary));
+            }
+            if !common {
+                total += 1;
+            }
+        }
+    }
+    let mut changes = store
+        .collection::<AuditChangeGroup>()
+        .find(doc! {"organization_id": organization.id, "_id": { "$in": page_ids }})
+        .projection(doc!{"organization_id":1,"audit_id":1,"actor":1,"occurred_at":1,"created_at":1,"summary":1,"changed_objects":1})
+        .sort(doc! { "occurred_at": -1, "_id": -1 })
+        .await?;
+    let mut page = Vec::new();
+    while let Some(group) = changes.try_next().await? {
+        if let Some((count, summary)) = summaries.remove(&group.id) {
+            page.push((group, count, summary));
+        }
+    }
+    // Only the detail route displays notes. Bound the query size even on large windows.
+    let mut feedback = Vec::new();
+    for batch in ids.chunks(5000) {
+        let mut cursor = store.collection::<OutageFeedback>()
+            .find(doc! {"organization_id": organization.id, "change_group_id": {"$in":batch.to_vec()}})
+            .projection(doc! {"note":0})
+            .await?;
+        while let Some(answer) = cursor.try_next().await? {
+            feedback.push(answer);
+        }
+    }
+    let mut by_change: HashMap<ObjectId, Vec<&OutageFeedback>> = HashMap::new();
+    for answer in &feedback {
+        by_change
+            .entry(answer.change_group_id)
+            .or_default()
+            .push(answer);
+    }
+    // Operators may vote more than once across a group. Disagreement
+    // and missing feedback are distinct from a confirmed false positive.
+    let (mut confirmed, mut unrelated, mut disputed) = (0, 0, 0);
+    for id in &flags {
+        if let Some(answers) = by_change.get(id) {
+            let related = answers
                 .iter()
-                .filter(|f| f.change_group_id == group.id)
-                .collect();
-            row(group, sites, &own, viewer.user.id)
+                .any(|a| a.verdict == OutageFeedbackVerdict::Related);
+            let negative = answers
+                .iter()
+                .any(|a| a.verdict == OutageFeedbackVerdict::NotRelated);
+            match (related, negative) {
+                (true, true) => disputed += 1,
+                (true, false) => confirmed += 1,
+                (false, true) => unrelated += 1,
+                _ => {}
+            }
+        }
+    }
+    let items: Vec<Value> = page
+        .into_iter()
+        .map(|(group, count, summary)| {
+            let own = by_change
+                .get(&group.id)
+                .map(Vec::as_slice)
+                .unwrap_or_default();
+            row(&group, count, summary, own, viewer.user.id)
         })
         .collect();
     // A change older than the first evaluation was never looked at, which is not the same as reaching no site.
     let first = store
-        .collection::<OutageEvaluation>()
+        .raw(OutageEvaluation::COLLECTION)
         .find_one(doc! { "organization_id": organization.id })
+        .projection(doc! {"created_at":1,"_id":0})
         .sort(doc! { "created_at": 1 })
         .await?;
     Ok(Json(json!({
         "items": items,
         "total": total,
         "feedback": feedback_summary(&feedback),
-        "detection_since": iso_opt(first.map(|e| e.created_at)),
+        "quality":{"flagged":flags.len(),"confirmed":confirmed,"unrelated":unrelated,
+            "disputed":disputed,"unresolved":unresolved},
+        "detection_since": iso_opt(first.and_then(|e|e.get_datetime("created_at").copied().ok())),
     })))
 }
 
@@ -583,7 +725,7 @@ fn site_detail(
         "flagged_at": iso_opt(site.flag.at),
         "recovered_at": iso_opt(site.flag.recovered_at),
         "onset": iso_opt(site.onset()),
-        "reason": verdict.map(|v| reason(v, scope)),
+        "reason": site.reason(),
         "overlapping": verdict.is_some_and(|v| v.overlapping),
         "unmonitored": verdict.and_then(|v| match v.grade {
             Grade::NotMonitored => Some(v.unmonitored.unwrap_or(Unmonitored::NothingReached)),
@@ -727,7 +869,7 @@ pub async fn detail(
         .map(|u| (u.id, u))
         .collect();
     let own: Vec<&OutageFeedback> = feedback.iter().collect();
-    let mut detail = row(&group, &sites, &own, viewer.user.id);
+    let mut detail = row(&group, sites.len(), rollup(&sites), &own, viewer.user.id);
     detail["message"] = json!(group.message);
     detail["site_details"] = Value::Array(
         sites
@@ -805,6 +947,7 @@ pub async fn give_feedback(
         )
         .upsert(true)
         .await?;
+    super::diagnostics::record(store, organization.id, doc! {"impact":1_i64}).await;
     Ok(Json(json!({
         "change_group_id": group.id.to_hex(),
         "verdict": verdict.as_str(),
@@ -837,5 +980,6 @@ pub async fn withdraw_feedback(
     if deleted == 0 {
         return Err(ApiError::not_found(FEEDBACK_NOT_FOUND));
     }
+    super::diagnostics::record(store, organization.id, doc! {"impact":1_i64}).await;
     Ok(StatusCode::NO_CONTENT.into_response())
 }

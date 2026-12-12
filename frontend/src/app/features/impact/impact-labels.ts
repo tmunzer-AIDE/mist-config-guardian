@@ -1,4 +1,4 @@
-import { dismissed, OutageGrade, OutageSummary } from '../../core/outage.model';
+import { dismissed, GRADE_LABELS, OutageGrade, OutageSummary } from '../../core/outage.model';
 
 /** Mist's SLE metric names, as people read them. */
 const METRICS: Record<string, string> = {
@@ -86,12 +86,25 @@ export function confidence(grade: OutageGrade | null): string {
   return '–';
 }
 
-/** A flagged change's state as a pill: what people said wins over what was measured. */
-export function statusPill(outage: Pick<OutageSummary, 'state' | 'feedback'>): {
+/** Never call a change recovered if it was never flagged. */
+export function statusPill(outage: OutageSummary): {
   label: string;
   pill: string;
 } {
+  if (!outage.flagged) {
+    if (!outage.grade) {
+      return outage.status === 'active'
+        ? { label: 'Watching', pill: 'run' }
+        : { label: 'Not evaluated', pill: 'off' };
+    }
+    return {
+      label: outage.grade === 'no_impact' ? 'No impact' : GRADE_LABELS[outage.grade],
+      pill: outage.grade === 'no_impact' ? 'good' : 'off',
+    };
+  }
   if (dismissed(outage)) return { label: 'Not related', pill: 'off' };
   if (outage.state === 'ongoing') return { label: 'Ongoing', pill: 'bad' };
-  return { label: 'Recovered', pill: 'warn' };
+  if (outage.state === 'unresolved') return { label: 'Unresolved', pill: 'warn' };
+  if (outage.state === 'recovered') return { label: 'Recovered', pill: 'warn' };
+  return { label: 'Unknown', pill: 'off' };
 }

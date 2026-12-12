@@ -489,6 +489,7 @@ pub async fn dismiss(
                 doc! { "$set": { "dismissed_at": bson::DateTime::now(), "dismissed_by": current.user.id } },
             )
             .await?;
+        super::diagnostics::record(store, organization.id, doc! {"overview":1_i64}).await;
     }
     let operation = load(store, organization.id, operation_id).await?;
     Ok(Json(
@@ -514,6 +515,7 @@ pub async fn undismiss(
             doc! { "$unset": { "dismissed_at": "", "dismissed_by": "" } },
         )
         .await?;
+    super::diagnostics::record(store, organization.id, doc! {"overview":1_i64}).await;
     let operation = load(store, organization.id, operation_id).await?;
     Ok(Json(
         operation_response(store, &organization, &operation).await?,

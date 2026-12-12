@@ -1,5 +1,11 @@
 <app-page-head title="Overview" [sub]="subtitle()" />
 
+@if (live.backup(); as backup) {
+  @if (!historical() && backup.org === organization()?.id && (backup.status === 'running' || backup.status === 'pending')) {
+    <div class="notice info" role="status">Backup {{ backup.status === 'running' ? 'in progress' : 'queued' }}. This page updates automatically.</div>
+  }
+}
+
 @if (!organization() || setupOffered()) {
   <section class="panel" aria-labelledby="overview-empty">
     <div class="blank">
@@ -12,6 +18,14 @@
   </section>
 } @else if (model(); as overview) {
   @if (!overview.historical) {
+    @if (reconciliationNote(); as note) {
+      <div class="notice" data-reconciliation>
+        <b>Reconciliation recorded {{ note.counts }}</b> {{ clock.when(note.at) }}.
+        These counts alone do not indicate a missed webhook.
+        <button type="button" class="linkbtn" (click)="dismissReconciliation()"
+          title="Hide this run for your account in this browser">Dismiss</button>
+      </div>
+    }
     <section class="stack" style="--g: 6px" aria-labelledby="attention-heading">
       <h2 class="h2" id="attention-heading">
         Needs you

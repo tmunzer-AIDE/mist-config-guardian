@@ -4,7 +4,7 @@ import {
   Component,
   computed,
   DestroyRef,
-  effect,
+  afterRenderEffect,
   ElementRef,
   inject,
   signal,
@@ -14,6 +14,7 @@ import {
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
+import { LiveService } from '../../core/live.service';
 import { ClockService } from '../../core/clock.service';
 import { OrganizationContextService } from '../../core/organization-context.service';
 import { extractDetail } from '../../core/ui-state.service';
@@ -45,8 +46,8 @@ import { State } from '../../shared/status';
 type Step = 'review' | 'confirm' | 'result';
 type Method = 'saved' | 'mist' | 'token';
 
-/** How often a running restore is read again. */
-const POLL_MS = 2000;
+/** Retry interval when the live connection is unavailable. */
+const FALLBACK_MS = 2000;
 
 const GROUP_ORDER = ['required', 'recommended', 'optional', 'not_restorable'] as const;
 
@@ -158,7 +159,8 @@ export class RestoreDialog {
   /** Something was stored or run while the dialog was open. */
   private touched = false;
   private generation = 0;
-  private timer: ReturnType<typeof setTimeout> | null = null;
+  private readonly live = inject(LiveService);
+  private unwatch?: () => void;
 
   protected readonly organization = this.organizations.selected;
   protected readonly isAdministrator = computed(() => this.auth.can('administrator'));
@@ -559,20 +561,21 @@ export class RestoreDialog {
   });
 
   constructor() {
-    effect(() => {
+    // The first request can already be present when the deferred dialog mounts.
+    afterRenderEffect(() => {
       const request = this.service.request();
       untracked(() => {
         if (request) this.start(request);
       });
     });
-    inject(DestroyRef).onDestroy(() => this.stopPolling());
+    inject(DestroyRef).onDestroy(() => this.stopWatching());
   }
 
   // ------------------------------------------------------------------ lifecycle
 
   private reset(): void {
     this.generation += 1;
-    this.stopPolling();
+    this.stopWatching();
     this.step.set('review');
     this.choiceIndex.set(0);
     this.include.set(new Set());
@@ -620,7 +623,7 @@ export class RestoreDialog {
   /** The native close, from Escape, the close button or Done. */
   protected onClosed(): void {
     this.generation += 1;
-    this.stopPolling();
+    this.stopWatching();
     // Typed secrets and credentials go with the dialog.
     this.secrets.set(new Map());
     this.mistPassword.set('');
@@ -920,35 +923,31 @@ export class RestoreDialog {
     this.step.set('result');
     const operation = this.operation();
     if (!operation) return;
-    if (isRestoreInFlight(operation.status)) this.schedulePoll();
-    else void this.loadVerification();
-  }
-
-  private schedulePoll(): void {
-    this.stopPolling();
-    const generation = this.generation;
-    this.timer = setTimeout(() => void this.poll(generation), POLL_MS);
-  }
-
-  private stopPolling(): void {
-    if (this.timer !== null) clearTimeout(this.timer);
-    this.timer = null;
-  }
-
-  private async poll(generation: number): Promise<void> {
     const org = this.org();
-    const operation = this.operation();
-    if (!org || !operation || generation !== this.generation) return;
-    try {
-      const next = await this.api.get(org, operation.id);
-      if (generation !== this.generation) return;
-      this.operation.set(next);
-      if (isRestoreInFlight(next.status)) this.schedulePoll();
-      else void this.loadVerification();
-    } catch {
-      // A missed read is retried; the restore runs on the server either way.
-      if (generation === this.generation) this.schedulePoll();
+    if (!org || !isRestoreInFlight(operation.status)) {
+      void this.loadVerification();
+      return;
     }
+    this.stopWatching();
+    const generation = this.generation;
+    this.unwatch = this.live.watch<BundleOperation>(
+      'restore', { org, id: operation.id },
+      (next) => {
+        if (generation !== this.generation || next.id !== operation.id) return;
+        this.operation.set(next);
+        if (!isRestoreInFlight(next.status)) {
+          this.stopWatching();
+          void this.loadVerification();
+        }
+      },
+      () => this.api.get(org, operation.id),
+      FALLBACK_MS,
+    );
+  }
+
+  private stopWatching(): void {
+    this.unwatch?.();
+    this.unwatch = undefined;
   }
 
   private async loadVerification(): Promise<void> {

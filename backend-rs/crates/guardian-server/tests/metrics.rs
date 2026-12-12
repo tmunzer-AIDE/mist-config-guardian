@@ -118,6 +118,14 @@ async fn metrics_report_the_queue_the_organizations_and_the_requests() {
         })
         .await
         .unwrap();
+    db.collection::<Document>("outage_evaluations")
+        .insert_one(doc! {
+            "_id": ObjectId::new(), "organization_id": organization, "change_group_id": ObjectId::new(),
+            "audit_id": "b", "site_id": "s", "status": "final", "next_check_at": now, "flagged": "likely",
+            "recovered_at": null, "verdict":{"grade":"not_enough_data"},
+        })
+        .await
+        .unwrap();
     db.collection::<Document>("git_mirrors")
         .insert_one(doc! {
             "_id": ObjectId::new(), "created_at": now, "updated_at": now, "organization_id": organization,
@@ -156,7 +164,15 @@ async fn metrics_report_the_queue_the_organizations_and_the_requests() {
     // One API request, so the request counter has a series with its route template.
     assert_eq!(get(&app, "/api/v1/health", None).await.0, 200);
 
+    store
+        .raw("object_versions")
+        .insert_one(doc! {"organization_id":organization,"observed_at":DateTime::now()})
+        .await
+        .unwrap();
     let (status, text) = get(&app, "/metrics", Some("scrape-token-1234")).await;
+    assert!(text.contains(&format!(r#"guardian_records_created_24h{{organization_id="{organization}",collection="object_versions"}} 1"#)), "{text}");
+    assert!(text.contains("guardian_mist_reads_total{"));
+    assert!(text.contains("guardian_evaluation_seconds_total{"));
     assert_eq!(status, 200, "{text}");
     for expected in [
         "guardian_database_up 1",
@@ -170,6 +186,7 @@ async fn metrics_report_the_queue_the_organizations_and_the_requests() {
         "guardian_snapshot_last_status{organization=\"TM-LAB\",kind=\"reconciliation\",status=\"completed\"} 1",
         "guardian_reconciliation_missed_changes{organization=\"TM-LAB\"} 3",
         "guardian_impact_ongoing{organization=\"TM-LAB\",grade=\"likely\"} 1",
+        "guardian_impact_unresolved{organization=\"TM-LAB\",grade=\"likely\"} 1",
         "guardian_changes_last_24h{organization=\"TM-LAB\"} 0",
         "guardian_git_mirror_ok{organization=\"TM-LAB\"} 0",
         "guardian_git_mirror_last_success_timestamp_seconds{organization=\"TM-LAB\"} 1700000200",

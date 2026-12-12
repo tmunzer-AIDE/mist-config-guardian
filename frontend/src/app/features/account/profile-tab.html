@@ -130,18 +130,7 @@
     </div>
     <div class="bd stack" style="--g: 16px">
       <div class="stack" style="--g: 8px">
-        <span class="field" id="account-theme-label">Theme</span>
-        <div class="seg" style="align-self: flex-start" data-theme-switch role="group" aria-labelledby="account-theme-label">
-          @for (choice of themeChoices; track choice.value) {
-            <button
-              type="button"
-              [attr.aria-pressed]="theme.preference() === choice.value"
-              (click)="theme.set(choice.value)"
-            >
-              {{ choice.label }}
-            </button>
-          }
-        </div>
+        <app-theme-picker />
         <p class="cap">
           Applies at once and is remembered in this browser. System follows your device.
         </p>

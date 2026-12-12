@@ -100,6 +100,7 @@ describe('ImpactListPage', () => {
     expect(text('tbody td:last-child')).toEqual(['High', 'Medium', 'High']);
     expect(text('.seg button')).toEqual([
       'Ongoing 1',
+      'Unresolved 0',
       'Recovered 1',
       'Not related 1',
       'All 3',
@@ -108,6 +109,17 @@ describe('ImpactListPage', () => {
       'high confidence flags were confirmed 3 times and called unrelated 1 time',
     );
     expect(element.textContent).toContain('2 said not related');
+  });
+
+  it('keeps final checks with missing evidence out of recovered changes', async () => {
+    fixture.componentRef.setInput('status', 'unresolved');
+    fixture.detectChanges();
+    const unresolved = { ...items[0], state: 'unresolved', status: 'final', grade: 'not_enough_data' };
+    http.expectOne((r) => r.url === LIST).flush({ items: [unresolved, items[1]], total: 2 });
+    http.expectOne((r) => r.url === CHANGES).flush({ items: [], total: 0 });
+    await settle();
+    expect(text('tbody td:first-child')).toEqual(['Unresolved']);
+    expect(element.textContent).toContain('Recovery unconfirmed');
   });
 
   it('filters by the status in the address and writes a new one there', async () => {
@@ -119,7 +131,7 @@ describe('ImpactListPage', () => {
     expect(text('tbody td:nth-child(2) a')).toEqual(['WLAN · Guest']);
 
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    (element.querySelectorAll('.seg button')[3] as HTMLButtonElement).click();
+    (element.querySelectorAll('.seg button')[4] as HTMLButtonElement).click();
     expect(navigate).toHaveBeenCalledWith(['/impact'], {
       queryParams: { status: null },
       replaceUrl: true,
@@ -194,6 +206,7 @@ describe('ImpactListPage', () => {
     ]);
     expect(text('.seg button')).toEqual([
       'Ongoing 1',
+      'Unresolved 0',
       'Recovered 0',
       'Not related 0',
       'All 3',
@@ -207,5 +220,38 @@ describe('ImpactListPage', () => {
     await settle();
     http.expectNone((r) => r.url === LIST);
     expect(text('.blank .h3')).toEqual(['Impact is not shown for a past instant']);
+  });
+
+  it('keeps unmatched changes unknown until their evaluation page arrives', async () => {
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === LIST).flush({ items: [items[0]], total: 2 });
+    http.expectOne((r) => r.url === CHANGES).flush({
+      items: [summary('cg2', '2026-09-01T10:00:00Z')], total: 1,
+    });
+    await settle();
+    expect(text('[data-change-id="cg2"] td:first-child')).toEqual(['Unknown']);
+    expect(text('.notice')[0]).toContain('1 of 2 evaluations loaded');
+    element.querySelector<HTMLButtonElement>('.notice button')!.click();
+    http.expectOne((r) => r.url === LIST && r.params.get('skip') === '1')
+      .flush({ items: [items[1]], total: 2 });
+    await settle();
+    expect(text('[data-change-id="cg2"] td:first-child')).toEqual(['Recovered']);
+    expect(text('.notice')).toEqual([]);
+    expect(text('tbody tr')).toHaveLength(2);
+  });
+
+  it('distinguishes partial history from a quiet window and preserves verdict reasons', async () => {
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === LIST).flush({
+      items: [outage('cg1', {
+        flagged: null, state: null, grade: 'unrelated', reason: 'Peers showed the same drop.',
+      })],
+      total: 1,
+    });
+    http.expectOne((r) => r.url === CHANGES).flush({}, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    expect(text('[role=alert]')[0]).toContain('Only evaluated changes');
+    expect(text('tbody td:first-child')).toEqual(['Effect not related']);
+    expect(text('tbody .sub')).toContain('Peers showed the same drop.');
   });
 });

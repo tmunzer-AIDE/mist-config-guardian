@@ -55,4 +55,16 @@ describe('ClockService date-and-time fields', () => {
     expect(clock.fromInputValue('')).toBeNull();
     expect(clock.fromInputValue('tomorrow')).toBeNull();
   });
+
+  it('rebuilds table formats when the account changes its zone or clock', () => {
+    const instant = '2026-12-24T23:15:00Z';
+    zone('UTC');
+    expect(clock.dayKey(instant)).toBe('2026-12-24');
+    expect(clock.time(instant)).toBe('23:15');
+    zone('Europe/Paris');
+    expect(clock.dayKey(instant)).toBe('2026-12-25');
+    expect(clock.time(instant)).toBe('00:15');
+    user.set({ preferences: { timezone: 'Europe/Paris', clock: '12h' } });
+    expect(clock.time(instant)).toMatch(/12:15/i);
+  });
 });

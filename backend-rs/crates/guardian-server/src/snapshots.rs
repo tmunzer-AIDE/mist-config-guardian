@@ -205,6 +205,18 @@ impl Processor {
                 )
                 .await
                 .map_err(db_error)?;
+            // A rehearsal failure must never retry the completed backup.
+            if crate::api::diagnostics::rehearse(
+                &self.store,
+                &self.vault,
+                &self.hash_key,
+                &manifest,
+            )
+            .await
+            .is_err()
+            {
+                tracing::warn!(manifest = %manifest.id, "restore simulation unavailable");
+            }
         }
         Ok(manifest)
     }
@@ -221,7 +233,8 @@ impl Processor {
         manifest.updated_at = now();
         self.save_manifest(manifest).await?;
         let token = service_token(&self.store, &self.vault, organization).await?;
-        let client = MistClient::new(&token, organization.cloud_region, &self.mist)?;
+        let client = MistClient::new(&token, organization.cloud_region, &self.mist)?
+            .for_org(organization.id);
         let scope = |scope: Scope| {
             collected(self.extended_coverage)
                 .filter(move |d| d.scope == scope)
@@ -396,13 +409,10 @@ pub fn collect_handler(processor: Arc<Processor>) -> Handler {
                 }
             };
             let manifest_id = object_id(&job.payload, "manifest_id");
-            processor
-                .run_snapshot(organization_id, kind, manifest_id)
-                .await
-                .map(|manifest| {
-                    tracing::info!(manifest = %manifest.id, status = manifest.status.as_str(), "snapshot finished")
-                })
-                .map_err(|e| HandlerError::new(e.to_string()))
+            let manifest = processor.run_snapshot(organization_id, kind, manifest_id).await
+                .map_err(|e| HandlerError::new(e.to_string()))?;
+            tracing::info!(manifest = %manifest.id, status = manifest.status.as_str(), "snapshot finished");
+            Ok(())
         }
         .boxed()
     })

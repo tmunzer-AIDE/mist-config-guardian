@@ -11,6 +11,7 @@ metadata:
 data:
   APP_NAME: Mist Config Guardian
   ENVIRONMENT: {{ .Values.config.environment | quote }}
+  OUTAGE_EVIDENCE_RETENTION_DAYS: {{ .Values.config.outageEvidenceRetentionDays | default 0 | quote }}
   OUTAGE_DETECTION: {{ ternary "true" "false" (ne (toString .Values.config.outageDetection) "false") | quote }}
   GUARDIAN_ENABLED: {{ $guardianEnabled | quote }}
   MIST_MCP_URL: {{ default "https://mcp.ai.juniper.net/mcp/mist" .Values.config.mistMcpUrl | quote }}

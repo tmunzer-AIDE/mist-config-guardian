@@ -54,11 +54,14 @@ export class AppTimeBar {
     if (open) {
       this.draft.set((this.time.asOf() ?? new Date()).toISOString().slice(0, 19));
       this.dateError.set('');
-      setTimeout(() => document.getElementById('view-at-time')?.focus());
+      setTimeout(() => {
+        if (this.pickerOpen()) document.getElementById('view-at-time')?.focus();
+      });
     }
   }
 
-  protected closePicker(): void {
+  protected closePicker(event?: Event): void {
+    event?.stopPropagation();
     this.pickerOpen.set(false);
     document.getElementById('view-at-button')?.focus();
   }

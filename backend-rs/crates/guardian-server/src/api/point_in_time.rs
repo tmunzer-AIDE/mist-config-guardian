@@ -131,6 +131,10 @@ pub async fn markers(
             "occurred_at": { "$gte": start.to_bson(), "$lte": end.to_bson() },
         })
         .sort(doc! { "occurred_at": -1 })
+        .projection(doc! {
+            "organization_id":1, "audit_id":1, "occurred_at":1, "created_at":1,
+            "impact_severity":1, "changed_objects":1, "message":1
+        })
         .limit(MARKER_LIMIT)
         .await?
         .try_collect()
