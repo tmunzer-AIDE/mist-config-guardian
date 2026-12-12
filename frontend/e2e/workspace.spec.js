@@ -293,15 +293,15 @@ test('other workspaces retain bounded tables, immediately visible details and mo
   await page.goto('/history');
   // The library's old address opens Configuration, whose tree scrolls inside its card.
   await expect(page).toHaveURL(/\/configuration$/);
-  const tree = page.locator('.config-tree');
+  const tree = page.locator('[data-pane=tree]');
   await tree.locator('summary', { hasText: 'Settings' }).first().click();
-  await expect(tree.locator('.tree-node')).toHaveCount(100);
+  await expect(tree.locator('button.node')).toHaveCount(100);
   expect(await tree.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
   let rect = await tree.boundingBox();
   expect(rect.y + rect.height).toBeLessThanOrEqual(1001);
   await page.screenshot({ path: info.outputPath('objects.png') });
   await page.goto('/changes');
-  await page.locator('a.row-title').first().click();
+  await page.locator('tbody a.strong').first().click();
   await expect(page).toHaveURL(/\/changes\/g0$/);
   await expect(page.locator('h1')).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -408,7 +408,7 @@ test('Impact lists flagged changes and opens one with its evidence and feedback'
   // "All" lists every change in the window; here the window holds only the two evaluated ones.
   await page.route('**/change-groups?**', (route) => route.fulfill({ json: { items: [], total: 0 } }));
   await page.goto('/impact');
-  const rows = page.locator('.impact-table tbody tr');
+  const rows = page.locator('table[aria-labelledby=impact-heading] tbody tr');
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText('Ongoing');
   await expect(rows.nth(1)).toContainText('Not related');
@@ -418,20 +418,20 @@ test('Impact lists flagged changes and opens one with its evidence and feedback'
   await expect(rows).toHaveCount(1);
   await page.screenshot({ path: info.outputPath('impact-list.png') });
 
-  await rows.first().locator('a.row-title').click();
+  await rows.first().locator('a.strong').click();
   await expect(page).toHaveURL(/\/impact\/cg-impact$/);
   await expect(page.getByRole('heading', { name: 'What happened at Paris lab' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'What happened at Lyon lab' })).toHaveCount(0);
-  await expect(page.locator('.reason-list li')).toHaveCount(2);
-  await expect(page.locator('.reason-list')).toContainText('could not be measured');
+  await expect(page.locator('[data-tests] li')).toHaveCount(2);
+  await expect(page.locator('[data-tests]')).toContainText('could not be measured');
   await expect(page.getByRole('heading', { name: 'Network template updated', level: 1 })).toBeVisible();
-  await expect(page.locator('.split-main tbody th').first()).toHaveText('Lobby AP');
+  await expect(page.getByRole('region', { name: 'Device evidence at Paris lab' }).locator('tbody th').first()).toHaveText('Lobby AP');
   await expect(page.getByRole('button', { name: 'Revert this change' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('impact-detail.png') });
 
   await page.getByRole('button', { name: 'Yes, it did' }).click();
   await expect(page.getByRole('button', { name: 'Yes, it did' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.feedback-list')).toContainText('Alex confirmed it');
+  await expect(page.locator('[data-feedback]')).toContainText('Alex confirmed it');
   await page.getByRole('button', { name: 'Withdraw my answer' }).click();
   await expect(page.getByText('No one has answered yet.')).toBeVisible();
   expect(answers).toEqual(['PUT', 'DELETE']);
@@ -444,64 +444,21 @@ test('old monitoring links open Impact', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Impact', exact: true })).toBeVisible();
 });
 
-test('the time explorer answers the keyboard', async ({ page }) => {
+test('the time bar views a past instant and returns to live', async ({ page }) => {
   await page.goto('/overview');
-  await page.getByRole('button', { name: 'Explore time' }).click();
-  await expect(page.locator('.track-seek')).toBeVisible();
-  await page.locator('.track-seek').focus();
-  await page.keyboard.press('Home');
-  await expect(page.locator('.live-button')).toHaveAttribute('aria-pressed', 'false');
+  const button = page.locator('#view-at-button');
+  await expect(button).toContainText('Live');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await page.locator('#view-at-time').fill('2026-01-02T03:04:05');
+  await page.getByRole('button', { name: 'View', exact: true }).click();
+  await expect(button).not.toContainText('Live');
+  await button.click();
+  await page.getByRole('button', { name: 'Back to live', exact: true }).click();
+  await expect(button).toContainText('Live');
+  await button.click();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Live', exact: true })).toHaveAttribute('aria-pressed', 'true');
-});
-
-test('time explorer previews dragging, commits on release, and stays usable on mobile', async ({ page }, info) => {
-  await page.goto('/overview');
-  await page.getByRole('button', { name: 'Explore time' }).click();
-  const slider = page.locator('.track-seek');
-  await expect(slider).toBeVisible();
-  const box = await slider.boundingBox();
-  await page.mouse.move(box.x + box.width * .5, box.y + 16);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * .25, box.y + 16);
-  await expect(page.locator('.time-heading')).toContainText('Preview');
-  await expect(page.locator('.live-button')).toHaveAttribute('aria-pressed', 'true');
-  await page.mouse.up();
-  await expect(page.locator('.live-button')).toHaveAttribute('aria-pressed', 'false');
-  expect(Number(await slider.getAttribute('aria-valuenow'))).toBeCloseTo(25, 0);
-  await page.screenshot({ path: info.outputPath('timeline-desktop.png') });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(slider).toBeVisible();
-  expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: info.outputPath('timeline-mobile.png') });
-  await page.locator('.exact-time summary').click();
-  await expect(page.locator('#view-at-time')).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('.exact-time')).not.toHaveAttribute('open', '');
-});
-
-
-test('exact-time popover follows its trigger when the toolbar wraps', async ({ page }, info) => {
-  await page.goto('/overview');
-  for (const width of [320, 390, 600, 601, 768, 999, 1000, 1280]) {
-    await page.setViewportSize({ width, height: 1000 });
-    const trigger = page.locator('.exact-time summary');
-    await trigger.click();
-    const form = page.locator('.exact-time form');
-    await expect(form).toBeVisible();
-    await expect(page.locator('#view-at-time')).toBeFocused();
-    const anchor = await trigger.boundingBox();
-    const popup = await form.boundingBox();
-    expect(popup.y - (anchor.y + anchor.height)).toBeCloseTo(8, 0);
-    expect(popup.x).toBeGreaterThanOrEqual(0);
-    expect(popup.x + popup.width).toBeLessThanOrEqual(width);
-    if (width === 390 || width === 768) {
-      await page.screenshot({ path: info.outputPath(`exact-time-${width}.png`) });
-    }
-    await form.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(form).toBeHidden();
-    await expect(trigger).toBeFocused();
-  }
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
 });
 
 const guardianResult = {
@@ -709,7 +666,6 @@ test('change detail brings configuration, sites and device evidence together', a
   await installChangeWorkspace(page);
   await page.goto('/overview');
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
-  await expect(page.locator('.page-host--hidden')).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('change-overview-desktop.png'), animations: 'disabled' });
   await page.getByRole('link', { name: 'Meeting room power policy updated', exact: true }).click();
   await expect(page).toHaveURL(/\/changes\/g0$/);
@@ -725,16 +681,16 @@ test('change detail brings configuration, sites and device evidence together', a
   await expect(page.getByRole('heading', { name: 'Why it was judged this way' }).locator('..')).toContainText('PoE power was lost on ge-0/0/1.');
   await page.screenshot({ path: info.outputPath('change-detail-desktop.png') });
   await page.getByText('Device measurements').click();
-  await page.locator('.device-list').getByRole('button', { name: /Access switch 1/ }).click();
-  await expect(page.locator('.device-detail h4')).toBeFocused();
+  await page.locator('[data-device-list]').getByRole('button', { name: /Access switch 1/ }).click();
+  await expect(page.locator('[data-device-detail] h4')).toBeFocused();
   await expect(page.getByLabel('Selected device impact')).toContainText('Power lost on ge-0/0/1');
   await expect(page.getByRole('table', { name: 'Device metrics before and after' })).toContainText('68.2%');
   await page.screenshot({ path: info.outputPath('change-device-evidence.png') });
-  await page.locator('.object-picker select').selectOption('new-wlan');
+  await page.locator('app-change-configuration select').selectOption('new-wlan');
   await expect(diff).toContainText('No version before the change was captured');
   await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Changes' }).click();
   await expect(page).toHaveURL(/\/changes$/);
-  await expect(page.locator('a.row-title').first()).toHaveText('Meeting room power policy updated');
+  await expect(page.locator('tbody a.strong').first()).toHaveText('Meeting room power policy updated');
   expect(errors).toEqual([]);
 });
 
@@ -751,7 +707,7 @@ test('the authenticator prompt keeps the shared dialog styling', async ({ page }
   await installChangeWorkspace(page);
   await page.route('**/change-groups/g0', route => route.fulfill({ status: 403, json: { detail: 'Confirm your authenticator code again before continuing' } }), { times: 1 });
   await page.goto('/changes/g0');
-  const dialog = page.locator('dialog.dialog[open]');
+  const dialog = page.locator('dialog.dlg[open]');
   await expect(dialog.getByRole('heading', { name: 'Confirm it is still you' })).toBeVisible();
   const accent = await page.evaluate(() => {
     const probe = document.createElement('span');
@@ -761,7 +717,7 @@ test('the authenticator prompt keeps the shared dialog styling', async ({ page }
     probe.remove();
     return color;
   });
-  await expect(dialog.locator('.btn-primary')).toHaveCSS('background-color', accent);
+  await expect(dialog.locator('.btn.primary')).toHaveCSS('background-color', accent);
   await expect(dialog.locator('.dbd')).not.toHaveCSS('padding-top', '0px');
 });
 
@@ -833,45 +789,34 @@ test('a recovered change says so and the detail fits short desktop windows', asy
   expect(errors).toEqual([]);
 });
 
-test('the frame stays fixed while work areas scroll with thin rails', async ({ page }) => {
+test('the frame stays fixed while the workspace and panes scroll', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  for (const viewport of [{ width: 1600, height: 900 }, { width: 768, height: 600 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
+  // Desktop first: phone layouts are not supported for now.
+  for (const viewport of [{ width: 1600, height: 900 }, { width: 1280, height: 720 }]) {
     await page.setViewportSize(viewport);
     for (const path of ['/overview', '/changes', '/configuration', '/impact', '/settings', '/account', '/restores/op-scroll', '/impact/cg-none']) {
       await page.goto(path);
-      await expect(page.locator('.page-host--hidden')).toHaveCount(0);
+      await expect(page.locator('main.workspace')).toBeVisible();
       const frame = await page.evaluate(() => ({
         width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight,
-        viewportWidth: innerWidth, viewportHeight: innerHeight, mainOverflow: getComputedStyle(document.querySelector('main')).overflowY,
-        canvas: getComputedStyle(document.body).backgroundColor,
-        // The Homelab shell: the rail (desktop) or the bottom bar (phone), and
-        // the top bar (desktop only), all on the page canvas without borders.
-        chrome: ['header.topbar', innerWidth >= 820 ? 'aside.rail' : 'nav.mobile-nav']
-          .filter(selector => getComputedStyle(document.querySelector(selector)).display !== 'none')
-          .map(selector => {
-            const style = getComputedStyle(document.querySelector(selector));
-            return { background: style.backgroundColor, border: style.borderBottomWidth };
-          }),
+        viewportWidth: innerWidth, viewportHeight: innerHeight,
+        mainOverflow: getComputedStyle(document.querySelector('main')).overflowY,
+        rail: getComputedStyle(document.querySelector('nav.rail')).display,
       }));
       expect(frame.width, path).toBeLessThanOrEqual(frame.viewportWidth);
       expect(frame.height, path).toBeLessThanOrEqual(frame.viewportHeight);
-      // The workspace is the one scroller under the fixed chrome.
+      // The workspace is the one scroller beside the rail and under the top bar.
       expect(frame.mainOverflow, path).toBe('auto');
-      expect(frame.chrome.length, path).toBeGreaterThan(0);
-      for (const chrome of frame.chrome) {
-        expect(chrome, path).toEqual({ background: frame.canvas, border: '0px' });
-      }
+      expect(frame.rail, path).not.toBe('none');
       if (path === '/overview') {
-        // A rebuilt page flows and the workspace scrolls it.
         await expect(page.getByRole('heading', { name: 'Latest changes' })).toBeAttached();
       }
     }
     await page.goto('/configuration');
-    const table = page.locator('.config-tree');
+    const table = page.locator('[data-pane=tree]');
     await table.locator('summary', { hasText: 'Settings' }).first().click();
-    await expect(table.locator('.tree-node')).toHaveCount(100);
-    expect(await table.evaluate(el => getComputedStyle(el, '::-webkit-scrollbar').width)).toBe('4px');
+    await expect(table.locator('button.node')).toHaveCount(100);
     const header = await page.locator('main').boundingBox();
     await table.hover();
     await page.mouse.wheel(0, 600);
