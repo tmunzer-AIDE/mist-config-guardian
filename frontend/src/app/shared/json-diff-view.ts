@@ -25,15 +25,15 @@ import { foldJsonDiff, jsonDiffLines, JsonDiffLine, JsonDiffRow } from './json-d
         }
       </span>
     </div>
-    <div class="well doc" role="region" [attr.aria-label]="summary()" tabindex="0">
+    <div class="well" data-doc role="region" [attr.aria-label]="summary()" tabindex="0">
       @for (row of rows(); track $index) {
         @if (row.fold) {
-          <button class="linkbtn fold" type="button" (click)="open(row.start)">
+          <button class="linkbtn" data-fold type="button" (click)="open(row.start)">
             {{ row.count }} unchanged lines
           </button>
         } @else {
-          <div class="line" [attr.data-kind]="row.kind">
-            <span class="sign" aria-hidden="true">{{ sign[row.kind] }}</span>
+          <div data-line [attr.data-kind]="row.kind">
+            <span data-sign aria-hidden="true">{{ sign[row.kind] }}</span>
             @switch (row.kind) {
               @case ('added') {
                 <ins [style.padding-left.ch]="row.depth * 2"
@@ -61,7 +61,7 @@ import { foldJsonDiff, jsonDiffLines, JsonDiffLine, JsonDiffRow } from './json-d
       min-height: 0;
       flex: 1 1 auto;
     }
-    :host(.fill) .doc {
+    :host(.fill) [data-doc] {
       flex: 1 1 auto;
       min-height: 0;
       max-height: none;
@@ -74,28 +74,28 @@ import { foldJsonDiff, jsonDiffLines, JsonDiffLine, JsonDiffRow } from './json-d
     del {
       color: var(--dim);
     }
-    .doc {
+    [data-doc] {
       overflow: auto;
       max-height: min(70vh, 900px);
       padding: 6px 0;
       font: 12px/1.6 var(--mono);
     }
-    .line {
+    [data-line] {
       display: flex;
       min-width: max-content;
       padding-right: 16px;
       white-space: pre;
     }
-    .line[data-kind='added'] {
+    [data-line][data-kind='added'] {
       background: var(--tint);
     }
-    .sign {
+    [data-sign] {
       flex: 0 0 2.5ch;
       text-align: center;
       user-select: none;
       color: var(--muted);
     }
-    .fold {
+    [data-fold] {
       display: block;
       width: 100%;
       padding: 2px 0 2px 2.5ch;
