@@ -12,7 +12,7 @@ import { foldJsonDiff, jsonDiffLines, JsonDiffLine, JsonDiffRow } from './json-d
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="row between">
-      <span class="row cap">
+      <span class="row cap" data-legend>
         <span>− {{ beforeLabel() }}</span>
         <span>+ {{ afterLabel() }}</span>
       </span>

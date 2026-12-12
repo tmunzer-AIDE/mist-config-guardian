@@ -1,93 +1,70 @@
-@use 'breakpoints' as bp;
+// Layout only: the tree and the open object fit the workspace and scroll in
+// their own panes, so a long backup never runs the page far down. Colours and
+// elements come from Instrument.
 
-.config-tree {
-  align-self: flex-start;
+[data-pane='tree'] {
   position: sticky;
   top: 0;
-  max-height: calc(100dvh - 200px);
+  max-height: calc(100dvh - 150px);
   overflow: auto;
+  scrollbar-width: thin;
 }
 
-.tree-browser .tree-node .pill {
-  margin-left: 6px;
-}
-
-.version-node {
-  display: block;
-  width: 100%;
-}
-
-.version-node:disabled {
-  opacity: 0.75;
-  cursor: default;
-}
-
-.compare-row {
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.compare-row select {
-  max-width: 240px;
-}
-
-.empty-state {
-  padding-block: 28px;
-}
-
-// The object's versions and its comparison fit the screen beside the tree, as
-// tall as it: the versions list and the JSON document scroll in their own panes
-// instead of running the page far down.
-.object-card {
+[data-pane='object'] {
   position: sticky;
   top: 0;
   display: flex;
   flex-direction: column;
-  max-height: calc(100dvh - 200px);
+  max-height: calc(100dvh - 150px);
   min-height: 420px;
 }
 
-.object-body {
+[data-body] {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
-.object-split {
+[data-object] {
   flex: 1 1 auto;
   min-height: 0;
-  flex-wrap: nowrap;
   align-items: stretch;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
 }
 
-.object-split > .version-list {
+[data-versions] {
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
 }
 
-.object-split > .version-diff {
-  display: flex;
-  flex-direction: column;
+[data-compare] {
   min-height: 0;
 }
 
-// Without room for the versions beside the comparison, they stack and the page
-// scrolls as before.
-@include bp.below(wide) {
-  .object-card {
+[data-compare] select {
+  max-width: 260px;
+}
+
+.pick:disabled {
+  cursor: default;
+}
+
+// Without room for the versions beside the comparison, they stack and the
+// workspace scrolls as before.
+@media (max-width: 1279px) {
+  [data-pane='object'] {
     position: static;
     max-height: none;
     min-height: 0;
   }
 
-  .object-split {
-    flex-wrap: wrap;
-    align-items: flex-start;
+  [data-object] {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .object-split > .version-list {
+  [data-versions] {
     overflow: visible;
   }
 }

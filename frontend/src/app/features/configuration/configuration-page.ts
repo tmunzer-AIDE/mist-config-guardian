@@ -23,6 +23,8 @@ import { ConfigurationObject, ConfigurationVersion, ObjectFacets } from '../hist
 import { HistoryService } from '../history/history.service';
 import { RestoreDialogService } from '../restore/restore-dialog.service';
 import { SkeletonLines } from '../../shared/skeleton-lines';
+import { PageHead } from '../../shared/page-head';
+import { Pill } from '../../shared/status';
 
 /** The API's largest page of objects. */
 const PAGE = 500;
@@ -89,9 +91,8 @@ function groupByType(objects: ConfigurationObject[]): TypeGroup[] {
  */
 @Component({
   selector: 'app-configuration-page',
-  imports: [JsonDiffView, SkeletonLines, ExplainChange],
+  imports: [JsonDiffView, SkeletonLines, ExplainChange, PageHead, Pill],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'page-flow' },
   templateUrl: './configuration-page.html',
   styleUrl: './configuration-page.scss',
 })
@@ -311,7 +312,7 @@ export class ConfigurationPage {
     const current = this.current();
     if (!this.diff() || !left) return '';
     return left.id !== current?.id && this.right()?.id === current?.id
-      ? `Restoring version ${left.version} would bring back the red lines and drop the green ones.`
+      ? `Restoring version ${left.version} would bring back the struck-out lines (−) and drop the marked ones (+).`
       : '';
   });
 

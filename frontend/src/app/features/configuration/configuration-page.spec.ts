@@ -165,17 +165,17 @@ describe('ConfigurationPage', () => {
 
   it('shows a skeleton, then the organization by type and the sites with a deleted one marked', async () => {
     fixture.detectChanges();
-    expect(element.querySelectorAll('.config-tree [data-slot=skeleton]').length).toBeGreaterThan(0);
+    expect(element.querySelectorAll('[data-pane=tree] [data-slot=skeleton]').length).toBeGreaterThan(0);
     await settle();
     expect(objectCalls[0]).toEqual(
       expect.objectContaining({ scope: 'org', includeDeleted: false, sort: 'name', limit: 500 }),
     );
-    const summaries = text('.tree-browser summary');
-    expect(summaries[0]).toBe('Organization · 3');
-    expect(summaries).toContain('Sites · 2');
-    expect(summaries).toContain('Paris · 3');
-    expect(text('.tree-deleted')).toEqual(['Lyon Deleted']);
-    expect(text('.empty-state h2')).toEqual(['Choose an object']);
+    const summaries = text('.tree summary');
+    expect(summaries[0]).toBe('Organization 3');
+    expect(summaries).toContain('Sites 2');
+    expect(summaries).toContain('Paris 3');
+    expect(text('[data-deleted-site]')).toEqual(['Lyon deleted']);
+    expect(text('.blank .h3')).toEqual(['Choose an object']);
   });
 
   it('reads a site only when its branch is opened', async () => {
@@ -191,7 +191,7 @@ describe('ConfigurationPage', () => {
     expect(objectCalls.find((query) => query.scope === 'site')).toEqual(
       expect.objectContaining({ siteId: 'site-paris' }),
     );
-    expect(text('.tree-node')).toEqual(
+    expect(text('button.node')).toEqual(
       expect.arrayContaining(['Site', 'Paris-Guest', 'Paris-Staff']),
     );
   });
@@ -204,7 +204,7 @@ describe('ConfigurationPage', () => {
     search.dispatchEvent(new Event('input'));
     await settle();
     expect(objectCalls.at(-1)).toEqual(expect.objectContaining({ q: 'corp' }));
-    expect(text('[role=status]')[0]).toBe('1 object found');
+    expect(text('[data-pane=tree] [role=status]')[0]).toBe('1 object found');
 
     (element.querySelector('[role=switch]') as HTMLButtonElement).click();
     await settle();
@@ -225,13 +225,13 @@ describe('ConfigurationPage', () => {
     fixture.detectChanges();
     await settle();
     expect(text('#object-title')).toEqual(['Corp']);
-    expect(text('.breadcrumbs li')).toEqual(['Organization', 'WLANs']);
-    expect(text('.object-head .small.muted')[0]).toMatch(
+    expect(text('.crumbs li')).toEqual(['Organization', 'WLANs']);
+    expect(text('[data-meta]')[0]).toMatch(
       /^WLAN · 3 versions since .* · last changed .* by sam@example.com$/,
     );
     expect(compareCalls).toEqual([['v2', 'v3']]);
-    expect(text('.diff-note')).toEqual([
-      'Restoring version 2 would bring back the red lines and drop the green ones.',
+    expect(text('[data-diff-note]')).toEqual([
+      'Restoring version 2 would bring back the struck-out lines (−) and drop the marked ones (+).',
     ]);
     // One colored JSON document: each changed value inside its own object.
     expect(text('app-json-diff-view [data-kind=removed] del')).toEqual([
@@ -242,8 +242,8 @@ describe('ConfigurationPage', () => {
       'Added: "vlan_id": 20,',
       'Added: "type": "eap"',
     ]);
-    expect(text('.legend > span')).toEqual(['− Version 2', '+ Version 3 (current)']);
-    expect(element.querySelector('.version-node[aria-pressed=true]')?.textContent).toContain(
+    expect(text('[data-legend] > span')).toEqual(['− Version 2', '+ Version 3 (current)']);
+    expect(element.querySelector('[data-version][aria-pressed=true]')?.textContent).toContain(
       'Version 2',
     );
 
@@ -271,7 +271,7 @@ describe('ConfigurationPage', () => {
     await settle();
     expect(compareCalls).toEqual([['v1', 'v2']]);
     // Neither side is current, so there is no note promising what a restore would do.
-    expect(text('.diff-note')).toEqual([]);
+    expect(text('[data-diff-note]')).toEqual([]);
     expect(button('Restore version 1')).toBeTruthy();
   });
 
@@ -279,9 +279,9 @@ describe('ConfigurationPage', () => {
     fixture.componentRef.setInput('object', 'Lyon');
     fixture.detectChanges();
     await settle();
-    expect(text('.object-head .pill')).toEqual(['Deleted']);
+    expect(text('[data-pane=object] app-pill')).toEqual(['Deleted']);
     expect(compareCalls).toEqual([]);
-    expect(text('.version-diff p')[0]).toContain(
+    expect(text('[data-compare] p')[0]).toContain(
       'Version 1 is the last version captured before it was deleted.',
     );
     button('Restore').click();
@@ -299,13 +299,13 @@ describe('ConfigurationPage', () => {
     fixture.detectChanges();
     await settle();
     expect(compareCalls).toEqual([['v2', 'v3']]);
-    expect(element.querySelector('.object-head .btn-primary')).toBeNull();
+    expect(element.querySelector('[data-restore]')).toBeNull();
   });
 
   it('says when the object asked for does not exist', async () => {
     fixture.componentRef.setInput('object', 'missing');
     fixture.detectChanges();
     await settle();
-    expect(text('.empty-state h2')).toEqual(['This object was not found']);
+    expect(text('.blank .h3')).toEqual(['This object was not found']);
   });
 });
