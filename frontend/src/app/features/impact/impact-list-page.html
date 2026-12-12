@@ -53,7 +53,7 @@
           aria-label="Loading the flagged changes"
         >
           @for (row of [0, 1, 2, 3]; track row) {
-            <app-skeleton-lines [lines]="2" [offset]="row" [max]="80" />
+            <app-skeleton-lines [lines]="2" [offset]="row" />
           }
         </div>
       } @else if (rows().length) {

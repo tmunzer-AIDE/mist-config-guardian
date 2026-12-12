@@ -199,7 +199,7 @@
           <tbody>
             @for (row of skeletonRows; track row) {
               <tr aria-hidden="true">
-                <td><app-skeleton-lines [lines]="1" [max]="60" /></td>
+                <td><app-skeleton-lines [lines]="1" /></td>
                 <td><app-skeleton-lines [lines]="2" [offset]="row" /></td>
                 <td class="table-secondary">
                   <app-skeleton-lines [lines]="1" [offset]="row + 2" />
@@ -207,7 +207,7 @@
                 <td class="table-secondary">
                   <app-skeleton-lines [lines]="1" [offset]="row + 4" />
                 </td>
-                <td><app-skeleton-lines [lines]="1" [max]="50" /></td>
+                <td><app-skeleton-lines [lines]="1" /></td>
               </tr>
             }
           </tbody>

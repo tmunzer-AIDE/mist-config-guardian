@@ -9,7 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { TitleCasePipe } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../core/auth.service';
@@ -17,6 +17,8 @@ import { OrganizationContextService } from '../core/organization-context.service
 import { SearchService } from '../core/search.service';
 import { SignOutService } from '../core/sign-out.service';
 import { UiIcon } from '../shared/ui-icon';
+import { PageHeadService } from '../shared/page-head';
+import { AppTimeBar } from './app-time-bar';
 import { regionLabel } from '../core/organization.model';
 
 type Menu = 'organization' | 'account' | null;
@@ -27,11 +29,12 @@ type Menu = 'organization' | 'account' | null;
  */
 @Component({
   selector: 'header[app-topbar]',
-  imports: [RouterLink, TitleCasePipe, UiIcon],
+  imports: [RouterLink, NgTemplateOutlet, UiIcon, AppTimeBar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'topbar topbar-desktop',
+    class: 'topbar', id: 'topbar',
     '(document:keydown)': 'onDocumentKey($event)',
+    '(document:click)': 'onDocumentClick($event)',
   },
   templateUrl: './app-topbar.html',
 })
@@ -39,7 +42,11 @@ export class AppTopbar {
   readonly unread = input(0);
   readonly serviceHealthy = input<boolean | null>(null);
   readonly buildLabel = input('');
+  readonly notificationsOpen = input(false);
+  /** The window and point-in-time controls, on the pages that follow them. */
+  readonly timeControls = input(false);
   readonly openNotifications = output<void>();
+  protected readonly head = inject(PageHeadService);
 
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
@@ -72,6 +79,20 @@ export class AppTopbar {
 
   protected toggle(menu: Exclude<Menu, null>): void {
     this.menu.update((open) => (open === menu ? null : menu));
+    if (this.menu()) {
+      // The first item takes focus, as in Kit's menus.
+      setTimeout(() => {
+        const id = menu === 'organization' ? 'org-menu' : 'account-menu';
+        document.querySelector<HTMLElement>(`#${id} [role="menuitem"]`)?.focus();
+      });
+    }
+  }
+
+  /** A click outside an open menu closes it. */
+  protected onDocumentClick(event: MouseEvent): void {
+    if (this.menu() && !(event.target as Element).closest?.('.menu-anchor')) {
+      this.menu.set(null);
+    }
   }
 
   /** Close the open menu and give focus back to the button that opened it. */
@@ -99,6 +120,16 @@ export class AppTopbar {
       this.search.setQuery('');
       (event.target as HTMLInputElement).blur();
     }
+  }
+
+  /** Arrow keys move between the items of an open menu. */
+  protected onMenuKey(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const menu = event.currentTarget as HTMLElement;
+    const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    event.preventDefault();
+    items[(index + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
   }
 
   protected onDocumentKey(event: KeyboardEvent): void {

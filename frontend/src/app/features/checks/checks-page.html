@@ -33,7 +33,7 @@
   } @else if (state() === null) {
     <section class="card card-pad stack gap-12" aria-busy="true" aria-label="Loading the checks">
       @for (row of [0, 1, 2]; track row) {
-        <app-skeleton-lines [lines]="2" [offset]="row" [max]="80" />
+        <app-skeleton-lines [lines]="2" [offset]="row" />
       }
     </section>
   } @else {

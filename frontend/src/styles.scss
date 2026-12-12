@@ -1,85 +1,19 @@
-@use 'styles/breakpoints' as bp;
-@use 'styles/project';
+// Config Guardian's own stylesheet, loaded after the shipped Instrument
+// stylesheet (public/instrument/instrument.css, linked from index.html).
+// Layout only: no colour, border, radius, shadow or font here. Every element's
+// look comes from instrument.css.
+@use 'styles/fonts';
 
-// The Homelab UI stylesheet and its optional components, shipped unchanged by
-// the Homelab UI Design skill, in a cascade layer. Everything unlayered wins
-// over a layer whatever its specificity, so each component's own styles refine
-// the Homelab rules; most project rules (styles/project) sit in the same layer.
-@import url('./styles/homelab/homelab-ui.css') layer(homelab);
-@import url('./styles/homelab/components.css') layer(homelab);
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+// Angular's hosts sit between the shell elements Instrument styles: let them
+// take no box of their own.
+app-root {
+  display: contents;
 }
 
-html,
-body {
-  height: 100%;
-}
-
-:where(time, output) {
-  font-variant-numeric: tabular-nums;
-}
-
-:where(.table-card, .config-tree) {
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
-  overscroll-behavior: contain;
-}
-
-// Use a 4px rail on WebKit/Chromium; Firefox keeps its native thin scrollbar.
-@supports selector(::-webkit-scrollbar) {
-  .table-card,
-  .config-tree {
-    scrollbar-width: auto;
-    scrollbar-color: auto;
-
-    &::-webkit-scrollbar {
-      width: 4px;
-      height: 4px;
-    }
-
-    &::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    &::-webkit-scrollbar-thumb {
-      background: var(--line);
-      border-radius: 4px;
-    }
-
-    &::-webkit-scrollbar-thumb:hover {
-      background: var(--muted);
-    }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-// Propagate the available shell height through routed page hosts. Long pages
-// retain their natural height and scroll inside main, including on phones.
-:where(.page-host) > router-outlet + :where(:not(.page-flow)) {
-  display: block;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.page-host > router-outlet + * > .page {
-  min-height: 0;
-}
-
-[hidden] {
-  display: none !important;
+// A routed page stacks its regions with the workspace's gap.
+.workspace > router-outlet + * {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
 }

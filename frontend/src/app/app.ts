@@ -26,7 +26,7 @@ import { UiStateService } from './core/ui-state.service';
 import { AppMobileNav } from './shell/app-mobile-nav';
 import { AppMoreDialog } from './shell/app-more-dialog';
 import { AppRail } from './shell/app-rail';
-import { AppTimeBar } from './shell/app-time-bar';
+import { AppStatusbar } from './shell/app-statusbar';
 import { AppTopbar } from './shell/app-topbar';
 import { NotificationDrawer } from './shell/notification-drawer';
 import { StepUpPrompt } from './shell/step-up-prompt';
@@ -48,7 +48,7 @@ const TIME_BAR_ROUTES = ['/', '/changes', '/impact'];
     AppTopbar,
     AppMobileNav,
     AppMoreDialog,
-    AppTimeBar,
+    AppStatusbar,
     NotificationDrawer,
     StepUpPrompt,
     RestoreDialog,
@@ -56,7 +56,6 @@ const TIME_BAR_ROUTES = ['/', '/changes', '/impact'];
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
-  styleUrl: './app.scss',
 })
 export class App {
   protected readonly auth = inject(AuthService);
@@ -66,7 +65,7 @@ export class App {
   protected readonly notifications = inject(NotificationService);
   protected readonly overview = inject(OverviewService);
   protected readonly health = inject(SystemHealthService);
-  // Created with the app so the saved theme keeps following the device's appearance.
+  // Created with the app so a theme saved before the rewrite is carried over.
   private readonly theme = inject(ThemeService);
   private readonly timeline = inject(TimelineService);
   private readonly router = inject(Router);
@@ -174,7 +173,11 @@ export class App {
     });
   }
 
-  protected async openDrawer(): Promise<void> {
+  protected async toggleDrawer(): Promise<void> {
+    if (this.drawerOpen()) {
+      this.drawerOpen.set(false);
+      return;
+    }
     this.drawerOpen.set(true);
     const organizationId = this.organizations.selected()?.id;
     if (organizationId) {
