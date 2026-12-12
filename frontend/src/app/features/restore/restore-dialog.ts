@@ -38,6 +38,9 @@ import {
   storedTokenCanWrite,
 } from './restore.model';
 import { RestoreService } from './restore.service';
+import { Seg } from '../../shared/seg';
+import { Pill } from '../../shared/status';
+import { State } from '../../shared/status';
 
 type Step = 'review' | 'confirm' | 'result';
 type Method = 'saved' | 'mist' | 'token';
@@ -110,9 +113,8 @@ function bytes(size: number): string {
 @Component({
   selector: 'app-restore-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UiIcon],
+  imports: [UiIcon, Seg, Pill, State],
   templateUrl: './restore-dialog.html',
-  styleUrl: './restore-dialog.scss',
 })
 export class RestoreDialog {
   private readonly service = inject(RestoreDialogService);
@@ -161,6 +163,11 @@ export class RestoreDialog {
   protected readonly organization = this.organizations.selected;
   protected readonly isAdministrator = computed(() => this.auth.can('administrator'));
   protected readonly savedToken = computed(() => storedTokenCanWrite(this.organization()));
+  protected readonly methodOptions = computed<[Method, string][]>(() => [
+    ...(this.savedToken() ? [['saved', 'Organization token'] as [Method, string]] : []),
+    ['mist', 'Mist account'],
+    ['token', 'API token'],
+  ]);
 
   protected readonly choices = computed(() => {
     const request = this.request();

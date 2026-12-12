@@ -1,117 +1,100 @@
-<div class="page">
-  <div class="page-head">
-    <div class="page-title">
-      <h1 >Restores</h1>
-      <p class="muted">Every restore planned or run for this organization, newest first.</p>
-    </div>
-    <span class="cap muted">{{ clock.zoneNote() }}</span>
+<app-page-head title="Restores" sub="Every restore planned or run for this organization, newest first." />
+
+@if (waiting(); as count) {
+  <div class="need" role="status">
+    <app-pill label="Waiting for approval" kind="warn" />
+    <span>
+      <b>{{ count }} {{ count === 1 ? 'restore waits' : 'restores wait' }} for a second administrator.</b>
+      Open one to approve or reject it.
+    </span>
   </div>
+}
 
-  @if (waiting(); as count) {
-    <p class="notice warn" role="status">
-      <span>
-        <strong
-          >{{ count }} {{ count === 1 ? 'restore waits' : 'restores wait' }} for a second
-          administrator.</strong
-        >
-        Open one to approve or reject it.
-      </span>
-    </p>
+<div class="toolbar">
+  @if (replaced()) {
+    <div class="switchrow">
+      <button
+        class="switch"
+        type="button"
+        role="switch"
+        id="show-replaced"
+        [attr.aria-checked]="showReplaced()"
+        aria-labelledby="show-replaced-label"
+        (click)="showReplaced.set(!showReplaced())"
+      ></button>
+      <span id="show-replaced-label"
+        >Show {{ replaced() }} replaced {{ replaced() === 1 ? 'draft' : 'drafts' }}</span
+      >
+    </div>
   }
+  <span class="push cap">{{ clock.zoneNote() }}</span>
+</div>
 
-  <section class="panel" aria-labelledby="restores-heading">
-    <div class="hd">
-      <h2 class="h2" id="restores-heading">Restore log</h2>
-      @if (replaced()) {
-        <label class="switch-row cap">
-          <input
-            type="checkbox"
-            [checked]="showReplaced()"
-            (change)="showReplaced.set(!showReplaced())"
-          />
-          Show {{ replaced() }} replaced {{ replaced() === 1 ? 'draft' : 'drafts' }}
-        </label>
+<section class="panel" aria-labelledby="restores-heading">
+  <h2 class="sr" id="restores-heading">Restore log</h2>
+
+  @if (failed()) {
+    <div class="blank bad" role="alert">
+      <span class="h3">The restores could not be loaded</span>
+      <button class="btn sm" type="button" (click)="reload.set(reload() + 1)">Try again</button>
+    </div>
+  } @else if (items() === null) {
+    <div class="bd stack" aria-busy="true" aria-label="Loading restores">
+      @for (row of [0, 1, 2, 3]; track row) {
+        <app-skeleton-lines [lines]="2" [offset]="row" />
       }
     </div>
-
-    @if (failed()) {
-      <div class="bd">
-        <div class="notice bad" role="alert">
-          The restores could not be loaded.
-          <button class="btn sm" type="button" (click)="reload.set(reload() + 1)">
-            Try again
-          </button>
-        </div>
-      </div>
-    } @else if (items() === null) {
-      <div class="bd stack gap-8" aria-busy="true" aria-label="Loading restores">
-        @for (row of [0, 1, 2, 3]; track row) {
-          <app-skeleton-lines [lines]="2" [offset]="row" />
-        }
-      </div>
-    } @else if (rows().length) {
-      <div
-        class="tbl-wrap"
-        role="region"
-        aria-labelledby="restores-heading"
-        tabindex="0"
-      >
-        <table class="tbl restores-table">
-          <thead>
-            <tr>
-              <th scope="col">Restore</th>
-              <th scope="col">Status</th>
-              <th scope="col" >Objects</th>
-              <th scope="col" >Planned</th>
-              <th scope="col" >Run with</th>
+  } @else if (rows().length) {
+    <div class="tbl-wrap" role="region" aria-labelledby="restores-heading" tabindex="0">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th scope="col">Restore</th>
+            <th scope="col">Status</th>
+            <th scope="col">Objects</th>
+            <th scope="col">Planned</th>
+            <th scope="col">Run with</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.id) {
+            <tr [attr.data-restore-id]="row.id">
+              <td>
+                <a class="strong" [routerLink]="['/restores', row.id]">{{ row.title }}</a>
+                <span class="sub">{{ row.sub }}</span>
+              </td>
+              <td><app-pill [label]="row.pill.label" [kind]="row.pill.tone" /></td>
+              <td class="num">{{ row.objects }}</td>
+              <td class="num">{{ row.when }}</td>
+              <td>{{ row.by || '–' }}</td>
             </tr>
-          </thead>
-          <tbody>
-            @for (row of rows(); track row.id) {
-              <tr [attr.data-restore-id]="row.id">
-                <td>
-                  <a class="strong" [routerLink]="['/restores', row.id]">{{ row.title }}</a>
-                  <span class="sub"
-                    >{{ row.sub }}<span class="table-compact-only"> · {{ row.when }}</span></span
-                  >
-                </td>
-                <td>
-                  <span class="pill" [class]="row.pill.tone">{{ row.pill.label }}</span>
-                </td>
-                <td class="nowrap">{{ row.objects }}</td>
-                <td class="nowrap">{{ row.when }}</td>
-                <td >{{ row.by || '–' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      <nav class="bd pagination" aria-label="Restore pages">
-        <span class="cap muted">{{ footer() }}</span>
-        @if (total() > pageSize) {
-          <div class="row">
-            <button class="btn sm" type="button" [disabled]="skip() === 0" (click)="page(-1)">
-              Newer
-            </button>
-            <button
-              class="btn sm"
-              type="button"
-              [disabled]="skip() + pageSize >= total()"
-              (click)="page(1)"
-            >
-              Older
-            </button>
-          </div>
-        }
-      </nav>
-    } @else {
-      <div class="bd blank stack">
-        <h3 class="h3">No restores yet</h3>
-        <p class="muted">
-          Start one from a change with <strong>Revert this change</strong>, or from an object's
-          versions in <a routerLink="/history">Configuration</a>.
-        </p>
-      </div>
-    }
-  </section>
-</div>
+          }
+        </tbody>
+      </table>
+    </div>
+    <nav class="pager" aria-label="Restore pages">
+      <span>{{ footer() }}</span>
+      @if (total() > pageSize) {
+        <button class="btn sm" type="button" [disabled]="skip() === 0" (click)="page(-1)">
+          Newer
+        </button>
+        <button
+          class="btn sm"
+          type="button"
+          [disabled]="skip() + pageSize >= total()"
+          (click)="page(1)"
+        >
+          Older
+        </button>
+      }
+    </nav>
+  } @else {
+    <div class="blank">
+      <span class="h3">No restores yet</span>
+      <span
+        >Start one from a change with Revert this change, or from an object's versions in
+        <a routerLink="/configuration">Configuration</a>.</span
+      >
+    </div>
+  }
+</section>

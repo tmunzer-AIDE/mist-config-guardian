@@ -333,7 +333,7 @@ test('a long restore plan flows on its page and the restore dialog scrolls insid
   const dialog = page.getByRole('dialog', { name: /Restore WLAN/ });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('heading', { name: 'Authorize the restore' })).toBeAttached();
-  const body = dialog.locator('.dialog-body');
+  const body = dialog.locator('.dbd');
   expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   await body.hover();
   await page.mouse.wheel(0, 800);
@@ -762,7 +762,7 @@ test('the authenticator prompt keeps the shared dialog styling', async ({ page }
     return color;
   });
   await expect(dialog.locator('.btn-primary')).toHaveCSS('background-color', accent);
-  await expect(dialog.locator('.dialog-body')).not.toHaveCSS('padding-top', '0px');
+  await expect(dialog.locator('.dbd')).not.toHaveCSS('padding-top', '0px');
 });
 
 test('asset filter changes explain why network validation is not applicable', async ({ page }, info) => {

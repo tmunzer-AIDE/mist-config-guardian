@@ -10,6 +10,7 @@ import { RestoreDetailPage } from './restore-detail-page';
 import { RestoreDialogService } from './restore-dialog.service';
 import { action, operation, ORGANIZATION } from './restore-fixtures.testing';
 import { ApprovalRequest } from './restore.model';
+import { pageAction, pageTitle } from '../../shared/page-head.testing';
 
 const BASE = '/api/v1/organizations/org-1';
 
@@ -92,8 +93,8 @@ describe('RestoreDetailPage', () => {
       );
     await settle();
 
-    expect(text('h1')).toEqual(['Restore of network template “Campus access”']);
-    expect(text('.page-title .pill')).toEqual(['Waiting for approval']);
+    expect([pageTitle()]).toEqual(['Restore of network template “Campus access”']);
+    expect(text('[data-status] app-pill')).toEqual(['Waiting for approval']);
     expect(element.textContent).toContain(
       'Organization-scoped objects: It writes an organization object.',
     );
@@ -130,7 +131,7 @@ describe('RestoreDetailPage', () => {
     fixture.detectChanges();
     http.expectOne(`${BASE}/restores/op-1`).flush(operation('op-1'));
     await settle();
-    button('Continue the restore').click();
+    (pageAction('Continue the restore') as HTMLButtonElement).click();
     expect(dialogs.request()).toEqual({ kind: 'resume', operationId: 'op-1' });
 
     dialogs.closed(true);
@@ -147,9 +148,9 @@ describe('RestoreDetailPage', () => {
       }),
     );
     await settle();
-    expect(text('td .pill')).toEqual(['Applied', 'Failed']);
+    expect(text('td app-pill')).toEqual(['Applied', 'Failed']);
     expect(element.textContent).toContain('Mist answered 400');
-    button('Undo this restore').click();
+    (pageAction('Undo this restore') as HTMLButtonElement).click();
     expect(dialogs.request()).toEqual({ kind: 'compensate', operationId: 'op-1' });
   });
 
@@ -159,6 +160,6 @@ describe('RestoreDetailPage', () => {
       .expectOne(`${BASE}/restores/op-1`)
       .flush({ detail: 'Restore not found' }, { status: 404, statusText: 'Not Found' });
     await settle();
-    expect(text('h1')).toEqual(['This restore was not found']);
+    expect(text('.blank .h3')).toEqual(['This restore was not found']);
   });
 });

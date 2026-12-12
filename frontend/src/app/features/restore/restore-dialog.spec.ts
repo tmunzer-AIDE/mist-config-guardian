@@ -149,12 +149,12 @@ describe('RestoreDialog', () => {
     );
     await settle();
 
-    expect(text('.dialog-title')).toEqual(['Restore network template “Campus access”']);
+    expect(text('#restore-title')).toEqual(['Restore network template “Campus access”']);
     expect(text('.check strong')).toEqual(['Network template “Campus access”']);
     expect(element.textContent).toContain(
       'Network template “Campus access” uses it (wlan_ids.0) and it changed since',
     );
-    expect(text('.dialog-foot .small')).toEqual(['0 creates · 1 update · 0 deletes']);
+    expect(text('.dft .cap')).toEqual(['0 creates · 1 update · 0 deletes']);
 
     // Ticking an optional object plans it too.
     const boxes = element.querySelectorAll<HTMLInputElement>('.check input');
@@ -179,7 +179,7 @@ describe('RestoreDialog', () => {
     create.flush(operation('op-1'));
     await settle();
 
-    expect(element.querySelector('.step[aria-current=step]')?.textContent).toContain('Confirm');
+    expect(element.querySelector('.stepper [aria-current=step]')?.textContent).toContain('Confirm');
     // The organization's token can write, so it is offered first and nothing needs typing.
     expect(element.querySelector('.seg button[aria-pressed=true]')?.textContent?.trim()).toBe(
       'Organization token',
@@ -197,8 +197,8 @@ describe('RestoreDialog', () => {
     execute.flush(operation('op-2', { status: 'running', started_at: '2026-12-01T09:01:00Z' }));
     await settle();
 
-    expect(element.querySelector('.step[aria-current=step]')?.textContent).toContain('Result');
-    expect(text('.tile .pill')).toEqual(['Running']);
+    expect(element.querySelector('.stepper [aria-current=step]')?.textContent).toContain('Result');
+    expect(text('.well app-pill')).toEqual(['Running']);
 
     // It is read again until it ends, then its checks are read.
     await new Promise((resolve) => setTimeout(resolve, 2100));
@@ -221,9 +221,9 @@ describe('RestoreDialog', () => {
       });
     await settle();
 
-    expect(text('.tile .pill')).toEqual(['Restored and verified']);
-    expect(text('.tile strong')).toContain('1 of 1 actions applied');
-    expect(text('.result-table tbody td')).toEqual(['Updated']);
+    expect(text('.well app-pill')).toEqual(['Restored and verified']);
+    expect(text('.well strong')).toContain('1 of 1 actions applied');
+    expect(text('.dbd tbody td')).toEqual(['Updated']);
     expect(element.textContent).toContain('finished in 30 seconds');
 
     let changed = dialogs.changed();
@@ -243,7 +243,7 @@ describe('RestoreDialog', () => {
     button('Mist account').click();
     fixture.detectChanges();
     const [email, password] = Array.from(
-      element.querySelectorAll<HTMLInputElement>('.dialog-body input'),
+      element.querySelectorAll<HTMLInputElement>('.dbd input'),
     );
     email.value = 'alex@example.com';
     email.dispatchEvent(new Event('input'));
@@ -270,7 +270,7 @@ describe('RestoreDialog', () => {
 
     http.expectNone(`${BASE}/restores/op-2/execute`);
     expect(element.textContent).toContain('Mist changed since your review.');
-    expect(text('.result-table tbody th')).toEqual([
+    expect(text('.dbd tbody th')).toEqual([
       'Network template “Campus access”',
       'Network template “Lyon”',
     ]);
@@ -278,7 +278,7 @@ describe('RestoreDialog', () => {
     button('Restore with the updated plan').click();
     http.expectOne(`${BASE}/restores/op-2/execute`).flush(operation('op-2', { status: 'queued' }));
     await settle();
-    expect(text('.tile .pill')).toEqual(['Queued']);
+    expect(text('.well app-pill')).toEqual(['Queued']);
     button('Close').click();
   });
 
@@ -315,7 +315,7 @@ describe('RestoreDialog', () => {
     );
     await settle();
     expect(button('Continue').disabled).toBe(true);
-    expect(text('.lbl')).toContain('Corp · auth.psk');
+    expect(text('label.field')).toContain('Corp · auth.psk');
 
     const input = element.querySelector<HTMLInputElement>('input[type=password]')!;
     input.value = 'hunter22';
