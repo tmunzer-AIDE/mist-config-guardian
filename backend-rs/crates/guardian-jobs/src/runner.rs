@@ -8,6 +8,7 @@ use std::time::Duration;
 use tokio::sync::{Notify, Semaphore};
 use tokio::task::JoinSet;
 use tokio_util::sync::CancellationToken;
+use tracing::Instrument;
 
 /// A handler failure, with how long to wait before the next attempt.
 #[derive(Debug, Clone, thiserror::Error)]
@@ -154,36 +155,40 @@ impl Runner {
 
 async fn execute(queue: JobQueue, job: ClaimedJob, handler: Handler, stop: CancellationToken) {
     let span = tracing::info_span!("job", id = %job.id, kind = %job.kind, attempt = job.attempts);
-    let _enter = span.enter();
+    // The span is attached to each future with `instrument`, never entered: a guard held across an `.await` leaves
+    // the span entered on whichever worker thread the task last ran on, which corrupts the subscriber's span stack
+    // until it panics ("tried to clone a span that already closed"), and with `panic = "abort"` the process exits.
     let cancel = stop.child_token();
     let heartbeat = {
         let (queue, job, cancel) = (queue.clone(), job.clone(), cancel.clone());
-        tokio::spawn(async move {
-            let every = queue.lease() / 3;
-            loop {
-                tokio::select! {
-                    _ = tokio::time::sleep(every) => {}
-                    _ = cancel.cancelled() => return,
-                }
-                match queue.heartbeat(&job).await {
-                    Ok(true) => {}
-                    Ok(false) => {
-                        tracing::warn!("lease lost; stopping the handler");
-                        cancel.cancel();
-                        return;
+        tokio::spawn(
+            async move {
+                let every = queue.lease() / 3;
+                loop {
+                    tokio::select! {
+                        _ = tokio::time::sleep(every) => {}
+                        _ = cancel.cancelled() => return,
                     }
-                    Err(error) => tracing::warn!(%error, "lease renewal failed; will retry"),
+                    match queue.heartbeat(&job).await {
+                        Ok(true) => {}
+                        Ok(false) => {
+                            tracing::warn!("lease lost; stopping the handler");
+                            cancel.cancel();
+                            return;
+                        }
+                        Err(error) => tracing::warn!(%error, "lease renewal failed; will retry"),
+                    }
                 }
             }
-        })
+            .instrument(span.clone()),
+        )
     };
     let outcome = tokio::select! {
-        result = handler(job.clone(), cancel.clone()) => Some(result),
+        result = handler(job.clone(), cancel.clone()).instrument(span.clone()) => Some(result),
         _ = cancel.cancelled() => None,
     };
     cancel.cancel();
     heartbeat.abort();
-    drop(_enter);
     match outcome {
         None => {}
         Some(Ok(())) => match queue.complete(&job).await {

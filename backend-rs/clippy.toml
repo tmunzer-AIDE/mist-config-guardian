@@ -1,0 +1,6 @@
+# A tracing span guard held across an `.await` corrupts the subscriber's span stack on a multi-threaded runtime until
+# it panics, and the release profile aborts on panic. Attach spans to futures with `Instrument::instrument` instead.
+await-holding-invalid-types = [
+    { path = "tracing::span::Entered", reason = "attach the span with `.instrument(span)` instead of entering it" },
+    { path = "tracing::span::EnteredSpan", reason = "attach the span with `.instrument(span)` instead of entering it" },
+]
