@@ -100,19 +100,17 @@ spec:
                   --authenticationDatabase admin
                   --eval "db.adminCommand('ping').ok"
             periodSeconds: 5
+            timeoutSeconds: 10
             failureThreshold: 30
+          # Liveness only asks whether mongod still accepts connections. Starting mongosh (a Node.js program) and
+          # signing in regularly takes more than a second, and with the default one-second timeout the kubelet
+          # restarted a healthy MongoDB whenever three checks in a row ran slow.
           livenessProbe:
-            exec:
-              command:
-                - sh
-                - -c
-                - >-
-                  mongosh --quiet
-                  --username "$MONGO_INITDB_ROOT_USERNAME"
-                  --password "$MONGO_INITDB_ROOT_PASSWORD"
-                  --authenticationDatabase admin
-                  --eval "db.adminCommand('ping').ok"
+            tcpSocket:
+              port: mongodb
             periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
           readinessProbe:
             exec:
               command:
@@ -125,6 +123,8 @@ spec:
                   --authenticationDatabase admin
                   --eval "db.adminCommand('ping').ok"
             periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 3
           securityContext:
             allowPrivilegeEscalation: false
           volumeMounts:
