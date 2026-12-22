@@ -111,6 +111,8 @@ fn outage(grade: Grade) -> OutageRecord {
             expected: Vec::new(),
             overlapping: false,
             unmonitored: None,
+            discounted_evidence: Vec::new(),
+            evidence_ended_at: None,
         }),
         flagged: None,
         flagged_at: None,

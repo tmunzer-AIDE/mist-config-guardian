@@ -9,10 +9,18 @@
 //! 1. the change's scope at the site, from the object versions before and after it ([`scope_change`]);
 //! 2. the devices that received it, and when they applied it, from its device events: the first configured event at
 //!    the site, else the first event at all, else the change itself;
-//! 3. failed or reverted pushes on those devices, and the outages their own device events report after the push;
+//! 3. failed or reverted pushes on those devices, the outages their own device events report after the push, and,
+//!    when the scope watches one of those, what the same devices reported in the day before it: an event counts only
+//!    on a port the change set or on a device that received it, and not when the device was already reporting it;
 //! 4. the other changes made at the site meanwhile;
 //! 5. the site-level SLE measurements ([`collect`]) and the verdict ([`judge`]), which keeps the previous check's
 //!    verdict for the persistence test.
+//!
+//! A flag is over when a later check no longer grades the change as a cause, or when every device event it stands on
+//! has its recovery (the port came back up). It is taken back, not recovered, when it never rose above possibly and
+//! the tests then place the drop outside the change's reach. Verdicts that device events settled under older rules
+//! are weighed again from what they stored ([`Evaluator::regrade`]), which takes back the flags those events alone
+//! held up.
 //!
 //! The Impact list and detail read the latest scope, devices and verdict from `outage_evaluations`.
 
@@ -29,7 +37,8 @@ use guardian_core::change_scope::{
     Family, ObjectChange, ObjectEvent, ScopeItem, families, scope_change,
 };
 use guardian_core::outage_verdict::{
-    DeviceEvidence, Grade, Inputs, SignalMeasurement, Thresholds, Verdict, judge,
+    DeviceEvidence, Grade, Inputs, PRIOR_WINDOW, SignalMeasurement, Thresholds, Verdict, judge,
+    reconsider,
 };
 use guardian_core::vault::{Vault, webhook_payload_context};
 use guardian_store::Store;
@@ -45,6 +54,14 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+
+/// The version of the rules that tie a device event to a change. Verdicts weighed under an older one are weighed
+/// again from what they stored ([`Evaluator::regrade`]). 2: an event counts only on a port the change set or on a
+/// device that received it, and not when the device was already reporting it before the push.
+pub const RULES_VERSION: i64 = 2;
+
+/// How many stored verdicts one sweep weighs again.
+const REGRADE_BATCH: i64 = 25;
 
 /// The job kind, scheduled by this backend alone.
 pub const EVALUATE_JOB: &str = "outage.evaluate_due";
@@ -119,6 +136,9 @@ pub struct Gathered {
     pub scope: Vec<ScopeItem>,
     /// Failed or reverted pushes, and the events the reached devices reported since the push.
     pub device_events: Vec<DeviceEvidence>,
+    /// What the reached devices reported in the day before the push, read only when the scope watches one of the
+    /// events since.
+    pub prior_events: Vec<DeviceEvidence>,
     /// Other changes at the site in the window.
     pub overlapping: usize,
 }
@@ -269,6 +289,9 @@ impl Evaluator {
 
     /// Open evaluations for recent changes, then run the checks that are due.
     pub async fn sweep(&self, at: DateTime) -> Result<Sweep, PyError> {
+        if let Err(error) = self.regrade(at).await {
+            tracing::warn!(error = %error.message, "could not weigh stored verdicts again");
+        }
         let opened = self.discover(at).await?;
         let due = self.due(at).await?;
         let sweep = Sweep {
@@ -313,9 +336,162 @@ impl Evaluator {
         Ok(collection.update_many(filter,vec![doc!{"$set":{
             "verdict.device_count":{"$size":{"$ifNull":["$devices",[]]}},
             "verdict.evidence_pruned_at":at, "devices":[], "scope":[],
-            "verdict.signals":[], "verdict.device_evidence":[], "verdict.client_evidence":[],
+            "verdict.signals":[], "verdict.device_evidence":[], "verdict.discounted_evidence":[],
+            "verdict.client_evidence":[],
             "verdict.expected":[], "last_error":null
         }}]).await?.modified_count)
+    }
+
+    /// Weigh again the stored verdicts that device events settled under older rules ([`RULES_VERSION`]), a batch a
+    /// sweep: the events they kept are matched afresh against the change's scope and against what the devices were
+    /// already reporting before the push. A flag that only such events held up is taken back. Returns how many
+    /// verdicts it weighed.
+    pub async fn regrade(&self, at: DateTime) -> Result<usize, PyError> {
+        let stale: Vec<OutageEvaluation> = self
+            .store
+            .collection::<OutageEvaluation>()
+            .find(doc! {
+                "rules_version": { "$ne": RULES_VERSION },
+                "verdict.device_evidence.0": { "$exists": true },
+            })
+            .with_options(FindOptions::builder().limit(REGRADE_BATCH).build())
+            .await
+            .map_err(db_error)?
+            .try_collect()
+            .await
+            .map_err(db_error)?;
+        let mut weighed = 0;
+        for evaluation in stale {
+            let set = match self.regraded(&evaluation, at).await {
+                Ok(Some(set)) => set,
+                // Nothing to weigh it against any more: it keeps its verdict and is not looked at again.
+                Ok(None) => doc! { "rules_version": RULES_VERSION },
+                Err(error) => {
+                    tracing::warn!(evaluation = %evaluation.id, error = %error.message, "verdict not weighed again");
+                    continue;
+                }
+            };
+            // Only if no check wrote to it meanwhile; a check weighs under the present rules itself.
+            let written = self
+                .store
+                .collection::<OutageEvaluation>()
+                .update_one(
+                    doc! { "_id": evaluation.id, "updated_at": evaluation.updated_at, "checks": evaluation.checks },
+                    doc! { "$set": set },
+                )
+                .await
+                .map_err(db_error)?;
+            weighed += usize::from(written.modified_count == 1);
+        }
+        if weighed > 0 {
+            tracing::info!(
+                weighed,
+                "stored outage verdicts weighed under the present evidence rules"
+            );
+        }
+        Ok(weighed)
+    }
+
+    /// What weighing one stored verdict again changes, or none when its change or organization is gone.
+    async fn regraded(
+        &self,
+        evaluation: &OutageEvaluation,
+        at: DateTime,
+    ) -> Result<Option<Document>, PyError> {
+        let Some(old) = evaluation
+            .verdict
+            .clone()
+            .and_then(|v| bson::from_document::<Verdict>(v).ok())
+        else {
+            return Ok(None);
+        };
+        let Some(pushed_at) = evaluation.pushed_at.map(seconds) else {
+            return Ok(None);
+        };
+        let Some(group) = self
+            .store
+            .collection::<AuditChangeGroup>()
+            .find_one(doc! { "_id": evaluation.change_group_id })
+            .await
+            .map_err(db_error)?
+        else {
+            return Ok(None);
+        };
+        let Some(organization) = self
+            .store
+            .collection::<Organization>()
+            .find_one(doc! { "_id": evaluation.organization_id })
+            .await
+            .map_err(db_error)?
+        else {
+            return Ok(None);
+        };
+        let site = evaluation.site_id.as_str();
+        let devices: BTreeMap<String, Family> = evaluation
+            .devices
+            .iter()
+            .map(|d| {
+                let family = match d.device_type.as_str() {
+                    "ap" => Family::Ap,
+                    "gateway" => Family::Gateway,
+                    _ => Family::Switch,
+                };
+                (d.device_mac.clone(), family)
+            })
+            .collect();
+        let scope = self.scope(&group, site).await?;
+        // The latest check read up to when it wrote, and no earlier than the last event it kept.
+        let checked_at = old
+            .device_evidence
+            .iter()
+            .map(|e| e.at)
+            .chain([seconds(evaluation.updated_at), pushed_at])
+            .max()
+            .unwrap_or(pushed_at);
+        let events = self
+            .outages(&organization, site, &devices, pushed_at, checked_at)
+            .await?;
+        let mut prior = self
+            .outages(
+                &organization,
+                site,
+                &devices,
+                pushed_at - PRIOR_WINDOW,
+                pushed_at,
+            )
+            .await?;
+        prior.retain(|e| e.at < pushed_at);
+        let verdict = reconsider(&old, &scope, &events, &prior, pushed_at, checked_at);
+        let before = Flag::of(evaluation);
+        let attention = matches!(verdict.grade, Grade::Likely | Grade::Possibly);
+        // The events were what held the flag up at the latest check; without them it is taken back.
+        let withdrawn = before.grade.is_some() && !attention;
+        let flag = if withdrawn {
+            Flag::default()
+        } else if attention {
+            Flag {
+                // The grade the flag stands at now, which may be lower than the one the old rules gave.
+                grade: Some(verdict.grade),
+                at: before.at.or(Some(at)),
+                recovered_at: before.recovered_at,
+            }
+            .ended(verdict.evidence_ended_at)
+        } else {
+            before
+        };
+        let mut set = doc! {
+            "verdict": to_document(&verdict)?,
+            "scope": scope.iter().map(to_document).collect::<Result<Vec<_>, _>>()?,
+            "flagged": flag.grade.map(grade_name),
+            "flagged_at": flag.at,
+            "recovered_at": flag.recovered_at,
+            "rules_version": RULES_VERSION,
+        };
+        if withdrawn {
+            set.insert("withdrawn", before.grade.map(grade_name));
+            set.insert("withdrawn_at", at);
+        }
+        Ok(Some(set))
     }
 
     /// The active evaluations whose next check is due, earliest first.
@@ -412,6 +588,9 @@ impl Evaluator {
                     flagged: None,
                     flagged_at: None,
                     recovered_at: None,
+                    withdrawn: None,
+                    withdrawn_at: None,
+                    rules_version: Some(RULES_VERSION),
                     last_error: None,
                     created_at: at,
                     updated_at: at,
@@ -665,8 +844,7 @@ impl Evaluator {
                         event_type: signal.event_type,
                         device_mac: mac,
                         at,
-                        port: None,
-                        device_name: None,
+                        ..DeviceEvidence::default()
                     });
                 }
                 DeploymentOutcome::Pending | DeploymentOutcome::Unknown => {}
@@ -713,14 +891,14 @@ impl Evaluator {
         Ok(scope)
     }
 
-    /// Events that the reached devices reported at the site, received between the push and `at`. The verdict keeps
-    /// those its scope names that happened after the push.
+    /// Events that the reached devices reported at the site, received from `from` to `at`. The verdict keeps those
+    /// its scope names that happened after the push, and discounts those the devices also reported before it.
     async fn outages(
         &self,
         organization: &Organization,
         site: &str,
         devices: &BTreeMap<String, Family>,
-        pushed_at: i64,
+        from: i64,
         at: i64,
     ) -> Result<Vec<DeviceEvidence>, PyError> {
         if devices.is_empty() {
@@ -733,7 +911,7 @@ impl Evaluator {
                 "organization_id": organization.id,
                 "topic": "device-events",
                 "deployment": null,
-                "created_at": { "$gte": at_seconds(pushed_at), "$lte": at_seconds(at) },
+                "created_at": { "$gte": at_seconds(from), "$lte": at_seconds(at) },
             })
             .await
             .map_err(db_error)?;
@@ -773,6 +951,7 @@ impl Evaluator {
                         .map(|k| text(k))
                         .find(|n| !n.is_empty())
                         .map(str::to_string),
+                    ..DeviceEvidence::default()
                 });
             }
         }
@@ -847,14 +1026,57 @@ impl Evaluator {
             self.outages(organization, site, &deployment.devices, pushed_at, at)
                 .await?,
         );
+        let prior_events = self
+            .prior(
+                organization,
+                site,
+                &deployment.devices,
+                &scope,
+                &device_events,
+                pushed_at,
+            )
+            .await?;
         let overlapping = self.overlapping(group, site, pushed_at, at).await?;
         Ok(Gathered {
             pushed_at,
             devices: deployment.devices,
             scope,
             device_events,
+            prior_events,
             overlapping,
         })
+    }
+
+    /// What the reached devices reported in the day before the push. Read only when one of the events since is of
+    /// a kind the scope watches: most checks have none, and the day's events are many.
+    async fn prior(
+        &self,
+        organization: &Organization,
+        site: &str,
+        devices: &BTreeMap<String, Family>,
+        scope: &[ScopeItem],
+        events: &[DeviceEvidence],
+        pushed_at: i64,
+    ) -> Result<Vec<DeviceEvidence>, PyError> {
+        let watched = events.iter().any(|e| {
+            scope
+                .iter()
+                .any(|i| i.device_events.contains(&e.event_type.as_str()))
+        });
+        if !watched {
+            return Ok(Vec::new());
+        }
+        let mut prior = self
+            .outages(
+                organization,
+                site,
+                devices,
+                pushed_at - PRIOR_WINDOW,
+                pushed_at,
+            )
+            .await?;
+        prior.retain(|e| e.at < pushed_at);
+        Ok(prior)
     }
 
     /// The site-level measurements for what was gathered, as of `at`.
@@ -899,6 +1121,7 @@ impl Evaluator {
             scope: &gathered.scope,
             measurements,
             device_events: &gathered.device_events,
+            prior_events: &gathered.prior_events,
             client_counts: &[],
             pushed_at: gathered.pushed_at,
             now: at,
@@ -1012,32 +1235,43 @@ impl Evaluator {
             .map(to_document)
             .collect::<Result<_, _>>()?;
         let verdict_doc = to_document(&verdict)?;
-        let flag = Flag::of(&evaluation).next(verdict.grade, at);
+        let before = Flag::of(&evaluation);
+        let withdrawn = before.withdrawn_by(verdict.grade);
+        let flag = if withdrawn {
+            Flag::default()
+        } else {
+            before
+                .next(verdict.grade, at)
+                .ended(verdict.evidence_ended_at)
+        };
+        let mut set = doc! {
+            "pushed_at": at_seconds(gathered.pushed_at),
+            "devices": devices_doc,
+            "scope": scope_docs,
+            "verdict": verdict_doc,
+            "flagged": flag.grade.map(grade_name),
+            "flagged_at": flag.at,
+            "recovered_at": flag.recovered_at,
+            "rules_version": RULES_VERSION,
+            "last_error": Bson::Null,
+            "updated_at": now(),
+        };
+        if withdrawn {
+            set.insert("withdrawn", before.grade.map(grade_name));
+            set.insert("withdrawn_at", at);
+        }
         let status = if last {
             OutageEvaluationStatus::Final
         } else {
             OutageEvaluationStatus::Active
         };
+        set.insert("status", status.as_str());
+        set.insert("next_check_at", at_seconds(next));
         self.store
             .collection::<OutageEvaluation>()
             .update_one(
                 doc! { "_id": evaluation.id },
-                doc! {
-                    "$set": {
-                        "pushed_at": at_seconds(gathered.pushed_at),
-                        "devices": devices_doc,
-                        "scope": scope_docs,
-                        "verdict": verdict_doc,
-                        "flagged": flag.grade.map(grade_name),
-                        "flagged_at": flag.at,
-                        "recovered_at": flag.recovered_at,
-                        "last_error": Bson::Null,
-                        "status": status.as_str(),
-                        "next_check_at": at_seconds(next),
-                        "updated_at": now(),
-                    },
-                    "$inc": { "checks": 1 },
-                },
+                doc! { "$set": set, "$inc": { "checks": 1 } },
             )
             .await
             .map_err(db_error)?;
@@ -1068,11 +1302,12 @@ impl Evaluator {
     }
 }
 
-/// What one check changed in a flag that is worth announcing: a first flag, a raise from possibly to likely, or the
-/// first recovery since the latest flag.
+/// What one check changed in a flag that is worth announcing: a first flag, a raise from possibly to likely, the
+/// first recovery since the latest flag, or the flag being taken back.
 pub fn impact_transition(before: Flag, after: Flag) -> Option<crate::alerts::ImpactTransition> {
     use crate::alerts::ImpactTransition;
     match (before.grade, after.grade) {
+        (Some(_), None) => Some(ImpactTransition::Withdrawn),
         (None, Some(grade)) => Some(ImpactTransition::Flagged {
             likely: grade == Grade::Likely,
         }),
@@ -1087,7 +1322,7 @@ pub fn impact_transition(before: Flag, after: Flag) -> Option<crate::alerts::Imp
 }
 
 /// Whether a change at a site was ever flagged, and whether it has recovered since.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Flag {
     /// The most alarming of likely and possibly seen so far.
     pub grade: Option<Grade>,
@@ -1124,6 +1359,28 @@ impl Flag {
             }
         } else {
             self
+        }
+    }
+}
+
+impl Flag {
+    /// Whether a check that graded `grade` takes the flag back: it was only ever a possible cause, it is still
+    /// open, and the tests now place the drop outside the change's reach. A flag that reached likely, or that
+    /// already recovered, stays as the record of what was seen.
+    pub fn withdrawn_by(self, grade: Grade) -> bool {
+        self.grade == Some(Grade::Possibly)
+            && self.recovered_at.is_none()
+            && grade == Grade::Unrelated
+    }
+
+    /// The flag once the device events it stands on have all ended, at epoch seconds `ended`: recovered then.
+    pub fn ended(self, ended: Option<i64>) -> Self {
+        match (self.grade, ended) {
+            (Some(_), Some(ended)) => Self {
+                recovered_at: Some(self.recovered_at.unwrap_or(at_seconds(ended))),
+                ..self
+            },
+            _ => self,
         }
     }
 }

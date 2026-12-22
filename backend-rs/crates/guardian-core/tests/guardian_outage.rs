@@ -128,6 +128,8 @@ fn verdict(grade: Grade, signals: Vec<SignalVerdict>) -> Verdict {
         expected: Vec::new(),
         overlapping: false,
         unmonitored: None,
+        discounted_evidence: Vec::new(),
+        evidence_ended_at: None,
     }
 }
 
@@ -582,6 +584,7 @@ fn devices_a_verdict_names_are_impacted() {
         at,
         port: None,
         device_name: None,
+        ..Default::default()
     };
     let as_of = frame().as_of.micros() / 1_000_000;
     v.device_evidence = vec![
@@ -642,6 +645,7 @@ fn impacted_devices_are_listed_worst_first_and_bounded() {
         at: 0,
         port: None,
         device_name: None,
+        ..Default::default()
     };
     let mut likely = verdict(Grade::Likely, vec![]);
     likely.device_evidence = (10..22).rev().map(event).collect();
@@ -812,6 +816,7 @@ fn evidence_cites_each_site_and_the_conclusion_holds() {
         at: 0,
         port: None,
         device_name: None,
+        ..Default::default()
     }];
     let replay = replay(
         &[

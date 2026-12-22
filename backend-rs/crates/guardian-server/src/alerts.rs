@@ -906,6 +906,8 @@ pub enum ImpactTransition {
         likely: bool,
     },
     Recovered,
+    /// The flag was taken back: what raised it is not held against the change.
+    Withdrawn,
 }
 
 /// Announce an impact transition once per change: the first site to flag a change (or to raise it to likely)
@@ -947,6 +949,14 @@ pub async fn notify_impact(
             "Impact recovered".to_string(),
             format!("{site_name} recovered after the change {actor} made to {objects}."),
             format!("impact:{}:recovered", group.id.to_hex()),
+        ),
+        ImpactTransition::Withdrawn => (
+            NotificationSeverity::Ok,
+            "Impact flag withdrawn".to_string(),
+            format!(
+                "What degraded at {site_name} is not held against the change {actor} made to {objects}."
+            ),
+            format!("impact:{}:withdrawn", group.id.to_hex()),
         ),
     };
     notifications::emit(

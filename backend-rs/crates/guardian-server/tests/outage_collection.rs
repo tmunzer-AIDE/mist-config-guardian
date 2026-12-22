@@ -1071,6 +1071,7 @@ async fn a_collected_change_feeds_the_verdict() {
             scope,
             measurements,
             device_events: &[],
+            prior_events: &[],
             client_counts: &[],
             pushed_at: PUSH,
             now,

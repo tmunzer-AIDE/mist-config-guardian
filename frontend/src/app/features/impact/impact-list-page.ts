@@ -1,4 +1,4 @@
-import { ImpactQuality } from '../../core/outage.model';
+import { ImpactQuality, incidentState } from '../../core/outage.model';
 import { LiveService } from '../../core/live.service';
 import {
   ChangeDetectionStrategy,
@@ -70,7 +70,7 @@ function isFlagged(outage: OutageSummary): boolean {
 
 function filterOf(outage: OutageSummary): Exclude<ImpactFilter, 'all'> {
   if (dismissed(outage)) return 'not_related';
-  return outage.state ?? 'unresolved';
+  return incidentState(outage) ?? 'unresolved';
 }
 
 /**

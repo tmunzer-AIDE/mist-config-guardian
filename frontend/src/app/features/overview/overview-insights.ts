@@ -1,6 +1,6 @@
 import { ChangeGroupSummary } from '../../core/change-group.model';
 import { formatCount } from '../../core/format';
-import { OutageSummary } from '../../core/outage.model';
+import { incidentState, OutageSummary } from '../../core/outage.model';
 import { typeLabel } from '../../shared/change-impact';
 
 /**
@@ -46,9 +46,9 @@ export function outcomeOf(
   if (!detection) return { outcome: 'unknown', reason: null, state: null };
   if (outage) {
     if (outage.flagged === 'likely')
-      return { outcome: 'likely', reason: null, state: outage.state };
+      return { outcome: 'likely', reason: null, state: incidentState(outage) };
     if (outage.flagged === 'possibly')
-      return { outcome: 'possible', reason: null, state: outage.state };
+      return { outcome: 'possible', reason: null, state: incidentState(outage) };
     if (outage.grade === null) return { outcome: 'watching', reason: null, state: null };
     if (outage.grade === 'not_monitored')
       return { outcome: 'unmonitored', reason: outage.reason || NO_SITE, state: null };

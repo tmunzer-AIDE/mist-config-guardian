@@ -6,6 +6,12 @@
 //! untouched peers share, a failing classifier the change cannot explain, and other changes in the same window. A drop
 //! has to pass all of them to be called likely; hard evidence on a device that received the change settles it at once.
 //!
+//! A device event is hard evidence only where it sits on what the change touched: a port event on a port the change
+//! set, or an event of the device as a whole on a device that received the push, and in both cases only when the
+//! same device (and port) was not already reporting it in the day before. Every event the scope watches is kept with
+//! the scope item and rule it matched; those that do not count are listed with the reason instead of dropped, so a
+//! reader sees what followed the push and why it is not held against the change.
+//!
 //! This is a pure function of its inputs and a previous verdict (for persistence), so it can be replayed over stored
 //! measurements to calibrate the [`Thresholds`]. The default thresholds are the starting values from the analysis.
 
@@ -112,8 +118,31 @@ pub struct SignalMeasurement {
     pub error: Option<String>,
 }
 
+/// How a device event is tied to a change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MatchRule {
+    /// A port event on a port the change set.
+    ChangedPort,
+    /// An event of the device as a whole, on a device that received the change.
+    ReceivedPush,
+    /// A port event on a switch the change reached, on a port the change did not name: it reaches every port, or
+    /// names none.
+    AnyPort,
+}
+
+/// Why a matched event is not held against the change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Discount {
+    /// The same device, and port, reported the same event in the day before the push.
+    AlreadyHappening,
+    /// Not on a port the change set ([`MatchRule::AnyPort`]).
+    PortNotChanged,
+}
+
 /// A device event seen after the push on a device that received the change.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct DeviceEvidence {
     pub event_type: String,
     pub device_mac: String,
@@ -125,6 +154,19 @@ pub struct DeviceEvidence {
     /// The device's name as the event gives it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device_name: Option<String>,
+    /// Position of the scope item the event is held against, set by the verdict. Evidence stored before it existed
+    /// reads as none, as do the three fields below.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub item: Option<usize>,
+    /// The rule that tied the event to that item.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule: Option<MatchRule>,
+    /// Why the event does not count, on the events a verdict lists as seen but not held against the change.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discount: Option<Discount>,
+    /// When the device reported the matching recovery (the port came up, the device reconnected), epoch seconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ended_at: Option<i64>,
 }
 
 /// Client failures on a changed WLAN, counted over equal windows before and after the push.
@@ -142,6 +184,9 @@ pub struct Inputs<'a> {
     pub scope: &'a [ScopeItem],
     pub measurements: &'a [SignalMeasurement],
     pub device_events: &'a [DeviceEvidence],
+    /// What the same devices reported in the day before the push: an event they were already reporting then is
+    /// not evidence against the change.
+    pub prior_events: &'a [DeviceEvidence],
     pub client_counts: &'a [ClientCounts],
     /// When the devices applied the change (the configured event), epoch seconds.
     pub pushed_at: i64,
@@ -231,8 +276,16 @@ pub struct SignalVerdict {
 pub struct Verdict {
     pub grade: Grade,
     pub signals: Vec<SignalVerdict>,
-    /// Device events that settled the verdict.
+    /// Device events that settled the verdict, each with the scope item and the rule it matched.
     pub device_evidence: Vec<DeviceEvidence>,
+    /// Device events the change's scope watches that are not held against it, each with the reason: the first
+    /// [`MAX_DISCOUNTED`] of them. Verdicts stored before it existed read as none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub discounted_evidence: Vec<DeviceEvidence>,
+    /// When the last of the device events ended, when the verdict stands on device events alone and every one of
+    /// them has: the outage is over then, though the change is still what it is graded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence_ended_at: Option<i64>,
     /// Client failures that settled it: the item, the kind, and the counts before and after.
     pub client_evidence: Vec<(usize, ClientEvidence, u64, u64)>,
     /// Scope items whose effect is intended.
@@ -448,28 +501,127 @@ pub fn intended(item: &ScopeItem) -> bool {
 /// Device events that happen on one port, which the event names.
 pub const PORT_EVENT_TYPES: &[&str] = &["SW_PORT_DOWN", "SW_POE_PORT_DISABLED"];
 
-/// Whether an event is hard evidence against this item: the item watches its type, it happened on a device the item
-/// changed, and, for a port event, on a port the item changed and did not disable.
-fn covers(item: &ScopeItem, event: &DeviceEvidence) -> bool {
+/// The most events a verdict lists as seen but not held against the change.
+pub const MAX_DISCOUNTED: usize = 50;
+
+/// How far before the push the devices' own events are read, to tell what they were already reporting.
+pub const PRIOR_WINDOW: i64 = 86_400;
+
+/// The event that says an outage event is over, on the same device and port.
+pub fn recovery_of(event_type: &str) -> Option<&'static str> {
+    Some(match event_type {
+        "AP_DISCONNECTED" => "AP_CONNECTED",
+        "SW_DISCONNECTED" => "SW_CONNECTED",
+        "GW_DISCONNECTED" => "GW_CONNECTED",
+        "SW_PORT_DOWN" => "SW_PORT_UP",
+        "SW_POE_PORT_DISABLED" => "SW_POE_PORT_ENABLED",
+        "SW_BGP_NEIGHBOR_DOWN" => "SW_BGP_NEIGHBOR_UP",
+        "SW_OSPF_NEIGHBOR_DOWN" => "SW_OSPF_NEIGHBOR_UP",
+        "GW_BGP_NEIGHBOR_DOWN" => "GW_BGP_NEIGHBOR_UP",
+        "GW_OSPF_NEIGHBOR_DOWN" => "GW_OSPF_NEIGHBOR_UP",
+        "GW_TUNNEL_DOWN" => "GW_TUNNEL_UP",
+        "GW_VPN_PATH_DOWN" => "GW_VPN_PATH_UP",
+        _ => return None,
+    })
+}
+
+/// How an event is tied to this item, if it is: the item watches its type, it happened on a device the item
+/// changed, and, for a port event, on a port the item did not disable. A port the item set is the strong tie; a
+/// port of a switch whose every port the item reaches, or of one where it names none, is the weak one.
+fn matched(item: &ScopeItem, event: &DeviceEvidence) -> Option<MatchRule> {
     if !item.device_events.contains(&event.event_type.as_str()) {
-        return false;
+        return None;
     }
     if !item.devices.is_empty() && !item.devices.contains(&event.device_mac) {
-        return false;
+        return None;
     }
     if !PORT_EVENT_TYPES.contains(&event.event_type.as_str()) {
-        return true;
+        return Some(MatchRule::ReceivedPush);
     }
-    // A change that names its ports answers only for them; one that reaches every port, or names none, for all.
     let every_port = item.all_ports || item.ports.is_empty();
     let Some(port) = event.port.as_deref().filter(|p| !p.is_empty()) else {
-        return every_port;
+        return every_port.then_some(MatchRule::AnyPort);
     };
     if item.disabled_ports.iter().any(|p| port_matches(p, port)) {
         // Losing what was behind a disabled port is what the administrator asked for.
-        return false;
+        return None;
     }
-    every_port || item.ports.iter().any(|p| port_matches(p, port))
+    if item.ports.iter().any(|p| port_matches(p, port)) {
+        return Some(MatchRule::ChangedPort);
+    }
+    every_port.then_some(MatchRule::AnyPort)
+}
+
+/// Whether two events are the same thing happening again: the same type on the same device and, when either names
+/// a port, the same port.
+fn same_source(a: &DeviceEvidence, b: &DeviceEvidence, event_type: &str) -> bool {
+    let port = |e: &DeviceEvidence| {
+        e.port
+            .as_deref()
+            .map(|p| {
+                p.split_once('.')
+                    .map_or(p, |(name, _)| name)
+                    .trim()
+                    .to_ascii_lowercase()
+            })
+            .filter(|p| !p.is_empty())
+    };
+    b.event_type == event_type && a.device_mac == b.device_mac && port(a) == port(b)
+}
+
+/// The device events the scope watches, split into those held against the change and those seen but discounted.
+/// Each carries the item and rule of its strongest tie; the first group also when its recovery came.
+fn weigh_events(
+    monitored: &[(usize, &ScopeItem)],
+    events: &[DeviceEvidence],
+    prior: &[DeviceEvidence],
+    pushed_at: i64,
+    now: i64,
+) -> (Vec<DeviceEvidence>, Vec<DeviceEvidence>) {
+    let mut held = Vec::new();
+    let mut discounted = Vec::new();
+    for event in events.iter().filter(|e| (pushed_at..=now).contains(&e.at)) {
+        let Some((item, rule)) = monitored
+            .iter()
+            .filter_map(|(at, i)| matched(i, event).map(|rule| (*at, rule)))
+            .min_by_key(|(at, rule)| (*rule, *at))
+        else {
+            continue;
+        };
+        let mut event = DeviceEvidence {
+            item: Some(item),
+            rule: Some(rule),
+            discount: None,
+            ended_at: None,
+            ..event.clone()
+        };
+        // Before the push, whenever it was received: an event can arrive after the push it preceded.
+        let already = prior
+            .iter()
+            .chain(events)
+            .any(|p| p.at < pushed_at && same_source(&event, p, &event.event_type));
+        if already {
+            event.discount = Some(Discount::AlreadyHappening);
+        } else if rule == MatchRule::AnyPort {
+            event.discount = Some(Discount::PortNotChanged);
+        }
+        if event.discount.is_some() {
+            if discounted.len() < MAX_DISCOUNTED {
+                discounted.push(event);
+            }
+            continue;
+        }
+        event.ended_at = recovery_of(&event.event_type).and_then(|recovery| {
+            events
+                .iter()
+                .filter(|later| later.at > event.at && later.at <= now)
+                .filter(|later| same_source(&event, later, recovery))
+                .map(|later| later.at)
+                .min()
+        });
+        held.push(event);
+    }
+    (held, discounted)
 }
 
 /// Whether a port name as Mist writes it in configuration (`ge-0/0/1`, a range such as `ge-0/0/1-4`, or a list of
@@ -519,13 +671,13 @@ pub fn judge(inputs: &Inputs<'_>) -> Verdict {
         .filter(|(_, i)| intended(i))
         .map(|(at, _)| *at)
         .collect();
-    let device_evidence: Vec<DeviceEvidence> = inputs
-        .device_events
-        .iter()
-        .filter(|e| (inputs.pushed_at..=inputs.now).contains(&e.at))
-        .filter(|e| monitored.iter().any(|(_, i)| covers(i, e)))
-        .cloned()
-        .collect();
+    let (device_evidence, discounted_evidence) = weigh_events(
+        &monitored,
+        inputs.device_events,
+        inputs.prior_events,
+        inputs.pushed_at,
+        inputs.now,
+    );
     let client_evidence: Vec<(usize, ClientEvidence, u64, u64)> = inputs
         .client_counts
         .iter()
@@ -548,10 +700,42 @@ pub fn judge(inputs: &Inputs<'_>) -> Verdict {
                 .then(|| judge_signal(inputs, item, m))
         })
         .collect();
+    conclude(
+        monitored.is_empty(),
+        Evidence {
+            device: device_evidence,
+            discounted: discounted_evidence,
+            client: client_evidence,
+        },
+        signals,
+        expected,
+        inputs.overlapping_changes == 0,
+    )
+}
+
+/// The hard evidence a verdict is concluded from.
+struct Evidence {
+    device: Vec<DeviceEvidence>,
+    discounted: Vec<DeviceEvidence>,
+    client: Vec<(usize, ClientEvidence, u64, u64)>,
+}
+
+/// The verdict that the weighed evidence and the judged signals add up to.
+fn conclude(
+    nothing_monitored: bool,
+    evidence: Evidence,
+    signals: Vec<SignalVerdict>,
+    expected: Vec<usize>,
+    exclusive: bool,
+) -> Verdict {
+    let Evidence {
+        device: device_evidence,
+        discounted: discounted_evidence,
+        client: client_evidence,
+    } = evidence;
     let hard_evidence = !device_evidence.is_empty() || !client_evidence.is_empty();
-    let exclusive = inputs.overlapping_changes == 0;
     let mut unmonitored = None;
-    let grade = if monitored.is_empty() {
+    let grade = if nothing_monitored {
         unmonitored = Some(Unmonitored::NothingReached);
         Grade::NotMonitored
     } else if hard_evidence {
@@ -588,13 +772,82 @@ pub fn judge(inputs: &Inputs<'_>) -> Verdict {
                         .iter()
                         .all(|test| outcome_of(s, *test) == Some(Outcome::Passed))
             }));
+    // Over when every device event has its recovery and nothing else holds the flag up.
+    let flagged_signal = signals
+        .iter()
+        .any(|s| matches!(s.grade, Grade::Likely | Grade::Possibly));
+    let evidence_ended_at = (matches!(grade, Grade::Likely | Grade::Possibly)
+        && !device_evidence.is_empty()
+        && client_evidence.is_empty()
+        && !flagged_signal)
+        .then(|| {
+            device_evidence
+                .iter()
+                .map(|e| e.ended_at)
+                .collect::<Option<Vec<i64>>>()
+                .and_then(|ended| ended.into_iter().max())
+        })
+        .flatten();
     Verdict {
         grade,
         signals,
         device_evidence,
+        discounted_evidence,
+        evidence_ended_at,
         client_evidence,
         expected,
         overlapping,
         unmonitored,
     }
+}
+
+/// A stored verdict weighed again under the present rules, from what the devices reported: the signals keep the
+/// grades their measurements gave them, and the device events the verdict held or discounted are matched afresh
+/// against the scope. `events` are what the devices reported from the push to `now`, `prior` in the day before.
+pub fn reconsider(
+    verdict: &Verdict,
+    scope: &[ScopeItem],
+    events: &[DeviceEvidence],
+    prior: &[DeviceEvidence],
+    pushed_at: i64,
+    now: i64,
+) -> Verdict {
+    let monitored: Vec<(usize, &ScopeItem)> = scope
+        .iter()
+        .enumerate()
+        .filter(|(_, i)| i.effect != Effect::NotPushed)
+        .collect();
+    // The events the verdict kept, and any recovery the devices reported since: the stored events are the record
+    // when the received ones have expired.
+    let mut known: Vec<DeviceEvidence> = verdict
+        .device_evidence
+        .iter()
+        .chain(&verdict.discounted_evidence)
+        .cloned()
+        .collect();
+    for event in events {
+        let kept = known
+            .iter()
+            .any(|k| k.at == event.at && same_source(k, event, &k.event_type));
+        if !kept {
+            known.push(event.clone());
+        }
+    }
+    known.sort_by(|a, b| {
+        (a.at, &a.event_type, &a.device_mac).cmp(&(b.at, &b.event_type, &b.device_mac))
+    });
+    let (device, discounted) = weigh_events(&monitored, &known, prior, pushed_at, now);
+    // Hard evidence was lowered to possibly only by another change there.
+    let exclusive = !verdict.overlapping;
+    conclude(
+        monitored.is_empty(),
+        Evidence {
+            device,
+            discounted,
+            client: verdict.client_evidence.clone(),
+        },
+        verdict.signals.clone(),
+        verdict.expected.clone(),
+        exclusive,
+    )
 }

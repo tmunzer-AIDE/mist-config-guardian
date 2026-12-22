@@ -166,6 +166,8 @@ fn verdict(grade: Grade) -> Document {
         expected: Vec::new(),
         overlapping: false,
         unmonitored: None,
+        discounted_evidence: Vec::new(),
+        evidence_ended_at: None,
     })
     .unwrap()
 }

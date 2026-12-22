@@ -7,10 +7,12 @@ use axum::extract::{Request, State};
 use axum::response::{IntoResponse, Response};
 use bson::oid::ObjectId;
 use bson::{Bson, DateTime, Document, doc};
-use guardian_core::outage_verdict::{Grade, Verdict};
+use guardian_core::outage_verdict::{Discount, Grade, MatchRule, Verdict};
 use guardian_core::vault::{Vault, webhook_payload_context};
 use guardian_server::mist::MistEndpoint;
-use guardian_server::outage_evaluation::{EVALUATE_JOB, Evaluator, Sweep, device_id};
+use guardian_server::outage_evaluation::{
+    EVALUATE_JOB, Evaluator, RULES_VERSION, Sweep, device_id,
+};
 use guardian_store::Store;
 use guardian_store::documents::organization::Organization;
 use guardian_store::documents::outage::{OutageEvaluation, OutageEvaluationStatus};
@@ -643,6 +645,26 @@ fn a_flag_keeps_the_worst_grade_and_clears_its_recovery_when_raised_again() {
             ..likely
         }
     );
+    // Taken back: only a flag that never rose above possibly, is still open, and is now placed elsewhere.
+    assert!(possibly.withdrawn_by(Grade::Unrelated));
+    assert!(!possibly.withdrawn_by(Grade::NoImpact));
+    assert!(!likely.withdrawn_by(Grade::Unrelated));
+    assert!(!none.withdrawn_by(Grade::Unrelated));
+    assert!(
+        !possibly
+            .next(Grade::NoImpact, at(5))
+            .withdrawn_by(Grade::Unrelated)
+    );
+    // Over when its device events all ended, at the time the last one did.
+    assert_eq!(likely.ended(None), likely);
+    assert_eq!(none.ended(Some(9)), none);
+    assert_eq!(
+        likely.ended(Some(9)),
+        Flag {
+            recovered_at: Some(at(9)),
+            ..likely
+        }
+    );
     for grade in [Grade::Likely, Grade::ExpectedEffect, Grade::NotMonitored] {
         assert_eq!(parse_grade(&grade_name(grade)), Some(grade));
     }
@@ -684,25 +706,12 @@ async fn only_the_reached_devices_own_outages_after_the_push_count() {
     lab.wlan_change("audit-1").await;
     lab.device_event(Some("audit-1"), "AP_CONFIGURED", AP, SITE, PUSH)
         .await;
-    lab.device_event(None, "AP_DISCONNECTED", AP, SITE, PUSH - 300)
-        .await;
     lab.device_event(None, "AP_DISCONNECTED", OTHER_AP, SITE, PUSH + 120)
         .await;
     lab.device_event(None, "AP_DISCONNECTED", AP, OTHER_SITE, PUSH + 120)
         .await;
     lab.device_event(None, "AP_RESTARTED", AP, SITE, PUSH + 120)
         .await;
-    // Delivered after the push, but it happened before.
-    lab.received_event(
-        None,
-        "AP_DISCONNECTED",
-        AP,
-        SITE,
-        PUSH - 60,
-        PUSH + 30,
-        false,
-    )
-    .await;
     // Stamped in milliseconds, with the MAC in upper case.
     lab.received_event(
         None,
@@ -724,13 +733,50 @@ async fn only_the_reached_devices_own_outages_after_the_push_count() {
         "{:?}",
         verdict.device_evidence
     );
+    let held = &verdict.device_evidence[0];
+    assert_eq!((held.device_mac.as_str(), held.at), (AP, PUSH + 240));
     assert_eq!(
-        (
-            verdict.device_evidence[0].device_mac.as_str(),
-            verdict.device_evidence[0].at
-        ),
-        (AP, PUSH + 240)
+        (held.item, held.rule, held.discount),
+        (Some(0), Some(MatchRule::ReceivedPush), None)
     );
+}
+
+#[tokio::test]
+async fn an_outage_the_device_already_had_before_the_push_is_not_held_against_the_change() {
+    for (occurred, received) in [
+        // The evening before, and just before the push but delivered after it.
+        (PUSH - 40_000, PUSH - 39_998),
+        (PUSH - 60, PUSH + 30),
+    ] {
+        let Some(lab) = Lab::new().await else { return };
+        lab.wlan_change("audit-1").await;
+        lab.device_event(Some("audit-1"), "AP_CONFIGURED", AP, SITE, PUSH)
+            .await;
+        lab.received_event(None, "AP_DISCONNECTED", AP, SITE, occurred, received, false)
+            .await;
+        // Another access point's history says nothing about this one.
+        lab.device_event(None, "AP_DISCONNECTED", OTHER_AP, SITE, PUSH - 500)
+            .await;
+        lab.device_event(None, "AP_DISCONNECTED", AP, SITE, PUSH + 240)
+            .await;
+        lab.sweep(PUSH).await;
+        lab.sweep(PUSH + 900).await;
+        let evaluation = lab.only().await;
+        let verdict = verdict(&evaluation);
+        assert!(
+            verdict.device_evidence.is_empty(),
+            "{:?}",
+            verdict.device_evidence
+        );
+        assert!(!matches!(verdict.grade, Grade::Likely | Grade::Possibly));
+        assert_eq!(evaluation.flagged, None);
+        assert_eq!(verdict.discounted_evidence.len(), 1);
+        let seen = &verdict.discounted_evidence[0];
+        assert_eq!(
+            (seen.at, seen.discount),
+            (PUSH + 240, Some(Discount::AlreadyHappening))
+        );
+    }
 }
 
 const SWITCH: &str = "34c515513120";
@@ -753,6 +799,165 @@ impl Lab {
         self.device_event(Some("audit-1"), "SW_CONFIGURED", SWITCH, SITE, PUSH)
             .await;
     }
+}
+
+impl Lab {
+    /// One switch gains a network nothing uses yet, which reaches every port, and applies it.
+    async fn network_change(&self) {
+        self.change(
+            "audit-1",
+            PUSH - 60,
+            &[SITE],
+            (
+                "devices",
+                Some(SITE),
+                doc! { "type": "switch", "mac": SWITCH, "networks": {} },
+                doc! { "type": "switch", "mac": SWITCH, "networks": { "test": { "vlan_id": "20" } } },
+            ),
+        )
+        .await;
+        self.device_event(Some("audit-1"), "SW_CONFIGURED", SWITCH, SITE, PUSH)
+            .await;
+    }
+
+    /// A port coming back up.
+    async fn port_up(&self, mac: &str, when: i64, port: &str) {
+        let payload = json!({ "type": "SW_PORT_UP", "mac": mac, "site_id": SITE, "timestamp": when, "port_id": port });
+        self.receipt(None, payload, when + 2, None).await;
+    }
+
+    /// Rewrite the one evaluation as the rules before [`RULES_VERSION`] stored it: flagged likely on these events.
+    async fn as_stored_before(&self, events: &[(&str, i64)]) {
+        let evidence: Vec<Document> = events
+            .iter()
+            .map(|(port, when)| doc! { "event_type": "SW_PORT_DOWN", "device_mac": SWITCH, "at": *when, "port": *port })
+            .collect();
+        self.store
+            .raw("outage_evaluations")
+            .update_one(
+                doc! {},
+                doc! {
+                    "$set": {
+                        "verdict.grade": "likely", "verdict.device_evidence": evidence,
+                        "flagged": "likely", "flagged_at": at(PUSH + 900), "recovered_at": Bson::Null,
+                        "status": "final",
+                    },
+                    "$unset": { "rules_version": "", "verdict.discounted_evidence": "", "verdict.unmonitored": "" },
+                },
+            )
+            .await
+            .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn a_port_the_change_did_not_set_is_seen_but_not_held_against_a_change_to_every_port() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.network_change().await;
+    for when in [PUSH + 833, PUSH + 869] {
+        lab.port_down(SWITCH, when, json!({ "port_id": "1/3/3" }))
+            .await;
+    }
+    lab.sweep(PUSH).await;
+    lab.sweep(PUSH + 900).await;
+    let evaluation = lab.only().await;
+    let verdict = verdict(&evaluation);
+    assert!(!matches!(verdict.grade, Grade::Likely | Grade::Possibly));
+    assert_eq!(evaluation.flagged, None);
+    assert_eq!(evaluation.rules_version, Some(RULES_VERSION));
+    assert!(verdict.device_evidence.is_empty());
+    assert_eq!(verdict.discounted_evidence.len(), 2);
+    let seen = &verdict.discounted_evidence[0];
+    assert_eq!(
+        (seen.item, seen.rule, seen.discount, seen.port.as_deref()),
+        (
+            Some(0),
+            Some(MatchRule::AnyPort),
+            Some(Discount::PortNotChanged),
+            Some("1/3/3")
+        )
+    );
+}
+
+#[tokio::test]
+async fn a_changed_port_that_came_back_up_ends_the_outage() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.port_change().await;
+    lab.port_down(SWITCH, PUSH + 80, json!({ "port_id": "1/1/11" }))
+        .await;
+    lab.sweep(PUSH).await;
+    lab.sweep(PUSH + 900).await;
+    let open = lab.only().await;
+    assert_eq!(open.flagged.as_deref(), Some("likely"));
+    assert_eq!(open.recovered_at, None);
+    // Another port coming up answers nothing; the changed one does.
+    lab.port_up(SWITCH, PUSH + 1000, "1/1/12").await;
+    lab.port_up(SWITCH, PUSH + 1100, "1/1/11").await;
+    lab.sweep(PUSH + 1800).await;
+    let over = lab.only().await;
+    let judged = verdict(&over);
+    assert_eq!(judged.grade, Grade::Likely);
+    assert_eq!(judged.device_evidence[0].ended_at, Some(PUSH + 1100));
+    assert_eq!(over.flagged.as_deref(), Some("likely"));
+    assert_eq!(over.recovered_at, Some(at(PUSH + 1100)));
+    // It went down again: open again.
+    lab.port_down(SWITCH, PUSH + 2000, json!({ "port_id": "1/1/11" }))
+        .await;
+    lab.sweep(PUSH + 2700).await;
+    assert_eq!(lab.only().await.recovered_at, None);
+}
+
+#[tokio::test]
+async fn a_flag_stored_under_the_older_rules_is_taken_back_when_its_events_no_longer_count() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.network_change().await;
+    lab.port_down(SWITCH, PUSH + 833, json!({ "port_id": "1/3/3" }))
+        .await;
+    lab.sweep(PUSH).await;
+    lab.sweep(PUSH + 900).await;
+    lab.as_stored_before(&[("1/3/3", PUSH + 833)]).await;
+    assert_eq!(lab.only().await.flagged.as_deref(), Some("likely"));
+    assert_eq!(lab.evaluator.regrade(at(PUSH + 90_000)).await.unwrap(), 1);
+    let evaluation = lab.only().await;
+    assert_eq!(evaluation.flagged, None);
+    assert_eq!(evaluation.flagged_at, None);
+    assert_eq!(evaluation.withdrawn.as_deref(), Some("likely"));
+    assert_eq!(evaluation.withdrawn_at, Some(at(PUSH + 90_000)));
+    assert_eq!(evaluation.rules_version, Some(RULES_VERSION));
+    let judged = verdict(&evaluation);
+    assert!(!matches!(judged.grade, Grade::Likely | Grade::Possibly));
+    assert!(judged.device_evidence.is_empty());
+    assert_eq!(
+        judged.discounted_evidence[0].discount,
+        Some(Discount::PortNotChanged)
+    );
+    // Weighed once.
+    assert_eq!(lab.evaluator.regrade(at(PUSH + 90_300)).await.unwrap(), 0);
+}
+
+#[tokio::test]
+async fn a_flag_stored_under_the_older_rules_stands_when_its_event_is_on_the_changed_port() {
+    let Some(lab) = Lab::new().await else { return };
+    lab.port_change().await;
+    lab.port_down(SWITCH, PUSH + 80, json!({ "port_id": "1/1/11" }))
+        .await;
+    lab.sweep(PUSH).await;
+    lab.sweep(PUSH + 900).await;
+    // The older rules also counted a port the change did not set.
+    lab.as_stored_before(&[("1/1/11", PUSH + 80), ("1/1/12", PUSH + 90)])
+        .await;
+    // The sweep weighs stored verdicts again before anything else.
+    lab.sweep(PUSH + 90_000).await;
+    let evaluation = lab.only().await;
+    assert_eq!(evaluation.flagged.as_deref(), Some("likely"));
+    assert_eq!(evaluation.flagged_at, Some(at(PUSH + 900)));
+    assert_eq!(evaluation.withdrawn, None);
+    let judged = verdict(&evaluation);
+    assert_eq!(judged.grade, Grade::Likely);
+    assert_eq!(judged.device_evidence.len(), 1);
+    assert_eq!(judged.device_evidence[0].rule, Some(MatchRule::ChangedPort));
+    assert_eq!(judged.discounted_evidence.len(), 0, "1/1/12 names no item");
+    assert_eq!(evaluation.recovered_at, None);
 }
 
 #[tokio::test]
