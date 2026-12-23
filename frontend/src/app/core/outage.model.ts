@@ -4,7 +4,9 @@
  * One row is one change, graded by the most alarming verdict among the sites
  * it reached. A change flagged `likely` or `possibly` is an incident: `ongoing`
  * while a site still shows the effect, `unresolved` when checks ended without
- * clear evidence, and `recovered` once all affected sites cleared.
+ * clear evidence, and `recovered` once all affected sites cleared. `withdrawn`
+ * is a flag the detection took back: what raised it is not held against the
+ * change, so the change is no longer flagged.
  */
 
 export type OutageGrade =
@@ -16,7 +18,15 @@ export type OutageGrade =
   | 'not_enough_data'
   | 'not_monitored';
 
-export type OutageState = 'ongoing' | 'unresolved' | 'recovered';
+export type OutageState = 'ongoing' | 'unresolved' | 'recovered' | 'withdrawn';
+
+/** The states of a change that is flagged. */
+export type IncidentState = Exclude<OutageState, 'withdrawn'>;
+
+/** A flagged change's state; a withdrawn flag is no incident. */
+export function incidentState(outage: { state: OutageState | null }): IncidentState | null {
+  return outage.state === 'withdrawn' ? null : outage.state;
+}
 
 export interface OutageFeedbackCounts {
   related: number;
@@ -129,17 +139,35 @@ export interface OutageSite {
   devices: OutageDevice[];
   scope: OutageScopeItem[];
   signals: OutageSignal[];
-  device_evidence: {
-    event_type: string;
-    device_mac: string;
-    /** The device's name as its event gave it; absent from older answers. */
-    device_name?: string | null;
-    /** The port the event names, for a port event; absent from older answers. */
-    port?: string | null;
-    at: string;
-  }[];
+  /** The grade of a flag that was taken back, when none stands in its place. */
+  withdrawn?: OutageGrade | null;
+  withdrawn_at?: string | null;
+  /** Device events held against the change. */
+  device_evidence: OutageDeviceEvent[];
+  /** Device events the change's scope watches that are not held against it, each with the reason. */
+  discounted_evidence?: OutageDeviceEvent[];
   client_evidence: { effect: string | null; kind: string; before: number; after: number }[];
   expected: { effect: string | null; expected: string | null; ssid: string | null }[];
+}
+
+export interface OutageDeviceEvent {
+  event_type: string;
+  device_mac: string;
+  /** The device's name as its event gave it; absent from older answers. */
+  device_name?: string | null;
+  /** The port the event names, for a port event; absent from older answers. */
+  port?: string | null;
+  at: string;
+  /** When the device reported the matching recovery, such as the port coming back up. */
+  ended_at?: string | null;
+  /** How the event is tied to the change; absent on evidence stored before the tie was kept. */
+  rule?: 'changed_port' | 'received_push' | 'any_port' | null;
+  /** Why the event is not held against the change. */
+  discount?: 'already_happening' | 'port_not_changed' | null;
+  /** The changed object, effect and changed paths the event is read against. */
+  object?: { logical_object_id: string; object_type: string; object_name: string } | null;
+  effect?: string | null;
+  paths?: string[] | null;
 }
 
 export interface OutageFeedbackEntry {

@@ -78,6 +78,10 @@
                 </p>
               }
 
+              @if (site.withdrawn) {
+                <p class="cap" data-withdrawn>{{ site.withdrawn }}</p>
+              }
+
               @for (line of site.changed; track $index) {
                 <p class="cap" data-changed-ports>{{ line }}</p>
               }
@@ -100,6 +104,7 @@
                             <th scope="col">Port</th>
                           }
                           <th scope="col">At</th>
+                          <th scope="col">Held against</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -110,7 +115,57 @@
                             @if (site.ports) {
                               <td class="mono">{{ device.port }}</td>
                             }
+                            <td class="num">
+                              {{ device.at }}
+                              @if (device.ended) {
+                                <span class="sub">ended {{ device.ended }}</span>
+                              }
+                            </td>
+                            <td data-held>{{ device.held || 'Not recorded' }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              }
+
+              @if (site.seen.length) {
+                <div class="stack" style="--g: 8px" data-seen>
+                  <h3 class="h3">Also seen, not held against this change</h3>
+                  <div
+                    class="tbl-wrap"
+                    role="region"
+                    [attr.aria-label]="'Device events at ' + site.name + ' not held against this change'"
+                    tabindex="0"
+                  >
+                    <table class="tbl">
+                      <thead>
+                        <tr>
+                          <th scope="col">Device</th>
+                          <th scope="col">Event</th>
+                          @if (site.seenPorts) {
+                            <th scope="col">Port</th>
+                          }
+                          <th scope="col">At</th>
+                          <th scope="col">Why not</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (device of site.seen; track $index) {
+                          <tr>
+                            <th scope="row">{{ device.name }}</th>
+                            <td>{{ device.event }}</td>
+                            @if (site.seenPorts) {
+                              <td class="mono">{{ device.port }}</td>
+                            }
                             <td class="num">{{ device.at }}</td>
+                            <td>
+                              {{ device.why }}
+                              @if (device.held) {
+                                <span class="sub">read against {{ device.held }}</span>
+                              }
+                            </td>
                           </tr>
                         }
                       </tbody>

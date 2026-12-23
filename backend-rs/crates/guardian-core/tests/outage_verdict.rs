@@ -5,8 +5,8 @@ use guardian_core::change_scope::{
     ClientEvidence, ObjectChange, ObjectEvent, ScopeItem, scope_change,
 };
 use guardian_core::outage_verdict::{
-    Bucket, ClassifierShare, ClientCounts, DeviceEvidence, Grade, Inputs, Outcome,
-    SignalMeasurement, Test, Thresholds, Unmonitored, Verdict, judge,
+    Bucket, ClassifierShare, ClientCounts, DeviceEvidence, Discount, Grade, Inputs, MatchRule,
+    Outcome, SignalMeasurement, Test, Thresholds, Unmonitored, Verdict, judge,
 };
 
 const PUSH: i64 = 1_800_000_000;
@@ -69,6 +69,7 @@ struct Case {
     scope: Vec<ScopeItem>,
     measurements: Vec<SignalMeasurement>,
     device_events: Vec<DeviceEvidence>,
+    prior_events: Vec<DeviceEvidence>,
     client_counts: Vec<ClientCounts>,
     now: i64,
     overlapping: usize,
@@ -80,6 +81,7 @@ impl Case {
             scope,
             measurements: Vec::new(),
             device_events: Vec::new(),
+            prior_events: Vec::new(),
             client_counts: Vec::new(),
             now: PUSH + 3600,
             overlapping: 0,
@@ -91,6 +93,7 @@ impl Case {
             scope: &self.scope,
             measurements: &self.measurements,
             device_events: &self.device_events,
+            prior_events: &self.prior_events,
             client_counts: &self.client_counts,
             pushed_at: PUSH,
             now: self.now,
@@ -437,6 +440,7 @@ fn hard_evidence_after_the_push_settles_the_verdict() {
         at: PUSH + 60,
         port: None,
         device_name: None,
+        ..Default::default()
     });
     let verdict = case.judge(None);
     assert_eq!(verdict.grade, Grade::Likely);
@@ -449,6 +453,7 @@ fn hard_evidence_after_the_push_settles_the_verdict() {
         at: PUSH - 1,
         port: None,
         device_name: None,
+        ..Default::default()
     });
     early.device_events.push(DeviceEvidence {
         event_type: "SW_PORT_DOWN".into(),
@@ -456,6 +461,7 @@ fn hard_evidence_after_the_push_settles_the_verdict() {
         at: PUSH + 60,
         port: None,
         device_name: None,
+        ..Default::default()
     });
     let verdict = early.judge(None);
     assert_eq!(verdict.grade, Grade::NotMonitored);
@@ -473,6 +479,7 @@ fn hard_evidence_with_another_change_at_the_site_is_only_possibly() {
         at: PUSH + 60,
         port: None,
         device_name: None,
+        ..Default::default()
     });
     let verdict = case.judge(None);
     assert_eq!(verdict.grade, Grade::Possibly);
@@ -685,6 +692,7 @@ fn changes_that_reach_no_device_are_not_monitored() {
         at: PUSH + 10,
         port: None,
         device_name: None,
+        ..Default::default()
     });
     case.client_counts.push(ClientCounts {
         item: 0,
@@ -884,7 +892,7 @@ fn port_down(mac: &str, port: Option<&str>) -> DeviceEvidence {
         device_mac: mac.into(),
         at: PUSH + 60,
         port: port.map(str::to_string),
-        device_name: None,
+        ..Default::default()
     }
 }
 
@@ -924,8 +932,9 @@ fn a_port_going_down_counts_only_on_a_port_the_change_touched() {
 }
 
 #[test]
-fn a_change_to_every_port_answers_for_any_of_them() {
-    // A port profile reaches every port that uses it, on every switch the template is pushed to.
+fn a_change_to_every_port_does_not_answer_for_a_port_it_did_not_set() {
+    // A port profile reaches every port that uses it, on every switch the template is pushed to: which ports those
+    // are is not known, so a port going down there is seen and named, never held against the change.
     let profile = modified(
         "networktemplates",
         doc! { "port_usages": { "ap": { "mode": "trunk" } } },
@@ -934,9 +943,21 @@ fn a_change_to_every_port_answers_for_any_of_them() {
     for port in [Some("ge-0/0/7"), None] {
         let mut case = Case::new(profile.clone());
         case.device_events.push(port_down("5c5b35000002", port));
-        assert_eq!(case.judge(None).grade, Grade::Likely);
+        let verdict = case.judge(None);
+        assert_eq!(verdict.grade, Grade::NotMonitored);
+        assert!(verdict.device_evidence.is_empty());
+        assert_eq!(verdict.evidence_ended_at, None);
+        let seen = &verdict.discounted_evidence[0];
+        assert_eq!(
+            (seen.item, seen.rule, seen.discount),
+            (
+                Some(0),
+                Some(MatchRule::AnyPort),
+                Some(Discount::PortNotChanged)
+            )
+        );
     }
-    // Named ports next to a profile: the profile still reaches the others.
+    // Named ports next to a profile: the named port is held against the change, the others are not.
     let both = modified(
         "devices",
         doc! { "type": "switch", "mac": "34c515513120", "port_usages": { "ap": { "mode": "trunk" } } },
@@ -946,7 +967,192 @@ fn a_change_to_every_port_answers_for_any_of_them() {
     let mut case = Case::new(both);
     case.device_events
         .push(port_down("34c515513120", Some("1/1/20")));
+    assert_eq!(case.judge(None).grade, Grade::NotMonitored);
+    case.device_events
+        .push(port_down("34c515513120", Some("1/1/11")));
+    let verdict = case.judge(None);
+    assert_eq!(verdict.grade, Grade::Likely);
+    assert_eq!(verdict.device_evidence.len(), 1);
+    assert_eq!(
+        verdict.device_evidence[0].rule,
+        Some(MatchRule::ChangedPort)
+    );
+    assert_eq!(verdict.device_evidence[0].discount, None);
+    assert_eq!(verdict.discounted_evidence.len(), 1);
+}
+
+#[test]
+fn a_new_network_in_a_template_is_not_blamed_for_a_port_that_keeps_going_down() {
+    // A network template gained a network nothing uses; one switch then reported two of its ports down seven times.
+    let scope = modified(
+        "networktemplates",
+        doc! { "networks": { "vlan10": { "vlan_id": "10" } } },
+        doc! { "networks": { "vlan10": { "vlan_id": "10" }, "test": { "vlan_id": "20", "subnet": "" } } },
+    );
+    assert!(scope[0].all_ports);
+    let mut case = Case::new(scope);
+    for (seconds, port) in [
+        (833, "1/3/3"),
+        (869, "1/3/3"),
+        (1148, "1/3/2"),
+        (1858, "1/3/3"),
+    ] {
+        let mut event = port_down("d4e053b1a800", Some(port));
+        event.at = PUSH + seconds;
+        case.device_events.push(event);
+    }
+    // The service level the change can move was measured and did not drop.
+    case.measurements
+        .push(measurement(0, "switch-stc", buckets(2.0, 0.0, case.now)));
+    let verdict = case.judge(None);
+    assert_eq!(verdict.grade, Grade::NoImpact);
+    assert!(verdict.device_evidence.is_empty());
+    assert_eq!(verdict.discounted_evidence.len(), 4);
+    assert!(
+        verdict
+            .discounted_evidence
+            .iter()
+            .all(|e| e.discount == Some(Discount::PortNotChanged))
+    );
+}
+
+#[test]
+fn an_event_the_device_was_already_reporting_before_the_push_is_not_evidence() {
+    let mut case = Case::new(switch_port());
+    case.device_events
+        .push(port_down("34c515513120", Some("1/1/11")));
     assert_eq!(case.judge(None).grade, Grade::Likely);
+    // The same port went down the evening before: it was flapping already.
+    let mut before = port_down("34c515513120", Some("1/1/11.0"));
+    before.at = PUSH - 40_000;
+    case.prior_events.push(before);
+    let verdict = case.judge(None);
+    assert_eq!(verdict.grade, Grade::NotMonitored);
+    assert!(verdict.device_evidence.is_empty());
+    let seen = &verdict.discounted_evidence[0];
+    assert_eq!(seen.rule, Some(MatchRule::ChangedPort));
+    assert_eq!(seen.discount, Some(Discount::AlreadyHappening));
+    // Another port, another switch or another kind of event before the push says nothing about this one.
+    for (mac, port, kind) in [
+        ("34c515513120", Some("1/1/12"), "SW_PORT_DOWN"),
+        ("34c515519999", Some("1/1/11"), "SW_PORT_DOWN"),
+        ("34c515513120", Some("1/1/11"), "SW_PORT_UP"),
+    ] {
+        let mut case = Case::new(switch_port());
+        case.device_events
+            .push(port_down("34c515513120", Some("1/1/11")));
+        let mut before = port_down(mac, port);
+        before.at = PUSH - 40_000;
+        before.event_type = kind.into();
+        case.prior_events.push(before);
+        assert_eq!(case.judge(None).grade, Grade::Likely);
+    }
+    // The device as a whole: a switch that already dropped off the day before.
+    let mut case = Case::new(switch_port());
+    let mut gone = port_down("34c515513120", None);
+    gone.event_type = "SW_DISCONNECTED".into();
+    case.device_events.push(gone.clone());
+    assert_eq!(
+        case.judge(None).device_evidence[0].rule,
+        Some(MatchRule::ReceivedPush)
+    );
+    gone.at = PUSH - 60;
+    case.prior_events.push(gone);
+    assert_eq!(case.judge(None).grade, Grade::NotMonitored);
+}
+
+#[test]
+fn device_events_that_all_ended_say_when_the_outage_was_over() {
+    let mut case = Case::new(switch_port());
+    case.device_events
+        .push(port_down("34c515513120", Some("1/1/11")));
+    let open = case.judge(None);
+    assert_eq!(open.device_evidence[0].ended_at, None);
+    assert_eq!(open.evidence_ended_at, None);
+    // The port came back up: on another port or another switch it would not answer this one.
+    for (mac, port) in [("34c515513120", "1/1/12"), ("34c515519999", "1/1/11")] {
+        let mut up = port_down(mac, Some(port));
+        up.event_type = "SW_PORT_UP".into();
+        up.at = PUSH + 200;
+        case.device_events.push(up);
+    }
+    assert_eq!(case.judge(None).evidence_ended_at, None);
+    let mut up = port_down("34c515513120", Some("1/1/11"));
+    up.event_type = "SW_PORT_UP".into();
+    up.at = PUSH + 300;
+    case.device_events.push(up.clone());
+    let over = case.judge(None);
+    // Still what the change did, and over.
+    assert_eq!(over.grade, Grade::Likely);
+    assert_eq!(over.device_evidence[0].ended_at, Some(PUSH + 300));
+    assert_eq!(over.evidence_ended_at, Some(PUSH + 300));
+    // It went down again and stayed down: not over.
+    let mut again = port_down("34c515513120", Some("1/1/11"));
+    again.at = PUSH + 400;
+    case.device_events.push(again);
+    let verdict = case.judge(None);
+    assert_eq!(verdict.device_evidence.len(), 2);
+    assert_eq!(verdict.evidence_ended_at, None);
+    // An event with no recovery of its own, such as a failed push, never ends.
+    let mut failed = Case::new(switch_port());
+    let mut event = port_down("34c515513120", None);
+    event.event_type = "SW_CONFIG_FAILED".into();
+    failed.device_events.push(event);
+    failed.device_events.push(up);
+    assert_eq!(failed.judge(None).evidence_ended_at, None);
+}
+
+#[test]
+fn a_stored_verdict_is_weighed_again_from_the_events_it_kept() {
+    use guardian_core::outage_verdict::reconsider;
+    // As the older rules stored it: any port of a reached switch counted against a change to every port.
+    let scope = modified(
+        "networktemplates",
+        doc! { "networks": {} },
+        doc! { "networks": { "test": { "vlan_id": "20" } } },
+    );
+    let mut case = Case::new(scope.clone());
+    case.measurements
+        .push(measurement(0, "switch-stc", buckets(2.0, 0.0, case.now)));
+    let mut stored = case.judge(None);
+    assert_eq!(stored.grade, Grade::NoImpact);
+    stored.grade = Grade::Likely;
+    stored.device_evidence = vec![port_down("d4e053b1a800", Some("1/3/3"))];
+    let again = reconsider(&stored, &scope, &[], &[], PUSH, case.now);
+    assert_eq!(again.grade, Grade::NoImpact);
+    assert_eq!(again.signals, stored.signals);
+    assert!(again.device_evidence.is_empty());
+    assert_eq!(
+        again.discounted_evidence[0].discount,
+        Some(Discount::PortNotChanged)
+    );
+    // Evidence on a port the change set stays; what the devices reported since tells whether it ended, and what
+    // they reported before whether it was new.
+    let scope = switch_port();
+    let mut held = Case::new(scope.clone()).judge(None);
+    held.grade = Grade::Likely;
+    held.device_evidence = vec![port_down("34c515513120", Some("1/1/11"))];
+    let again = reconsider(&held, &scope, &[], &[], PUSH, PUSH + 3600);
+    assert_eq!(again.grade, Grade::Likely);
+    assert_eq!(again.device_evidence[0].rule, Some(MatchRule::ChangedPort));
+    let mut up = port_down("34c515513120", Some("1/1/11"));
+    up.event_type = "SW_PORT_UP".into();
+    up.at = PUSH + 500;
+    // The stored event is among those received again: it is counted once.
+    let received = [port_down("34c515513120", Some("1/1/11")), up];
+    let again = reconsider(&held, &scope, &received, &[], PUSH, PUSH + 3600);
+    assert_eq!(again.device_evidence.len(), 1);
+    assert_eq!(again.evidence_ended_at, Some(PUSH + 500));
+    let mut before = port_down("34c515513120", Some("1/1/11"));
+    before.at = PUSH - 500;
+    let again = reconsider(&held, &scope, &[], &[before], PUSH, PUSH + 3600);
+    assert_eq!(again.grade, Grade::NotMonitored);
+    // Another change at the site had lowered it to possibly: it stays lowered.
+    held.grade = Grade::Possibly;
+    held.overlapping = true;
+    let again = reconsider(&held, &scope, &[], &[], PUSH, PUSH + 3600);
+    assert_eq!(again.grade, Grade::Possibly);
+    assert!(again.overlapping);
 }
 
 #[test]
@@ -1017,6 +1223,7 @@ fn a_quiet_signal_cannot_mask_a_failed_read_but_hard_evidence_still_wins() {
         at: case.now + 1,
         port: None,
         device_name: None,
+        ..Default::default()
     });
     assert_eq!(case.judge(None).grade, Grade::NotEnoughData);
     case.now += 1;

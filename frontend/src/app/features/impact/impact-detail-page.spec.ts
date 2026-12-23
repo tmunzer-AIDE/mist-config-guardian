@@ -229,6 +229,97 @@ describe('ImpactDetailPage', () => {
     ]);
   });
 
+  it('says what each device event is held against, and lists the ones that are not with the reason', async () => {
+    const template = { logical_object_id: 'o1', object_type: 'networktemplates', object_name: 'New_LD' };
+    await open(
+      impact({
+        flagged: null,
+        state: 'withdrawn',
+        grade: 'likely',
+        site_details: [
+          site({
+            signals: [],
+            client_evidence: [],
+            device_evidence: [
+              {
+                event_type: 'SW_PORT_DOWN',
+                device_mac: '34c515513120',
+                device_name: 'YYZ-6200',
+                port: '1/1/11',
+                at: '2026-09-07T09:13:20Z',
+                ended_at: '2026-09-07T09:20:00Z',
+                rule: 'changed_port',
+                object: { logical_object_id: 'o2', object_type: 'devices', object_name: 'YYZ-6200' },
+                effect: 'switch_ports',
+                paths: ['port_config.1/1/11.usage'],
+              },
+            ],
+          }),
+          site({
+            site_id: 'site-lille',
+            site_name: 'Lille',
+            status: 'final',
+            grade: 'no_impact',
+            flagged: null,
+            flagged_at: null,
+            onset: null,
+            withdrawn: 'likely',
+            withdrawn_at: '2026-09-07T11:00:00Z',
+            reason: 'The signals this change can move did not degrade.',
+            signals: [],
+            client_evidence: [],
+            device_evidence: [],
+            discounted_evidence: [
+              {
+                event_type: 'SW_PORT_DOWN',
+                device_mac: 'd4e053b1a800',
+                device_name: 'CX6405',
+                port: '1/3/3',
+                at: '2026-09-07T09:23:56Z',
+                rule: 'any_port',
+                discount: 'port_not_changed',
+                object: template,
+                effect: 'switch_ports',
+                paths: ['networks.test.subnet', 'networks.test.subnet6', 'networks.test.vlan_id'],
+              },
+              {
+                event_type: 'AP_DISCONNECTED',
+                device_mac: 'd420b0aa0001',
+                at: '2026-09-07T09:25:00Z',
+                rule: 'received_push',
+                discount: 'already_happening',
+                object: template,
+              },
+            ],
+          }),
+        ],
+      }),
+    );
+    expect(text('[data-held]')).toEqual([
+      'YYZ-6200 · port_config.1/1/11.usage: a port this change set',
+    ]);
+    expect(element.querySelector('[data-held]')?.parentElement?.textContent).toContain('ended');
+    expect(text('[data-withdrawn]')[0]).toContain('flagged as likely here until');
+    expect(text('[data-withdrawn]')[0]).toContain('The flag was withdrawn');
+    const seen = Array.from(element.querySelectorAll('[data-seen] tbody tr')).map((row) =>
+      Array.from(row.children).map((cell) => (cell.textContent ?? '').replace(/\s+/g, ' ').trim()),
+    );
+    expect(seen.map((row) => [row[0], row[1], row[2], row[4]])).toEqual([
+      [
+        'CX6405',
+        'SW_PORT_DOWN',
+        '1/3/3',
+        'Not on a port this change set read against New_LD · networks.test.subnet, networks.test.subnet6 and 1 more: a port this change did not set',
+      ],
+      [
+        'AP-Lobby',
+        'AP_DISCONNECTED',
+        '',
+        'Already happening before the change read against New_LD: a device that received this change',
+      ],
+    ]);
+  });
+
   it('keeps the port column away when no evidence is about a port', async () => {
     await open();
     expect(text('.tbl thead th')).not.toContain('Port');

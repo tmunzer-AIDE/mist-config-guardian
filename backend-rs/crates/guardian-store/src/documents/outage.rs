@@ -56,6 +56,16 @@ pub struct OutageEvaluation {
     /// The first check since the latest flag that no longer flagged it: the outage recovered then.
     #[serde(default)]
     pub recovered_at: Option<DateTime>,
+    /// The grade of a flag that was taken back: a later check, or the present rules applied to what was stored,
+    /// found that what raised it is not held against the change. `flagged` is empty again then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub withdrawn: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub withdrawn_at: Option<DateTime>,
+    /// The version of the evidence rules the verdict was last weighed under; none on verdicts from before they were
+    /// versioned.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rules_version: Option<i64>,
     /// Why the latest check could not run; the next one tries again.
     pub last_error: Option<String>,
     #[serde(default = "now")]

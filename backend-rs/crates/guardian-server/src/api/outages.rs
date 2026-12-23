@@ -21,7 +21,9 @@ use axum::response::{IntoResponse, Response};
 use bson::oid::ObjectId;
 use bson::{Bson, DateTime, Document, doc};
 use futures_util::TryStreamExt;
-use guardian_core::outage_verdict::{Grade, Outcome, Test, Unmonitored, Verdict};
+use guardian_core::outage_verdict::{
+    DeviceEvidence, Discount, Grade, Outcome, Test, Unmonitored, Verdict,
+};
 use guardian_store::documents::organization::Organization;
 use guardian_store::documents::outage::{
     OutageEvaluation, OutageEvaluationStatus, OutageFeedback, OutageFeedbackVerdict,
@@ -119,9 +121,17 @@ impl<'a> Site<'a> {
             && (self.evaluation.last_error.is_some() || !self.grade().is_some_and(attention))
     }
 
+    /// Flagged, or graded as one, and not over: a flag whose device events all ended keeps its grade and is over.
     fn open(&self) -> bool {
-        self.grade().is_some_and(attention)
-            || (self.flag.grade.is_some() && self.flag.recovered_at.is_none())
+        (self.grade().is_some_and(attention) || self.flag.grade.is_some())
+            && self.flag.recovered_at.is_none()
+    }
+
+    /// Whether the site's flag was taken back and none stands in its place.
+    fn withdrawn(&self) -> bool {
+        self.flag.grade.is_none()
+            && self.evaluation.withdrawn.is_some()
+            && !self.grade().is_some_and(attention)
     }
 
     /// When the outage began: the first degraded check of a flagged signal, or the first event that settled it,
@@ -329,7 +339,50 @@ pub fn reason(verdict: &Verdict, scope: &[Document]) -> String {
     if verdict.overlapping {
         sentence.push_str(" Other changes at the site overlap.");
     }
+    if let Some(seen) = discounted(verdict) {
+        sentence.push(' ');
+        sentence.push_str(&seen);
+    }
     sentence
+}
+
+/// One sentence on the device events the scope watches that are not held against the change, when there are any.
+fn discounted(verdict: &Verdict) -> Option<String> {
+    let of = |discount: Discount| -> Option<String> {
+        let events: Vec<&DeviceEvidence> = verdict
+            .discounted_evidence
+            .iter()
+            .filter(|e| e.discount == Some(discount))
+            .collect();
+        let first = events.first()?;
+        let kinds: BTreeSet<&str> = events.iter().map(|e| e.event_type.as_str()).collect();
+        let devices: BTreeSet<&str> = events.iter().map(|e| e.device_mac.as_str()).collect();
+        let ports: BTreeSet<&str> = events.iter().filter_map(|e| e.port.as_deref()).collect();
+        let on = match devices.len() {
+            1 => first
+                .device_name
+                .clone()
+                .unwrap_or_else(|| "1 device".to_string()),
+            n => format!("{n} devices"),
+        };
+        let ports = match ports.len() {
+            0 => String::new(),
+            _ if devices.len() > 1 || ports.len() > MAX_NAMED_PORTS => String::new(),
+            1 => format!(" (port {})", ports.iter().next().unwrap_or(&"")),
+            _ => format!(
+                " (ports {})",
+                ports.iter().copied().collect::<Vec<_>>().join(", ")
+            ),
+        };
+        let kinds: Vec<String> = kinds.into_iter().map(str::to_string).collect();
+        Some(format!("{} on {on}{ports}", joined(&kinds)))
+    };
+    let not_changed = of(Discount::PortNotChanged)
+        .map(|seen| format!("{seen} followed the push, but not on a port this change set."));
+    let already = of(Discount::AlreadyHappening)
+        .map(|seen| format!("{seen} followed the push, but was already happening before it."));
+    let parts: Vec<String> = [not_changed, already].into_iter().flatten().collect();
+    (!parts.is_empty()).then(|| parts.join(" "))
 }
 
 /// What a change's sites add up to.
@@ -363,6 +416,11 @@ fn rollup(sites: &[Site<'_>]) -> Rollup {
         (
             Some("recovered"),
             sites.iter().filter_map(|s| s.flag.recovered_at).max(),
+        )
+    } else if sites.iter().any(Site::withdrawn) {
+        (
+            Some("withdrawn"),
+            sites.iter().filter_map(|s| s.evaluation.withdrawn_at).max(),
         )
     } else {
         (None, None)
@@ -724,6 +782,8 @@ fn site_detail(
         "flagged": site.flag.grade.map(grade_name),
         "flagged_at": iso_opt(site.flag.at),
         "recovered_at": iso_opt(site.flag.recovered_at),
+        "withdrawn": if site.withdrawn() { evaluation.withdrawn.clone() } else { None },
+        "withdrawn_at": if site.withdrawn() { iso_opt(evaluation.withdrawn_at) } else { Value::Null },
         "onset": iso_opt(site.onset()),
         "reason": site.reason(),
         "overlapping": verdict.is_some_and(|v| v.overlapping),
@@ -751,13 +811,12 @@ fn site_detail(
                 "outcome": outcome_name(*outcome),
             })).collect::<Vec<_>>(),
         })).collect()),
-        "device_evidence": verdict.map_or(Vec::new(), |v| v.device_evidence.iter().map(|e| json!({
-            "event_type": e.event_type,
-            "device_mac": e.device_mac,
-            "device_name": e.device_name,
-            "port": e.port,
-            "at": iso(at_seconds(e.at)),
-        })).collect()),
+        "device_evidence": verdict.map_or(Vec::new(), |v| {
+            v.device_evidence.iter().map(|e| device_event(group, scope, e)).collect()
+        }),
+        "discounted_evidence": verdict.map_or(Vec::new(), |v| {
+            v.discounted_evidence.iter().map(|e| device_event(group, scope, e)).collect()
+        }),
         "client_evidence": verdict.map_or(Vec::new(), |v| v.client_evidence.iter().map(|(index, kind, before, after)| json!({
             "effect": effect(scope, *index),
             "kind": kind,
@@ -769,6 +828,27 @@ fn site_detail(
             "expected": item.get_str("expected").ok(),
             "ssid": item.get_str("ssid").ok(),
         })).collect()),
+    })
+}
+
+/// A device event as the detail gives it: what happened, and the changed object, changed paths and rule that tie it
+/// to the change. Evidence stored before the tie was kept has none.
+fn device_event(group: &AuditChangeGroup, scope: &[Document], event: &DeviceEvidence) -> Value {
+    let held = event.item.and_then(|index| item(scope, index));
+    json!({
+        "event_type": event.event_type,
+        "device_mac": event.device_mac,
+        "device_name": event.device_name,
+        "port": event.port,
+        "at": iso(at_seconds(event.at)),
+        "ended_at": event.ended_at.map(|at| iso(at_seconds(at))),
+        "rule": event.rule,
+        "discount": event.discount,
+        "object": held.map_or(Value::Null, |item| changed_object(group, item.get_i64("object").ok())),
+        "effect": held.and_then(|item| item.get_str("effect").ok()),
+        "paths": held.and_then(|item| item.get_array("paths").ok()).map(|paths| {
+            paths.iter().filter_map(Bson::as_str).collect::<Vec<_>>()
+        }),
     })
 }
 

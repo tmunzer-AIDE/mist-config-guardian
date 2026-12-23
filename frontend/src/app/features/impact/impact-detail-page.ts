@@ -19,6 +19,7 @@ import { OrganizationContextService } from '../../core/organization-context.serv
 import {
   GRADE_LABELS,
   OutageDetail,
+  OutageDeviceEvent,
   OutageSignal,
   OutageSite,
   unresolvedSite,
@@ -31,9 +32,11 @@ import { RestoreDialogService, revertChoices } from '../restore/restore-dialog.s
 import {
   clientKindLabel,
   confidence,
+  discountLabel,
   effectLabel,
   metricLabel,
   percent,
+  ruleLabel,
   statusPill,
   testLabel,
 } from './impact-labels';
@@ -58,6 +61,19 @@ interface SignalRow {
   tests: { label: string; outcome: string; icon: 'yes' | 'no' | 'unknown' }[];
 }
 
+interface DeviceRow {
+  name: string;
+  event: string;
+  port: string;
+  at: string;
+  /** The changed object and field the event is read against, and how it is tied to them. */
+  held: string;
+  /** Why the event is not held against the change, on the events that are not. */
+  why: string;
+  /** When the device reported the matching recovery. */
+  ended: string;
+}
+
 interface SiteCard {
   id: string;
   name: string;
@@ -67,9 +83,14 @@ interface SiteCard {
   signals: SignalRow[];
   /** The ports the change touched at the site, one line per changed object, so evidence can be read against them. */
   changed: string[];
-  devices: { name: string; event: string; port: string; at: string }[];
+  devices: DeviceRow[];
   /** Some evidence names a port, so the table has the column. */
   ports: boolean;
+  /** Device events the change's scope watches that are not held against it. */
+  seen: DeviceRow[];
+  seenPorts: boolean;
+  /** Says the flag at this site was taken back, when it was. */
+  withdrawn: string;
   clients: string[];
   expected: string[];
   error: string | null;
@@ -193,6 +214,8 @@ export class ImpactDetailPage {
           !!site.last_error ||
           site.signals.length > 0 ||
           site.device_evidence.length > 0 ||
+          (site.discounted_evidence?.length ?? 0) > 0 ||
+          !!site.withdrawn ||
           site.client_evidence.length > 0 ||
           site.expected.length > 0,
       )
@@ -242,6 +265,7 @@ export class ImpactDetailPage {
         add(site.flagged_at, `Flagged as ${site.flagged} caused by the change`, name, 'is-failed');
         add(site.recovered_at, 'Recovered', name);
       }
+      if (site.withdrawn) add(site.withdrawn_at ?? null, 'Flag withdrawn', name, 'is-neutral');
       if (site.status === 'active' && site.next_check_at) {
         add(site.next_check_at, 'Next check', name, 'is-neutral');
       }
@@ -395,15 +419,15 @@ export class ImpactDetailPage {
           `The change touched ${ports.length === 1 ? 'port' : 'ports'} ${joined(ports)}${on}${item.all_ports ? ', and settings that apply to every port' : ''}.`,
         ];
       }),
-      devices: site.device_evidence.map((event) => ({
-        name:
-          names.get(event.device_mac.toLowerCase().replace(/[^0-9a-f]/g, '')) ??
-          (event.device_name || event.device_mac),
-        event: event.event_type,
-        port: event.port || (PORT_EVENTS.has(event.event_type) ? 'Not recorded' : ''),
-        at: this.clock.time(event.at, true),
-      })),
+      devices: site.device_evidence.map((event) => this.deviceRow(event, names)),
       ports: site.device_evidence.some((event) => event.port || PORT_EVENTS.has(event.event_type)),
+      seen: (site.discounted_evidence ?? []).map((event) => this.deviceRow(event, names)),
+      seenPorts: (site.discounted_evidence ?? []).some(
+        (event) => event.port || PORT_EVENTS.has(event.event_type),
+      ),
+      withdrawn: site.withdrawn
+        ? `This change was flagged as ${site.withdrawn} here${site.withdrawn_at ? ` until ${this.clock.stamp(site.withdrawn_at)}` : ''}. The flag was withdrawn: what raised it is not held against the change.`
+        : '',
       clients: site.client_evidence.map(
         (client) =>
           `${clientKindLabel(client.kind)} rose from ${formatCount(client.before)} to ${formatCount(client.after)}${client.effect ? ` (${effectLabel(client.effect).toLowerCase()})` : ''}.`,
@@ -416,6 +440,25 @@ export class ImpactDetailPage {
             : 'The change had its intended effect.',
       ),
       error: site.last_error,
+    };
+  }
+
+  private deviceRow(event: OutageDeviceEvent, names: Map<string, string>): DeviceRow {
+    const object = event.object
+      ? [event.object.object_name, (event.paths ?? []).slice(0, 2).join(', ')].filter(Boolean).join(' · ')
+      : '';
+    const more = (event.paths?.length ?? 0) > 2 ? ` and ${event.paths!.length - 2} more` : '';
+    const rule = ruleLabel(event.rule);
+    return {
+      name:
+        names.get(event.device_mac.toLowerCase().replace(/[^0-9a-f]/g, '')) ??
+        (event.device_name || event.device_mac),
+      event: event.event_type,
+      port: event.port || (PORT_EVENTS.has(event.event_type) ? 'Not recorded' : ''),
+      at: this.clock.time(event.at, true),
+      held: object ? `${object}${more}${rule ? `: ${rule}` : ''}` : rule,
+      why: discountLabel(event.discount),
+      ended: event.ended_at ? this.clock.time(event.ended_at, true) : '',
     };
   }
 

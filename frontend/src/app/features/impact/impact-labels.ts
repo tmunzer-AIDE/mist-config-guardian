@@ -58,6 +58,26 @@ function readable(value: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** How a device event is tied to the change, as a clause after the changed object. */
+const RULES: Record<string, string> = {
+  changed_port: 'a port this change set',
+  received_push: 'a device that received this change',
+  any_port: 'a port this change did not set',
+};
+
+const DISCOUNTS: Record<string, string> = {
+  port_not_changed: 'Not on a port this change set',
+  already_happening: 'Already happening before the change',
+};
+
+export function ruleLabel(rule: string | null | undefined): string {
+  return rule ? (RULES[rule] ?? readable(rule)) : '';
+}
+
+export function discountLabel(discount: string | null | undefined): string {
+  return discount ? (DISCOUNTS[discount] ?? readable(discount)) : '';
+}
+
 export function metricLabel(metric: string): string {
   return METRICS[metric] ?? readable(metric);
 }
@@ -92,6 +112,7 @@ export function statusPill(outage: OutageSummary): {
   pill: string;
 } {
   if (!outage.flagged) {
+    if (outage.state === 'withdrawn') return { label: 'Flag withdrawn', pill: 'off' };
     if (!outage.grade) {
       return outage.status === 'active'
         ? { label: 'Watching', pill: 'run' }

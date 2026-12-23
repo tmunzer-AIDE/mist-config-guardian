@@ -8,7 +8,7 @@ use bson::oid::ObjectId;
 use bson::{Bson, DateTime, Document, doc};
 use guardian_core::change_scope::ClientEvidence;
 use guardian_core::outage_verdict::{
-    DeviceEvidence, Grade, Outcome, SignalVerdict, Test, Unmonitored, Verdict,
+    DeviceEvidence, Discount, Grade, MatchRule, Outcome, SignalVerdict, Test, Unmonitored, Verdict,
 };
 use guardian_core::vault::Vault;
 use guardian_server::api::outages::reason;
@@ -188,6 +188,8 @@ fn verdict(grade: Grade) -> Verdict {
         expected: Vec::new(),
         overlapping: false,
         unmonitored: None,
+        discounted_evidence: Vec::new(),
+        evidence_ended_at: None,
     }
 }
 
@@ -753,6 +755,169 @@ async fn the_detail_shows_each_site_with_its_evidence_and_overlaps() {
 }
 
 #[tokio::test]
+async fn each_device_event_names_the_changed_object_it_is_held_against_or_why_it_is_not() {
+    let Some(world) = world("detail_matched").await else {
+        return;
+    };
+    let org = world.organization;
+    let now = world.now;
+    let group = world.group(org, "audit-port", HOUR, &[SITE_A]).await;
+    let port_down = |port: &str, rule, discount, ended_at| DeviceEvidence {
+        event_type: "SW_PORT_DOWN".into(),
+        device_mac: "34c515513120".into(),
+        at: now - HOUR + 80,
+        port: Some(port.into()),
+        device_name: Some("YYZ-6200".into()),
+        item: Some(0),
+        rule: Some(rule),
+        discount,
+        ended_at,
+    };
+    let mut held = verdict(Grade::Likely);
+    held.device_evidence = vec![port_down(
+        "1/1/11",
+        MatchRule::ChangedPort,
+        None,
+        Some(now - HOUR + 500),
+    )];
+    held.discounted_evidence = vec![port_down(
+        "1/1/12",
+        MatchRule::AnyPort,
+        Some(Discount::PortNotChanged),
+        None,
+    )];
+    held.evidence_ended_at = Some(now - HOUR + 500);
+    let mut ports = wlan_scope();
+    ports.insert("effect", "switch_ports");
+    ports.insert("paths", vec!["port_config.1/1/11.usage"]);
+    world
+        .evaluation(
+            org,
+            group,
+            SITE_A,
+            HOUR,
+            doc! {
+                "verdict": stored(&held), "flagged": "likely", "flagged_at": at(now - HOUR + 900),
+                "recovered_at": at(now - HOUR + 500), "scope": [ports],
+            },
+        )
+        .await;
+    let viewer = world.token(VIEWER);
+    let (status, detail) = world
+        .call(
+            "GET",
+            &format!("/outages/{}", group.to_hex()),
+            Some(&viewer),
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{detail}");
+    // Still graded likely, and over since the port came back up.
+    assert_eq!(
+        (&detail["grade"], &detail["flagged"], &detail["state"]),
+        (&json!("likely"), &json!("likely"), &json!("recovered"))
+    );
+    let site = &detail["site_details"][0];
+    let event = &site["device_evidence"][0];
+    assert_eq!(
+        (&event["rule"], &event["discount"], &event["effect"]),
+        (&json!("changed_port"), &Value::Null, &json!("switch_ports"))
+    );
+    assert_eq!(event["object"]["object_name"], "Corp");
+    assert_eq!(event["paths"], json!(["port_config.1/1/11.usage"]));
+    assert_eq!(event["ended_at"], iso(now - HOUR + 500));
+    let seen = &site["discounted_evidence"][0];
+    assert_eq!(
+        (
+            &seen["port"],
+            &seen["rule"],
+            &seen["discount"],
+            &seen["ended_at"]
+        ),
+        (
+            &json!("1/1/12"),
+            &json!("any_port"),
+            &json!("port_not_changed"),
+            &Value::Null
+        )
+    );
+    assert_eq!(seen["object"]["object_name"], "Corp");
+}
+
+#[tokio::test]
+async fn a_flag_that_was_taken_back_is_not_listed_as_impact_and_says_so() {
+    let Some(world) = world("withdrawn").await else {
+        return;
+    };
+    let org = world.organization;
+    let now = world.now;
+    let group = world.group(org, "audit-template", HOUR, &[SITE_A]).await;
+    let mut quiet = verdict(Grade::NoImpact);
+    quiet.discounted_evidence = vec![DeviceEvidence {
+        event_type: "SW_PORT_DOWN".into(),
+        device_mac: "d4e053b1a800".into(),
+        at: now - HOUR + 833,
+        port: Some("1/3/3".into()),
+        device_name: Some("CX6405".into()),
+        item: Some(0),
+        rule: Some(MatchRule::AnyPort),
+        discount: Some(Discount::PortNotChanged),
+        ended_at: None,
+    }];
+    world
+        .evaluation(
+            org,
+            group,
+            SITE_A,
+            HOUR,
+            doc! {
+                "verdict": stored(&quiet), "flagged": Bson::Null, "withdrawn": "likely",
+                "withdrawn_at": at(now - 600), "rules_version": 2_i64,
+            },
+        )
+        .await;
+    let viewer = world.token(VIEWER);
+    let (status, detail) = world
+        .call(
+            "GET",
+            &format!("/outages/{}", group.to_hex()),
+            Some(&viewer),
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{detail}");
+    assert_eq!(
+        (
+            &detail["grade"],
+            &detail["flagged"],
+            &detail["state"],
+            &detail["since"]
+        ),
+        (
+            &json!("no_impact"),
+            &Value::Null,
+            &json!("withdrawn"),
+            &json!(iso(now - 600))
+        )
+    );
+    assert_eq!(
+        detail["reason"],
+        "The signals this change can move did not degrade. SW_PORT_DOWN on CX6405 (port 1/3/3) followed the push, \
+         but not on a port this change set."
+    );
+    let site = &detail["site_details"][0];
+    assert_eq!(
+        (&site["withdrawn"], &site["withdrawn_at"]),
+        (&json!("likely"), &json!(iso(now - 600)))
+    );
+    // Not among the changes that need attention.
+    let (_, page) = world
+        .call("GET", "/outages?grade=attention", Some(&viewer), None)
+        .await;
+    assert_eq!(page["total"], 0, "{page}");
+}
+
+#[tokio::test]
 async fn evidence_of_a_pushed_failure_and_expected_effects_are_listed() {
     let Some(world) = world("detail_evidence").await else {
         return;
@@ -767,6 +932,7 @@ async fn evidence_of_a_pushed_failure_and_expected_effects_are_listed() {
         at: now - HOUR + 30,
         port: None,
         device_name: None,
+        ..Default::default()
     }];
     failed.client_evidence = vec![(0, ClientEvidence::AuthFailures, 2, 40)];
     failed.expected = vec![1];
@@ -799,7 +965,12 @@ async fn evidence_of_a_pushed_failure_and_expected_effects_are_listed() {
     let site = &detail["site_details"][0];
     assert_eq!(
         site["device_evidence"],
-        json!([{ "event_type": "AP_CONFIG_FAILED", "device_mac": "5c5b35000001", "device_name": null, "port": null, "at": iso(now - HOUR + 30) }])
+        json!([{
+            "event_type": "AP_CONFIG_FAILED", "device_mac": "5c5b35000001", "device_name": null, "port": null,
+            "at": iso(now - HOUR + 30),
+            // Stored before events were tied to a changed object.
+            "ended_at": null, "rule": null, "discount": null, "object": null, "effect": null, "paths": null,
+        }])
     );
     assert_eq!(
         site["client_evidence"],
@@ -1133,6 +1304,7 @@ fn each_grade_reads_as_one_sentence() {
             at: 1,
             port: None,
             device_name: None,
+            ..Default::default()
         })
         .chain([
             DeviceEvidence {
@@ -1141,6 +1313,7 @@ fn each_grade_reads_as_one_sentence() {
                 at: 2,
                 port: None,
                 device_name: None,
+                ..Default::default()
             },
             DeviceEvidence {
                 event_type: "AP_DISCONNECTED".into(),
@@ -1148,6 +1321,7 @@ fn each_grade_reads_as_one_sentence() {
                 at: 3,
                 port: None,
                 device_name: None,
+                ..Default::default()
             },
         ])
         .collect();
@@ -1163,6 +1337,7 @@ fn each_grade_reads_as_one_sentence() {
         at: 4,
         port: Some(port.into()),
         device_name: Some("YYZ-6200".into()),
+        ..Default::default()
     };
     let mut ports = verdict(Grade::Likely);
     ports.device_evidence = vec![port_down("34c515513120", "1/1/11")];
@@ -1193,6 +1368,42 @@ fn each_grade_reads_as_one_sentence() {
     assert_eq!(
         reason(&ports, &scope),
         "SW_PORT_DOWN on 1 device after the push."
+    );
+
+    // Events the scope watches that are not held against the change follow the verdict's own sentence.
+    let mut quiet = verdict(Grade::NoImpact);
+    quiet.discounted_evidence = vec![
+        DeviceEvidence {
+            discount: Some(Discount::PortNotChanged),
+            ..port_down("d4e053b1a800", "1/3/3")
+        },
+        DeviceEvidence {
+            discount: Some(Discount::PortNotChanged),
+            ..port_down("d4e053b1a800", "1/3/2")
+        },
+    ];
+    assert_eq!(
+        reason(&quiet, &scope),
+        "The signals this change can move did not degrade. SW_PORT_DOWN on YYZ-6200 (ports 1/3/2, 1/3/3) followed \
+         the push, but not on a port this change set."
+    );
+    quiet.discounted_evidence.push(DeviceEvidence {
+        event_type: "AP_DISCONNECTED".into(),
+        device_mac: "5c5b35000001".into(),
+        discount: Some(Discount::AlreadyHappening),
+        ..Default::default()
+    });
+    quiet.discounted_evidence.push(DeviceEvidence {
+        event_type: "AP_DISCONNECTED".into(),
+        device_mac: "5c5b35000002".into(),
+        discount: Some(Discount::AlreadyHappening),
+        ..Default::default()
+    });
+    assert_eq!(
+        reason(&quiet, &scope),
+        "The signals this change can move did not degrade. SW_PORT_DOWN on YYZ-6200 (ports 1/3/2, 1/3/3) followed \
+         the push, but not on a port this change set. AP_DISCONNECTED on 2 devices followed the push, but was \
+         already happening before it."
     );
 
     let mut clients = verdict(Grade::Possibly);
