@@ -20,7 +20,8 @@ import { freezeAt, FreezeService } from '../../core/freeze.service';
 import { RestoreDialogService, revertChoices } from '../restore/restore-dialog.service';
 import { formatCount, formatRelative } from '../../core/format';
 import { OrganizationContextService } from '../../core/organization-context.service';
-import { GRADE_LABELS, OutageDetail, OutageSite, unresolvedSite } from '../../core/outage.model';
+import { dismissed, OutageDetail, OutageSite, unresolvedSite } from '../../core/outage.model';
+import { speaks, VerdictPill, verdictOf } from '../../shared/verdict';
 import { OutageService } from '../../core/outage.service';
 import { TimeContextService } from '../../core/time-context.service';
 import { UiStateService } from '../../core/ui-state.service';
@@ -32,7 +33,6 @@ import { GuardianPanel } from './guardian-panel';
 import { SkeletonLines } from '../../shared/skeleton-lines';
 import { PageHead } from '../../shared/page-head';
 import { PageActions } from '../../shared/page-head';
-import { Pill } from '../../shared/status';
 import { State } from '../../shared/status';
 
 /** How each source of a change reads in the details. */
@@ -52,6 +52,8 @@ interface SiteRow {
   result: string;
   pill: string | null;
   note: string;
+  /** The outage detection graded this site, so its result links to what was measured. */
+  evaluated: boolean;
 }
 
 @Component({
@@ -62,7 +64,7 @@ interface SiteRow {
     ChangeImpact,
     GuardianPanel,
     GuardianBadge,
-    SkeletonLines, PageHead, PageActions, Pill, State],
+    SkeletonLines, PageHead, PageActions, State, VerdictPill],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './change-detail-page.html',
 })
@@ -91,6 +93,8 @@ export class ChangeDetailPage {
 
   protected readonly detailError = signal<'missing' | 'failed' | null>(null);
   protected readonly outage = signal<OutageDetail | null>(null);
+  /** The detection did not answer: the page then says so instead of wording the older monitoring as its verdict. */
+  protected readonly outageFailed = signal(false);
   protected readonly around = signal<{ id: string; title: string; when: string }[]>([]);
   protected readonly reload = signal(0);
   private scope = new AbortController();
@@ -128,9 +132,19 @@ export class ChangeDetailPage {
     } else if (detail.impact_known === false) {
       headline = 'Impact is not shown for a past instant.';
       explanation = 'Return to now to see what the change did.';
-    } else if (outage && outage.status === 'active') {
+    } else if (outage && outage.status === 'active' && !outage.grade) {
       headline = 'The outage detection is still checking the sites this change reached.';
       explanation = `${plural(outage.sites, 'site')} under watch.`;
+    } else if (outage && speaks(outage)) {
+      // Cleared, dismissed, withdrawn or not measured: the detection's own reason, not the older monitoring's.
+      headline = outage.reason ?? `${badge.label}.`;
+      explanation = dismissed(outage)
+        ? `${plural(outage.feedback.not_related, 'person')} said this change did not cause it.`
+        : outage.state === 'withdrawn'
+          ? 'The detection flagged this change, then took the flag back.'
+          : outage.status === 'active'
+            ? 'Checks are still running; this can change.'
+            : `Checked at ${plural(outage.sites, 'site')}.`;
     } else {
       headline = badge.label + '.';
       explanation =
@@ -173,6 +187,7 @@ export class ChangeDetailPage {
         name: site.site_name,
         devices: site.devices.length + site.unmonitored_devices.length,
         unmonitored: site.unmonitored_devices.length,
+        evaluated: !!verdict,
         ...this.siteResult(
           verdict,
           site.devices.map((d) => d.severity),
@@ -185,15 +200,21 @@ export class ChangeDetailPage {
         name: verdict.site_name,
         devices: verdict.devices.length,
         unmonitored: 0,
+        evaluated: true,
         ...this.siteResult(verdict, []),
       });
     }
     return rows;
   });
 
+  /** The detection has a verdict to open. */
+  protected readonly evaluated = computed(() => speaks(this.outage()));
+
   /** Devices the older per-device monitoring measured; the outage detection replaces it. */
-  protected readonly measured = computed(() =>
-    (this.detail()?.site_impacts ?? []).some((site) => site.devices.length > 0),
+  protected readonly measured = computed(
+    () =>
+      !speaks(this.outage()) &&
+      (this.detail()?.site_impacts ?? []).some((site) => site.devices.length > 0),
   );
 
   protected readonly guardian = computed(
@@ -227,6 +248,7 @@ export class ChangeDetailPage {
         const signal = this.scope.signal;
         this.detailError.set(null);
         this.outage.set(null);
+        this.outageFailed.set(false);
         this.around.set([]);
         this.changeGroups.clearDetail();
         void this.ui
@@ -242,7 +264,7 @@ export class ChangeDetailPage {
         if (!asOf) {
           this.outages.detail(organizationId, id).then(
             (outage) => !signal.aborted && this.outage.set(outage),
-            () => undefined,
+            () => !signal.aborted && this.outageFailed.set(true),
           );
         }
       });
@@ -285,16 +307,7 @@ export class ChangeDetailPage {
     severities: string[],
   ): Pick<SiteRow, 'result' | 'pill' | 'note'> {
     if (verdict) {
-      if (unresolvedSite(verdict)) return { result: 'Impact · unresolved', pill: 'warn', note: 'Recovery unconfirmed' };
-      const ongoing = verdict.flagged && !verdict.recovered_at;
-      if (verdict.flagged) {
-        return {
-          result: ongoing ? 'Impact · ongoing' : 'Impact · recovered',
-          pill: ongoing ? 'bad' : 'warn',
-          note: verdict.reason ?? '',
-        };
-      }
-      if (verdict.status !== 'final' && !verdict.grade) {
+      if (verdict.status !== 'final' && !verdict.grade && !verdict.flagged) {
         return {
           result: 'Checking',
           pill: 'run',
@@ -303,9 +316,21 @@ export class ChangeDetailPage {
             : '',
         };
       }
+      const open = !!verdict.flagged && !verdict.recovered_at;
+      const worded = verdictOf({
+        grade: verdict.grade,
+        flagged: verdict.flagged,
+        state: verdict.flagged
+          ? open
+            ? unresolvedSite(verdict) ? 'unresolved' : 'ongoing'
+            : 'recovered'
+          : verdict.withdrawn ? 'withdrawn' : null,
+        status: verdict.status === 'final' ? 'final' : 'active',
+        feedback: this.outage()?.feedback ?? { related: 0, not_related: 0, mine: null },
+      });
       return {
-        result: verdict.grade ? GRADE_LABELS[verdict.grade] : 'Not evaluated',
-        pill: null,
+        result: worded.label,
+        pill: worded.incident ? worded.pill : null,
         note: verdict.reason ?? '',
       };
     }

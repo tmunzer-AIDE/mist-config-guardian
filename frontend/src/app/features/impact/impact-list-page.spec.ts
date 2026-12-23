@@ -84,9 +84,9 @@ describe('ImpactListPage', () => {
     await settle();
 
     expect(text('tbody td:first-child')).toEqual([
-      'Ongoing',
-      'Recovered',
-      'Not related',
+      'Likely impact · ongoing',
+      'Possible impact · recovered',
+      'Dismissed · not related',
     ]);
     expect(text('tbody td:nth-child(2) a')).toEqual([
       'Network template · Campus access',
@@ -118,7 +118,7 @@ describe('ImpactListPage', () => {
     http.expectOne((r) => r.url === LIST).flush({ items: [unresolved, items[1]], total: 2 });
     http.expectOne((r) => r.url === CHANGES).flush({ items: [], total: 0 });
     await settle();
-    expect(text('tbody td:first-child')).toEqual(['Unresolved']);
+    expect(text('tbody td:first-child')).toEqual(['Likely impact · unresolved']);
     expect(element.textContent).toContain('Recovery unconfirmed');
   });
 
@@ -190,7 +190,7 @@ describe('ImpactListPage', () => {
       });
     await settle();
     expect(text('tbody td:first-child')).toEqual([
-      'Ongoing',
+      'Likely impact · ongoing',
       'No impact',
       'Not monitored',
     ]);
@@ -235,7 +235,7 @@ describe('ImpactListPage', () => {
     http.expectOne((r) => r.url === LIST && r.params.get('skip') === '1')
       .flush({ items: [items[1]], total: 2 });
     await settle();
-    expect(text('[data-change-id="cg2"] td:first-child')).toEqual(['Recovered']);
+    expect(text('[data-change-id="cg2"] td:first-child')).toEqual(['Possible impact · recovered']);
     expect(text('.notice')).toEqual([]);
     expect(text('tbody tr')).toHaveLength(2);
   });

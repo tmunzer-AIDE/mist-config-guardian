@@ -135,7 +135,13 @@
                       <span class="sub">{{ row.actor }}, {{ row.summary }}</span>
                     </td>
                     <td [attr.title]="row.reason">
-                      <app-state [label]="row.outcome.label" [kind]="row.outcome.pill || 'off'" />
+                      @if (row.link) {
+                        <a class="plainlink" data-verdict-link [routerLink]="row.link"
+                          ><app-state [label]="row.outcome.label" [kind]="row.outcome.pill || 'off'"
+                        /></a>
+                      } @else {
+                        <app-state [label]="row.outcome.label" [kind]="row.outcome.pill || 'off'" />
+                      }
                     </td>
                   </tr>
                 }

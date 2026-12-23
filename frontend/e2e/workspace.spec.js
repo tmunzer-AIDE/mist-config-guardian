@@ -441,8 +441,8 @@ test('Impact lists flagged changes and opens one with its evidence and feedback'
   await page.goto('/impact');
   const rows = page.locator('table[aria-labelledby=impact-heading] tbody tr');
   await expect(rows).toHaveCount(2);
-  await expect(rows.first()).toContainText('Ongoing');
-  await expect(rows.nth(1)).toContainText('Not related');
+  await expect(rows.first()).toContainText('impact · ongoing');
+  await expect(rows.nth(1)).toContainText('Dismissed · not related');
   await expect(page.getByText('called unrelated 2 times', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: /^Ongoing/ }).click();
   await expect(page).toHaveURL(/status=ongoing/);

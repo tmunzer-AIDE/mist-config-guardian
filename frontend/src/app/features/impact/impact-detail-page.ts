@@ -59,6 +59,8 @@ interface SignalRow {
   /** Why Mist did not answer for this signal, shown so "not enough data" is not mistaken for calm. */
   error: string;
   tests: { label: string; outcome: string; icon: 'yes' | 'no' | 'unknown' }[];
+  /** How many of the tests passed, as the collapsed line says it. */
+  testsLine: string;
 }
 
 interface DeviceRow {
@@ -169,8 +171,8 @@ export class ImpactDetailPage {
     if (!outage) return null;
     const pill = statusPill(outage);
     let label = pill.label;
-    if (pill.label === 'Ongoing' && outage.since) {
-      label = `Ongoing · ${formatDuration(new Date(outage.since))}`;
+    if (pill.pill === 'bad' && outage.since) {
+      label = `${label} for ${formatDuration(new Date(outage.since))}`;
     }
     return { label, pill: pill.pill };
   });
@@ -480,8 +482,17 @@ export class ImpactDetailPage {
         label: testLabel(test.test),
         ...(OUTCOMES[test.outcome] ?? OUTCOMES['not_measured']),
       })),
+      testsLine: testsLine(signal),
     };
   }
+}
+
+/** "2 of 6 tests passed, 3 not measured": how far a signal got toward being held against the change. */
+function testsLine(signal: OutageSignal): string {
+  const count = (outcome: string) => signal.tests.filter((test) => test.outcome === outcome).length;
+  const skipped = count('not_measured');
+  const line = `${count('passed')} of ${plural(signal.tests.length, 'test')} passed`;
+  return skipped ? `${line}, ${skipped} not measured` : line;
 }
 
 function joined(parts: string[]): string {

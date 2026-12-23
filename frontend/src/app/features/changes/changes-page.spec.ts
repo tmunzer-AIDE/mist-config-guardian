@@ -99,11 +99,22 @@ describe('ChangesPage', () => {
     }
   }
 
-  function answer(items = [MONDAY, MONDAY_EARLY, SUNDAY], outages = [outage('cg1')]): void {
+  const flaggedRead = (r: { url: string; params: { get(name: string): string | null } }) =>
+    r.url === OUTAGES_URL && r.params.get('grade') === 'attention';
+  const evaluatedRead = (r: { url: string; params: { get(name: string): string | null } }) =>
+    r.url === OUTAGES_URL && r.params.get('grade') === 'all';
+
+  /** `evaluated`: the changes the detection graded without flagging them. */
+  function answer(
+    items = [MONDAY, MONDAY_EARLY, SUNDAY],
+    outages = [outage('cg1')],
+    evaluated: ReturnType<typeof outage>[] = [],
+  ): void {
     httpMock.expectOne((r) => r.url === INDEX_URL).flush({ items, total: items.length });
+    httpMock.expectOne(flaggedRead).flush({ items: outages, total: outages.length });
     httpMock
-      .expectOne((r) => r.url === OUTAGES_URL)
-      .flush({ items: outages, total: outages.length });
+      .expectOne(evaluatedRead)
+      .flush({ items: [...outages, ...evaluated], total: outages.length + evaluated.length });
   }
 
   it('reads the first page over the window and groups rows under their day', async () => {
@@ -117,6 +128,7 @@ describe('ChangesPage', () => {
     httpMock
       .expectOne((r) => r.url === OUTAGES_URL && r.params.get('grade') === 'attention')
       .flush({ items: [], total: 0 });
+    httpMock.expectOne(evaluatedRead).flush({ items: [], total: 0 });
     await settle();
 
     expect(text('th[scope=rowgroup]')).toEqual(['Monday 7 September', 'Sunday 6 September']);
@@ -165,16 +177,55 @@ describe('ChangesPage', () => {
     await settle();
 
     expect(text('tbody tr[data-change-id] td:last-child')).toEqual([
-      'Impact · ongoing',
+      'Likely impact · ongoing',
       'Warning · −12',
       'No impact detected',
     ]);
+    // The verdict leads to what was measured; a change never evaluated has nowhere to lead.
+    expect(
+      [...element.querySelectorAll('tbody tr[data-change-id] td:last-child')].map(
+        (cell) => cell.querySelector('a')?.getAttribute('href') ?? null,
+      ),
+    ).toEqual(['/impact/cg1', null, null]);
     const banner = element.querySelector('.need.bad') as HTMLElement;
     expect(banner.textContent).toContain('AP disconnected on 3 devices after the push.');
     expect(banner.textContent).toContain(
       'Suspected change: Network template updated · Campus access',
     );
-    expect(banner.querySelector('a')?.getAttribute('href')).toBe('/changes/cg1');
+    expect([...banner.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/impact/cg1',
+      '/changes/cg1',
+      '/impact/cg1',
+    ]);
+  });
+
+  it('words a cleared or dismissed change as the detection does, and keeps red for an open flag', async () => {
+    fixture.detectChanges();
+    const dismissed = outage('cg1', { feedback: { related: 0, not_related: 2, mine: null } });
+    answer(
+      [MONDAY, MONDAY_EARLY, SUNDAY],
+      [dismissed],
+      [
+        outage('cg2', {
+          flagged: null,
+          state: null,
+          grade: 'not_monitored',
+          reason: 'Not monitored: no site in its scope.',
+        }),
+      ],
+    );
+    await settle();
+
+    expect(text('tbody tr[data-change-id] td:last-child')).toEqual([
+      'Dismissed · not related',
+      'Not monitored',
+      'No impact detected',
+    ]);
+    expect(element.querySelector('.need.bad')).toBeNull();
+    expect(element.querySelector('tbody .pill.bad')).toBeNull();
+    const cleared = element.querySelector('[data-change-id="cg2"] [data-impact]') as HTMLElement;
+    expect(cleared.getAttribute('title')).toBe('Not monitored: no site in its scope.');
+    expect(cleared.querySelector('a')?.getAttribute('href')).toBe('/impact/cg2');
   });
 
   it('shows only the changes with impact when asked, without reading the full list', async () => {
@@ -198,8 +249,8 @@ describe('ChangesPage', () => {
     expect(text('h2#changes-heading')).toEqual(['Changes with impact']);
     expect(text('tbody tr[data-change-id] td:nth-child(2) a')).toEqual(['Network template · Campus access', 'WLAN · Corp']);
     expect(text('tbody tr[data-change-id] td:last-child')).toEqual([
-      'Impact · ongoing',
-      'Impact · recovered',
+      'Likely impact · ongoing',
+      'Likely impact · recovered',
     ]);
     expect(element.querySelector('.seg button[aria-pressed="true"]')?.textContent?.trim()).toBe(
       'With impact',
@@ -212,7 +263,8 @@ describe('ChangesPage', () => {
     expect(httpMock.expectOne((r) => r.url === INDEX_URL).request.params.get('actor')).toBe(
       'j.mercer',
     );
-    httpMock.expectOne((r) => r.url === OUTAGES_URL).flush({ items: [], total: 0 });
+    httpMock.expectOne(flaggedRead).flush({ items: [], total: 0 });
+    httpMock.expectOne(evaluatedRead).flush({ items: [], total: 0 });
     await settle();
     expect(text('#actor-filter')).toEqual(['By j.mercer']);
 

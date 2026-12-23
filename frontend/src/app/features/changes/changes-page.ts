@@ -15,14 +15,14 @@ import { ClockService } from '../../core/clock.service';
 import { formatCount, formatRelative } from '../../core/format';
 import { freezeAt, FreezeService } from '../../core/freeze.service';
 import { OrganizationContextService } from '../../core/organization-context.service';
-import { OutageSummary, outageTitle } from '../../core/outage.model';
+import { dismissed, OutageSummary, outageTitle } from '../../core/outage.model';
 import { OutageService } from '../../core/outage.service';
 import { TimeContextService, TimeRange } from '../../core/time-context.service';
 import { UiStateService } from '../../core/ui-state.service';
 import { appliesTo, ImpactBadge, impactBadge, typeLabel } from '../../shared/change-impact';
+import { speaks, VerdictPill, verdictOf } from '../../shared/verdict';
 import { SkeletonLines } from '../../shared/skeleton-lines';
 import { PageHead } from '../../shared/page-head';
-import { Pill } from '../../shared/status';
 import { State } from '../../shared/status';
 import { Seg } from '../../shared/seg';
 
@@ -40,6 +40,10 @@ interface ChangeRow {
   appliesTo: string;
   actor: string;
   impact: ImpactBadge;
+  /** Where the verdict leads: what the detection measured, when it evaluated the change. */
+  impactLink: string[] | null;
+  /** The detection's one-line reason, as the verdict's tooltip. */
+  impactReason: string | null;
   /** The freeze the change was made in, if any. */
   freeze: string | null;
 }
@@ -58,7 +62,7 @@ const RANGE_WORDS: Record<TimeRange, string> = {
 
 @Component({
   selector: 'app-changes-page',
-  imports: [RouterLink, SkeletonLines, PageHead, Pill, State, Seg],
+  imports: [RouterLink, SkeletonLines, PageHead, State, Seg, VerdictPill],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './changes-page.html',
 })
@@ -112,8 +116,16 @@ export class ChangesPage {
 
   /** The flagged changes in the window, or null when the detection could not be read. */
   protected readonly flagged = signal<OutageSummary[] | null>([]);
+  /** Every change the detection evaluated in the window, flagged or not: the Impact column's wording. */
+  private readonly evaluated = signal<OutageSummary[]>([]);
   private readonly flaggedById = computed(
-    () => new Map((this.flagged() ?? []).map((outage) => [outage.change_group_id, outage])),
+    () =>
+      new Map(
+        [...this.evaluated(), ...(this.flagged() ?? [])].map((outage) => [
+          outage.change_group_id,
+          outage,
+        ]),
+      ),
   );
 
   /** Impact is today's verdict, so a past instant offers only the full list. */
@@ -124,7 +136,7 @@ export class ChangesPage {
   protected readonly actorFilter = computed(() => this.actor() ?? null);
 
   protected readonly ongoing = computed(() =>
-    (this.flagged() ?? []).filter((o) => o.state === 'ongoing'),
+    (this.flagged() ?? []).filter((o) => o.state === 'ongoing' && !dismissed(o)),
   );
 
   protected readonly rows = computed<ChangeRow[]>(() => {
@@ -142,11 +154,9 @@ export class ChangesPage {
             ? `${outage.affected_sites} of ${plural(outage.sites, 'site')} affected`
             : plural(outage.sites, 'site'),
           actor: outage.actor ?? 'Unattributed',
-          impact: {
-            label: `Impact · ${outage.state ?? 'unresolved'}`,
-            pill: outage.state === 'ongoing' ? 'bad' : 'warn',
-            incident: true,
-          } satisfies ImpactBadge,
+          impact: verdictOf(outage),
+          impactLink: ['/impact', outage.change_group_id],
+          impactReason: outage.reason,
           freeze: freezeAt(this.freezes.covering(), outage.occurred_at)?.name ?? null,
         }));
     }
@@ -158,6 +168,8 @@ export class ChangesPage {
       appliesTo: appliesTo(group.devices_label),
       actor: group.actor ?? 'Unattributed',
       impact: impactBadge(group, this.flaggedById().get(group.id)),
+      impactLink: speaks(this.flaggedById().get(group.id)) ? ['/impact', group.id] : null,
+      impactReason: this.flaggedById().get(group.id)?.reason ?? null,
       freeze: freezeAt(this.freezes.covering(), group.occurred_at)?.name ?? null,
     }));
   });
@@ -286,8 +298,17 @@ export class ChangesPage {
       this.reload();
       let live = true;
       cleanup(() => (live = false));
-      untracked(() => this.flagged.set([]));
+      untracked(() => {
+        this.flagged.set([]);
+        this.evaluated.set([]);
+      });
       if (!organizationId || historical) return;
+      // Changes the detection cleared or could not measure say so too; without this read they keep the older wording.
+      if (view === 'all')
+        this.outages.list(organizationId, { range, grade: 'all' }).then(
+          (page) => live && this.evaluated.set(page.items),
+          () => undefined,
+        );
       const read = this.outages.attention(organizationId, range).then(
         (page) => live && this.flagged.set(page.items),
         () => live && this.flagged.set(null),
@@ -295,6 +316,8 @@ export class ChangesPage {
       if (view === 'impact') void untracked(() => this.ui.track('Loading changes', () => read));
     });
   }
+
+  protected readonly verdict = verdictOf;
 
   protected search(value: string): void {
     this.skip.set(0);

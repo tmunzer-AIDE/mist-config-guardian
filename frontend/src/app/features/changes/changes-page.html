@@ -17,7 +17,11 @@
 
 @if (ongoing().length; as count) {
   <div class="need bad" aria-labelledby="ongoing-heading">
-    <app-pill label="Impact · ongoing" kind="bad" />
+    <app-verdict
+      [label]="verdict(ongoing()[0]).label"
+      [pill]="verdict(ongoing()[0]).pill"
+      [link]="['/impact', ongoing()[0].change_group_id]"
+    />
     <span class="stack" style="--g: 2px">
       <b id="ongoing-heading">{{
         ongoing()[0].reason ?? 'The outage detection flagged an effect after a change.'
@@ -38,8 +42,11 @@
           Show all with impact
         </button>
       }
-      <a class="btn sm primary" [routerLink]="['/changes', ongoing()[0].change_group_id]"
+      <a class="btn sm" [routerLink]="['/changes', ongoing()[0].change_group_id]"
         >Review the change</a
+      >
+      <a class="btn sm primary" [routerLink]="['/impact', ongoing()[0].change_group_id]"
+        >See what was measured</a
       >
     </span>
   </div>
@@ -126,11 +133,14 @@
                 <td>{{ row.appliesTo }}</td>
                 <td>{{ row.actor }}</td>
                 <td>
-                  @if (row.impact.pill) {
-                    <app-pill [label]="row.impact.label" [kind]="row.impact.pill" />
-                  } @else {
-                    <span class="muted">{{ row.impact.label }}</span>
-                  }
+                  <span [attr.title]="row.impactReason" data-impact>
+                    <app-verdict
+                      [label]="row.impact.label"
+                      [pill]="row.impact.pill"
+                      [link]="row.impactLink"
+                      [quiet]="true"
+                    />
+                  </span>
                 </td>
               </tr>
             }

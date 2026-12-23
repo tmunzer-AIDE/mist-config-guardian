@@ -317,10 +317,16 @@ describe('OverviewPage', () => {
     answer();
     await settle();
 
-    expect(text('[data-latest] tbody tr a')).toEqual([
+    expect(text('[data-latest] tbody tr a:not([data-verdict-link])')).toEqual([
       'Network template updated · Campus access',
       'WLAN updated · Corp',
     ]);
+    // Each outcome the detection reached leads to what it measured.
+    expect(
+      [...element.querySelectorAll('[data-latest] [data-verdict-link]')].map((a) =>
+        a.getAttribute('href'),
+      ),
+    ).toEqual(['/impact/cg1', '/impact/cg2']);
     expect(element.querySelector('[data-latest] tbody tr a')?.getAttribute('href')).toBe(
       '/changes/cg1',
     );
