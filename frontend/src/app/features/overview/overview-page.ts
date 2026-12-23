@@ -28,6 +28,7 @@ import {
 import { TimeContextService, TimeRange } from '../../core/time-context.service';
 import { UiStateService } from '../../core/ui-state.service';
 import { appliesTo, impactBadge, typeLabel } from '../../shared/change-impact';
+import { speaks, verdictOf } from '../../shared/verdict';
 import { kit, KitHtml, OTHER_TYPE } from '../../core/instrument';
 import { Entity } from '../../shared/entity';
 import { PageHead } from '../../shared/page-head';
@@ -575,7 +576,8 @@ export class OverviewPage {
       const pill = result.outcome === 'unknown' && this.partial()
         ? { label: 'Not loaded', pill: 'off' }
         : outcomePill(result);
-      const fallback = impactBadge(group, this.outageByChange().get(group.id));
+      const outage = this.outageByChange().get(group.id);
+      const fallback = impactBadge(group, outage);
       return {
         id: group.id,
         time:
@@ -585,7 +587,9 @@ export class OverviewPage {
         title: group.title,
         summary: appliesTo(group.devices_label),
         actor: group.actor ?? 'Unattributed',
-        outcome: pill ?? { label: fallback.label, pill: fallback.pill },
+        // An evaluated change is worded as everywhere else, dismissal included.
+        outcome: speaks(outage) ? verdictOf(outage) : pill ?? { label: fallback.label, pill: fallback.pill },
+        link: speaks(outage) ? ['/impact', group.id] : null,
         reason: result.outcome === 'unmonitored' ? result.reason : null,
       };
     }),

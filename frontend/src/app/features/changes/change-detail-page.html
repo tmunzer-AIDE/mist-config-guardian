@@ -32,18 +32,23 @@
         <div class="row">
           <h2 class="h2" id="impact-heading">Impact</h2>
           @if (impact(); as result) {
-            @if (result.badge.pill) {
-              <app-pill [label]="result.badge.label" [kind]="result.badge.pill" />
-            } @else {
-              <span class="pill plain">{{ result.badge.label }}</span>
-            }
+            <app-verdict
+              [label]="result.badge.label"
+              [pill]="result.badge.pill"
+              [link]="evaluated() ? ['/impact', change.id] : null"
+            />
           }
         </div>
         @if (impact(); as result) {
           <b>{{ result.headline }}</b>
           <span class="cap">{{ result.explanation }}</span>
-          @if (outage()) {
+          @if (evaluated()) {
             <a [routerLink]="['/impact', change.id]">See what the detection measured</a>
+          } @else if (outageFailed()) {
+            <span class="notice warn" role="status" data-outage-failed>
+              The outage detection did not answer, so this is the older monitoring's result.
+              <button class="btn sm" type="button" (click)="reload.set(reload() + 1)">Try again</button>
+            </span>
           }
         }
       </div>
@@ -105,11 +110,11 @@
                       }
                     </td>
                     <td>
-                      @if (site.pill) {
-                        <app-pill [label]="site.result" [kind]="site.pill" />
-                      } @else {
-                        <span class="muted">{{ site.result }}</span>
-                      }
+                      <app-verdict
+                        [label]="site.result"
+                        [pill]="site.pill"
+                        [link]="site.evaluated ? ['/impact', change.id] : null"
+                      />
                       @if (site.note) {
                         <span class="sub" data-site-note>{{ site.note }}</span>
                       }

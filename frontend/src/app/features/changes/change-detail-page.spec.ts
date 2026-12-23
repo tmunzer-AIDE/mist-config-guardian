@@ -199,14 +199,52 @@ describe('ChangeDetailPage', () => {
     expect(text('[data-kind=removed] del')).toEqual(['Removed: "vlan_id": 20']);
     expect(text('[data-kind=added] ins')).toEqual(['Added: "vlan_id": 30']);
     expect(
-      text('app-pill').some((label) => label === 'Impact · ongoing'),
+      text('app-pill').some((label) => label === 'Likely impact · ongoing'),
     ).toBe(true);
     expect(element.textContent).toContain('AP disconnected on 3 devices after the push.');
     expect(text('tbody th[scope=row]')).toEqual(['Paris HQ', 'Lille']);
-    expect(text('tbody tr td:last-child')[0]).toContain('Impact · ongoing');
+    expect(text('tbody tr td:last-child')[0]).toContain('Likely impact · ongoing');
     expect(text('tbody tr td:last-child')[1]).toBe('Not monitored');
     expect(text('.timeline a')).toEqual(['WLAN updated · Guest']);
     expect(element.querySelector('.timeline a')?.getAttribute('href')).toBe('/changes/cg5');
+  });
+
+  it('gives the detection\'s own reason for a change it did not flag, and links to what it measured', async () => {
+    fixture.detectChanges();
+    httpMock.expectOne(DETAIL_URL).flush(CHANGE);
+    httpMock.expectOne(OUTAGE_URL).flush(
+      {
+        ...outageDetail(),
+        flagged: null,
+        state: null,
+        grade: 'not_monitored',
+        affected_sites: 0,
+        reason: 'Not monitored: nothing this change set is watched.',
+        site_details: [],
+      } satisfies OutageDetail,
+    );
+    await settle();
+    httpMock.match(() => true).forEach((request) => request.flush(null));
+    await settle();
+
+    const panel = element.querySelector('section[aria-labelledby="impact-heading"]') as HTMLElement;
+    expect(panel.textContent).toContain('Not monitored: nothing this change set is watched.');
+    expect(panel.querySelector('[data-verdict-link]')?.getAttribute('href')).toBe('/impact/cg1');
+    // The older monitoring's measurements are not shown beside the detection's verdict.
+    expect(element.querySelector('[data-evidence]')).toBeNull();
+  });
+
+  it('says so when the detection did not answer', async () => {
+    fixture.detectChanges();
+    httpMock.expectOne(DETAIL_URL).flush(CHANGE);
+    httpMock.expectOne(OUTAGE_URL).flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    httpMock.match(() => true).forEach((request) => request.flush(null));
+    await settle();
+
+    expect(element.querySelector('[data-outage-failed]')?.textContent).toContain(
+      'The outage detection did not answer',
+    );
   });
 
   it('reverts each object the change touched to just before the change', async () => {

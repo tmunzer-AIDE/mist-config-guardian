@@ -328,7 +328,7 @@ describe('ImpactDetailPage', () => {
   it('shows what happened at each flagged site, with the tests behind the verdict', async () => {
     await open();
     expect([pageTitle()]).toEqual(['Network template updated']);
-    expect(text('app-pill')[0]).toMatch(/^Ongoing/);
+    expect(text('app-pill')[0]).toMatch(/^Likely impact · ongoing for /);
     expect(pageSub()).toContain('Paris HQ · changed');
     expect(text('[id^=site-]')).toEqual(['What happened at Paris HQ']);
     // The device evidence names the AP the change reached.
@@ -351,6 +351,11 @@ describe('ImpactDetailPage', () => {
       'A rise of at least 5 points · passed',
       'Devices or WLANs the change did not reach stayed healthy · failed',
       'No other change at the site meanwhile · could not be measured',
+    ]);
+    const tests = element.querySelector('[data-tests-of]') as HTMLDetailsElement;
+    expect(tests.open).toBe(true);
+    expect(text('[data-tests-of] summary')).toEqual([
+      'Why Switch health reads "Likely caused an outage": 1 of 3 tests passed, 1 not measured',
     ]);
     expect(text('.kv dt')).toEqual(['Paris HQ', 'Lille']);
     expect(text('.kv dd')[1]).toContain('No impact detected');
@@ -478,6 +483,36 @@ describe('ImpactDetailPage', () => {
     await settle();
     expect(text('.blank .h3')).toEqual(['The outage detection did not evaluate this change']);
     expect(element.querySelector('a.btn')?.getAttribute('href')).toBe('/changes/cg1');
+  });
+
+  it('keeps the tests behind a signal that was not held against the change, collapsed', async () => {
+    const site = impact().site_details[0];
+    await open(
+      impact({
+        flagged: null,
+        grade: 'unrelated',
+        state: null,
+        affected_sites: 0,
+        reason: 'Devices the change did not reach showed the same drop.',
+        site_details: [
+          {
+            ...site,
+            flagged: null,
+            flagged_at: null,
+            grade: 'unrelated',
+            device_evidence: [],
+            client_evidence: [],
+            signals: [{ ...site.signals[0], grade: 'unrelated' }],
+          },
+        ],
+      }),
+    );
+    const tests = element.querySelector('[data-tests-of]') as HTMLDetailsElement;
+    expect(tests.open).toBe(false);
+    expect(text('[data-tests-of] summary')).toEqual([
+      'Why Switch health reads "Effect not related": 1 of 3 tests passed, 1 not measured',
+    ]);
+    expect(text('[data-tests] li')).toHaveLength(3);
   });
 
   it('does not present an unflagged change as recovered', async () => {

@@ -1,5 +1,6 @@
 import { ChangeGroupSummary } from '../core/change-group.model';
 import { OutageSummary } from '../core/outage.model';
+import { speaks, verdictOf } from './verdict';
 
 /** What the Impact column says about one change, and how it looks. */
 export interface ImpactBadge {
@@ -12,16 +13,15 @@ export interface ImpactBadge {
 /**
  * One wording for a change's impact, used by the Overview, the Changes list and
  * the change detail. The outage detection's verdict wins when it has one: it is
- * the newer, per-change judgement. Otherwise the change summary's own
- * monitoring result speaks, and a past instant says nothing.
+ * the newer, per-change judgement, worded by `verdictOf`. Only a change the
+ * detection never evaluated falls back to the older monitoring's result, and a
+ * past instant says nothing.
  */
 export function impactBadge(group: ChangeGroupSummary, outage?: OutageSummary | null): ImpactBadge {
-  if (outage?.state === 'ongoing')
-    return { label: 'Impact · ongoing', pill: 'bad', incident: true };
-  if (outage?.state === 'unresolved')
-    return { label: 'Impact · unresolved', pill: 'warn', incident: true };
-  if (outage?.state === 'recovered')
-    return { label: 'Impact · recovered', pill: 'warn', incident: true };
+  if (speaks(outage)) {
+    const verdict = verdictOf(outage);
+    return { label: verdict.label, pill: verdict.pill, incident: verdict.incident };
+  }
   if (group.impact_known === false)
     return { label: 'Not shown for a past instant', pill: null, incident: false };
   if (group.recovery_state === 'monitoring')

@@ -236,21 +236,25 @@
                   <p class="cap">Change is in percentage points (pp). Positive values mean worse service. A dash means not measured.</p>
                 </div>
                 @for (signal of site.signals; track $index) {
-                  @if (signal.tests.length && signal.flagged) {
-                    <div class="stack" style="--g: 8px">
-                      <h3 class="h3">Tests behind {{ signal.metric }}</h3>
-                      <ul class="stack" style="--g: 4px" data-tests>
-                        @for (test of signal.tests; track test.label) {
-                          <li class="row">
-                            <app-state
-                              [label]="test.label"
-                              [kind]="test.icon === 'yes' ? 'good' : test.icon === 'no' ? 'warn' : 'off'"
-                            />
-                            <span class="cap">· {{ test.outcome }}</span>
-                          </li>
-                        }
-                      </ul>
-                    </div>
+                  @if (signal.tests.length) {
+                    <details class="acc" data-tests-of [open]="signal.flagged">
+                      <summary>
+                        Why {{ signal.metric }} reads "{{ signal.verdict }}": {{ signal.testsLine }}
+                      </summary>
+                      <div class="bd">
+                        <ul class="stack" style="--g: 4px" data-tests>
+                          @for (test of signal.tests; track test.label) {
+                            <li class="row">
+                              <app-state
+                                [label]="test.label"
+                                [kind]="test.icon === 'yes' ? 'good' : test.icon === 'no' ? 'warn' : 'off'"
+                              />
+                              <span class="cap">· {{ test.outcome }}</span>
+                            </li>
+                          }
+                        </ul>
+                      </div>
+                    </details>
                   }
                 }
               }
